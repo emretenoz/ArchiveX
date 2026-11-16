@@ -26,3 +26,12 @@ coverage*/
 *.db-wal
 *.db-shm
 logs/
+
+## Release engineering (Phase 7): never commit packages, signing material or generated manifests
+artifacts/
+*.pfx
+*.p12
+*.pvk
+*.cer
+*.snk
+Package.generated.appxmanifest

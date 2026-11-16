@@ -11,8 +11,32 @@
     <Deterministic>true</Deterministic>
     <Company>ArchiveX</Company>
     <Product>ArchiveX</Product>
-    <Version>0.1.0</Version>
     <NeutralLanguage>en-US</NeutralLanguage>
+  </PropertyGroup>
+
+  <!--
+    Central version policy (docs/RELEASE.md). Change ONLY these three values for a release:
+      ArchiveXVersionPrefix   Major.Minor.Patch (each 0..65535; MSIX numeric rules).
+      ArchiveXVersionSuffix   Pre-release label ("preview", "rc.1") or empty for a final release.
+      ArchiveXPackageRevision MSIX fourth field; bump it to ship a rebuilt package of the same Major.Minor.Patch.
+    Derived (never set elsewhere):
+      Version / InformationalVersion  0.1.0-preview(+commit when SourceRevisionId is passed by the release script/CI)
+      AssemblyVersion                 Major.Minor.Patch.0 (stable across rebuilds)
+      FileVersion / package version   Major.Minor.Patch.Revision
+    Versions may be overridden on the command line (-p:ArchiveXVersionPrefix=...) only by the release script,
+    which validates them first. Tests (ReleaseConfigurationTests) keep this file, the manifest and docs consistent.
+  -->
+  <PropertyGroup>
+    <ArchiveXVersionPrefix Condition="'$(ArchiveXVersionPrefix)' == ''">0.1.0</ArchiveXVersionPrefix>
+    <ArchiveXVersionSuffix Condition="'$(ArchiveXVersionSuffix)' == '' and '$(ArchiveXFinalRelease)' != 'true'">preview</ArchiveXVersionSuffix>
+    <ArchiveXPackageRevision Condition="'$(ArchiveXPackageRevision)' == ''">0</ArchiveXPackageRevision>
+    <VersionPrefix>$(ArchiveXVersionPrefix)</VersionPrefix>
+    <VersionSuffix>$(ArchiveXVersionSuffix)</VersionSuffix>
+    <AssemblyVersion>$(ArchiveXVersionPrefix).0</AssemblyVersion>
+    <FileVersion>$(ArchiveXVersionPrefix).$(ArchiveXPackageRevision)</FileVersion>
+    <ArchiveXPackageVersion>$(ArchiveXVersionPrefix).$(ArchiveXPackageRevision)</ArchiveXPackageVersion>
+    <!-- Packaged builds embed symbols in the binaries: stack traces keep file/line data and the MSIX carries no loose .pdb files. -->
+    <DebugType Condition="'$(ArchiveXPackage)' == 'true'">embedded</DebugType>
     <!-- Analyzer rules that conflict with this codebase's conventions are tuned in .editorconfig. -->
   </PropertyGroup>
 </Project>

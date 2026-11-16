@@ -9,12 +9,14 @@ using ArchiveX.Application.Preview;
 using ArchiveX.Application.Settings;
 using ArchiveX.Application.Sources;
 using ArchiveX.Application.Storage;
+using ArchiveX.Application.Versioning;
 using ArchiveX.Infrastructure.Catalog;
 using ArchiveX.Infrastructure.Jobs;
 using ArchiveX.Infrastructure.Persistence;
 using ArchiveX.Infrastructure.Persistence.Migrations;
 using ArchiveX.Infrastructure.Settings;
 using ArchiveX.Infrastructure.Time;
+using ArchiveX.Infrastructure.Versioning;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ArchiveX.Infrastructure;
@@ -28,6 +30,8 @@ public static class DependencyInjection
         services.AddSingleton(paths);
         services.AddSingleton<IClock, SystemClock>();
         services.AddSingleton<ISettingsStore, JsonSettingsStore>();
+        services.AddSingleton<IDataVersionMarkerStore, JsonDataVersionMarkerStore>();
+        services.AddSingleton<DataCompatibilityService>();
 
         // Library database
         services.AddSingleton<SqliteConnectionFactory>();

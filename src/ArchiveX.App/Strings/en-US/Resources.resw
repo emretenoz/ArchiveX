@@ -33,9 +33,9 @@
   <data name="Dashboard_SourcesHeader.Text" xml:space="preserve"><value>Indexed sources</value></data>
   <data name="Dashboard_SourcesEmpty.Text" xml:space="preserve"><value>No referenced folders yet.</value></data>
   <data name="Dashboard_JobsHeader.Text" xml:space="preserve"><value>Background tasks</value></data>
-  <data name="Dashboard_JobsEmpty.Text" xml:space="preserve"><value>The background job engine is not implemented yet (Phase 6).</value></data>
+  <data name="Dashboard_JobsEmpty.Text" xml:space="preserve"><value>Scans, imports and checks are listed on the Background Tasks page.</value></data>
   <data name="Dashboard_IntegrityHeader.Text" xml:space="preserve"><value>Integrity warnings</value></data>
-  <data name="Dashboard_IntegrityEmpty.Text" xml:space="preserve"><value>Integrity checks are not implemented yet (Phase 6).</value></data>
+  <data name="Dashboard_IntegrityEmpty.Text" xml:space="preserve"><value>Check results and recommendations are in the Integrity Center.</value></data>
   <data name="Dashboard_EnvHeader.Text" xml:space="preserve"><value>Application data</value></data>
   <data name="Dashboard_DataFolderLabel.Text" xml:space="preserve"><value>Data folder</value></data>
   <data name="Dashboard_LogsFolderLabel.Text" xml:space="preserve"><value>Log folder</value></data>
@@ -795,4 +795,27 @@
   <data name="Sources_RescanButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Rescan the selected folder</value></data>
   <data name="Sources_RemoveButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Unregister the selected folder</value></data>
   <data name="Integrity_NoRecommendations.Text" xml:space="preserve"><value>Nothing to recommend right now. Keep your own backups of the vault: a successful check is not a backup.</value></data>
+  <data name="Settings_AboutHeader.Text" xml:space="preserve"><value>About ArchiveX</value></data>
+  <data name="Settings_AboutBuildLabel.Text" xml:space="preserve"><value>Build</value></data>
+  <data name="Settings_AboutBuildValue" xml:space="preserve"><value>File version {0} · {1} · commit {2}</value></data>
+  <data name="Settings_AboutCommitUnknown" xml:space="preserve"><value>not recorded</value></data>
+  <data name="Settings_AboutRuntimeLabel.Text" xml:space="preserve"><value>Runtime</value></data>
+  <data name="Settings_AboutOsLabel.Text" xml:space="preserve"><value>Windows</value></data>
+  <data name="Settings_AboutPackageLabel.Text" xml:space="preserve"><value>Installation</value></data>
+  <data name="Settings_AboutPackaged" xml:space="preserve"><value>MSIX package {0} ({1}, signature: {2})</value></data>
+  <data name="Settings_AboutUnpackaged" xml:space="preserve"><value>Not installed from a package (development build)</value></data>
+  <data name="Settings_AboutSchemaLabel.Text" xml:space="preserve"><value>Database schema</value></data>
+  <data name="Settings_AboutSchemaValue" xml:space="preserve"><value>Version {0}</value></data>
+  <data name="Settings_AboutSchemaUnavailable" xml:space="preserve"><value>Library database not open</value></data>
+  <data name="Settings_AboutDataLabel.Text" xml:space="preserve"><value>Library data</value></data>
+  <data name="Settings_AboutDataNew" xml:space="preserve"><value>Created by this version</value></data>
+  <data name="Settings_AboutDataSame" xml:space="preserve"><value>Last opened by this version</value></data>
+  <data name="Settings_AboutDataUpgrade" xml:space="preserve"><value>Upgraded from version {0}</value></data>
+  <data name="Settings_AboutDataDowngrade" xml:space="preserve"><value>Last used by the newer version {0}; opened because its format is still compatible</value></data>
+  <data name="Settings_AboutDataBlocked" xml:space="preserve"><value>Written by the newer version {0}; not opened and not changed. Install {0} or newer.</value></data>
+  <data name="Settings_AboutDataUnknown" xml:space="preserve"><value>Created before version tracking; recorded from now on</value></data>
+  <data name="Settings_AboutUpdatesLabel.Text" xml:space="preserve"><value>Updates</value></data>
+  <data name="Settings_AboutUpdatesValue.Text" xml:space="preserve"><value>Not checked automatically: no trusted update channel is configured yet. Install newer packages yourself; your library is kept.</value></data>
+  <data name="Settings_AboutLicense.Text" xml:space="preserve"><value>Preview release, not production-ready. ArchiveX is a private project; no license has been published for it. Third-party components keep their own licenses (Windows App SDK: Microsoft Software License Terms; CommunityToolkit.Mvvm, Microsoft.Extensions and Microsoft.Data.Sqlite: MIT; Serilog and SQLitePCLRaw: Apache-2.0; SQLite: public domain).</value></data>
+  <data name="Settings_AboutDocs.Content" xml:space="preserve"><value>Installation, upgrade and uninstall guide</value></data>
 </root>

@@ -1,0 +1,86 @@
+# ArchiveX CI: build, full test suite, unsigned MSIX, package verification, checksums, artifact upload.
+# - Least privilege: read-only repository token; no secrets are used; nothing is published or released.
+# - Packages from CI are UNSIGNED and cannot be installed as-is (docs/PACKAGING.md). Signing, when added, must use a
+#   protected environment with secrets and a separate job; ordinary CI builds never need signing keys.
+# - Actions are referenced by major version tags. Hardening TODO (docs/RELEASE_CHECKLIST.md): pin each action to a
+#   verified full commit SHA before enabling any job that handles signing keys.
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1'
+
+jobs:
+  build:
+    name: Build, test and package (x64)
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET (version from global.json)
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        shell: powershell
+        run: dotnet restore ArchiveX.sln
+
+      - name: Build, test, package and verify (release script)
+        shell: powershell
+        run: >
+          powershell.exe -NoProfile -ExecutionPolicy Bypass
+          -File scripts\release\Build-ArchiveXRelease.ps1
+          -OutputDirectory "$env:GITHUB_WORKSPACE\artifacts\ci"
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: archivex-msix-unsigned-${{ github.sha }}
+          path: artifacts/ci/
+          if-no-files-found: error
+          retention-days: 14
+
+  verify:
+    name: Verify uploaded artifacts
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - name: Checkout (scripts only)
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/release
+
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: archivex-msix-unsigned-${{ github.sha }}
+          path: downloaded
+
+      - name: Verify checksums and release manifest
+        shell: powershell
+        run: >
+          powershell.exe -NoProfile -ExecutionPolicy Bypass
+          -File scripts\release\Test-ArchiveXReleaseArtifacts.ps1
+          -Directory "$env:GITHUB_WORKSPACE\downloaded"

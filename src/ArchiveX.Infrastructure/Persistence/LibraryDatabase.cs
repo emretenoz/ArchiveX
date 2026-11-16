@@ -12,6 +12,7 @@ public sealed class LibraryDatabase : ILibraryDatabase, IDisposable
     private readonly ILogger<LibraryDatabase> _logger;
     private readonly IReadOnlyList<Migration> _migrations;
     private readonly SemaphoreSlim _initGate = new(1, 1);
+    private volatile bool _refused;
 
     public LibraryDatabase(SqliteConnectionFactory factory, MigrationRunner runner, ILogger<LibraryDatabase> logger)
         : this(factory, runner, logger, EmbeddedMigrations.All)
@@ -32,7 +33,23 @@ public sealed class LibraryDatabase : ILibraryDatabase, IDisposable
 
     public int SchemaVersion { get; private set; }
 
+    /// <summary>Highest schema version this build can open (the last embedded migration).</summary>
+    public int SupportedSchemaVersion => _migrations.Count == 0 ? 0 : _migrations[^1].Version;
+
     public string DatabasePath => _factory.DatabasePath;
+
+    /// <summary>
+    /// Marks the database as unavailable without opening the file (data compatibility check failed, ADR-056).
+    /// The database file is not touched; the UI shows <paramref name="reason"/>.
+    /// </summary>
+    public void RefuseToOpen(string reason)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        _refused = true;
+        State = DatabaseState.Failed;
+        FailureReason = reason;
+        _logger.LogError("Library database not opened: {Reason}", reason);
+    }
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
@@ -40,6 +57,11 @@ public sealed class LibraryDatabase : ILibraryDatabase, IDisposable
         try
         {
             if (State == DatabaseState.Ready)
+            {
+                return;
+            }
+
+            if (State == DatabaseState.Failed && _refused)
             {
                 return;
             }

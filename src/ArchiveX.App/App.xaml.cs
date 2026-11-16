@@ -5,6 +5,7 @@ using ArchiveX.Application;
 using ArchiveX.Application.Persistence;
 using ArchiveX.Application.Settings;
 using ArchiveX.Application.Storage;
+using ArchiveX.Application.Versioning;
 using ArchiveX.Indexing;
 using ArchiveX.Infrastructure;
 using ArchiveX.Infrastructure.Logging;
@@ -32,7 +33,8 @@ public partial class App : Microsoft.UI.Xaml.Application
         var logger = LoggingSetup.CreateLogger(paths);
         Log.Logger = logger;
         RegisterCrashHandlers();
-        Log.Information("ArchiveX {Version} bootstrapping. Data root: {Root}", AppInfo.Version, paths.Root);
+        Log.Information("ArchiveX {Version} ({FileVersion}, {Package}) bootstrapping. Data root: {Root}",
+            AppInfo.InformationalVersion, AppInfo.FileVersion, AppInfo.Package?.FullName ?? "unpackaged", paths.Root);
 
         try
         {
@@ -105,9 +107,16 @@ public partial class App : Microsoft.UI.Xaml.Application
         {
             await _host.StartAsync();
 
+            // Data written by a newer ArchiveX (format or schema this build does not know) is never opened or
+            // modified: not even a scheduled restore runs (ADR-056).
+            var compatibility = CheckDataCompatibility();
+
             // A restore the user confirmed in the previous session is applied before anything opens the database
             // (the current database is preserved, never deleted).
-            ApplyScheduledRestore();
+            if (compatibility)
+            {
+                ApplyScheduledRestore();
+            }
 
             // Create/migrate the library database before any page queries it. Failures do not throw:
             // the database reports State = Failed and the UI explains it instead of crashing.
@@ -115,6 +124,7 @@ public partial class App : Microsoft.UI.Xaml.Application
             await database.InitializeAsync();
             if (database.State == DatabaseState.Ready)
             {
+                _host.Services.GetRequiredService<DataCompatibilityService>().RecordOpened(AppInfo.SemanticVersion, database.SchemaVersion);
                 await RecoverInterruptedImportsAsync();
                 await StartJobsAsync();
             }
@@ -129,6 +139,19 @@ public partial class App : Microsoft.UI.Xaml.Application
             await Log.CloseAndFlushAsync();
             throw;
         }
+    }
+
+    /// <summary>Returns false (and keeps the database closed) when the data belongs to a newer ArchiveX.</summary>
+    private bool CheckDataCompatibility()
+    {
+        var database = _host.Services.GetRequiredService<ArchiveX.Infrastructure.Persistence.LibraryDatabase>();
+        var result = _host.Services.GetRequiredService<DataCompatibilityService>().Check(AppInfo.SemanticVersion, database.SupportedSchemaVersion);
+        if (!result.CanOpen)
+        {
+            database.RefuseToOpen(result.Explanation);
+        }
+
+        return result.CanOpen;
     }
 
     private void ApplyScheduledRestore()
@@ -237,12 +260,6 @@ public partial class App : Microsoft.UI.Xaml.Application
     }
 }
 
-internal static class AppInfo
-{
-    public static string Version { get; } =
-        typeof(AppInfo).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
-}
-
 internal static class LanguageSetup
 {
     public static string? ToTag(LanguagePreference preference) => preference switch
@@ -257,8 +274,18 @@ internal static class LanguageSetup
         var tag = ToTag(preference);
         if (tag is null)
         {
-            // "System": leave MRT's default language resolution untouched.
-            // (Assigning an empty override is rejected with E_INVALIDARG in unpackaged apps.)
+            if (AppInfo.Package is null)
+            {
+                // "System", unpackaged: leave MRT's default language resolution untouched.
+                // (Assigning an empty override is rejected with E_INVALIDARG in unpackaged apps.)
+                return;
+            }
+
+            // "System", packaged: Windows stores PrimaryLanguageOverride in the package's settings, so an earlier explicit
+            // choice would otherwise survive the switch back to "System" (found in Phase 7 installation tests). Follow the
+            // Windows display language explicitly, exactly like the unpackaged build does.
+            tag = string.Equals(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, "tr", StringComparison.OrdinalIgnoreCase) ? "tr-TR" : "en-US";
+            Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = tag;
             return;
         }
 

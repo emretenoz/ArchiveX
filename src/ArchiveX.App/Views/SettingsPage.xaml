@@ -74,6 +74,51 @@
           </StackPanel>
         </StackPanel>
       </Border>
+
+      <TextBlock x:Uid="Settings_AboutHeader" Style="{StaticResource SectionHeaderStyle}" />
+      <Border Style="{StaticResource CardStyle}">
+        <StackPanel Spacing="12">
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <Image Source="ms-appx:///Assets/Square44x44Logo.targetsize-48.png" Width="40" Height="40"
+                   AutomationProperties.AccessibilityView="Raw" />
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="ArchiveX" Style="{StaticResource SubtitleTextBlockStyle}" />
+              <TextBlock Text="{x:Bind ViewModel.AboutVersion}" IsTextSelectionEnabled="True" Style="{StaticResource CardLabelStyle}" />
+            </StackPanel>
+          </StackPanel>
+          <Grid ColumnSpacing="16" RowSpacing="6">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock x:Uid="Settings_AboutBuildLabel" Style="{StaticResource CardLabelStyle}" />
+            <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.AboutBuild}" IsTextSelectionEnabled="True" TextWrapping="Wrap" />
+            <TextBlock Grid.Row="1" x:Uid="Settings_AboutRuntimeLabel" Style="{StaticResource CardLabelStyle}" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{x:Bind ViewModel.AboutRuntime}" IsTextSelectionEnabled="True" TextWrapping="Wrap" />
+            <TextBlock Grid.Row="2" x:Uid="Settings_AboutOsLabel" Style="{StaticResource CardLabelStyle}" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Text="{x:Bind ViewModel.AboutOperatingSystem}" IsTextSelectionEnabled="True" TextWrapping="Wrap" />
+            <TextBlock Grid.Row="3" x:Uid="Settings_AboutPackageLabel" Style="{StaticResource CardLabelStyle}" />
+            <TextBlock Grid.Row="3" Grid.Column="1" Text="{x:Bind ViewModel.AboutPackage}" IsTextSelectionEnabled="True" TextWrapping="Wrap" />
+            <TextBlock Grid.Row="4" x:Uid="Settings_AboutSchemaLabel" Style="{StaticResource CardLabelStyle}" />
+            <TextBlock Grid.Row="4" Grid.Column="1" Text="{x:Bind ViewModel.AboutSchema}" IsTextSelectionEnabled="True" TextWrapping="Wrap" />
+            <TextBlock Grid.Row="5" x:Uid="Settings_AboutDataLabel" Style="{StaticResource CardLabelStyle}" />
+            <TextBlock Grid.Row="5" Grid.Column="1" Text="{x:Bind ViewModel.AboutDataHistory}" IsTextSelectionEnabled="True" TextWrapping="Wrap" />
+            <TextBlock Grid.Row="6" x:Uid="Settings_AboutUpdatesLabel" Style="{StaticResource CardLabelStyle}" />
+            <TextBlock Grid.Row="6" Grid.Column="1" x:Uid="Settings_AboutUpdatesValue" TextWrapping="Wrap" />
+          </Grid>
+          <TextBlock x:Uid="Settings_AboutLicense" Style="{StaticResource MutedBodyStyle}" />
+          <HyperlinkButton x:Uid="Settings_AboutDocs" Command="{x:Bind ViewModel.OpenDocumentationCommand}" Padding="0" />
+        </StackPanel>
+      </Border>
     </StackPanel>
   </ScrollViewer>
 </Page>

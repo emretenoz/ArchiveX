@@ -33,9 +33,9 @@
   <data name="Dashboard_SourcesHeader.Text" xml:space="preserve"><value>Dizinlenen kaynaklar</value></data>
   <data name="Dashboard_SourcesEmpty.Text" xml:space="preserve"><value>Henüz başvurulan klasör yok.</value></data>
   <data name="Dashboard_JobsHeader.Text" xml:space="preserve"><value>Arka plan görevleri</value></data>
-  <data name="Dashboard_JobsEmpty.Text" xml:space="preserve"><value>Arka plan iş motoru henüz uygulanmadı (Faz 6).</value></data>
+  <data name="Dashboard_JobsEmpty.Text" xml:space="preserve"><value>Taramalar, aktarmalar ve denetimler Arka Plan Görevleri sayfasında listelenir.</value></data>
   <data name="Dashboard_IntegrityHeader.Text" xml:space="preserve"><value>Bütünlük uyarıları</value></data>
-  <data name="Dashboard_IntegrityEmpty.Text" xml:space="preserve"><value>Bütünlük denetimleri henüz uygulanmadı (Faz 6).</value></data>
+  <data name="Dashboard_IntegrityEmpty.Text" xml:space="preserve"><value>Denetim sonuçları ve öneriler Bütünlük Merkezi’ndedir.</value></data>
   <data name="Dashboard_EnvHeader.Text" xml:space="preserve"><value>Uygulama verileri</value></data>
   <data name="Dashboard_DataFolderLabel.Text" xml:space="preserve"><value>Veri klasörü</value></data>
   <data name="Dashboard_LogsFolderLabel.Text" xml:space="preserve"><value>Günlük klasörü</value></data>
@@ -795,4 +795,27 @@
   <data name="Sources_RescanButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Seçili klasörü yeniden tara</value></data>
   <data name="Sources_RemoveButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Seçili klasörün kaydını kaldır</value></data>
   <data name="Integrity_NoRecommendations.Text" xml:space="preserve"><value>Şu anda bir öneri yok. Kasanın kendi yedeklerini almaya devam edin: başarılı bir denetim yedek yerine geçmez.</value></data>
+  <data name="Settings_AboutHeader.Text" xml:space="preserve"><value>ArchiveX hakkında</value></data>
+  <data name="Settings_AboutBuildLabel.Text" xml:space="preserve"><value>Derleme</value></data>
+  <data name="Settings_AboutBuildValue" xml:space="preserve"><value>Dosya sürümü {0} · {1} · commit {2}</value></data>
+  <data name="Settings_AboutCommitUnknown" xml:space="preserve"><value>kaydedilmedi</value></data>
+  <data name="Settings_AboutRuntimeLabel.Text" xml:space="preserve"><value>Çalışma zamanı</value></data>
+  <data name="Settings_AboutOsLabel.Text" xml:space="preserve"><value>Windows</value></data>
+  <data name="Settings_AboutPackageLabel.Text" xml:space="preserve"><value>Kurulum</value></data>
+  <data name="Settings_AboutPackaged" xml:space="preserve"><value>MSIX paketi {0} ({1}, imza: {2})</value></data>
+  <data name="Settings_AboutUnpackaged" xml:space="preserve"><value>Paketten kurulmadı (geliştirme derlemesi)</value></data>
+  <data name="Settings_AboutSchemaLabel.Text" xml:space="preserve"><value>Veritabanı şeması</value></data>
+  <data name="Settings_AboutSchemaValue" xml:space="preserve"><value>Sürüm {0}</value></data>
+  <data name="Settings_AboutSchemaUnavailable" xml:space="preserve"><value>Kitaplık veritabanı açık değil</value></data>
+  <data name="Settings_AboutDataLabel.Text" xml:space="preserve"><value>Kitaplık verisi</value></data>
+  <data name="Settings_AboutDataNew" xml:space="preserve"><value>Bu sürümle oluşturuldu</value></data>
+  <data name="Settings_AboutDataSame" xml:space="preserve"><value>En son bu sürümle açıldı</value></data>
+  <data name="Settings_AboutDataUpgrade" xml:space="preserve"><value>{0} sürümünden yükseltildi</value></data>
+  <data name="Settings_AboutDataDowngrade" xml:space="preserve"><value>En son daha yeni {0} sürümüyle kullanıldı; biçimi hâlâ uyumlu olduğu için açıldı</value></data>
+  <data name="Settings_AboutDataBlocked" xml:space="preserve"><value>Daha yeni {0} sürümüyle yazılmış; açılmadı ve değiştirilmedi. {0} veya daha yeni bir sürüm kurun.</value></data>
+  <data name="Settings_AboutDataUnknown" xml:space="preserve"><value>Sürüm takibinden önce oluşturuldu; bundan sonra kaydediliyor</value></data>
+  <data name="Settings_AboutUpdatesLabel.Text" xml:space="preserve"><value>Güncellemeler</value></data>
+  <data name="Settings_AboutUpdatesValue.Text" xml:space="preserve"><value>Otomatik denetlenmiyor: henüz güvenilir bir güncelleme kanalı yapılandırılmadı. Yeni paketleri kendiniz kurun; kitaplığınız korunur.</value></data>
+  <data name="Settings_AboutLicense.Text" xml:space="preserve"><value>Önizleme sürümüdür, üretim için hazır değildir. ArchiveX özel bir projedir; yayımlanmış bir lisansı yoktur. Üçüncü taraf bileşenler kendi lisanslarını korur (Windows App SDK: Microsoft Yazılım Lisans Koşulları; CommunityToolkit.Mvvm, Microsoft.Extensions ve Microsoft.Data.Sqlite: MIT; Serilog ve SQLitePCLRaw: Apache-2.0; SQLite: kamu malı).</value></data>
+  <data name="Settings_AboutDocs.Content" xml:space="preserve"><value>Kurulum, yükseltme ve kaldırma kılavuzu</value></data>
 </root>
