@@ -32,6 +32,8 @@ public sealed class FolderScanner : IFolderScanner
         ReturnSpecialDirectories = false,
     };
 
+    private static readonly Dictionary<string, KnownLocation> NoneKnown = new(StringComparer.Ordinal);
+
     private readonly ISourceCatalog _catalog;
     private readonly IClock _clock;
     private readonly ILogger<FolderScanner> _logger;
@@ -68,8 +70,14 @@ public sealed class FolderScanner : IFolderScanner
             await FlushAsync(run, cancellationToken).ConfigureAwait(false);
             await ReconcileAsync(run, cancellationToken).ConfigureAwait(false);
         }
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            await DrainAsync(run).ConfigureAwait(false);
+            throw;
+        }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
+            await DrainAsync(run).ConfigureAwait(false);
             await _catalog.CompleteScanAsync(sourceId, AvailabilityStatus.Available, null, CancellationToken.None).ConfigureAwait(false);
             _logger.LogInformation("Scan of {Root} cancelled after {Files} files", session.RootPath, run.FilesSeen);
             return run.Result(ScanOutcome.Cancelled);
@@ -117,8 +125,12 @@ public sealed class FolderScanner : IFolderScanner
                 continue;
             }
 
-            var known = (await _catalog.GetKnownInDirectoryAsync(run.Session.SourceId, directory, cancellationToken).ConfigureAwait(false))
-                .ToDictionary(k => PathKey.From(k.Path), StringComparer.Ordinal);
+            // First scan of a source: nothing can be known yet (sources never overlap, and every folder is visited once),
+            // so the per-folder lookup is skipped (Phase 8: one database round trip per folder saved).
+            var known = run.Session.HadLocations
+                ? (await _catalog.GetKnownInDirectoryAsync(run.Session.SourceId, directory, cancellationToken).ConfigureAwait(false))
+                    .ToDictionary(k => PathKey.From(k.Path), StringComparer.Ordinal)
+                : NoneKnown;
 
             foreach (var file in files)
             {
@@ -163,7 +175,7 @@ public sealed class FolderScanner : IFolderScanner
 
                 if (run.Batch.Count >= BatchSize)
                 {
-                    await FlushAsync(run, cancellationToken).ConfigureAwait(false);
+                    await FlushBehindAsync(run, cancellationToken).ConfigureAwait(false);
                 }
             }
 
@@ -381,8 +393,10 @@ public sealed class FolderScanner : IFolderScanner
     private static bool SameDirectory(string a, string b) =>
         string.Equals(PathKey.From(Path.GetDirectoryName(a)!), PathKey.From(Path.GetDirectoryName(b)!), StringComparison.Ordinal);
 
+    /// <summary>Writes the current batch and waits for it (and for a batch still in flight).</summary>
     private async Task FlushAsync(Run run, CancellationToken cancellationToken)
     {
+        await AwaitPendingAsync(run).ConfigureAwait(false);
         if (run.Batch.Count == 0)
         {
             return;
@@ -390,7 +404,53 @@ public sealed class FolderScanner : IFolderScanner
 
         var batch = run.Batch.Build();
         run.Batch = new BatchBuilder();
-        var result = await _catalog.ApplyScanBatchAsync(run.Session, batch, cancellationToken).ConfigureAwait(false);
+        Record(run, await _catalog.ApplyScanBatchAsync(run.Session, batch, cancellationToken).ConfigureAwait(false));
+    }
+
+    /// <summary>
+    /// Walk phase (Phase 8): hands the batch to the database and keeps listing folders while it commits. At most one batch
+    /// is in flight (the next flush waits for it), so memory stays bounded at two batches and SQLite still sees one writer.
+    /// The walk never reads what a pending batch writes: each folder is visited once and its known files are loaded before
+    /// its own changes are queued; reconciliation starts only after <see cref="FlushAsync"/> has drained everything.
+    /// </summary>
+    private async Task FlushBehindAsync(Run run, CancellationToken cancellationToken)
+    {
+        await AwaitPendingAsync(run).ConfigureAwait(false);
+        var batch = run.Batch.Build();
+        run.Batch = new BatchBuilder();
+        run.Pending = _catalog.ApplyScanBatchAsync(run.Session, batch, cancellationToken);
+    }
+
+    private static async Task AwaitPendingAsync(Run run)
+    {
+        if (run.Pending is { } pending)
+        {
+            run.Pending = null;
+            Record(run, await pending.ConfigureAwait(false));
+        }
+    }
+
+    /// <summary>After a failure or cancellation: lets an in-flight batch finish (or fail) before the scan returns.</summary>
+    private async Task DrainAsync(Run run)
+    {
+        if (run.Pending is not { } pending)
+        {
+            return;
+        }
+
+        run.Pending = null;
+        try
+        {
+            Record(run, await pending.ConfigureAwait(false));
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or IOException or InvalidOperationException or System.Data.Common.DbException)
+        {
+            _logger.LogInformation(ex, "A pending scan batch of {Root} did not complete", run.Session.RootPath);
+        }
+    }
+
+    private static void Record(Run run, ScanBatchResult result)
+    {
         run.Added += result.Added;
         if (result.Skipped > 0)
         {
@@ -429,7 +489,7 @@ public sealed class FolderScanner : IFolderScanner
     {
         private readonly Stopwatch _stopwatch = Stopwatch.StartNew();
         private readonly List<ScanError> _errors = [];
-        private readonly List<string> _inaccessible = [];
+        private readonly HashSet<string> _inaccessible = new(StringComparer.Ordinal);
         private long _lastReportTicks = long.MinValue / 2; // first report is sent immediately
 
         public ScanSession Session { get; } = session;
@@ -456,6 +516,9 @@ public sealed class FolderScanner : IFolderScanner
 
         public long ErrorCount { get; private set; }
 
+        /// <summary>The batch being committed while the walk continues (at most one).</summary>
+        public Task<ScanBatchResult>? Pending { get; set; }
+
         public void RecordError(string path, string message)
         {
             ErrorCount++;
@@ -468,9 +531,13 @@ public sealed class FolderScanner : IFolderScanner
         public void MarkInaccessible(string directory, string message)
         {
             RecordError(directory, message);
-            _inaccessible.Add(WithSeparator(PathKey.From(directory)));
+            _inaccessible.Add(TrimSeparator(PathKey.From(directory)));
         }
 
+        /// <summary>
+        /// True when a parent folder of <paramref name="path"/> could not be read. Walks the parent chain against a set
+        /// (O(depth) per location) instead of comparing with every unreadable folder (O(folders), Phase 8).
+        /// </summary>
         public bool IsUnderInaccessibleDirectory(string path)
         {
             if (_inaccessible.Count == 0)
@@ -478,8 +545,17 @@ public sealed class FolderScanner : IFolderScanner
                 return false;
             }
 
-            var key = PathKey.From(path);
-            return _inaccessible.Any(d => key.StartsWith(d, StringComparison.Ordinal));
+            var lookup = _inaccessible.GetAlternateLookup<ReadOnlySpan<char>>();
+            var key = PathKey.From(path).AsSpan();
+            for (var cut = key.LastIndexOf('\\'); cut > 0; cut = key[..cut].LastIndexOf('\\'))
+            {
+                if (lookup.Contains(key[..cut]))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public void Report(string directory)
@@ -506,6 +582,6 @@ public sealed class FolderScanner : IFolderScanner
                 Excluded, SkippedLinks, _errors.ToArray(), ErrorCount, _stopwatch.Elapsed);
         }
 
-        private static string WithSeparator(string key) => key.EndsWith('\\') ? key : key + "\\";
+        private static string TrimSeparator(string key) => key.Length > 1 && key.EndsWith('\\') ? key[..^1] : key;
     }
 }
