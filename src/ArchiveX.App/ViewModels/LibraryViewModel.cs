@@ -24,7 +24,7 @@ namespace ArchiveX.App.ViewModels;
 /// tag: always-visible search, optional filter panel, sorting, a paged virtualized list, details with physical
 /// locations, tags, collections and favorites, bulk actions on a multi-selection, and managed import.
 /// </summary>
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "The search-delay CancellationTokenSource is created and disposed within each operation. Making transient view models IDisposable would make the DI root container retain them.")]
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "The search-delay and refresh CancellationTokenSources are replaced and disposed on every new operation. Making transient view models IDisposable would make the DI root container retain them.")]
 public sealed partial class LibraryViewModel : ObservableObject
 {
     private const int PageSize = 200;
@@ -49,6 +49,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     private readonly IThumbnailService _thumbnails;
     private Guid? _importJobId;
     private CancellationTokenSource? _searchDelayCts;
+    private CancellationTokenSource? _refreshCts;
     private LibraryScope _scope = new(LibraryScopeKind.Section, NavigationCatalog.AllFiles);
     private ItemQuery _scopeDefaults = new();
     private Guid[] _selectedIds = [];
@@ -651,30 +652,65 @@ public sealed partial class LibraryViewModel : ObservableObject
 
     // ================================================================== loading
 
+    /// <summary>
+    /// Reloads the list for the current scope, search and filters (Phase 8):
+    /// <list type="bullet">
+    /// <item>an earlier refresh still running is cancelled — its page and count statements are interrupted in SQLite, so
+    ///   typing a search never queues obsolete queries behind each other;</item>
+    /// <item>the first page is shown without waiting for the total: counting every match of a filter on a large catalog
+    ///   costs more than reading one page, so the count arrives afterwards ("counting…" until then);</item>
+    /// <item>the previous selection is restored for rows that are still in the first page.</item>
+    /// </list>
+    /// </summary>
     public async Task RefreshAsync()
     {
         var generation = ++_generation;
+        _refreshCts?.Cancel();
+        _refreshCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _refreshCts = cts;
+        var ct = cts.Token;
+
         var query = BuildQuery();
+        var previousSelection = _selectedIds;
         ClearSelection();
-        Items = CreateCollection(query);
+        var items = CreateCollection(query, ct);
+        Items = items;
+        TotalCount = 0;
+        CountText = _l.GetString("Library_Counting");
+        IsLoadingList = true;
+        var searching = query.Text is not null || HasActiveFilters;
+        var filtered = searching || _scope.Kind != LibraryScopeKind.Section || _scopeDefaults.FavoritesOnly;
+        EmptyTitle = filtered ? _l.GetString("Library_NoMatchTitle") : _l.GetString("Library_EmptyTitle");
+        EmptyText = filtered ? _l.GetString("Library_NoMatchText") : _l.GetString("Library_EmptyText");
         try
         {
-            var count = await _catalog.CountItemsAsync(query);
+            // Started together: SqliteExecutor runs each on its own pooled connection (WAL readers do not block).
+            var countTask = _catalog.CountItemsAsync(query, ct);
+            await items.LoadNextPageAsync();
             if (generation != _generation)
             {
                 return; // a newer refresh superseded this one
             }
 
-            TotalCount = (int)Math.Min(count, int.MaxValue);
+            IsEmpty = items.Count == 0 && !items.HasMoreItems;
+            IsLoadingList = false;
+            RestoreSelection(items, previousSelection);
 
-            var searching = query.Text is not null || HasActiveFilters;
-            var filtered = searching || _scope.Kind != LibraryScopeKind.Section || _scopeDefaults.FavoritesOnly;
+            var count = await countTask;
+            if (generation != _generation)
+            {
+                return;
+            }
+
+            TotalCount = (int)Math.Min(count, int.MaxValue);
             var countText = count.ToString("N0", CultureInfo.CurrentCulture);
             CountText = searching ? _l.Format("Library_MatchCount", countText) : _l.Format("Library_Count", countText);
             IsEmpty = count == 0;
-            EmptyTitle = filtered ? _l.GetString("Library_NoMatchTitle") : _l.GetString("Library_EmptyTitle");
-            EmptyText = filtered ? _l.GetString("Library_NoMatchText") : _l.GetString("Library_EmptyText");
-            await Items.LoadNextPageAsync();
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // superseded
         }
         catch (Exception ex) when (IsExpected(ex))
         {
@@ -683,15 +719,44 @@ public sealed partial class LibraryViewModel : ObservableObject
                 ShowMessage(InfoBarSeverity.Error, _l.Format("Library_LoadFailed", ex.Message));
             }
         }
+        finally
+        {
+            if (generation == _generation)
+            {
+                IsLoadingList = false;
+            }
+        }
     }
 
-    private IncrementalCollection<ItemRow> CreateCollection(ItemQuery query)
+    /// <summary>Raised after a refresh with the rows of the previous selection that are still listed (the page selects them).</summary>
+    public event EventHandler<IReadOnlyList<ItemRow>>? SelectionRestoreRequested;
+
+    /// <summary>A page request or the first page of a refresh is running.</summary>
+    [ObservableProperty]
+    public partial bool IsLoadingList { get; set; }
+
+    private void RestoreSelection(IncrementalCollection<ItemRow> items, Guid[] previous)
     {
-        var collection = new IncrementalCollection<ItemRow>(async cursor =>
+        if (previous.Length == 0 || SelectionRestoreRequested is null)
         {
-            var page = await _catalog.QueryItemsAsync(query with { Cursor = cursor });
+            return;
+        }
+
+        var wanted = previous.ToHashSet();
+        var rows = items.Where(r => wanted.Contains(r.Id)).ToList();
+        if (rows.Count > 0)
+        {
+            SelectionRestoreRequested.Invoke(this, rows);
+        }
+    }
+
+    private IncrementalCollection<ItemRow> CreateCollection(ItemQuery query, CancellationToken cancellationToken = default)
+    {
+        var collection = new IncrementalCollection<ItemRow>(async (cursor, ct) =>
+        {
+            var page = await _catalog.QueryItemsAsync(query with { Cursor = cursor }, ct);
             return (page.Items.Select(i => ItemRow.From(i, _l)).ToArray(), page.NextCursor);
-        });
+        }, cancellationToken);
         collection.LoadFailed += (_, ex) => ShowMessage(InfoBarSeverity.Error, _l.Format("Library_LoadFailed", ex.Message));
         return collection;
     }

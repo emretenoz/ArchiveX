@@ -223,6 +223,8 @@
             </DataTemplate>
           </ListView.ItemTemplate>
         </ListView>
+        <ProgressBar Grid.Row="1" VerticalAlignment="Top" IsIndeterminate="True" x:Uid="Library_LoadingBar"
+                     Visibility="{x:Bind ViewModel.IsLoadingList, Mode=OneWay}" />
         <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" MaxWidth="420"
                     Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}">
           <FontIcon Glyph="&#xE8B7;" FontSize="36" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />

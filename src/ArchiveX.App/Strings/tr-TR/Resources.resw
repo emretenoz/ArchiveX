@@ -172,6 +172,8 @@
   <data name="Library_NoMatchTitle" xml:space="preserve"><value>Eşleşen dosya yok</value></data>
   <data name="Library_NoMatchText" xml:space="preserve"><value>Başka sözcükler deneyin ya da bazı filtreleri kaldırın.</value></data>
   <data name="Library_MatchCount" xml:space="preserve"><value>{0} sonuç</value></data>
+  <data name="Library_Counting" xml:space="preserve"><value>Sayılıyor…</value></data>
+  <data name="Library_LoadingBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Dosyalar yükleniyor</value></data>
   <data name="Library_Filters" xml:space="preserve"><value>Filtreler</value></data>
   <data name="Library_FiltersActive" xml:space="preserve"><value>Filtreler ({0})</value></data>
   <data name="Library_ScopeMissing" xml:space="preserve"><value>Bulunamadı</value></data>

@@ -172,6 +172,8 @@
   <data name="Library_NoMatchTitle" xml:space="preserve"><value>Nothing matches</value></data>
   <data name="Library_NoMatchText" xml:space="preserve"><value>Try other words, or clear some filters.</value></data>
   <data name="Library_MatchCount" xml:space="preserve"><value>{0} found</value></data>
+  <data name="Library_Counting" xml:space="preserve"><value>Counting…</value></data>
+  <data name="Library_LoadingBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Loading files</value></data>
   <data name="Library_Filters" xml:space="preserve"><value>Filters</value></data>
   <data name="Library_FiltersActive" xml:space="preserve"><value>Filters ({0})</value></data>
   <data name="Library_ScopeMissing" xml:space="preserve"><value>Not found</value></data>

@@ -47,6 +47,8 @@ public sealed partial class LibraryPage : Page
     protected override async void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
+        ViewModel.SelectionRestoreRequested -= OnSelectionRestoreRequested;
+        ViewModel.SelectionRestoreRequested += OnSelectionRestoreRequested;
         var scope = LibraryScope.FromParameter(e.Parameter as string);
         await ViewModel.InitializeAsync(scope);
     }
@@ -54,6 +56,7 @@ public sealed partial class LibraryPage : Page
     protected override async void OnNavigatedFrom(NavigationEventArgs e)
     {
         base.OnNavigatedFrom(e);
+        ViewModel.SelectionRestoreRequested -= OnSelectionRestoreRequested;
         if (IsPreviewOpen)
         {
             await ClosePreviewAsync(); // releases the session's file handle
@@ -61,6 +64,15 @@ public sealed partial class LibraryPage : Page
     }
 
     // ------------------------------------------------------------------ thumbnails and preview
+
+    /// <summary>After a refresh, re-selects the rows that were selected before and are still listed.</summary>
+    private void OnSelectionRestoreRequested(object? sender, IReadOnlyList<ItemRow> rows)
+    {
+        foreach (var row in rows)
+        {
+            ItemsList.SelectedItems.Add(row);
+        }
+    }
 
     /// <summary>Rows request their thumbnail when they appear and cancel it (and drop the bitmap) when recycled.</summary>
     private void OnItemContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
