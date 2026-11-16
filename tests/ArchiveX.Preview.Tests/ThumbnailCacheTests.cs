@@ -197,6 +197,8 @@ public class ThumbnailCacheTests
 
         using var restarted = Create(dir);
         Assert.Null(await restarted.TryGetAsync(Key(2), Ct));
+        // The startup listing (which removes stray temp files) runs in the background since Phase 8; usage waits for it.
+        await restarted.GetUsageAsync(Ct);
         Assert.False(File.Exists(temp));
         Assert.NotNull(await restarted.TryGetAsync(Key(1), Ct));
     }

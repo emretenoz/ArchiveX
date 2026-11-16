@@ -35,6 +35,7 @@ public sealed class ThumbnailCache : IThumbnailCache, IDisposable
     private readonly Lock _lock = new();
     private Dictionary<string, (long Size, DateTime LastUse)>? _index;
     private long _total;
+    private int _indexStarted;
 
     public ThumbnailCache(IAppPaths paths, ISettingsService settings, IClock clock, ILogger<ThumbnailCache> logger)
     {
@@ -55,7 +56,10 @@ public sealed class ThumbnailCache : IThumbnailCache, IDisposable
     public async Task<ThumbnailCacheEntry?> TryGetAsync(string key, CancellationToken cancellationToken = default)
     {
         var path = EntryPath(key);
-        await EnsureIndexAsync(cancellationToken).ConfigureAwait(false);
+        // Phase 8: a read does not wait for the usage index (built by listing every entry: ~3 s for 100,000 entries after a
+        // restart, during which every visible row waited). The index is built in the background; until it exists, hits
+        // simply do not refresh their LRU time. Stores, usage and trimming still wait for it.
+        StartIndexBuild();
         byte[] bytes;
         try
         {
@@ -277,6 +281,27 @@ public sealed class ThumbnailCache : IThumbnailCache, IDisposable
     }
 
     /// <summary>Builds the in-memory index once (file sizes and last-use times) and removes stray temporary files.</summary>
+    private void StartIndexBuild()
+    {
+        if (Volatile.Read(ref _index) is not null || Interlocked.Exchange(ref _indexStarted, 1) == 1)
+        {
+            return;
+        }
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await EnsureIndexAsync(CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ObjectDisposedException)
+            {
+                Volatile.Write(ref _indexStarted, 0); // the next request tries again
+                _logger.LogWarning(ex, "Thumbnail cache index could not be built");
+            }
+        });
+    }
+
     private async Task EnsureIndexAsync(CancellationToken cancellationToken)
     {
         if (Volatile.Read(ref _index) is not null)
@@ -297,7 +322,8 @@ public sealed class ThumbnailCache : IThumbnailCache, IDisposable
             await Task.Run(
                 () =>
                 {
-                    foreach (var file in EnumerateOwnFiles())
+                    // Size and time come from the directory listing itself (Phase 8: no extra metadata call per entry).
+                    foreach (var (file, length, lastWrite) in EnumerateOwnFilesWithMetadata())
                     {
                         if (file.EndsWith(TempExtension, StringComparison.OrdinalIgnoreCase))
                         {
@@ -305,16 +331,8 @@ public sealed class ThumbnailCache : IThumbnailCache, IDisposable
                             continue;
                         }
 
-                        try
-                        {
-                            var info = new FileInfo(file);
-                            index[Path.GetFileNameWithoutExtension(file)] = (info.Length, info.LastWriteTimeUtc);
-                            total += info.Length;
-                        }
-                        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                        {
-                            // skipped: unreadable entries are retried as misses
-                        }
+                        index[Path.GetFileNameWithoutExtension(file)] = (length, lastWrite);
+                        total += length;
                     }
                 },
                 cancellationToken).ConfigureAwait(false);
@@ -347,6 +365,31 @@ public sealed class ThumbnailCache : IThumbnailCache, IDisposable
             IgnoreInaccessible = true,
         };
         return System.IO.Directory.EnumerateFiles(_root, "*", options).Where(IsOwnFile);
+    }
+
+    /// <summary><see cref="EnumerateOwnFiles"/> with the size and write time the listing already returned.</summary>
+    private IEnumerable<(string Path, long Length, DateTime LastWriteUtc)> EnumerateOwnFilesWithMetadata()
+    {
+        if (!System.IO.Directory.Exists(_root))
+        {
+            return [];
+        }
+
+        var options = new EnumerationOptions
+        {
+            RecurseSubdirectories = true,
+            MaxRecursionDepth = 1,
+            AttributesToSkip = FileAttributes.ReparsePoint,
+            IgnoreInaccessible = true,
+        };
+        var entries = new System.IO.Enumeration.FileSystemEnumerable<(string, long, DateTime)>(
+            _root,
+            (ref System.IO.Enumeration.FileSystemEntry e) => (e.ToFullPath(), e.Length, e.LastWriteTimeUtc.UtcDateTime),
+            options)
+        {
+            ShouldIncludePredicate = (ref System.IO.Enumeration.FileSystemEntry e) => !e.IsDirectory,
+        };
+        return entries.Where(e => IsOwnFile(e.Item1));
     }
 
     /// <summary>The single gate every deletion passes: inside the cache folder and named like a cache file.</summary>
