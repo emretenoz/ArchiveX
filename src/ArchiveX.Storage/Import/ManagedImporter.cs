@@ -40,14 +40,15 @@ public sealed class ManagedImporter : IManagedImporter
     private readonly IClock _clock;
     private readonly ILogger<ManagedImporter> _logger;
     private readonly ImporterHooks _hooks;
+    private readonly BlobGate _gate;
     private int _active;
 
-    public ManagedImporter(IManagedStorageLocation location, IImportJournal journal, IContentHasher hasher, IClock clock, ILogger<ManagedImporter> logger)
-        : this(location, journal, hasher, clock, logger, new ImporterHooks())
+    public ManagedImporter(IManagedStorageLocation location, IImportJournal journal, IContentHasher hasher, IClock clock, ILogger<ManagedImporter> logger, BlobGate gate)
+        : this(location, journal, hasher, clock, logger, new ImporterHooks(), gate)
     {
     }
 
-    internal ManagedImporter(IManagedStorageLocation location, IImportJournal journal, IContentHasher hasher, IClock clock, ILogger<ManagedImporter> logger, ImporterHooks hooks)
+    internal ManagedImporter(IManagedStorageLocation location, IImportJournal journal, IContentHasher hasher, IClock clock, ILogger<ManagedImporter> logger, ImporterHooks hooks, BlobGate? gate = null)
     {
         _location = location ?? throw new ArgumentNullException(nameof(location));
         _journal = journal ?? throw new ArgumentNullException(nameof(journal));
@@ -55,6 +56,7 @@ public sealed class ManagedImporter : IManagedImporter
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _hooks = hooks ?? throw new ArgumentNullException(nameof(hooks));
+        _gate = gate ?? new BlobGate();
     }
 
     /// <summary>Number of imports currently running in this process.</summary>
@@ -106,7 +108,7 @@ public sealed class ManagedImporter : IManagedImporter
 
         progress?.Report(new ImportProgress(ImportStage.Preparing, 0, size));
         var stagingPath = vault.NewStagingPath();
-        var jobId = await _journal.StartAsync(sourcePath, stagingPath, size, cancellationToken).ConfigureAwait(false);
+        var jobId = await _journal.StartAsync(sourcePath, stagingPath, size, request.BackgroundJobId, cancellationToken).ConfigureAwait(false);
         _logger.LogInformation("Import {Job} started: {Source} ({Size} bytes)", jobId, sourcePath, size);
 
         try
@@ -127,7 +129,12 @@ public sealed class ManagedImporter : IManagedImporter
 
             // Point of no return: from here on cancellation is ignored so the blob is never left half-committed.
             progress?.Report(new ImportProgress(ImportStage.Finalizing, size, size));
-            var deduplicated = await FinalizeAsync(vault, stagingPath, hash, size).ConfigureAwait(false);
+            bool deduplicated;
+            using (await _gate.AcquireAsync(hash, CancellationToken.None).ConfigureAwait(false))
+            {
+                deduplicated = await FinalizeAsync(vault, stagingPath, hash, size).ConfigureAwait(false);
+            }
+
             _hooks.AfterFinalize?.Invoke(jobId);
 
             var now = _clock.UtcNow;

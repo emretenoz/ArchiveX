@@ -1,5 +1,8 @@
 using ArchiveX.Application.Abstractions;
+using ArchiveX.Application.Activity;
 using ArchiveX.Application.Catalog;
+using ArchiveX.Application.Integrity;
+using ArchiveX.Application.Jobs;
 using ArchiveX.Application.Organization;
 using ArchiveX.Application.Persistence;
 using ArchiveX.Application.Preview;
@@ -7,6 +10,7 @@ using ArchiveX.Application.Settings;
 using ArchiveX.Application.Sources;
 using ArchiveX.Application.Storage;
 using ArchiveX.Infrastructure.Catalog;
+using ArchiveX.Infrastructure.Jobs;
 using ArchiveX.Infrastructure.Persistence;
 using ArchiveX.Infrastructure.Persistence.Migrations;
 using ArchiveX.Infrastructure.Settings;
@@ -46,6 +50,15 @@ public static class DependencyInjection
         services.AddSingleton<ISourceCatalog>(sp => sp.GetRequiredService<SqliteSourceService>());
         services.AddSingleton<IImportJournal, SqliteImportJournal>();
         services.AddSingleton<IManagedStorageLocation, SqliteManagedStorageLocation>();
+
+        // Reliability: jobs, activity, integrity results, duplicates, database health
+        services.AddSingleton<IJobStore, SqliteJobStore>();
+        services.AddSingleton<IActivityLog, SqliteActivityLog>();
+        services.AddSingleton<IIntegrityStore, SqliteIntegrityStore>();
+        services.AddSingleton<IDuplicateCatalog, SqliteDuplicateCatalog>();
+        services.AddSingleton<IDatabaseHealth, DatabaseHealthService>();
+        services.AddSingleton<IJobHandler, DatabaseCheckJobHandler>();
+        services.AddSingleton<IJobHandler, SearchIndexRebuildJobHandler>();
         return services;
     }
 }

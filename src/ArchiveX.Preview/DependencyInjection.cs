@@ -1,4 +1,6 @@
+using ArchiveX.Application.Jobs;
 using ArchiveX.Application.Preview;
+using ArchiveX.Application.Recovery;
 using ArchiveX.Preview.Detection;
 using ArchiveX.Preview.Imaging;
 using ArchiveX.Preview.Media;
@@ -28,6 +30,8 @@ public static class DependencyInjection
         services.AddSingleton<IThumbnailCache>(sp => sp.GetRequiredService<ThumbnailCache>());
         services.AddSingleton<IThumbnailService, ThumbnailService>();
         services.AddSingleton<TemporaryCopies>();
+        services.AddSingleton<IJobHandler, CacheMaintenanceJobHandler>();
+        services.AddSingleton<ITemporaryArtifactSource, OpenCopiesArtifactSource>();
         services.AddSingleton<PreviewService>();
         services.AddSingleton<IPreviewService>(sp => sp.GetRequiredService<PreviewService>());
         return services;

@@ -1,0 +1,62 @@
+namespace ArchiveX.Domain.Jobs;
+
+/// <summary>
+/// Kinds of durable background work. Values are persisted (<c>BackgroundJobs.job_type</c> stores the name,
+/// <c>kind</c> the number) and pinned by tests. Short UI operations (thumbnails, previews) are not jobs.
+/// </summary>
+public enum JobKind
+{
+    FolderScan = 1,
+    ManagedImport = 2,
+    BlobVerification = 3,
+    DatabaseCheck = 4,
+    DuplicateAnalysis = 5,
+    SearchIndexRebuild = 6,
+    CacheMaintenance = 7,
+}
+
+/// <summary>Scheduling priority. User-initiated work always runs before maintenance.</summary>
+public enum JobPriority
+{
+    Maintenance = 0,
+    Normal = 1,
+    User = 2,
+}
+
+/// <summary>Which pool of worker slots a job consumes.</summary>
+public enum JobResourceClass
+{
+    /// <summary>Large sequential reads/writes (imports, verification, hashing). Few slots: HDD friendly.</summary>
+    Disk = 0,
+
+    /// <summary>Mostly CPU or database work.</summary>
+    Cpu = 1,
+}
+
+/// <summary>Allowed state changes of a background job. Anything else is a programming error or a lost race.</summary>
+public static class JobTransitions
+{
+    public static bool IsActive(JobState state) => state is JobState.Pending or JobState.Running or JobState.Paused or JobState.Interrupted;
+
+    public static bool IsTerminal(JobState state) => state is JobState.Completed or JobState.Failed or JobState.Cancelled;
+
+    public static bool IsAllowed(JobState from, JobState to) => (from, to) switch
+    {
+        (JobState.Pending, JobState.Running or JobState.Paused or JobState.Cancelled) => true,
+        // Running → Pending: scheduled retry after a transient failure, or a graceful shutdown with a saved checkpoint.
+        (JobState.Running, JobState.Completed or JobState.Failed or JobState.Cancelled or JobState.Paused or JobState.Pending or JobState.Interrupted) => true,
+        (JobState.Paused, JobState.Pending or JobState.Cancelled) => true,
+        (JobState.Interrupted, JobState.Pending or JobState.Cancelled or JobState.Failed) => true,
+        // User retry of a finished job.
+        (JobState.Failed or JobState.Cancelled, JobState.Pending) => true,
+        _ => false,
+    };
+
+    public static bool CanPause(JobState state) => state is JobState.Pending or JobState.Running;
+
+    public static bool CanResume(JobState state) => state is JobState.Paused or JobState.Interrupted;
+
+    public static bool CanCancel(JobState state) => IsActive(state);
+
+    public static bool CanRetry(JobState state) => state is JobState.Failed or JobState.Cancelled;
+}

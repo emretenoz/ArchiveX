@@ -234,5 +234,64 @@ internal static class DatabaseBackup
         using var destination = new SqliteConnection(cs);
         destination.Open();
         source.BackupDatabase(destination);
+
+        // A backup is a single self-contained file: rollback-journal mode, so it can be opened read-only for validation
+        // without -wal/-shm companions (the live database stays in WAL mode).
+        using var command = destination.CreateCommand();
+        command.CommandText = "PRAGMA journal_mode = DELETE";
+        command.ExecuteScalar();
+    }
+
+    /// <summary>Applied migrations recorded in a database (empty when it has no ArchiveX history table).</summary>
+    public static IReadOnlyDictionary<int, (string Name, string Checksum)> ReadHistory(SqliteConnection connection)
+    {
+        var hasTable = connection.Scalar<long>(null,
+            "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = $name", ("$name", MigrationRunner.BookkeepingTable)) > 0;
+        var result = new Dictionary<int, (string, string)>();
+        if (!hasTable)
+        {
+            return result;
+        }
+
+        using var command = connection.Command(null, $"SELECT version, name, checksum FROM {MigrationRunner.BookkeepingTable}");
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            result[reader.GetInt32(0)] = (reader.GetString(1), reader.GetString(2));
+        }
+
+        return result;
+    }
+
+    /// <summary>Problems with a recorded migration history compared with the scripts shipped in this build (read-only).</summary>
+    public static IReadOnlyList<string> VerifyHistory(IReadOnlyDictionary<int, (string Name, string Checksum)> applied, IReadOnlyList<Migration> known)
+    {
+        var problems = new List<string>();
+        if (applied.Count == 0)
+        {
+            problems.Add("No ArchiveX migration history was found.");
+            return problems;
+        }
+
+        var max = applied.Keys.Max();
+        if (max > known.Count)
+        {
+            problems.Add($"Schema version {max} was written by a newer ArchiveX (this build supports up to {known.Count}).");
+        }
+
+        if (!applied.Keys.Order().SequenceEqual(Enumerable.Range(1, applied.Count)))
+        {
+            problems.Add("The migration history has gaps.");
+        }
+
+        foreach (var (version, (name, checksum)) in applied.Where(a => a.Key >= 1 && a.Key <= known.Count).OrderBy(a => a.Key))
+        {
+            if (!string.Equals(known[version - 1].Checksum, checksum, StringComparison.Ordinal))
+            {
+                problems.Add($"Applied migration {version} ({name}) does not match the script shipped with this build.");
+            }
+        }
+
+        return problems;
     }
 }

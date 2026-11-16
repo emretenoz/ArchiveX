@@ -1,4 +1,5 @@
 using ArchiveX.Application.Abstractions;
+using ArchiveX.Application.Activity;
 using ArchiveX.Application.Catalog;
 using ArchiveX.Application.Storage;
 using ArchiveX.Domain.Integrity;
@@ -16,7 +17,7 @@ namespace ArchiveX.Infrastructure.Catalog;
 /// </summary>
 public sealed class SqliteImportJournal : IImportJournal
 {
-    private const string Columns = "id, state, source_path, staging_path, expected_size, content_hash, item_id, error, created_utc, updated_utc";
+    private const string Columns = "id, state, source_path, staging_path, expected_size, content_hash, item_id, error, created_utc, updated_utc, background_job_id";
 
     private readonly SqliteExecutor _db;
     private readonly IClock _clock;
@@ -27,7 +28,10 @@ public sealed class SqliteImportJournal : IImportJournal
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
     }
 
-    public Task<Guid> StartAsync(string sourcePath, string stagingPath, long expectedSize, CancellationToken cancellationToken = default)
+    public Task<Guid> StartAsync(string sourcePath, string stagingPath, long expectedSize, CancellationToken cancellationToken = default) =>
+        StartAsync(sourcePath, stagingPath, expectedSize, null, cancellationToken);
+
+    public Task<Guid> StartAsync(string sourcePath, string stagingPath, long expectedSize, Guid? backgroundJobId, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourcePath);
         ArgumentException.ThrowIfNullOrWhiteSpace(stagingPath);
@@ -37,15 +41,20 @@ public sealed class SqliteImportJournal : IImportJournal
                 var id = Guid.CreateVersion7();
                 var now = _clock.UtcNow.ToDb();
                 c.Execute(tx, """
-                    INSERT INTO ImportJobs (id, state, source_path, staging_path, expected_size, created_utc, updated_utc)
-                    VALUES ($id, $s, $src, $stg, $size, $now, $now)
+                    INSERT INTO ImportJobs (id, state, source_path, staging_path, expected_size, created_utc, updated_utc, background_job_id)
+                    VALUES ($id, $s, $src, $stg, $size, $now, $now, $bg)
                     """,
                     ("$id", id.ToDb()), ("$s", (int)JobState.Running), ("$src", sourcePath), ("$stg", stagingPath),
-                    ("$size", expectedSize), ("$now", now));
+                    ("$size", expectedSize), ("$now", now), ("$bg", backgroundJobId?.ToDb()));
                 return id;
             },
             cancellationToken);
     }
+
+    public Task<IReadOnlyList<ImportJobRecord>> GetForBackgroundJobAsync(Guid backgroundJobId, CancellationToken cancellationToken = default) =>
+        _db.ReadAsync<IReadOnlyList<ImportJobRecord>>(
+            c => Read(c, $"SELECT {Columns} FROM ImportJobs WHERE background_job_id = $bg ORDER BY created_utc, id", ("$bg", backgroundJobId.ToDb())),
+            cancellationToken);
 
     public Task MarkVerifiedAsync(Guid jobId, ContentHash hash, CancellationToken cancellationToken = default) =>
         _db.WriteAsync(
@@ -94,8 +103,13 @@ public sealed class SqliteImportJournal : IImportJournal
                     WHERE id = $id
                     """,
                     ("$done", (int)JobState.Completed), ("$item", itemId.ToDb()), ("$h", commit.Blob.Hash.Value), ("$now", now), ("$id", jobId.ToDb()));
-                c.Execute(tx, "INSERT INTO ActivityLog (occurred_utc, kind, item_id, message) VALUES ($t, 'import.completed', $i, $m)",
-                    ("$t", now), ("$i", itemId.ToDb()), ("$m", "Imported into managed vault (original untouched): " + commit.Item.DisplayName));
+                ActivityWriter.Insert(c, tx, _clock, new NewActivity(ActivityCategory.Import, ActivityResult.Succeeded, "import.completed",
+                    "Imported into managed vault (original untouched): " + commit.Item.DisplayName)
+                {
+                    ItemId = itemId,
+                    JobId = BackgroundJobOf(c, tx, jobId),
+                    Arguments = [commit.Item.DisplayName],
+                });
                 return ItemRows.GetItem(c, tx, itemId)!;
             },
             cancellationToken);
@@ -115,12 +129,25 @@ public sealed class SqliteImportJournal : IImportJournal
                 if (c.Execute(tx, "UPDATE ImportJobs SET state = $s, error = $e, updated_utc = $now WHERE id = $id AND state IN (0, 1)",
                     ("$s", (int)state), ("$e", reason), ("$now", now), ("$id", jobId.ToDb())) > 0)
                 {
-                    c.Execute(tx, "INSERT INTO ActivityLog (occurred_utc, kind, message) VALUES ($t, $k, $m)",
-                        ("$t", now), ("$k", "import." + state.ToString().ToLowerInvariant()), ("$m", reason));
+                    var source = c.Scalar<string>(tx, "SELECT source_path FROM ImportJobs WHERE id = $id", ("$id", jobId.ToDb())) ?? string.Empty;
+                    var result = state switch
+                    {
+                        JobState.Failed => ActivityResult.Failed,
+                        JobState.Cancelled => ActivityResult.Cancelled,
+                        _ => ActivityResult.Warning,
+                    };
+                    ActivityWriter.Insert(c, tx, _clock, new NewActivity(ActivityCategory.Import, result, "import." + state.ToString().ToLowerInvariant(), reason)
+                    {
+                        JobId = BackgroundJobOf(c, tx, jobId),
+                        Arguments = [Path.GetFileName(source), reason],
+                    });
                 }
             },
             cancellationToken);
     }
+
+    private static Guid? BackgroundJobOf(SqliteConnection c, SqliteTransaction tx, Guid importJobId) =>
+        c.Scalar<string>(tx, "SELECT background_job_id FROM ImportJobs WHERE id = $id", ("$id", importJobId.ToDb())) is { } bg ? bg.ToGuid() : null;
 
     public Task<IReadOnlyList<ImportJobRecord>> GetUnfinishedAsync(CancellationToken cancellationToken = default) =>
         _db.ReadAsync<IReadOnlyList<ImportJobRecord>>(c => Read(c, $"SELECT {Columns} FROM ImportJobs WHERE state IN (0, 1) ORDER BY created_utc"), cancellationToken);
@@ -148,7 +175,10 @@ public sealed class SqliteImportJournal : IImportJournal
                 r.GetNullableString(6)?.ToGuid(),
                 r.GetNullableString(7),
                 r.GetInt64(8).ToTime(),
-                r.GetInt64(9).ToTime()));
+                r.GetInt64(9).ToTime())
+            {
+                BackgroundJobId = r.GetNullableString(10)?.ToGuid(),
+            });
         }
 
         return list;

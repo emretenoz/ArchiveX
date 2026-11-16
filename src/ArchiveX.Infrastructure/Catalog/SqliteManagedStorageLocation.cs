@@ -1,6 +1,8 @@
 using ArchiveX.Application.Abstractions;
+using ArchiveX.Application.Activity;
 using ArchiveX.Application.Catalog;
 using ArchiveX.Application.Storage;
+using ArchiveX.Domain.Jobs;
 using ArchiveX.Infrastructure.Persistence;
 
 namespace ArchiveX.Infrastructure.Catalog;
@@ -60,8 +62,11 @@ public sealed class SqliteManagedStorageLocation : IManagedStorageLocation
 
                 Directory.CreateDirectory(full);
                 LibrarySettings.Set(c, tx, LibrarySettings.VaultRootKey, full);
-                c.Execute(tx, "INSERT INTO ActivityLog (occurred_utc, kind, message) VALUES ($t, 'vault.relocated', $m)",
-                    ("$t", _clock.UtcNow.ToDb()), ("$m", $"Managed vault location changed from {current} to {full}"));
+                ActivityWriter.Insert(c, tx, _clock, new NewActivity(ActivityCategory.Maintenance, ActivityResult.Succeeded, "vault.relocated",
+                    $"Managed vault location changed from {current} to {full}")
+                {
+                    Arguments = [current, full],
+                });
             },
             cancellationToken);
     }

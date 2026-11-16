@@ -79,6 +79,25 @@ public sealed class TemporaryCopies
         return removed;
     }
 
+    /// <summary>Copy folders older than <paramref name="age"/>: (folder, total size, creation time). Read-only listing.</summary>
+    public IReadOnlyList<(string Folder, long SizeBytes, DateTime CreatedUtc)> ListOlderThan(TimeSpan age)
+    {
+        if (!Directory.Exists(_root))
+        {
+            return [];
+        }
+
+        var cutoff = DateTime.UtcNow - age;
+        var options = new EnumerationOptions { AttributesToSkip = FileAttributes.ReparsePoint };
+        return Directory.EnumerateDirectories(_root, "*", options)
+            .Where(f => Guid.TryParseExact(Path.GetFileName(f), "N", out _) && Directory.GetCreationTimeUtc(f) < cutoff)
+            .Select(f => (f, new DirectoryInfo(f).EnumerateFiles("*", options).Sum(x => x.Length), Directory.GetCreationTimeUtc(f)))
+            .ToArray();
+    }
+
+    /// <summary>Deletes one copy folder (same gate as <see cref="Cleanup"/>: must be a GUID folder directly under the copies root).</summary>
+    public bool Delete(string folder) => DeleteFolder(folder);
+
     internal static string SafeFileName(string name)
     {
         var invalid = Path.GetInvalidFileNameChars();

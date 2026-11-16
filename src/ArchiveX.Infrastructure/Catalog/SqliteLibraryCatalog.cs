@@ -1,7 +1,9 @@
 using System.Globalization;
 using ArchiveX.Application.Abstractions;
+using ArchiveX.Application.Activity;
 using ArchiveX.Application.Catalog;
 using ArchiveX.Domain.Integrity;
+using ArchiveX.Domain.Jobs;
 using ArchiveX.Domain.Library;
 using ArchiveX.Infrastructure.Persistence;
 using Microsoft.Data.Sqlite;
@@ -306,10 +308,12 @@ public sealed class SqliteLibraryCatalog : ILibraryCatalog
                             ? "UPDATE LibraryItems SET trashed_utc = $now, modified_utc = $now WHERE id = $id AND trashed_utc IS NULL"
                             : "UPDATE LibraryItems SET trashed_utc = NULL, modified_utc = $now WHERE id = $id AND trashed_utc IS NOT NULL",
                         ("$now", now), ("$id", id.ToDb()));
-                    c.Execute(tx,
-                        "INSERT INTO ActivityLog (occurred_utc, kind, item_id, message) VALUES ($now, $kind, $id, $msg)",
-                        ("$now", now), ("$kind", trashed ? "item.trashed" : "item.restored"), ("$id", id.ToDb()),
-                        ("$msg", trashed ? "Item moved to ArchiveX trash (files untouched)" : "Item restored from ArchiveX trash"));
+                    ActivityWriter.Insert(c, tx, _clock, new NewActivity(ActivityCategory.Metadata, ActivityResult.Succeeded,
+                        trashed ? "item.trashed" : "item.restored",
+                        trashed ? "Item moved to ArchiveX trash (files untouched)" : "Item restored from ArchiveX trash")
+                    {
+                        ItemId = id,
+                    });
                 }
 
                 _logger.LogInformation("{Count} item(s) {Action}", itemIds.Count, trashed ? "moved to trash" : "restored");

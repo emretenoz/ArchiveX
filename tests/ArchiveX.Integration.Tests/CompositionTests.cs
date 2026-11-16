@@ -26,7 +26,8 @@ public class CompositionTests
             .AddArchiveXApplication()
             .AddArchiveXStorage()
             .AddArchiveXIndexing()
-            .AddArchiveXPreview();
+            .AddArchiveXPreview()
+            .AddArchiveXDiagnostics();
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
     }
 
@@ -81,5 +82,26 @@ public class CompositionTests
         var current = second.GetRequiredService<ISettingsService>().Current;
         Assert.Equal(ThemePreference.Light, current.Theme);
         Assert.Equal(LanguagePreference.Turkish, current.Language);
+    }
+}
+
+/// <summary>The job engine as composed in the app.</summary>
+public class JobCompositionTests
+{
+    [Fact]
+    public void Every_job_kind_has_exactly_one_handler_and_the_scheduler_resolves()
+    {
+        using var dir = new TestDirectory();
+        var services = new ServiceCollection();
+        services.AddLogging(b => b.SetMinimumLevel(LogLevel.Warning));
+        services.AddArchiveXInfrastructure(new AppPaths(dir.Path)).AddArchiveXApplication().AddArchiveXStorage()
+            .AddArchiveXIndexing().AddArchiveXPreview().AddArchiveXDiagnostics();
+        using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+
+        var kinds = provider.GetServices<ArchiveX.Application.Jobs.IJobHandler>().Select(h => h.Kind).ToArray();
+        Assert.Equal(Enum.GetValues<ArchiveX.Domain.Jobs.JobKind>().Order(), kinds.Order());
+        Assert.Same(provider.GetRequiredService<ArchiveX.Application.Jobs.IJobScheduler>(), provider.GetRequiredService<ArchiveX.Application.Jobs.JobScheduler>());
+        Assert.NotNull(provider.GetRequiredService<ArchiveX.Application.Diagnostics.DiagnosticsService>());
+        Assert.Equal(2, provider.GetServices<ArchiveX.Application.Recovery.ITemporaryArtifactSource>().Count());
     }
 }

@@ -1,7 +1,9 @@
 using System.Text.Json;
 using ArchiveX.Application.Abstractions;
+using ArchiveX.Application.Activity;
 using ArchiveX.Application.Catalog;
 using ArchiveX.Application.Sources;
+using ArchiveX.Domain.Jobs;
 using ArchiveX.Domain.Library;
 using ArchiveX.Infrastructure.Persistence;
 using Microsoft.Data.Sqlite;
@@ -88,8 +90,11 @@ public sealed class SqliteSourceService : ISourceService, ISourceCatalog
                     """,
                     ("$id", source.Id.ToDb()), ("$root", full), ("$key", key), ("$name", name),
                     ("$a", (int)source.Availability), ("$t", source.AddedUtc.ToDb()));
-                c.Execute(tx, "INSERT INTO ActivityLog (occurred_utc, kind, message) VALUES ($t, 'source.registered', $m)",
-                    ("$t", source.AddedUtc.ToDb()), ("$m", "Folder registered for referenced indexing: " + full));
+                ActivityWriter.Insert(c, tx, _clock, new NewActivity(ActivityCategory.Source, ActivityResult.Succeeded, "source.registered",
+                    "Folder registered for referenced indexing: " + full)
+                {
+                    Arguments = [full],
+                });
                 _logger.LogInformation("Source registered: {Root}", full);
                 return source;
             },
@@ -153,8 +158,11 @@ public sealed class SqliteSourceService : ISourceService, ISourceCatalog
                 }
 
                 c.Execute(tx, "DELETE FROM Sources WHERE id = $id", ("$id", sourceId.ToDb()));
-                c.Execute(tx, "INSERT INTO ActivityLog (occurred_utc, kind, message) VALUES ($t, 'source.removed', $m)",
-                    ("$t", _clock.UtcNow.ToDb()), ("$m", "Folder unregistered (files untouched): " + source.RootPath));
+                ActivityWriter.Insert(c, tx, _clock, new NewActivity(ActivityCategory.Source, ActivityResult.Succeeded, "source.removed",
+                    "Folder unregistered (files untouched): " + source.RootPath)
+                {
+                    Arguments = [source.RootPath],
+                });
             },
             cancellationToken);
 
@@ -243,8 +251,12 @@ public sealed class SqliteSourceService : ISourceService, ISourceCatalog
                             ("$path", move.File.Path), ("$key", PathKey.From(move.File.Path)), ("$dir", CatalogWriter.DirectoryKey(move.File.Path)),
                             ("$size", move.File.SizeBytes), ("$lw", move.File.LastWriteUtc.ToDb()), ("$now", now),
                             ("$scan", session.ScanNumber), ("$id", move.LocationId.ToDb()));
-                        c.Execute(tx, "INSERT INTO ActivityLog (occurred_utc, kind, item_id, message) VALUES ($t, 'item.moved', $i, $m)",
-                            ("$t", now), ("$i", itemId.ToDb()), ("$m", $"File moved or renamed: {oldPath} -> {move.File.Path}"));
+                        ActivityWriter.Insert(c, tx, _clock, new NewActivity(ActivityCategory.Scan, ActivityResult.Info, "item.moved",
+                            $"File moved or renamed: {oldPath} -> {move.File.Path}")
+                        {
+                            ItemId = itemId,
+                            Arguments = [oldPath ?? string.Empty, move.File.Path],
+                        });
                         return true;
                     });
                     if (ok)

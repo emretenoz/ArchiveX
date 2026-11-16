@@ -23,6 +23,9 @@ public sealed record ImportRequest(string SourcePath)
 
     /// <summary>Add the managed copy to this existing item instead of creating a new item.</summary>
     public Guid? AttachToItemId { get; init; }
+
+    /// <summary>The background job (import batch) this file belongs to; recorded in the journal for idempotent resume.</summary>
+    public Guid? BackgroundJobId { get; init; }
 }
 
 public enum ImportStage
@@ -96,7 +99,11 @@ public sealed record ImportJobRecord(
     Guid? ItemId,
     string? Error,
     DateTimeOffset CreatedUtc,
-    DateTimeOffset UpdatedUtc);
+    DateTimeOffset UpdatedUtc)
+{
+    /// <summary>Import batch job that started this file import, if any.</summary>
+    public Guid? BackgroundJobId { get; init; }
+}
 
 public sealed record ImportCommit(ManagedBlob Blob, NewLibraryItem Item, Guid? AttachToItemId);
 
@@ -104,6 +111,11 @@ public sealed record ImportCommit(ManagedBlob Blob, NewLibraryItem Item, Guid? A
 public interface IImportJournal
 {
     Task<Guid> StartAsync(string sourcePath, string stagingPath, long expectedSize, CancellationToken cancellationToken = default);
+
+    Task<Guid> StartAsync(string sourcePath, string stagingPath, long expectedSize, Guid? backgroundJobId, CancellationToken cancellationToken = default);
+
+    /// <summary>Per-file journal rows created by one import batch job (to skip files already imported after a resume).</summary>
+    Task<IReadOnlyList<ImportJobRecord>> GetForBackgroundJobAsync(Guid backgroundJobId, CancellationToken cancellationToken = default);
 
     Task MarkVerifiedAsync(Guid jobId, ContentHash hash, CancellationToken cancellationToken = default);
 
