@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>ArchiveX.Indexing</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ArchiveX.Domain\ArchiveX.Domain.csproj" />
+    <ProjectReference Include="..\ArchiveX.Application\ArchiveX.Application.csproj" />
+  </ItemGroup>
+</Project>

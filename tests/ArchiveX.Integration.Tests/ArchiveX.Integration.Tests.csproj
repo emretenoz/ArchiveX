@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ArchiveX.Infrastructure\ArchiveX.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\ArchiveX.Storage\ArchiveX.Storage.csproj" />
+    <ProjectReference Include="..\..\src\ArchiveX.Indexing\ArchiveX.Indexing.csproj" />
+    <ProjectReference Include="..\..\src\ArchiveX.Preview\ArchiveX.Preview.csproj" />
+  </ItemGroup>
+</Project>

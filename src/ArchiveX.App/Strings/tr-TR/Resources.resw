@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>  <data name="App_TitleText.Text" xml:space="preserve"><value>ArchiveX</value></data>
+  <data name="Nav_Dashboard.Content" xml:space="preserve"><value>Pano</value></data>
+  <data name="Nav_AllFiles.Content" xml:space="preserve"><value>Tüm Dosyalar</value></data>
+  <data name="Nav_Managed.Content" xml:space="preserve"><value>Yönetilen Arşiv</value></data>
+  <data name="Nav_Referenced.Content" xml:space="preserve"><value>Başvurulan Klasörler</value></data>
+  <data name="Nav_Collections.Content" xml:space="preserve"><value>Koleksiyonlar</value></data>
+  <data name="Nav_Tags.Content" xml:space="preserve"><value>Etiketler</value></data>
+  <data name="Nav_Recent.Content" xml:space="preserve"><value>Son Dosyalar</value></data>
+  <data name="Nav_Duplicates.Content" xml:space="preserve"><value>Yinelenenler</value></data>
+  <data name="Nav_Integrity.Content" xml:space="preserve"><value>Bütünlük Merkezi</value></data>
+  <data name="Nav_Activity.Content" xml:space="preserve"><value>Etkinlik</value></data>
+  <data name="Section_AllFiles_Description" xml:space="preserve"><value>Yönetilen ve başvurulan tüm öğelere tek bir birleşik kitaplıkta göz atın.</value></data>
+  <data name="Section_Managed_Description" xml:space="preserve"><value>SHA-256 doğrulamasıyla ArchiveX kasasına kopyalanan dosyalar.</value></data>
+  <data name="Section_Referenced_Description" xml:space="preserve"><value>Yerinde dizinlenen klasörler. Özgün dosyalar asla değiştirilmez.</value></data>
+  <data name="Section_Collections_Description" xml:space="preserve"><value>Sanal gruplar. Bir dosyayı koleksiyona eklemek onu asla kopyalamaz.</value></data>
+  <data name="Section_Tags_Description" xml:space="preserve"><value>Öğeleri düzenlemek için renkli manuel etiketler.</value></data>
+  <data name="Section_Recent_Description" xml:space="preserve"><value>Son eklenen ve açılan öğeler.</value></data>
+  <data name="Section_Duplicates_Description" xml:space="preserve"><value>Aynı içeriğe sahip öğeler.</value></data>
+  <data name="Section_Integrity_Description" xml:space="preserve"><value>Blob doğrulama, veritabanı denetimleri ve yarıda kalan işlemlerin kurtarılması.</value></data>
+  <data name="Section_Activity_Description" xml:space="preserve"><value>İçe aktarma, tarama ve diğer işlemlerin kaydı.</value></data>
+  <data name="Section_PlannedPhase" xml:space="preserve"><value>Faz {0} için planlandı. Bu bölüm henüz uygulanmadı.</value></data>
+  <data name="Dashboard_Title.Text" xml:space="preserve"><value>Pano</value></data>
+  <data name="Dashboard_Subtitle.Text" xml:space="preserve"><value>Kitaplığınıza genel bakış</value></data>
+  <data name="Dashboard_NoDataInfo.Title" xml:space="preserve"><value>Henüz kitaplık yok</value></data>
+  <data name="Dashboard_NoDataInfo.Message" xml:space="preserve"><value>Katalog veritabanı Faz 2&apos;de gelecek. İstatistikler asla tahmin edilmez; gerçek veri olana kadar kutular boş kalır.</value></data>
+  <data name="Dashboard_StatItems.Text" xml:space="preserve"><value>Dizinlenen öğeler</value></data>
+  <data name="Dashboard_StatManaged.Text" xml:space="preserve"><value>Kullanılan yönetilen depolama</value></data>
+  <data name="Dashboard_StatReferenced.Text" xml:space="preserve"><value>Başvurulan veri boyutu</value></data>
+  <data name="Dashboard_StatReferencedHint.Text" xml:space="preserve"><value>ArchiveX tarafından depolanmaz</value></data>
+  <data name="Dashboard_StatCollections.Text" xml:space="preserve"><value>Koleksiyonlar</value></data>
+  <data name="Dashboard_NoData.Text" xml:space="preserve"><value>Henüz mevcut değil</value></data>
+  <data name="Dashboard_RecentHeader.Text" xml:space="preserve"><value>Son içe aktarmalar</value></data>
+  <data name="Dashboard_RecentEmpty.Text" xml:space="preserve"><value>Yönetilen içe aktarma henüz uygulanmadı (Faz 3).</value></data>
+  <data name="Dashboard_SourcesHeader.Text" xml:space="preserve"><value>Dizinlenen kaynaklar</value></data>
+  <data name="Dashboard_SourcesEmpty.Text" xml:space="preserve"><value>Başvurulan klasörler henüz uygulanmadı (Faz 3).</value></data>
+  <data name="Dashboard_JobsHeader.Text" xml:space="preserve"><value>Arka plan görevleri</value></data>
+  <data name="Dashboard_JobsEmpty.Text" xml:space="preserve"><value>Arka plan iş motoru henüz uygulanmadı (Faz 6).</value></data>
+  <data name="Dashboard_IntegrityHeader.Text" xml:space="preserve"><value>Bütünlük uyarıları</value></data>
+  <data name="Dashboard_IntegrityEmpty.Text" xml:space="preserve"><value>Bütünlük denetimleri henüz uygulanmadı (Faz 6).</value></data>
+  <data name="Dashboard_EnvHeader.Text" xml:space="preserve"><value>Uygulama verileri</value></data>
+  <data name="Dashboard_DataFolderLabel.Text" xml:space="preserve"><value>Veri klasörü</value></data>
+  <data name="Dashboard_LogsFolderLabel.Text" xml:space="preserve"><value>Günlük klasörü</value></data>
+  <data name="Dashboard_VersionLabel.Text" xml:space="preserve"><value>Sürüm</value></data>
+  <data name="Settings_Title.Text" xml:space="preserve"><value>Ayarlar</value></data>
+  <data name="Settings_SaveErrorInfo.Title" xml:space="preserve"><value>Ayarlar kaydedilemedi</value></data>
+  <data name="Settings_SaveErrorInfo.Message" xml:space="preserve"><value>Ayrıntılar günlük dosyasına yazıldı.</value></data>
+  <data name="Settings_AppearanceHeader.Text" xml:space="preserve"><value>Görünüm</value></data>
+  <data name="Settings_Theme.Header" xml:space="preserve"><value>Tema</value></data>
+  <data name="Settings_ThemeSystem.Content" xml:space="preserve"><value>Sistem ayarını kullan</value></data>
+  <data name="Settings_ThemeLight.Content" xml:space="preserve"><value>Açık</value></data>
+  <data name="Settings_ThemeDark.Content" xml:space="preserve"><value>Koyu</value></data>
+  <data name="Settings_LanguageHeader.Text" xml:space="preserve"><value>Dil</value></data>
+  <data name="Settings_Language.Header" xml:space="preserve"><value>Görüntüleme dili</value></data>
+  <data name="Settings_LanguageSystem.Content" xml:space="preserve"><value>Sistem dilini kullan</value></data>
+  <data name="Settings_LanguageEnglish.Content" xml:space="preserve"><value>English</value></data>
+  <data name="Settings_LanguageTurkish.Content" xml:space="preserve"><value>Türkçe</value></data>
+  <data name="Settings_RestartInfo.Title" xml:space="preserve"><value>Yeniden başlatma gerekli</value></data>
+  <data name="Settings_RestartInfo.Message" xml:space="preserve"><value>Yeni dil ArchiveX yeniden başlatıldıktan sonra uygulanır.</value></data>
+  <data name="Settings_DataHeader.Text" xml:space="preserve"><value>Veri ve tanılama</value></data>
+  <data name="Settings_PrivacyNote.Text" xml:space="preserve"><value>ArchiveX yerel önceliklidir: hesap, bulut yüklemesi veya telemetri yoktur. Uygulama verileri burada saklanır:</value></data>
+  <data name="Settings_OpenDataFolder.Content" xml:space="preserve"><value>Veri klasörünü aç</value></data>
+  <data name="Settings_OpenLogsFolder.Content" xml:space="preserve"><value>Günlük klasörünü aç</value></data>
+</root>

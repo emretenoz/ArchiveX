@@ -1,0 +1,28 @@
+## Build output
+bin/
+obj/
+[Aa]pp[Pp]ackages/
+BundleArtifacts/
+*.msix
+*.msixbundle
+*.appx
+
+## IDE
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.DotSettings.user
+
+## Test output
+TestResults/
+coverage*/
+*.trx
+
+## Local runtime data (never commit user data)
+.archivex-data/
+*.db
+*.db-wal
+*.db-shm
+logs/

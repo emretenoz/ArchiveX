@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>ArchiveX.Domain</RootNamespace>
+  </PropertyGroup>
+  <!-- Domain has no project or package dependencies. -->
+</Project>

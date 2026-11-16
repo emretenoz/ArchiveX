@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ArchiveX.Domain\ArchiveX.Domain.csproj" />
+    <ProjectReference Include="..\..\src\ArchiveX.Application\ArchiveX.Application.csproj" />
+  </ItemGroup>
+</Project>

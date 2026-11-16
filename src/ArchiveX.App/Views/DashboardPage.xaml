@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="ArchiveX.App.Views.DashboardPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ScrollViewer>
+    <StackPanel Padding="{StaticResource PagePadding}" MaxWidth="{StaticResource PageMaxWidth}" Spacing="4">
+      <TextBlock x:Uid="Dashboard_Title" Style="{StaticResource TitleTextBlockStyle}" />
+      <TextBlock x:Uid="Dashboard_Subtitle" Style="{StaticResource MutedBodyStyle}" Margin="0,0,0,12" />
+
+      <InfoBar x:Uid="Dashboard_NoDataInfo" IsOpen="True" IsClosable="False" Severity="Informational" />
+
+      <!-- Statistic tiles: values stay empty until the catalog database exists. -->
+      <Grid ColumnSpacing="12" RowSpacing="12" Margin="0,12,0,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Border Grid.Column="0" Style="{StaticResource CardStyle}">
+          <StackPanel Spacing="6">
+            <TextBlock x:Uid="Dashboard_StatItems" Style="{StaticResource CardLabelStyle}" />
+            <TextBlock Text="—" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <TextBlock x:Uid="Dashboard_NoData" Style="{StaticResource CardLabelStyle}" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="1" Style="{StaticResource CardStyle}">
+          <StackPanel Spacing="6">
+            <TextBlock x:Uid="Dashboard_StatManaged" Style="{StaticResource CardLabelStyle}" />
+            <TextBlock Text="—" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <TextBlock x:Uid="Dashboard_NoData" Style="{StaticResource CardLabelStyle}" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="2" Style="{StaticResource CardStyle}">
+          <StackPanel Spacing="6">
+            <TextBlock x:Uid="Dashboard_StatReferenced" Style="{StaticResource CardLabelStyle}" />
+            <TextBlock Text="—" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <TextBlock x:Uid="Dashboard_StatReferencedHint" Style="{StaticResource CardLabelStyle}" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="3" Style="{StaticResource CardStyle}">
+          <StackPanel Spacing="6">
+            <TextBlock x:Uid="Dashboard_StatCollections" Style="{StaticResource CardLabelStyle}" />
+            <TextBlock Text="—" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <TextBlock x:Uid="Dashboard_NoData" Style="{StaticResource CardLabelStyle}" />
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <Grid ColumnSpacing="12" Margin="0,4,0,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <StackPanel Grid.Column="0">
+          <TextBlock x:Uid="Dashboard_RecentHeader" Style="{StaticResource SectionHeaderStyle}" />
+          <Border Style="{StaticResource CardStyle}">
+            <TextBlock x:Uid="Dashboard_RecentEmpty" Style="{StaticResource MutedBodyStyle}" />
+          </Border>
+          <TextBlock x:Uid="Dashboard_SourcesHeader" Style="{StaticResource SectionHeaderStyle}" />
+          <Border Style="{StaticResource CardStyle}">
+            <TextBlock x:Uid="Dashboard_SourcesEmpty" Style="{StaticResource MutedBodyStyle}" />
+          </Border>
+        </StackPanel>
+        <StackPanel Grid.Column="1">
+          <TextBlock x:Uid="Dashboard_JobsHeader" Style="{StaticResource SectionHeaderStyle}" />
+          <Border Style="{StaticResource CardStyle}">
+            <TextBlock x:Uid="Dashboard_JobsEmpty" Style="{StaticResource MutedBodyStyle}" />
+          </Border>
+          <TextBlock x:Uid="Dashboard_IntegrityHeader" Style="{StaticResource SectionHeaderStyle}" />
+          <Border Style="{StaticResource CardStyle}">
+            <TextBlock x:Uid="Dashboard_IntegrityEmpty" Style="{StaticResource MutedBodyStyle}" />
+          </Border>
+        </StackPanel>
+      </Grid>
+
+      <TextBlock x:Uid="Dashboard_EnvHeader" Style="{StaticResource SectionHeaderStyle}" />
+      <Border Style="{StaticResource CardStyle}">
+        <Grid ColumnSpacing="24" RowSpacing="8">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+          <TextBlock x:Uid="Dashboard_DataFolderLabel" Style="{StaticResource CardLabelStyle}" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.DataDirectory}" IsTextSelectionEnabled="True" TextWrapping="Wrap" />
+          <TextBlock Grid.Row="1" x:Uid="Dashboard_LogsFolderLabel" Style="{StaticResource CardLabelStyle}" VerticalAlignment="Center" />
+          <TextBlock Grid.Row="1" Grid.Column="1" Text="{x:Bind ViewModel.LogsDirectory}" IsTextSelectionEnabled="True" TextWrapping="Wrap" />
+          <TextBlock Grid.Row="2" x:Uid="Dashboard_VersionLabel" Style="{StaticResource CardLabelStyle}" VerticalAlignment="Center" />
+          <TextBlock Grid.Row="2" Grid.Column="1" Text="{x:Bind ViewModel.Version}" IsTextSelectionEnabled="True" />
+        </Grid>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</Page>

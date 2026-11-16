@@ -1,0 +1,45 @@
+using ArchiveX.Application.Abstractions;
+
+namespace ArchiveX.Infrastructure.Paths;
+
+/// <summary>
+/// Resolves application data locations. Default root: %LOCALAPPDATA%\ArchiveX.
+/// The <see cref="DataDirectoryOverrideVariable"/> environment variable redirects all
+/// application data, which keeps tests and experiments away from real user data.
+/// </summary>
+public sealed class AppPaths : IAppPaths
+{
+    public const string DataDirectoryOverrideVariable = "ARCHIVEX_DATA_DIR";
+
+    public AppPaths(string root)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(root);
+        Root = Path.GetFullPath(root);
+        LogsDirectory = Path.Combine(Root, "logs");
+        SettingsFile = Path.Combine(Root, "settings.json");
+    }
+
+    public string Root { get; }
+
+    public string LogsDirectory { get; }
+
+    public string SettingsFile { get; }
+
+    public static AppPaths FromEnvironment()
+    {
+        var overrideRoot = Environment.GetEnvironmentVariable(DataDirectoryOverrideVariable);
+        if (!string.IsNullOrWhiteSpace(overrideRoot))
+        {
+            return new AppPaths(overrideRoot);
+        }
+
+        var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        return new AppPaths(Path.Combine(localAppData, "ArchiveX"));
+    }
+
+    public void EnsureDirectories()
+    {
+        Directory.CreateDirectory(Root);
+        Directory.CreateDirectory(LogsDirectory);
+    }
+}

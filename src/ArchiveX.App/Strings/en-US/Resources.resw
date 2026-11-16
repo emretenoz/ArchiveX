@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>  <data name="App_TitleText.Text" xml:space="preserve"><value>ArchiveX</value></data>
+  <data name="Nav_Dashboard.Content" xml:space="preserve"><value>Dashboard</value></data>
+  <data name="Nav_AllFiles.Content" xml:space="preserve"><value>All Files</value></data>
+  <data name="Nav_Managed.Content" xml:space="preserve"><value>Managed Archive</value></data>
+  <data name="Nav_Referenced.Content" xml:space="preserve"><value>Referenced Folders</value></data>
+  <data name="Nav_Collections.Content" xml:space="preserve"><value>Collections</value></data>
+  <data name="Nav_Tags.Content" xml:space="preserve"><value>Tags</value></data>
+  <data name="Nav_Recent.Content" xml:space="preserve"><value>Recent Files</value></data>
+  <data name="Nav_Duplicates.Content" xml:space="preserve"><value>Duplicates</value></data>
+  <data name="Nav_Integrity.Content" xml:space="preserve"><value>Integrity Center</value></data>
+  <data name="Nav_Activity.Content" xml:space="preserve"><value>Activity</value></data>
+  <data name="Section_AllFiles_Description" xml:space="preserve"><value>Browse every managed and referenced item in one unified library.</value></data>
+  <data name="Section_Managed_Description" xml:space="preserve"><value>Files copied into the ArchiveX vault with SHA-256 verification.</value></data>
+  <data name="Section_Referenced_Description" xml:space="preserve"><value>Folders indexed in place. Original files are never modified.</value></data>
+  <data name="Section_Collections_Description" xml:space="preserve"><value>Virtual groups. Adding a file to a collection never copies it.</value></data>
+  <data name="Section_Tags_Description" xml:space="preserve"><value>Manual tags with colors for organizing items.</value></data>
+  <data name="Section_Recent_Description" xml:space="preserve"><value>Recently added and opened items.</value></data>
+  <data name="Section_Duplicates_Description" xml:space="preserve"><value>Items that share identical content.</value></data>
+  <data name="Section_Integrity_Description" xml:space="preserve"><value>Blob verification, database checks and recovery of interrupted operations.</value></data>
+  <data name="Section_Activity_Description" xml:space="preserve"><value>A log of imports, scans and other operations.</value></data>
+  <data name="Section_PlannedPhase" xml:space="preserve"><value>Planned for Phase {0}. This section is not implemented yet.</value></data>
+  <data name="Dashboard_Title.Text" xml:space="preserve"><value>Dashboard</value></data>
+  <data name="Dashboard_Subtitle.Text" xml:space="preserve"><value>Overview of your library</value></data>
+  <data name="Dashboard_NoDataInfo.Title" xml:space="preserve"><value>No library yet</value></data>
+  <data name="Dashboard_NoDataInfo.Message" xml:space="preserve"><value>The catalog database arrives in Phase 2. Statistics are never estimated, so tiles stay empty until real data exists.</value></data>
+  <data name="Dashboard_StatItems.Text" xml:space="preserve"><value>Indexed items</value></data>
+  <data name="Dashboard_StatManaged.Text" xml:space="preserve"><value>Managed storage used</value></data>
+  <data name="Dashboard_StatReferenced.Text" xml:space="preserve"><value>Referenced data size</value></data>
+  <data name="Dashboard_StatReferencedHint.Text" xml:space="preserve"><value>Not stored by ArchiveX</value></data>
+  <data name="Dashboard_StatCollections.Text" xml:space="preserve"><value>Collections</value></data>
+  <data name="Dashboard_NoData.Text" xml:space="preserve"><value>Not available yet</value></data>
+  <data name="Dashboard_RecentHeader.Text" xml:space="preserve"><value>Recent imports</value></data>
+  <data name="Dashboard_RecentEmpty.Text" xml:space="preserve"><value>Managed import is not implemented yet (Phase 3).</value></data>
+  <data name="Dashboard_SourcesHeader.Text" xml:space="preserve"><value>Indexed sources</value></data>
+  <data name="Dashboard_SourcesEmpty.Text" xml:space="preserve"><value>Referenced folders are not implemented yet (Phase 3).</value></data>
+  <data name="Dashboard_JobsHeader.Text" xml:space="preserve"><value>Background tasks</value></data>
+  <data name="Dashboard_JobsEmpty.Text" xml:space="preserve"><value>The background job engine is not implemented yet (Phase 6).</value></data>
+  <data name="Dashboard_IntegrityHeader.Text" xml:space="preserve"><value>Integrity warnings</value></data>
+  <data name="Dashboard_IntegrityEmpty.Text" xml:space="preserve"><value>Integrity checks are not implemented yet (Phase 6).</value></data>
+  <data name="Dashboard_EnvHeader.Text" xml:space="preserve"><value>Application data</value></data>
+  <data name="Dashboard_DataFolderLabel.Text" xml:space="preserve"><value>Data folder</value></data>
+  <data name="Dashboard_LogsFolderLabel.Text" xml:space="preserve"><value>Log folder</value></data>
+  <data name="Dashboard_VersionLabel.Text" xml:space="preserve"><value>Version</value></data>
+  <data name="Settings_Title.Text" xml:space="preserve"><value>Settings</value></data>
+  <data name="Settings_SaveErrorInfo.Title" xml:space="preserve"><value>Settings could not be saved</value></data>
+  <data name="Settings_SaveErrorInfo.Message" xml:space="preserve"><value>Details were written to the log file.</value></data>
+  <data name="Settings_AppearanceHeader.Text" xml:space="preserve"><value>Appearance</value></data>
+  <data name="Settings_Theme.Header" xml:space="preserve"><value>Theme</value></data>
+  <data name="Settings_ThemeSystem.Content" xml:space="preserve"><value>Use system setting</value></data>
+  <data name="Settings_ThemeLight.Content" xml:space="preserve"><value>Light</value></data>
+  <data name="Settings_ThemeDark.Content" xml:space="preserve"><value>Dark</value></data>
+  <data name="Settings_LanguageHeader.Text" xml:space="preserve"><value>Language</value></data>
+  <data name="Settings_Language.Header" xml:space="preserve"><value>Display language</value></data>
+  <data name="Settings_LanguageSystem.Content" xml:space="preserve"><value>Use system language</value></data>
+  <data name="Settings_LanguageEnglish.Content" xml:space="preserve"><value>English</value></data>
+  <data name="Settings_LanguageTurkish.Content" xml:space="preserve"><value>Türkçe</value></data>
+  <data name="Settings_RestartInfo.Title" xml:space="preserve"><value>Restart required</value></data>
+  <data name="Settings_RestartInfo.Message" xml:space="preserve"><value>The new language is applied after ArchiveX restarts.</value></data>
+  <data name="Settings_DataHeader.Text" xml:space="preserve"><value>Data and diagnostics</value></data>
+  <data name="Settings_PrivacyNote.Text" xml:space="preserve"><value>ArchiveX is local-first: no account, no cloud upload and no telemetry. Application data is stored here:</value></data>
+  <data name="Settings_OpenDataFolder.Content" xml:space="preserve"><value>Open data folder</value></data>
+  <data name="Settings_OpenLogsFolder.Content" xml:space="preserve"><value>Open log folder</value></data>
+</root>

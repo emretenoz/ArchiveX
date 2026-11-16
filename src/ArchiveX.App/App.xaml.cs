@@ -1,0 +1,167 @@
+using System.Globalization;
+using ArchiveX.App.Services;
+using ArchiveX.App.ViewModels;
+using ArchiveX.Application;
+using ArchiveX.Application.Abstractions;
+using ArchiveX.Application.Settings;
+using ArchiveX.Infrastructure;
+using ArchiveX.Infrastructure.Logging;
+using ArchiveX.Infrastructure.Paths;
+using ArchiveX.Storage;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.UI.Xaml;
+using Serilog;
+
+namespace ArchiveX.App;
+
+public partial class App : Microsoft.UI.Xaml.Application
+{
+    private readonly IHost _host;
+    private MainWindow? _window;
+
+    public App()
+    {
+        var paths = AppPaths.FromEnvironment();
+        paths.EnsureDirectories();
+
+        var logger = LoggingSetup.CreateLogger(paths);
+        Log.Logger = logger;
+        RegisterCrashHandlers();
+        Log.Information("ArchiveX {Version} bootstrapping. Data root: {Root}", AppInfo.Version, paths.Root);
+
+        try
+        {
+            _host = BuildHost(paths, logger);
+
+            // Language must be chosen before any XAML resources are loaded.
+            var settings = _host.Services.GetRequiredService<ISettingsService>();
+            StartupLanguage = settings.Current.Language;
+            LanguageSetup.Apply(StartupLanguage);
+            Log.Information("Startup language preference: {Language}", StartupLanguage);
+
+            InitializeComponent();
+        }
+        catch (Exception ex)
+        {
+            Log.Fatal(ex, "Application construction failed");
+            Log.CloseAndFlush();
+            throw;
+        }
+    }
+
+    private static IHost BuildHost(AppPaths paths, Serilog.Core.Logger logger)
+    {
+        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+        {
+            DisableDefaults = true,
+            ContentRootPath = AppContext.BaseDirectory,
+        });
+        builder.Services.AddSerilog(logger, dispose: true);
+        builder.Services
+            .AddArchiveXInfrastructure(paths)
+            .AddArchiveXApplication()
+            .AddArchiveXStorage();
+
+        builder.Services.AddSingleton<ILocalizer, ResourceLocalizer>();
+        builder.Services.AddSingleton<ThemeService>();
+        builder.Services.AddSingleton<MainWindow>();
+        builder.Services.AddTransient<DashboardViewModel>();
+        builder.Services.AddTransient<SettingsViewModel>();
+
+        return builder.Build();
+    }
+
+    public static IServiceProvider Services => ((App)Current)._host.Services;
+
+    /// <summary>Language in effect for this process; changes apply after restart.</summary>
+    public static LanguagePreference StartupLanguage { get; private set; }
+
+    protected override async void OnLaunched(LaunchActivatedEventArgs args)
+    {
+        try
+        {
+            await _host.StartAsync();
+            _window = _host.Services.GetRequiredService<MainWindow>();
+            _window.Closed += OnMainWindowClosed;
+            _window.Activate();
+        }
+        catch (Exception ex)
+        {
+            Log.Fatal(ex, "Startup failed");
+            await Log.CloseAndFlushAsync();
+            throw;
+        }
+    }
+
+    private async void OnMainWindowClosed(object sender, WindowEventArgs args)
+    {
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            await _host.StopAsync(timeout.Token);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Host shutdown did not complete cleanly");
+        }
+        finally
+        {
+            Log.Information("ArchiveX stopped");
+            _host.Dispose();
+            await Log.CloseAndFlushAsync();
+        }
+    }
+
+    private void RegisterCrashHandlers()
+    {
+        UnhandledException += (_, e) =>
+        {
+            Log.Fatal(e.Exception, "Unhandled UI exception: {Message}", e.Message);
+            Log.CloseAndFlush();
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+        {
+            Log.Fatal(e.ExceptionObject as Exception, "Unhandled exception (terminating: {Terminating})", e.IsTerminating);
+            Log.CloseAndFlush();
+        };
+        TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            Log.Error(e.Exception, "Unobserved task exception");
+            e.SetObserved();
+        };
+    }
+}
+
+internal static class AppInfo
+{
+    public static string Version { get; } =
+        typeof(AppInfo).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+}
+
+internal static class LanguageSetup
+{
+    public static string? ToTag(LanguagePreference preference) => preference switch
+    {
+        LanguagePreference.English => "en-US",
+        LanguagePreference.Turkish => "tr-TR",
+        _ => null,
+    };
+
+    public static void Apply(LanguagePreference preference)
+    {
+        var tag = ToTag(preference);
+        if (tag is null)
+        {
+            // "System": leave MRT's default language resolution untouched.
+            // (Assigning an empty override is rejected with E_INVALIDARG in unpackaged apps.)
+            return;
+        }
+
+        Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = tag;
+        var culture = CultureInfo.GetCultureInfo(tag);
+        CultureInfo.DefaultThreadCurrentUICulture = culture;
+        CultureInfo.CurrentUICulture = culture;
+    }
+}
