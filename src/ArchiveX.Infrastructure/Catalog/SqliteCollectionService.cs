@@ -9,7 +9,7 @@ namespace ArchiveX.Infrastructure.Catalog;
 
 public sealed class SqliteCollectionService : ICollectionService
 {
-    private const string Columns = "c.id, c.parent_id, c.name, c.description, c.created_utc, c.modified_utc";
+    private const string Columns = "c.id, c.parent_id, c.name, c.description, c.created_utc, c.modified_utc, c.is_smart";
 
     private readonly SqliteExecutor _db;
     private readonly IClock _clock;
@@ -43,6 +43,96 @@ public sealed class SqliteCollectionService : ICollectionService
             },
             cancellationToken);
     }
+
+    public Task<LibraryCollection> CreateSmartAsync(string name, ItemQuery filter, Guid? parentId = null, string? description = null, CancellationToken cancellationToken = default)
+    {
+        var normalized = LibraryCollection.NormalizeName(name);
+        ArgumentNullException.ThrowIfNull(filter);
+        ItemQuerySql.Validate(filter);
+        var json = SmartFilterJson.Serialize(filter);
+        return _db.WriteAsync(
+            (c, tx) =>
+            {
+                if (parentId is { } p)
+                {
+                    RequireCollection(c, tx, p);
+                }
+
+                RequireManualFilterTarget(c, tx, filter);
+                var id = Guid.CreateVersion7();
+                var now = _clock.UtcNow.ToDb();
+                c.Execute(tx, """
+                    INSERT INTO Collections (id, parent_id, name, description, is_smart, smart_query_json, created_utc, modified_utc)
+                    VALUES ($id, $parent, $name, $desc, 1, $json, $now, $now)
+                    """,
+                    ("$id", id.ToDb()), ("$parent", parentId?.ToDb()), ("$name", normalized),
+                    ("$desc", string.IsNullOrWhiteSpace(description) ? null : description.Trim()), ("$json", json), ("$now", now));
+                return Get(c, tx, id)!;
+            },
+            cancellationToken);
+    }
+
+    public Task UpdateSmartFilterAsync(Guid collectionId, ItemQuery filter, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        ItemQuerySql.Validate(filter);
+        var json = SmartFilterJson.Serialize(filter);
+        return _db.WriteAsync(
+            (c, tx) =>
+            {
+                RequireCollection(c, tx, collectionId);
+                if (!IsSmart(c, tx, collectionId))
+                {
+                    throw new CatalogConflictException("Only a smart collection has a filter.");
+                }
+
+                RequireManualFilterTarget(c, tx, filter);
+                c.Execute(tx, "UPDATE Collections SET smart_query_json = $json, modified_utc = $now WHERE id = $id",
+                    ("$json", json), ("$now", _clock.UtcNow.ToDb()), ("$id", collectionId.ToDb()));
+            },
+            cancellationToken);
+    }
+
+    public Task<ItemQuery?> GetSmartFilterAsync(Guid collectionId, CancellationToken cancellationToken = default) =>
+        _db.ReadAsync(
+            c =>
+            {
+                using var command = c.Command(null, "SELECT is_smart, smart_query_json FROM Collections WHERE id = $id", ("$id", collectionId.ToDb()));
+                using var reader = command.ExecuteReader();
+                if (!reader.Read())
+                {
+                    throw new CatalogNotFoundException($"Collection {collectionId} does not exist.");
+                }
+
+                return reader.GetInt64(0) == 1 ? SmartFilterJson.Deserialize(reader.GetString(1)) : null;
+            },
+            cancellationToken);
+
+    public Task<IReadOnlyList<LibraryCollection>> ListAllAsync(CancellationToken cancellationToken = default) =>
+        _db.ReadAsync<IReadOnlyList<LibraryCollection>>(
+            c => Read(c, null, $"SELECT {Columns} FROM Collections c ORDER BY upper(c.name), c.id"),
+            cancellationToken);
+
+    public Task<IReadOnlyDictionary<Guid, long>> CountMembersAsync(CancellationToken cancellationToken = default) =>
+        _db.ReadAsync<IReadOnlyDictionary<Guid, long>>(
+            c =>
+            {
+                var counts = new Dictionary<Guid, long>();
+                using var command = c.Command(null, """
+                    SELECT ci.collection_id, count(*)
+                    FROM CollectionItems ci JOIN LibraryItems i ON i.id = ci.item_id
+                    WHERE i.trashed_utc IS NULL
+                    GROUP BY ci.collection_id
+                    """);
+                using var reader = command.ExecuteReader();
+                while (reader.Read())
+                {
+                    counts[reader.GetString(0).ToGuid()] = reader.GetInt64(1);
+                }
+
+                return counts;
+            },
+            cancellationToken);
 
     public Task<LibraryCollection?> GetAsync(Guid collectionId, CancellationToken cancellationToken = default) =>
         _db.ReadAsync(c => Get(c, null, collectionId), cancellationToken);
@@ -119,6 +209,11 @@ public sealed class SqliteCollectionService : ICollectionService
             (c, tx) =>
             {
                 RequireCollection(c, tx, collectionId);
+                if (IsSmart(c, tx, collectionId))
+                {
+                    throw new CatalogConflictException("Items cannot be added to a smart collection; its contents come from its filter.");
+                }
+
                 ItemRows.RequireItems(c, tx, itemIds);
                 var added = new List<Guid>();
                 foreach (var id in itemIds.Distinct())
@@ -177,6 +272,25 @@ public sealed class SqliteCollectionService : ICollectionService
         }
     }
 
+    private static bool IsSmart(SqliteConnection c, SqliteTransaction tx, Guid id) =>
+        c.Scalar<long>(tx, "SELECT is_smart FROM Collections WHERE id = $id", ("$id", id.ToDb())) == 1;
+
+    /// <summary>
+    /// A filter may only narrow to a manual collection: smart collections have no stored members,
+    /// and allowing them would let smart collections refer to each other in cycles.
+    /// </summary>
+    private static void RequireManualFilterTarget(SqliteConnection c, SqliteTransaction tx, ItemQuery filter)
+    {
+        if (filter.CollectionId is { } target)
+        {
+            RequireCollection(c, tx, target);
+            if (IsSmart(c, tx, target))
+            {
+                throw new ArgumentException("A smart collection's filter cannot refer to another smart collection.", nameof(filter));
+            }
+        }
+    }
+
     private static LibraryCollection? Get(SqliteConnection c, SqliteTransaction? tx, Guid id) =>
         Read(c, tx, $"SELECT {Columns} FROM Collections c WHERE c.id = $id", ("$id", id.ToDb())) is [var first, ..] ? first : null;
 
@@ -195,6 +309,7 @@ public sealed class SqliteCollectionService : ICollectionService
                 Description = r.GetNullableString(3),
                 CreatedUtc = r.GetInt64(4).ToTime(),
                 ModifiedUtc = r.GetInt64(5).ToTime(),
+                IsSmart = r.GetInt64(6) == 1,
             });
         }
 

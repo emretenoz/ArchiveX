@@ -9,6 +9,9 @@ public interface ITagService
 
     Task<IReadOnlyList<Tag>> ListAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>Number of non-trashed items per tag (tags without items are omitted).</summary>
+    Task<IReadOnlyDictionary<Guid, long>> CountItemsAsync(CancellationToken cancellationToken = default);
+
     Task RenameAsync(Guid tagId, string name, CancellationToken cancellationToken = default);
 
     Task SetColorAsync(Guid tagId, string? color, CancellationToken cancellationToken = default);

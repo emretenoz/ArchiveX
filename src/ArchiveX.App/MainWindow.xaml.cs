@@ -52,6 +52,18 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    /// <summary>
+    /// Clicking the already-selected item raises no SelectionChanged; this returns from a scoped view
+    /// (one collection or tag) to its section page.
+    /// </summary>
+    private void OnNavItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
+    {
+        if (!args.IsSettingsInvoked && args.InvokedItemContainer?.Tag is string key)
+        {
+            NavigateTo(key, args.RecommendedNavigationTransitionInfo);
+        }
+    }
+
     private void NavigateTo(string key, NavigationTransitionInfo? transition = null)
     {
         if (!NavigationCatalog.TryGet(key, out var section))

@@ -44,6 +44,27 @@ public sealed class SqliteTagService : ITagService
     public Task<IReadOnlyList<Tag>> ListAsync(CancellationToken cancellationToken = default) =>
         _db.ReadAsync<IReadOnlyList<Tag>>(c => Read(c, null, "SELECT id, name, color FROM Tags ORDER BY name_key"), cancellationToken);
 
+    public Task<IReadOnlyDictionary<Guid, long>> CountItemsAsync(CancellationToken cancellationToken = default) =>
+        _db.ReadAsync<IReadOnlyDictionary<Guid, long>>(
+            c =>
+            {
+                var counts = new Dictionary<Guid, long>();
+                using var command = c.Command(null, """
+                    SELECT it.tag_id, count(*)
+                    FROM ItemTags it JOIN LibraryItems i ON i.id = it.item_id
+                    WHERE i.trashed_utc IS NULL
+                    GROUP BY it.tag_id
+                    """);
+                using var reader = command.ExecuteReader();
+                while (reader.Read())
+                {
+                    counts[reader.GetString(0).ToGuid()] = reader.GetInt64(1);
+                }
+
+                return counts;
+            },
+            cancellationToken);
+
     public Task RenameAsync(Guid tagId, string name, CancellationToken cancellationToken = default)
     {
         var normalized = Tag.NormalizeName(name);

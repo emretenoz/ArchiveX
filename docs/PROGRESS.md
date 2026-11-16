@@ -170,3 +170,74 @@ every localized key used in code and every enum-derived key exists.
 
 ### Next recommended milestone
 Phase 4 — search UI (FTS5 already in place), filters and sorting, collections and tags UI, saved searches.
+## 2026-11-16 — Milestone: Phase 4 (Search and organization)
+
+### Implemented
+- **Domain:** `FileKind` + `FileKinds` (extension → Image/Video/Audio/Document/Archive/Other, pinned values);
+  `LibraryCollection.IsSmart`.
+- **Application:** `ItemQuery` gains text, referenced folder, file kind, size range, added date (absolute range or
+  rolling days), include-subcollections and relevance sort. `ICollectionService` gains smart collections
+  (create/update/read filter), `ListAllAsync`, `CountMembersAsync`; `ITagService.CountItemsAsync`.
+- **Infrastructure:** `ItemQuerySql` (one parameterized statement: FTS5 `LEFT JOIN` + name substring, every filter,
+  recursive CTE for subcollections), relevance keyset cursor, `SmartFilterJson` (versioned, validated on read).
+  Migration **0003** (additive): `(trashed_utc, extension)` index, index on `is_smart`, four triggers (smart needs a
+  filter; smart has no manual members). Existing data is untouched; the runner backs up before migrating.
+- **App:** always-visible search (Ctrl+F, debounce, Esc), Filters panel (type, size, date incl. custom range, storage,
+  referenced folder, tag, collection + subcollections, favorites only, clear) with an active-filter count and a
+  fade/slide animation; sort (best match / name / date added / size) and direction; multi-selection with bulk
+  favorite / tag / add to collection / remove from this collection; details pane with favorite toggle, tag chips
+  (remove), collection memberships (remove), "Add tag" and "Add to collection" menus that can create new ones.
+  Save filters as a smart collection; a smart collection's view can save changes back. New Collections page
+  (tree, counts, create, subcollection, open, rename, move, delete) and Tags page (color, count, create, edit,
+  delete, show files). New Favorites section; Recent Files now lists the library by date added. Scoped views of one
+  collection or tag. All new strings in en-US and tr-TR.
+
+### Build result
+`dotnet build ArchiveX.sln --no-incremental` → **0 warnings, 0 errors**.
+
+### Test results
+`dotnet test --solution ArchiveX.sln` → **286 total, 286 passed, 0 failed, 0 skipped** (230 existing + 56 new).
+One existing test (`PagingTests.Keyset_paging_returns_every_item_exactly_once_in_order`) iterated every
+`ItemSortField` and treated unknown values as size order; it now has an explicit case for `Relevance` (which falls
+back to name order without text) and fails loudly on any future value. Its assertions are otherwise unchanged.
+New coverage: prefix + substring name search; FTS operators and SQL in search text are plain text; relevance order;
+every sort pages through filtered text results exactly once; file kind, size bounds, absolute and relative dates,
+referenced folder, collection with subcollections, combined filters with trash; contradictory filters rejected;
+2,000-item search bounded at 2 s; smart collections (contents follow filter, full round trip of every field,
+relative date stays relative, no manual members — service and schema, filter needed — schema, no smart-to-smart
+references, update, survives restart, malformed stored filters reported); member/tag counts ignore trash;
+upgrade from a version-2 database keeps items, tags and memberships and takes a backup; `FileKinds` mapping and
+pinned values.
+
+### Verified manually (isolated data dir `%TEMP%\ArchiveX.Phase4` + 15 generated sample files, UI Automation, screenshots)
+- Search: "fatura" (2), "rapor" → yillikrapor2025.docx (substring), "istanbul" → İstanbul…, "islak" → ıslak…,
+  "subat" → Şubat…, "belgeler" (folder in path, 6), "OR" is plain text; sort switches to Best match while searching.
+- Filters: Images (4), Images + 1–10 MB (3), Other (2), ≥ 1 GB (empty state "Nothing matches"), 10–100 MB (4);
+  filter count badge; clear.
+- Created tag "Önemli" (red) from the details pane, favorited a file (star in the list), multi-selected 3 files and
+  added them to a new collection "Tatil 2026"; search by tag and collection name finds them.
+- Restarted the app: favorite, tag and collection were still there. Favorites section and tag view list the item.
+- Collections: subcollection "Fotoğraflar", delete of a parent with children refused with a message, include
+  subcollections filter, removed 2 items from a collection view, moved a subcollection to the top level (the move
+  dialog does not offer the collection itself), deleted a smart collection and a tag after confirmation.
+- Smart collection "Son görseller" (Images, last 7 days) saved from the filter panel (4 items), opened with its
+  filters restored, narrowed to 1–10 MB and updated (tree count 3).
+- Turkish UI in light theme checked (screenshot). Sample files: count, total size and last-write times unchanged.
+
+### Bugs found and fixed during this milestone
+- Toolbar buttons with icon + text had no UI Automation name on the new pages; added `AutomationProperties.Name`.
+- Collection tree selection made with the keyboard/assistive technology did not enable the toolbar (only
+  `ItemInvoked` was handled); `SelectionChanged` is now handled too, and the tree highlights view-model selections.
+- Filter panel buttons were clipped on a smart collection view (three buttons in two columns); moved to their own row.
+- Favorite toggle replaced list rows and lost the selection; `ItemRow` now updates `IsFavorite` in place.
+
+### Known problems / not done
+- Duplicates moved to Phase 6 (ADR-035). Item name/description cannot be edited in the UI yet; no drag and drop.
+- Name-substring matching scans names (no index); fine for the tested sizes, not measured beyond 2,000 items in tests.
+- Search text uses the tokenizer's diacritic folding, but the name-substring part does not fold diacritics
+  ("subat" finds "Şubat" through FTS, not through the substring test).
+- The Sources page toolbar buttons (Phase 3) also lack automation names; not changed in this milestone.
+- Keyboard-only walkthrough and high-contrast theme still not checked (carried over from Phase 1).
+
+### Next recommended milestone
+Phase 5 — preview and media (thumbnails, previews, metadata extraction that can feed `content.text` search).

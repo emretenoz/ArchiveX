@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using ArchiveX.Application.Abstractions;
 using ArchiveX.Application.Catalog;
 using ArchiveX.Domain.Integrity;
@@ -107,35 +106,45 @@ public sealed class SqliteLibraryCatalog : ILibraryCatalog
             throw new ArgumentOutOfRangeException(nameof(query), $"Page size must be 1-{ItemQuery.MaxPageSize}.");
         }
 
-        var cursor = query.Cursor is null ? null : ItemCursor.Decode(query.Cursor, query);
-        var column = SortColumn(query.Sort);
-        var direction = query.Descending ? "DESC" : "ASC";
-        var comparison = query.Descending ? "<" : ">";
+        var builder = ItemQuerySql.Create(query, _clock.UtcNow);
+        var sort = builder.EffectiveSort;
+        var cursor = query.Cursor is null ? null : ItemCursor.Decode(query.Cursor, query, sort);
 
-        var parameters = new List<(string, object?)>();
-        var sql = new StringBuilder("SELECT ").Append(ItemRows.Columns).Append(" FROM LibraryItems i WHERE ");
-        AppendFilters(sql, parameters, query);
+        // Relevance is always best match first (lowest bm25); Descending applies to the other fields only.
+        var descending = sort != ItemSortField.Relevance && query.Descending;
+        var column = builder.SortExpression;
+        var direction = descending ? "DESC" : "ASC";
+        var comparison = descending ? "<" : ">";
+        var withRank = sort == ItemSortField.Relevance;
+
+        var sql = builder.Build(withRank ? ItemRows.Columns + ", " + column : ItemRows.Columns);
         if (cursor is not null)
         {
             sql.Append(CultureInfo.InvariantCulture, $" AND ({column} {comparison} $cv OR ({column} = $cv AND i.id {comparison} $cid))");
-            parameters.Add(("$cv", query.Sort == ItemSortField.Name ? cursor.Value : long.Parse(cursor.Value, CultureInfo.InvariantCulture)));
-            parameters.Add(("$cid", cursor.Id.ToDb()));
+            builder.AddParameter("$cv", cursor.SqlValue);
+            builder.AddParameter("$cid", cursor.Id.ToDb());
         }
 
         sql.Append(CultureInfo.InvariantCulture, $" ORDER BY {column} {direction}, i.id {direction} LIMIT $limit");
-        parameters.Add(("$limit", query.PageSize + 1));
+        builder.AddParameter("$limit", query.PageSize + 1);
         var text = sql.ToString();
+        var parameters = builder.Parameters.ToArray();
 
         return _db.ReadAsync(
             c =>
             {
                 var items = new List<LibraryItem>(query.PageSize + 1);
-                using (var command = c.Command(null, text, [.. parameters]))
+                var ranks = new List<double>(withRank ? query.PageSize + 1 : 0);
+                using (var command = c.Command(null, text, parameters))
                 using (var reader = command.ExecuteReader())
                 {
                     while (reader.Read())
                     {
                         items.Add(ItemRows.ReadItem(reader));
+                        if (withRank)
+                        {
+                            ranks.Add(reader.GetDouble(ItemRows.ColumnCount));
+                        }
                     }
                 }
 
@@ -144,7 +153,10 @@ public sealed class SqliteLibraryCatalog : ILibraryCatalog
                 {
                     items.RemoveAt(items.Count - 1);
                     var last = items[^1];
-                    next = new ItemCursor(query.Sort, query.Descending, SortValue(last, query.Sort), last.Id).Encode();
+                    var value = withRank
+                        ? ranks[items.Count - 1].ToString("R", CultureInfo.InvariantCulture)
+                        : SortValue(last, sort);
+                    next = new ItemCursor(sort, query.Descending, value, last.Id).Encode();
                 }
 
                 return new Page<LibraryItem>(items, next);
@@ -154,12 +166,10 @@ public sealed class SqliteLibraryCatalog : ILibraryCatalog
 
     public Task<long> CountItemsAsync(ItemQuery query, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(query);
-        var parameters = new List<(string, object?)>();
-        var sql = new StringBuilder("SELECT count(*) FROM LibraryItems i WHERE ");
-        AppendFilters(sql, parameters, query);
-        var text = sql.ToString();
-        return _db.ReadAsync(c => c.Scalar<long>(null, text, [.. parameters]), cancellationToken);
+        var builder = ItemQuerySql.Create(query, _clock.UtcNow);
+        var text = builder.Build("count(*)").ToString();
+        var parameters = builder.Parameters.ToArray();
+        return _db.ReadAsync(c => c.Scalar<long>(null, text, parameters), cancellationToken);
     }
 
     public Task RenameAsync(Guid itemId, string displayName, CancellationToken cancellationToken = default)
@@ -306,41 +316,6 @@ public sealed class SqliteLibraryCatalog : ILibraryCatalog
             },
             cancellationToken);
     }
-
-    private static void AppendFilters(StringBuilder sql, List<(string, object?)> parameters, ItemQuery query)
-    {
-        sql.Append(query.Trashed ? "i.trashed_utc IS NOT NULL" : "i.trashed_utc IS NULL");
-        if (query.Storage != StoragePresence.None)
-        {
-            sql.Append(" AND (i.storage_presence & $sp) = $sp");
-            parameters.Add(("$sp", (int)query.Storage));
-        }
-
-        if (query.FavoritesOnly)
-        {
-            sql.Append(" AND i.is_favorite = 1");
-        }
-
-        if (query.CollectionId is { } collectionId)
-        {
-            sql.Append(" AND EXISTS (SELECT 1 FROM CollectionItems ci WHERE ci.item_id = i.id AND ci.collection_id = $col)");
-            parameters.Add(("$col", collectionId.ToDb()));
-        }
-
-        if (query.TagId is { } tagId)
-        {
-            sql.Append(" AND EXISTS (SELECT 1 FROM ItemTags it WHERE it.item_id = i.id AND it.tag_id = $tag)");
-            parameters.Add(("$tag", tagId.ToDb()));
-        }
-    }
-
-    private static string SortColumn(ItemSortField sort) => sort switch
-    {
-        ItemSortField.Name => "i.sort_name",
-        ItemSortField.Added => "i.added_utc",
-        ItemSortField.Size => "i.size_bytes",
-        _ => throw new ArgumentOutOfRangeException(nameof(sort)),
-    };
 
     private static string SortValue(LibraryItem item, ItemSortField sort) => sort switch
     {

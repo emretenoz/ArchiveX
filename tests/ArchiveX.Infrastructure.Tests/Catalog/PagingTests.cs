@@ -49,9 +49,11 @@ public class PagingTests
 
                 var expected = sort switch
                 {
-                    ItemSortField.Name => all.OrderBy(i => i.DisplayName.ToUpperInvariant(), StringComparer.Ordinal).ThenBy(i => i.Id.ToString("D"), StringComparer.Ordinal),
+                    // Relevance without search text falls back to name order.
+                    ItemSortField.Name or ItemSortField.Relevance => all.OrderBy(i => i.DisplayName.ToUpperInvariant(), StringComparer.Ordinal).ThenBy(i => i.Id.ToString("D"), StringComparer.Ordinal),
                     ItemSortField.Added => all.OrderBy(i => i.AddedUtc).ThenBy(i => i.Id.ToString("D"), StringComparer.Ordinal),
-                    _ => all.OrderBy(i => i.SizeBytes).ThenBy(i => i.Id.ToString("D"), StringComparer.Ordinal),
+                    ItemSortField.Size => all.OrderBy(i => i.SizeBytes).ThenBy(i => i.Id.ToString("D"), StringComparer.Ordinal),
+                    _ => throw new InvalidOperationException($"Add the expected order for {sort}."),
                 };
                 var expectedIds = expected.Select(i => i.Id).ToList();
                 if (descending)

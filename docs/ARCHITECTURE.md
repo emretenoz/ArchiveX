@@ -153,7 +153,7 @@ no blob is registered — ArchiveX never moves stored data on its own — and ma
 File: `<root>\library\archivex.db`. Every connection sets `foreign_keys=ON`, `busy_timeout=5000`,
 `synchronous=FULL` (durability over speed). WAL journal mode is persistent and enabled by the migration runner.
 
-**Schema (migration 0001, `STRICT` tables):**
+**Schema (migrations 0001–0003, `STRICT` tables):**
 
 | Table | Purpose |
 |---|---|
@@ -161,7 +161,7 @@ File: `<root>\library\archivex.db`. Every connection sets `foreign_keys=ON`, `bu
 | `FileLocations` | Physical copies. `kind=1` managed → `blob_hash`; `kind=2` referenced → `path` + case-insensitive `path_key` (unique). A CHECK constraint enforces the shape. `dir_key`/`seen_scan` (migration 0002) drive scans. `volume_serial`/`file_id` are reserved and not filled yet. |
 | `ManagedBlobs` | Content-addressed blobs (`hash` PK, size, relative path). `ON DELETE RESTRICT` from locations and versions prevents removing a referenced blob. |
 | `Sources` | Registered referenced folders (Phase 3 fills it). |
-| `Collections`, `CollectionItems` | Nested virtual groups; memberships cascade, items never do. |
+| `Collections`, `CollectionItems` | Nested virtual groups; memberships cascade, items never do. Smart collections (`is_smart`, `smart_query_json`) have a stored filter and no members (triggers from migration 0003). |
 | `Tags`, `ItemTags` | Tags with case-insensitive unique `name_key` and `#RRGGBB` color. |
 | `FileVersions`, `Metadata` | Retained versions (future) and key/value metadata (`content.text` feeds search). |
 | `IndexDocuments`, `ItemSearch` | `doc_id` ↔ item map and the FTS5 table (`unicode61 remove_diacritics 2`, prefix 2/3). |
@@ -180,13 +180,15 @@ and every catalog service refuses to run until the state is `Ready`.
 
 **Catalog services** (Infrastructure, behind Application interfaces):
 - `ILibraryCatalog` — add items with their first location in one transaction, add further copies (an item can be
-  both managed and referenced), keyset-paginated queries (sort by name/added/size, filters for storage kind,
-  favorites, trash, collection, tag), rename/description/favorites, trash/restore (database only, files never touched,
+  both managed and referenced), keyset-paginated queries (search text + filters, sort by name/added/size/relevance; see below),
+  rename/description/favorites, trash/restore (database only, files never touched,
   recorded in `ActivityLog`), location availability, blob registration and reference counts.
 - `ICatalogSearch` — FTS5 search over name, extension, path, description, tags, collections and extracted content;
   bm25 ranking with name weighted highest; `RebuildIndexAsync` for recovery.
-- `ICollectionService` — nested collections with cycle prevention (recursive CTE), delete refuses while children exist.
-- `ITagService`, `ICatalogStatistics` (managed bytes = sum of distinct blobs; referenced bytes reported separately).
+- `ICollectionService` — nested collections with cycle prevention (recursive CTE), delete refuses while children exist;
+  smart collections (create, update filter, read filter), full list and member counts for the tree.
+- `ITagService` — tags with colors, assignment, per-tag item counts.
+- `ICatalogStatistics` (managed bytes = sum of distinct blobs; referenced bytes reported separately).
 - `ILibraryDatabase` — initialize/migrate, `integrity_check` + `foreign_key_check` + FTS integrity + unindexed items,
   online backup that never overwrites.
 
@@ -199,6 +201,25 @@ commit together. Text is normalized by `SearchText` (Turkish ı/İ folded to i/I
 emitted as a quoted prefix phrase (`"term"*`), so FTS operators typed by users are plain text. Limits: 256 chars,
 16 terms, 500 results, page size 1–500.
 
+**Search and filtering (Phase 4):** `ILibraryCatalog.QueryItemsAsync` / `CountItemsAsync` take one `ItemQuery` that
+combines free text with filters (storage kind, favorites, collection with optional subcollections, tag, referenced
+folder, file kind, size range, added date as an absolute range or a rolling "last N days") and a sort (name, added,
+size, relevance). `ItemQuerySql` builds a single parameterized statement: the FTS5 match is a `LEFT JOIN` subquery
+(bm25 rank), OR'ed with a case-insensitive substring test on the item name (`instr(sort_name, …)`) so names the
+tokenizer splits differently ("rapor" in "yillikrapor2025") are still found. Every filter is a column test
+or an `EXISTS` subquery; subcollections use a recursive CTE. Keyset paging works for every sort, including relevance
+(cursor = rank + id). Contradictory filters (min ≥ max, negative sizes, unknown enum values) are rejected with
+`ArgumentException`. File kind is derived from the extension only (`FileKinds`, Domain); ArchiveX never opens a file
+to classify it.
+
+**Smart collections (Phase 4):** a smart collection is a `Collections` row with `is_smart = 1` and the filter part of
+an `ItemQuery` in `smart_query_json` (versioned JSON written by `SmartFilterJson`; paging and trash state are never
+stored; "last N days" stays relative). Its contents are computed by running the stored filter, so it has no
+`CollectionItems` rows. A filter may only narrow to a manual collection (no smart-to-smart references, so no cycles).
+Migration 0003 adds triggers that enforce "smart ⇒ filter present" and "smart ⇒ no manual members" at the schema
+level, plus an `(trashed_utc, extension)` index for the file-kind filter. A stored filter that cannot be read is
+reported (`FormatException`), never guessed.
+
 **Threading:** `SqliteExecutor` runs every query on the thread pool (Microsoft.Data.Sqlite's async API is synchronous)
 and wraps writes in `BEGIN IMMEDIATE` transactions.
 
@@ -207,13 +228,25 @@ Enum numeric values that are persisted are pinned by `EnumContractTests`.
 ## 7. UI
 
 - WinUI 3 (Windows App SDK 2.6), unpackaged during development, self-contained WinAppSDK runtime.
-- Custom title bar, Mica backdrop, `NavigationView` with the 11 required sections.
+- Custom title bar, Mica backdrop, `NavigationView` with the 11 required sections plus Favorites.
 - Teal accent via `SystemAccentColor*` overrides in `Styles/Theme.xaml`; light/dark/system theme persisted.
 - All strings in `Strings/<lang>/Resources.resw` (en-US, tr-TR); XAML uses `x:Uid`, code uses `ILocalizer`.
   Tests verify key parity, non-empty values, placeholder parity and that every `x:Uid` has resources.
 - Unimplemented sections show an honest placeholder naming the planned phase. No fake data anywhere.
 - All Files / Managed Archive use a virtualized `ListView` with keyset pages loaded on demand (`IncrementalCollection`);
   the details pane lists every physical copy ("where the bytes are stored").
+- One `LibraryPage` serves All Files, Managed Archive, Favorites, Recent and the view of one collection or tag. The
+  navigation parameter is the scope (`AllFiles`, `Managed`, `Favorites`, `Recent`, `Collection:{id}`, `Tag:{id}`);
+  scoped views highlight their owning sidebar section, and clicking the selected sidebar item returns to it.
+- The search box is always visible (Ctrl+F; 250 ms debounce; Enter searches immediately; Esc clears). Searching
+  switches the sort to "Best match" unless the user chose an order. Advanced filters live in a panel opened by the
+  Filters button, which shows the number of active filters; the panel fades/slides in with implicit composition
+  animations. Filters can be saved as a smart collection, and a smart collection's view can save changes back.
+- The list supports multi-selection: one item shows details (favorite toggle, tag chips, collection memberships,
+  every physical copy); several items show bulk actions (favorite, tag, add to collection, remove from this collection).
+- Collections page: `TreeView` of manual and smart collections with counts; create, create subcollection, rename,
+  move (targets exclude the collection's own subtree), delete with confirmation. Tags page: list with color and count;
+  create, edit (name + color), delete with confirmation. Neither ever touches files.
 - File and folder dialogs use the Windows App SDK pickers (`Microsoft.Windows.Storage.Pickers`); picker failures are
   reported in the page instead of escaping an `async void` handler.
 - Language change takes effect after restart (MRT resolves resources at startup).

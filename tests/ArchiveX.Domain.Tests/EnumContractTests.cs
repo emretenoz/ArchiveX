@@ -36,4 +36,14 @@ public class EnumContractTests
         Assert.Equal(expected, Enum.GetValues<JobState>().Select(v => (int)v));
         Assert.Equal(6, (int)JobState.Interrupted);
     }
+
+    [Fact]
+    public void FileKind_values_are_stable()
+    {
+        // Persisted inside smart collection filters.
+        int[] expected = [0, 1, 2, 3, 4, 5];
+        Assert.Equal(expected, Enum.GetValues<Search.FileKind>().Select(v => (int)v));
+        Assert.Equal(0, (int)Search.FileKind.Other);
+        Assert.Equal(4, (int)Search.FileKind.Document);
+    }
 }

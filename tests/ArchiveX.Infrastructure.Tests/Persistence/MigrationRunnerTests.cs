@@ -187,6 +187,41 @@ public sealed class MigrationRunnerTests : IDisposable
     }
 
     [Fact]
+    public void Upgrade_from_version_2_keeps_existing_data_and_takes_a_backup()
+    {
+        var all = EmbeddedMigrations.All;
+        Assert.True(all.Count >= 3);
+        Runner().Run(all.Take(2).ToArray());
+
+        using (var c = _factory.Open())
+        using (var cmd = c.CreateCommand())
+        {
+            // Data shaped exactly like a version-2 library: an item, a tag, a manual collection with a member.
+            cmd.CommandText = """
+                INSERT INTO LibraryItems (id, display_name, sort_name, extension, added_utc, modified_utc) VALUES ('i1', 'Tapu.pdf', 'TAPU.PDF', 'pdf', 1, 1);
+                INSERT INTO Tags (id, name, name_key, color) VALUES ('t1', 'Ev', 'EV', '#00FF00');
+                INSERT INTO ItemTags (item_id, tag_id) VALUES ('i1', 't1');
+                INSERT INTO Collections (id, name, created_utc, modified_utc) VALUES ('c1', 'Belgeler', 1, 1);
+                INSERT INTO CollectionItems (collection_id, item_id, added_utc) VALUES ('c1', 'i1', 1);
+                """;
+            cmd.ExecuteNonQuery();
+        }
+
+        var result = Runner().Run(all);
+
+        Assert.Equal(2, result.FromVersion);
+        Assert.Equal(all.Count, result.ToVersion);
+        Assert.NotNull(result.BackupPath);
+        Assert.True(File.Exists(result.BackupPath));
+        Assert.Equal(1, Scalar("SELECT count(*) FROM LibraryItems WHERE id = 'i1' AND display_name = 'Tapu.pdf'"));
+        Assert.Equal(1, Scalar("SELECT count(*) FROM ItemTags WHERE item_id = 'i1' AND tag_id = 't1'"));
+        Assert.Equal(1, Scalar("SELECT count(*) FROM CollectionItems WHERE collection_id = 'c1' AND item_id = 'i1'"));
+        Assert.Equal(0, Scalar("SELECT is_smart FROM Collections WHERE id = 'c1'"));
+        Assert.Equal(1, Scalar("SELECT count(*) FROM sqlite_master WHERE type = 'index' AND name = 'IX_LibraryItems_Extension'"));
+        Assert.Equal(4, Scalar("SELECT count(*) FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'TR_Collection%'"));
+    }
+
+    [Fact]
     public void UniquePath_never_returns_an_existing_file()
     {
         var path = _dir.Combine("backup.db");

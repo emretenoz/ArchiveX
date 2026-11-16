@@ -18,3 +18,46 @@ public sealed partial class InverseVisibilityConverter : IValueConverter
     public object ConvertBack(object value, Type targetType, object parameter, string language) =>
         throw new NotSupportedException();
 }
+
+/// <summary><c>#RRGGBB</c> to a brush; null or invalid values use a neutral gray that reads in both themes.</summary>
+public sealed partial class HexColorToBrushConverter : IValueConverter
+{
+    private static readonly Windows.UI.Color Neutral = Windows.UI.Color.FromArgb(255, 0x8A, 0x8A, 0x8A);
+
+    public static Windows.UI.Color Parse(string? hex)
+    {
+        if (hex is { Length: 7 } && hex[0] == '#'
+            && byte.TryParse(hex.AsSpan(1, 2), System.Globalization.NumberStyles.HexNumber, null, out var r)
+            && byte.TryParse(hex.AsSpan(3, 2), System.Globalization.NumberStyles.HexNumber, null, out var g)
+            && byte.TryParse(hex.AsSpan(5, 2), System.Globalization.NumberStyles.HexNumber, null, out var b))
+        {
+            return Windows.UI.Color.FromArgb(255, r, g, b);
+        }
+
+        return Neutral;
+    }
+
+    public object Convert(object value, Type targetType, object parameter, string language) =>
+        new Microsoft.UI.Xaml.Media.SolidColorBrush(Parse(value as string));
+
+    public object ConvertBack(object value, Type targetType, object parameter, string language) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>Passes values through unchanged (lets typed view-model properties bind two-way to <c>SelectedItem</c>).</summary>
+public sealed partial class IdentityConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, string language) => value;
+
+    public object ConvertBack(object value, Type targetType, object parameter, string language) => value;
+}
+
+/// <summary>Non-empty text becomes " · text" so it can follow another run; empty stays empty.</summary>
+public sealed partial class SeparatorPrefixConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, string language) =>
+        value is string { Length: > 0 } s ? " · " + s : string.Empty;
+
+    public object ConvertBack(object value, Type targetType, object parameter, string language) =>
+        throw new NotSupportedException();
+}

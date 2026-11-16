@@ -76,6 +76,8 @@ public partial class App : Microsoft.UI.Xaml.Application
         builder.Services.AddTransient<SettingsViewModel>();
         builder.Services.AddTransient<LibraryViewModel>();
         builder.Services.AddTransient<SourcesViewModel>();
+        builder.Services.AddTransient<CollectionsViewModel>();
+        builder.Services.AddTransient<TagsViewModel>();
 
         return builder.Build();
     }

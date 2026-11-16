@@ -10,8 +10,8 @@ public sealed class SqliteCatalogSearch : ICatalogSearch
 {
     public const int MaxLimit = 500;
 
-    // bm25 column weights: name, extension, path, description, tags, collections, content.
-    private const string RankExpression = "bm25(ItemSearch, 10.0, 4.0, 1.0, 2.0, 3.0, 2.0, 1.0)";
+    // Shared with filtered queries so ranking is identical everywhere.
+    private const string RankExpression = ItemQuerySql.RankExpression;
 
     private readonly SqliteExecutor _db;
     private readonly IClock _clock;

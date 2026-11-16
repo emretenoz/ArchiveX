@@ -20,6 +20,9 @@ public sealed record LibraryCollection
 
     public string? Description { get; init; }
 
+    /// <summary>Smart collections have no manual members; their contents come from a stored filter.</summary>
+    public bool IsSmart { get; init; }
+
     public required DateTimeOffset CreatedUtc { get; init; }
 
     public required DateTimeOffset ModifiedUtc { get; init; }

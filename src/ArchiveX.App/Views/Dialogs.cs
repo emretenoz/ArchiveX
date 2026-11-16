@@ -1,0 +1,99 @@
+using ArchiveX.App.Services;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Shapes;
+
+namespace ArchiveX.App.Views;
+
+/// <summary>Small reusable dialogs (name prompts, tag editor, confirmations).</summary>
+internal static class Dialogs
+{
+    /// <summary>Tag colors that stay readable on light and dark backgrounds.</summary>
+    public static readonly string[] TagColors =
+        ["#E74856", "#F7630C", "#FFB900", "#16C60C", "#0E8C96", "#0078D4", "#8764B8", "#E3008C", "#7A7574"];
+
+    public static async Task<string?> PromptTextAsync(XamlRoot root, ILocalizer l, string title, string placeholder, string primary, string? initial = null)
+    {
+        var box = new TextBox { PlaceholderText = placeholder, Text = initial ?? string.Empty, MinWidth = 320, MaxLength = 200 };
+        box.SelectAll();
+        var dialog = Create(root, l, title, box, primary);
+        box.TextChanged += (_, _) => dialog.IsPrimaryButtonEnabled = !string.IsNullOrWhiteSpace(box.Text);
+        dialog.IsPrimaryButtonEnabled = !string.IsNullOrWhiteSpace(box.Text);
+        return await dialog.ShowAsync() == ContentDialogResult.Primary ? box.Text.Trim() : null;
+    }
+
+    /// <summary>Name plus color. Returns null when cancelled.</summary>
+    public static async Task<(string Name, string? Color)?> PromptTagAsync(XamlRoot root, ILocalizer l, string title, string primary, string? initialName = null, string? initialColor = null)
+    {
+        var box = new TextBox
+        {
+            Header = l.GetString("Tags_NameHeader"),
+            PlaceholderText = l.GetString("Tags_NamePlaceholder"),
+            Text = initialName ?? string.Empty,
+            MinWidth = 320,
+            MaxLength = 100,
+        };
+        var colors = new RadioButtons { Header = l.GetString("Tags_ColorHeader"), MaxColumns = 10 };
+        colors.Items.Add(ColorChoice(null, l.GetString("Tags_NoColor")));
+        foreach (var hex in TagColors)
+        {
+            colors.Items.Add(ColorChoice(hex, hex));
+        }
+
+        colors.SelectedIndex = initialColor is null ? 0 : Math.Max(0, Array.IndexOf(TagColors, initialColor) + 1);
+
+        var panel = new StackPanel { Spacing = 16 };
+        panel.Children.Add(box);
+        panel.Children.Add(colors);
+        var dialog = Create(root, l, title, panel, primary);
+        box.TextChanged += (_, _) => dialog.IsPrimaryButtonEnabled = !string.IsNullOrWhiteSpace(box.Text);
+        dialog.IsPrimaryButtonEnabled = !string.IsNullOrWhiteSpace(box.Text);
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        {
+            return null;
+        }
+
+        var color = colors.SelectedItem is FrameworkElement { Tag: string selectedHex } ? selectedHex : null;
+        return (box.Text.Trim(), color);
+    }
+
+    public static async Task<bool> ConfirmAsync(XamlRoot root, ILocalizer l, string title, string content, string primary)
+    {
+        var dialog = Create(root, l, title, new TextBlock { Text = content, TextWrapping = TextWrapping.Wrap, MaxWidth = 460 }, primary);
+        return await dialog.ShowAsync() == ContentDialogResult.Primary;
+    }
+
+    public static Task ShowErrorAsync(XamlRoot root, ILocalizer l, string message)
+    {
+        var dialog = new ContentDialog
+        {
+            XamlRoot = root,
+            Title = l.GetString("Common_ErrorTitle"),
+            Content = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, MaxWidth = 460 },
+            CloseButtonText = l.GetString("Common_Ok"),
+            DefaultButton = ContentDialogButton.Close,
+        };
+        return dialog.ShowAsync().AsTask();
+    }
+
+    private static ContentDialog Create(XamlRoot root, ILocalizer l, string title, object content, string primary) => new()
+    {
+        XamlRoot = root,
+        Title = title,
+        Content = content,
+        PrimaryButtonText = primary,
+        CloseButtonText = l.GetString("Common_Cancel"),
+        DefaultButton = ContentDialogButton.Primary,
+    };
+
+    private static FrameworkElement ColorChoice(string? hex, string name)
+    {
+        FrameworkElement visual = hex is null
+            ? new TextBlock { Text = name }
+            : new Ellipse { Width = 18, Height = 18, Fill = new SolidColorBrush(HexColorToBrushConverter.Parse(hex)) };
+        visual.Tag = hex;
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(visual, name);
+        return visual;
+    }
+}

@@ -74,7 +74,6 @@
   <data name="Library_ImportText.Text" xml:space="preserve"><value>Import files…</value></data>
   <data name="Library_RefreshButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Refresh</value></data>
   <data name="Library_RefreshButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Refresh (F5)</value></data>
-  <data name="Library_Filter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Storage filter</value></data>
   <data name="Library_FilterAll.Content" xml:space="preserve"><value>All storage types</value></data>
   <data name="Library_FilterManaged.Content" xml:space="preserve"><value>Managed copies</value></data>
   <data name="Library_FilterReferenced.Content" xml:space="preserve"><value>Referenced files</value></data>
@@ -83,12 +82,10 @@
   <data name="Library_ColumnName.Text" xml:space="preserve"><value>Name</value></data>
   <data name="Library_ColumnSize.Text" xml:space="preserve"><value>Size</value></data>
   <data name="Library_ColumnAdded.Text" xml:space="preserve"><value>Added</value></data>
-  <data name="Library_EmptyTitle.Text" xml:space="preserve"><value>No files here yet</value></data>
-  <data name="Library_EmptyText.Text" xml:space="preserve"><value>Import files into the vault, or add a folder under Referenced Folders to index files where they are.</value></data>
   <data name="Library_NoSelection.Text" xml:space="preserve"><value>Select a file to see where its bytes are stored.</value></data>
   <data name="Library_LocationsHeader.Text" xml:space="preserve"><value>Where the bytes are stored</value></data>
   <data name="Library_CopyToVault.Content" xml:space="preserve"><value>Copy into vault (keep original)</value></data>
-  <data name="Library_Count" xml:space="preserve"><value>{0} items</value></data>
+  <data name="Library_Count" xml:space="preserve"><value>{0} item(s)</value></data>
   <data name="Library_LoadFailed" xml:space="preserve"><value>The library could not be loaded: {0}</value></data>
   <data name="Library_Importing" xml:space="preserve"><value>Importing {0} of {1}: {2}</value></data>
   <data name="Library_ImportCancelled" xml:space="preserve"><value>cancelled, original untouched</value></data>
@@ -157,4 +154,155 @@
   <data name="Dashboard_RecoveryInfo.Title" xml:space="preserve"><value>Interrupted imports recovered</value></data>
   <data name="Dashboard_RecoveryNotice" xml:space="preserve"><value>{0} import(s) were interrupted when ArchiveX last closed. {1} temporary file(s) were removed; original files were never modified. Import them again to finish.</value></data>
   <data name="Common_PickerFailed" xml:space="preserve"><value>The system file dialog could not be opened: {0}</value></data>
+  <data name="Nav_Favorites.Content" xml:space="preserve"><value>Favorites</value></data>
+  <data name="Library_SearchBox.PlaceholderText" xml:space="preserve"><value>Search by name, path, tag or collection (Ctrl+F)</value></data>
+  <data name="Library_SearchBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Search the library</value></data>
+  <data name="Library_FiltersButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Show or hide filters</value></data>
+  <data name="Library_FiltersButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Filters: type, size, date, folder, storage, tag, collection</value></data>
+  <data name="Library_Sort.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Sort order</value></data>
+  <data name="Library_SortRelevance.Content" xml:space="preserve"><value>Best match</value></data>
+  <data name="Library_SortName.Content" xml:space="preserve"><value>Name</value></data>
+  <data name="Library_SortAdded.Content" xml:space="preserve"><value>Date added</value></data>
+  <data name="Library_SortSize.Content" xml:space="preserve"><value>Size</value></data>
+  <data name="Library_SortDirection.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Descending order</value></data>
+  <data name="Library_SortDirection.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Reverse the order</value></data>
+  <data name="Library_ItemsList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Files</value></data>
+  <data name="Library_EmptyTitle" xml:space="preserve"><value>No files here yet</value></data>
+  <data name="Library_EmptyText" xml:space="preserve"><value>Import files into the vault, or add a folder under Referenced Folders to index files where they are.</value></data>
+  <data name="Library_NoMatchTitle" xml:space="preserve"><value>Nothing matches</value></data>
+  <data name="Library_NoMatchText" xml:space="preserve"><value>Try other words, or clear some filters.</value></data>
+  <data name="Library_MatchCount" xml:space="preserve"><value>{0} found</value></data>
+  <data name="Library_Filters" xml:space="preserve"><value>Filters</value></data>
+  <data name="Library_FiltersActive" xml:space="preserve"><value>Filters ({0})</value></data>
+  <data name="Library_ScopeMissing" xml:space="preserve"><value>Not found</value></data>
+  <data name="Library_SmartSubtitle" xml:space="preserve"><value>Smart collection: contents follow the saved filter</value></data>
+  <data name="Library_CollectionSubtitle" xml:space="preserve"><value>Collection: files are linked, never copied</value></data>
+  <data name="Library_TagSubtitle" xml:space="preserve"><value>Tag</value></data>
+  <data name="Library_SelectedCount" xml:space="preserve"><value>{0} items selected</value></data>
+  <data name="Library_BulkHint.Text" xml:space="preserve"><value>Changes apply to every selected item. Files on disk are never changed.</value></data>
+  <data name="Library_BulkFavorite.Content" xml:space="preserve"><value>Add to favorites</value></data>
+  <data name="Library_BulkUnfavorite.Content" xml:space="preserve"><value>Remove from favorites</value></data>
+  <data name="Library_AddTag.Content" xml:space="preserve"><value>Add tag</value></data>
+  <data name="Library_AddToCollection.Content" xml:space="preserve"><value>Add to collection</value></data>
+  <data name="Library_RemoveFromThisCollection.Content" xml:space="preserve"><value>Remove from this collection</value></data>
+  <data name="Library_FavoriteToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Favorite</value></data>
+  <data name="Library_FavoriteToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Add to or remove from favorites</value></data>
+  <data name="Library_TagsHeader.Text" xml:space="preserve"><value>Tags</value></data>
+  <data name="Library_NoTags.Text" xml:space="preserve"><value>No tags</value></data>
+  <data name="Library_CollectionsHeader.Text" xml:space="preserve"><value>Collections</value></data>
+  <data name="Library_NoCollections.Text" xml:space="preserve"><value>Not in any collection</value></data>
+  <data name="Library_FavoriteAdded" xml:space="preserve"><value>{0} item(s) added to favorites.</value></data>
+  <data name="Library_FavoriteRemoved" xml:space="preserve"><value>{0} item(s) removed from favorites.</value></data>
+  <data name="Library_TagAssigned" xml:space="preserve"><value>Tag "{0}" added to {1} item(s).</value></data>
+  <data name="Library_AddedToCollection" xml:space="preserve"><value>{0} item(s) added to "{1}" ({2} already there). No file was copied.</value></data>
+  <data name="Library_RemovedFromCollection" xml:space="preserve"><value>{0} item(s) removed from the collection. Files are untouched.</value></data>
+  <data name="Library_NewTagMenu" xml:space="preserve"><value>New tag…</value></data>
+  <data name="Library_NewCollectionMenu" xml:space="preserve"><value>New collection…</value></data>
+  <data name="Library_SaveSmart.Content" xml:space="preserve"><value>Save as smart collection…</value></data>
+  <data name="Library_UpdateSmart.Content" xml:space="preserve"><value>Update this smart collection</value></data>
+  <data name="Library_SaveSmartTitle" xml:space="preserve"><value>Save as smart collection</value></data>
+  <data name="Library_SmartSaved" xml:space="preserve"><value>Smart collection "{0}" saved. It always shows the files matching this search and these filters.</value></data>
+  <data name="Library_SmartUpdated" xml:space="preserve"><value>Smart collection "{0}" updated.</value></data>
+  <data name="Filter_Kind.Header" xml:space="preserve"><value>Type</value></data>
+  <data name="Filter_KindAny.Content" xml:space="preserve"><value>Any type</value></data>
+  <data name="Filter_KindImage.Content" xml:space="preserve"><value>Images</value></data>
+  <data name="Filter_KindVideo.Content" xml:space="preserve"><value>Videos</value></data>
+  <data name="Filter_KindAudio.Content" xml:space="preserve"><value>Audio</value></data>
+  <data name="Filter_KindDocument.Content" xml:space="preserve"><value>Documents</value></data>
+  <data name="Filter_KindArchive.Content" xml:space="preserve"><value>Archives</value></data>
+  <data name="Filter_KindOther.Content" xml:space="preserve"><value>Other</value></data>
+  <data name="Filter_Size.Header" xml:space="preserve"><value>Size</value></data>
+  <data name="Filter_SizeAny" xml:space="preserve"><value>Any size</value></data>
+  <data name="Filter_SizeUnder1MB" xml:space="preserve"><value>Under 1 MB</value></data>
+  <data name="Filter_Size1To10MB" xml:space="preserve"><value>1 MB – 10 MB</value></data>
+  <data name="Filter_Size10To100MB" xml:space="preserve"><value>10 MB – 100 MB</value></data>
+  <data name="Filter_Size100MBTo1GB" xml:space="preserve"><value>100 MB – 1 GB</value></data>
+  <data name="Filter_SizeOver1GB" xml:space="preserve"><value>1 GB or larger</value></data>
+  <data name="Filter_Date.Header" xml:space="preserve"><value>Date added</value></data>
+  <data name="Filter_DateAny" xml:space="preserve"><value>Any time</value></data>
+  <data name="Filter_DateLast7" xml:space="preserve"><value>Last 7 days</value></data>
+  <data name="Filter_DateLast30" xml:space="preserve"><value>Last 30 days</value></data>
+  <data name="Filter_DateLastYear" xml:space="preserve"><value>Last 12 months</value></data>
+  <data name="Filter_DateCustom" xml:space="preserve"><value>Custom range…</value></data>
+  <data name="Filter_DateLastDays" xml:space="preserve"><value>Last {0} days</value></data>
+  <data name="Filter_DateFrom.Header" xml:space="preserve"><value>From</value></data>
+  <data name="Filter_DateTo.Header" xml:space="preserve"><value>To</value></data>
+  <data name="Filter_Storage.Header" xml:space="preserve"><value>Storage</value></data>
+  <data name="Filter_Source.Header" xml:space="preserve"><value>Referenced folder</value></data>
+  <data name="Filter_SourceAny" xml:space="preserve"><value>Any folder</value></data>
+  <data name="Filter_Tag.Header" xml:space="preserve"><value>Tag</value></data>
+  <data name="Filter_TagAny" xml:space="preserve"><value>Any tag</value></data>
+  <data name="Filter_Collection.Header" xml:space="preserve"><value>Collection</value></data>
+  <data name="Filter_CollectionAny" xml:space="preserve"><value>Any collection</value></data>
+  <data name="Filter_IncludeSubcollections.Content" xml:space="preserve"><value>Include subcollections</value></data>
+  <data name="Filter_FavoritesOnly.Content" xml:space="preserve"><value>Favorites only</value></data>
+  <data name="Filter_Deleted" xml:space="preserve"><value>(deleted)</value></data>
+  <data name="Filter_Clear.Content" xml:space="preserve"><value>Clear filters</value></data>
+  <data name="Collections_Title.Text" xml:space="preserve"><value>Collections</value></data>
+  <data name="Collections_Subtitle.Text" xml:space="preserve"><value>Virtual groups. Adding a file to a collection never copies or moves it; deleting a collection never deletes files.</value></data>
+  <data name="Collections_NewText.Text" xml:space="preserve"><value>New collection</value></data>
+  <data name="Collections_NewChildText.Text" xml:space="preserve"><value>New subcollection</value></data>
+  <data name="Collections_OpenText.Text" xml:space="preserve"><value>Open</value></data>
+  <data name="Collections_RenameText.Text" xml:space="preserve"><value>Rename</value></data>
+  <data name="Collections_MoveText.Text" xml:space="preserve"><value>Move</value></data>
+  <data name="Collections_DeleteText.Text" xml:space="preserve"><value>Delete</value></data>
+  <data name="Collections_SmartHint.Title" xml:space="preserve"><value>Smart collections</value></data>
+  <data name="Collections_SmartHint.Message" xml:space="preserve"><value>To create one, search or filter in All Files and choose "Save as smart collection" in the filter panel.</value></data>
+  <data name="Collections_Tree.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Collections</value></data>
+  <data name="Collections_EmptyTitle.Text" xml:space="preserve"><value>No collections yet</value></data>
+  <data name="Collections_EmptyText.Text" xml:space="preserve"><value>Create a collection, then add files to it from the library.</value></data>
+  <data name="Collections_NamePlaceholder" xml:space="preserve"><value>Collection name</value></data>
+  <data name="Collections_NewTitle" xml:space="preserve"><value>New collection</value></data>
+  <data name="Collections_NewChildTitle" xml:space="preserve"><value>New subcollection</value></data>
+  <data name="Collections_RenameTitle" xml:space="preserve"><value>Rename collection</value></data>
+  <data name="Collections_MoveTitle" xml:space="preserve"><value>Move collection</value></data>
+  <data name="Collections_MoveHeader" xml:space="preserve"><value>New place for "{0}"</value></data>
+  <data name="Collections_MoveButton" xml:space="preserve"><value>Move</value></data>
+  <data name="Collections_TopLevel" xml:space="preserve"><value>(Top level)</value></data>
+  <data name="Collections_DeleteConfirmTitle" xml:space="preserve"><value>Delete collection?</value></data>
+  <data name="Collections_DeleteConfirmText" xml:space="preserve"><value>"{0}" will be deleted. The files in it stay in the library and on disk.</value></data>
+  <data name="Collections_DeleteSmartConfirmText" xml:space="preserve"><value>Smart collection "{0}" and its saved filter will be deleted. No file is affected.</value></data>
+  <data name="Collections_DeleteButton" xml:space="preserve"><value>Delete</value></data>
+  <data name="Collections_HasChildrenError" xml:space="preserve"><value>This collection has subcollections. Move or delete them first.</value></data>
+  <data name="Collections_CycleError" xml:space="preserve"><value>A collection cannot be moved into itself or one of its subcollections.</value></data>
+  <data name="Collections_FilterInvalid" xml:space="preserve"><value>Filter unreadable</value></data>
+  <data name="Collections_Count" xml:space="preserve"><value>{0} collection(s)</value></data>
+  <data name="Collections_Created" xml:space="preserve"><value>Collection "{0}" created.</value></data>
+  <data name="Collections_Deleted" xml:space="preserve"><value>Collection "{0}" deleted. Files are untouched.</value></data>
+  <data name="Tags_Title.Text" xml:space="preserve"><value>Tags</value></data>
+  <data name="Tags_Subtitle.Text" xml:space="preserve"><value>Labels with colors. Deleting a tag never deletes files.</value></data>
+  <data name="Tags_NewText.Text" xml:space="preserve"><value>New tag</value></data>
+  <data name="Tags_OpenText.Text" xml:space="preserve"><value>Show files</value></data>
+  <data name="Tags_EditText.Text" xml:space="preserve"><value>Edit</value></data>
+  <data name="Tags_DeleteText.Text" xml:space="preserve"><value>Delete</value></data>
+  <data name="Tags_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Tags</value></data>
+  <data name="Tags_EmptyTitle.Text" xml:space="preserve"><value>No tags yet</value></data>
+  <data name="Tags_EmptyText.Text" xml:space="preserve"><value>Create a tag here, or from a file's details in the library.</value></data>
+  <data name="Tags_NameHeader" xml:space="preserve"><value>Name</value></data>
+  <data name="Tags_NamePlaceholder" xml:space="preserve"><value>Tag name</value></data>
+  <data name="Tags_ColorHeader" xml:space="preserve"><value>Color</value></data>
+  <data name="Tags_NoColor" xml:space="preserve"><value>None</value></data>
+  <data name="Tags_NewTitle" xml:space="preserve"><value>New tag</value></data>
+  <data name="Tags_EditTitle" xml:space="preserve"><value>Edit tag</value></data>
+  <data name="Tags_DeleteConfirmTitle" xml:space="preserve"><value>Delete tag?</value></data>
+  <data name="Tags_DeleteConfirmText" xml:space="preserve"><value>Tag "{0}" will be removed from every item. The files stay in the library and on disk.</value></data>
+  <data name="Tags_DeleteButton" xml:space="preserve"><value>Delete</value></data>
+  <data name="Tags_DuplicateName" xml:space="preserve"><value>A tag with this name already exists.</value></data>
+  <data name="Tags_Count" xml:space="preserve"><value>{0} tag(s)</value></data>
+  <data name="Tags_Created" xml:space="preserve"><value>Tag "{0}" created.</value></data>
+  <data name="Tags_Deleted" xml:space="preserve"><value>Tag "{0}" deleted. Files are untouched.</value></data>
+  <data name="Common_Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Common_Create" xml:space="preserve"><value>Create</value></data>
+  <data name="Common_Ok" xml:space="preserve"><value>OK</value></data>
+  <data name="Common_ErrorTitle" xml:space="preserve"><value>Something went wrong</value></data>
+  <data name="Collections_NewButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>New collection (Ctrl+N)</value></data>
+  <data name="Collections_NewChildButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>New subcollection</value></data>
+  <data name="Collections_OpenButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Open collection</value></data>
+  <data name="Collections_RenameButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Rename collection</value></data>
+  <data name="Collections_MoveButtonUi.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Move collection</value></data>
+  <data name="Collections_DeleteButtonUi.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Delete collection</value></data>
+  <data name="Tags_NewButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>New tag (Ctrl+N)</value></data>
+  <data name="Tags_OpenButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Show files with this tag</value></data>
+  <data name="Tags_EditButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Edit tag</value></data>
+  <data name="Tags_DeleteButtonUi.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Delete tag</value></data>
 </root>

@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="ArchiveX.App.Views.TagsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:ArchiveX.App.ViewModels"
+    KeyboardAcceleratorPlacementMode="Hidden">
+  <Page.KeyboardAccelerators>
+    <KeyboardAccelerator Key="F5" Invoked="OnRefreshInvoked" />
+    <KeyboardAccelerator Key="N" Modifiers="Control" Invoked="OnNewInvoked" />
+  </Page.KeyboardAccelerators>
+
+  <Grid Padding="{StaticResource PagePadding}" RowSpacing="12">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <StackPanel Spacing="2">
+      <TextBlock x:Uid="Tags_Title" Style="{StaticResource TitleTextBlockStyle}" />
+      <TextBlock Style="{StaticResource MutedBodyStyle}">
+        <Run Text="{x:Bind ViewModel.CountText, Mode=OneWay}" /><Run Text=" · " /><Run x:Uid="Tags_Subtitle" />
+      </TextBlock>
+    </StackPanel>
+
+    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
+      <Button x:Uid="Tags_NewButton" Style="{StaticResource AccentButtonStyle}" Click="OnNewClick">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <FontIcon Glyph="&#xE710;" FontSize="14" />
+          <TextBlock x:Uid="Tags_NewText" />
+        </StackPanel>
+      </Button>
+      <Button x:Uid="Tags_OpenButton" Click="OnOpenClick" IsEnabled="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <FontIcon Glyph="&#xE8A7;" FontSize="14" />
+          <TextBlock x:Uid="Tags_OpenText" />
+        </StackPanel>
+      </Button>
+      <Button x:Uid="Tags_EditButton" Click="OnEditClick" IsEnabled="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <FontIcon Glyph="&#xE70F;" FontSize="14" />
+          <TextBlock x:Uid="Tags_EditText" />
+        </StackPanel>
+      </Button>
+      <Button x:Uid="Tags_DeleteButtonUi" Click="OnDeleteClick" IsEnabled="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <FontIcon Glyph="&#xE74D;" FontSize="14" />
+          <TextBlock x:Uid="Tags_DeleteText" />
+        </StackPanel>
+      </Button>
+    </StackPanel>
+
+    <InfoBar Grid.Row="2" IsClosable="True" Severity="{x:Bind ViewModel.MessageSeverity, Mode=OneWay}"
+             IsOpen="{x:Bind ViewModel.HasMessage, Mode=TwoWay}"
+             Message="{x:Bind ViewModel.Message, Mode=OneWay}" />
+
+    <Grid Grid.Row="3">
+      <ListView x:Name="TagsList" x:Uid="Tags_List" ItemsSource="{x:Bind ViewModel.Tags}" SelectionMode="Single"
+                SelectedItem="{x:Bind ViewModel.Selected, Mode=TwoWay, Converter={StaticResource Identity}}"
+                DoubleTapped="OnListDoubleTapped" KeyDown="OnListKeyDown">
+        <ListView.ItemContainerStyle>
+          <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+          </Style>
+        </ListView.ItemContainerStyle>
+        <ListView.ItemTemplate>
+          <DataTemplate x:DataType="vm:TagRow">
+            <Grid ColumnSpacing="12" Padding="0,10" AutomationProperties.Name="{x:Bind Name}">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <Ellipse Width="14" Height="14" VerticalAlignment="Center" Fill="{x:Bind Color, Converter={StaticResource HexColorToBrush}}" />
+              <TextBlock Grid.Column="1" Text="{x:Bind Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+              <TextBlock Grid.Column="2" Text="{x:Bind CountText}" Style="{StaticResource CardLabelStyle}" VerticalAlignment="Center" />
+            </Grid>
+          </DataTemplate>
+        </ListView.ItemTemplate>
+      </ListView>
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" MaxWidth="440"
+                  Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}">
+        <FontIcon Glyph="&#xE8EC;" FontSize="36" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+        <TextBlock x:Uid="Tags_EmptyTitle" Style="{StaticResource BodyStrongTextBlockStyle}" TextAlignment="Center" />
+        <TextBlock x:Uid="Tags_EmptyText" Style="{StaticResource MutedBodyStyle}" TextAlignment="Center" />
+      </StackPanel>
+    </Grid>
+  </Grid>
+</Page>

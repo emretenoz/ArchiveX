@@ -48,10 +48,14 @@ Legend: `[x]` done and verified · `[~]` partially done · `[ ]` not started.
 - [ ] Bounded multi-worker indexing pipeline with pause/resume (Phase 6 job engine); scans are single-threaded
 - [ ] Optional hashing of referenced files; file-ID based rename detection (`file_id` column reserved)
 - [ ] Unregistering a source that still has catalogued items (currently refused)
+
 ## Phase 4 — Search and organization
-- [ ] FTS5 search (filename, metadata, tags), filters, sorting
-- [ ] Collections (nested, cycle prevention), tags with colors, favorites
-- [ ] Saved searches / smart collections
+- [x] Search (FTS5 + name substring; name, extension, path, description, tags, collections), filters (type, size, date added, referenced folder, storage, tag, collection incl. subcollections, favorites), sorting incl. relevance, keyset paging
+- [x] Collections (nested, cycle prevention, move, delete), tags with colors, favorites — services and UI (Collections and Tags pages, Favorites section, details pane, bulk actions on multi-selection)
+- [x] Saved searches = smart collections (stored filter, relative dates stay relative, schema-enforced: no manual members)
+- [x] Recent Files section (library sorted by date added)
+- [ ] Duplicates section (moved to Phase 6: needs hashing of referenced files, ADR-035)
+- [ ] Drag and drop of files onto collections; editing item name/description in the UI
 
 ## Phase 5 — Preview and media
 ## Phase 6 — Reliability and diagnostics (job engine, integrity center, activity)
@@ -66,9 +70,9 @@ Legend: `[x]` done and verified · `[~]` partially done · `[ ]` not started.
 | 4 | Import a file into managed storage | ✅ tests + verified in the app (file picker and "copy into vault") |
 | 5 | Verify original file remains intact | ✅ tests compare hash/size/timestamps before and after; app run confirmed the same |
 | 6 | Distinguish managed and referenced content | ✅ list, filter and details pane |
-| 7 | Search by filename and metadata | ❌ Phase 4 |
-| 8 | Create a collection | ❌ Phase 4 |
-| 9 | Add files to collections without duplication | ❌ Phase 4 |
+| 7 | Search by filename and metadata | ✅ tests + verified in the app (isolated data dir) |
+| 8 | Create a collection | ✅ tests + verified in the app (manual, nested, smart) |
+| 9 | Add files to collections without duplication | ✅ tests (one item, one location, idempotent add) + verified in the app (sample files unchanged) |
 | 10 | Restart without losing the catalog | ✅ verified by tests (catalog + collections survive restart) |
 | 11 | Inspect failures in a diagnostics interface | ❌ Phase 6 (logs exist, folder openable from Settings) |
 | 12 | Cancel or recover an interrupted import | ✅ implemented (cancel button, startup recovery); covered by cancellation and crash-simulation tests — neither was exercised manually in the running app |

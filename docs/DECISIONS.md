@@ -177,3 +177,35 @@ and shown in the page.
 **Date:** 2026-11-16 · **Status:** Accepted
 **Decision:** Phase 3 of the master prompt does not require live watching; reconciliation runs on registration and
 on Rescan. A watcher will be added as a hint source only (scans remain the source of truth).
+### ADR-032 — One query model for search, filters and sorting
+**Date:** 2026-11-16 · **Status:** Accepted
+**Context:** Phase 4 needs text search combined with type, size, date, folder, storage, tag and collection filters,
+sorting and paging, and smart collections that store "a search".
+**Decision:** Extend `ItemQuery` (text, filters, sort incl. relevance) and serve it from one parameterized SQL
+statement (`ItemQuerySql`). The FTS5 match is a `LEFT JOIN` subquery OR'ed with a name-substring test, so a name the
+tokenizer splits differently is still found. Keyset paging for every sort, relevance included (cursor carries the
+bm25 rank). `ICatalogSearch.SearchAsync` stays for ranked top-N lookups.
+**Consequences:** one place to validate and test filters; smart collections reuse the same model. The substring
+test scans names (no index); measured acceptable for the expected catalog sizes and bounded by a test on 2,000 items.
+
+### ADR-033 — Smart collections reuse the Collections table
+**Date:** 2026-11-16 · **Status:** Accepted
+**Context:** Migration 0001 already reserved `Collections.is_smart` and `smart_query_json`. A separate
+saved-searches table would duplicate naming, nesting and deletion rules.
+**Decision:** A smart collection is a collection row with a stored filter (versioned JSON, only the filter part of
+`ItemQuery`; relative dates stay relative). It never has manual members, and its filter may only narrow to a manual
+collection. Migration 0003 (additive: one index, four triggers) enforces both rules in the schema.
+**Consequences:** saved searches and smart collections are the same feature, shown in the collection tree.
+A filter that names a deleted tag, folder or collection matches nothing and is shown as "(deleted)" in the UI.
+
+### ADR-034 — File kind from the extension only
+**Date:** 2026-11-16 · **Status:** Accepted
+**Decision:** The type filter maps lowercase extensions to six kinds (`FileKinds`, Domain; values pinned because
+smart collections store them). ArchiveX never opens a file to classify it (read-only and fast for referenced files).
+Content sniffing can be added in Phase 5 (preview) without changing stored filters.
+
+### ADR-035 — Duplicates section moved to Phase 6
+**Date:** 2026-11-16 · **Status:** Accepted
+**Context:** The Duplicates placeholder pointed at Phase 4, but referenced files are not hashed yet, so a duplicate
+view would only see managed items, which are already deduplicated by content.
+**Decision:** The placeholder now names Phase 6, when the job engine hashes referenced files.

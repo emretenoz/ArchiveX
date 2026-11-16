@@ -6,6 +6,9 @@
 
   <svc:InverseBoolConverter x:Key="InverseBool" />
   <svc:InverseVisibilityConverter x:Key="InverseVisibility" />
+  <svc:HexColorToBrushConverter x:Key="HexColorToBrush" />
+  <svc:IdentityConverter x:Key="Identity" />
+  <svc:SeparatorPrefixConverter x:Key="SeparatorPrefix" />
 
   <!-- Restrained teal accent. Light/Dark variants feed WinUI's accent brushes in both themes. -->
   <Color x:Key="SystemAccentColor">#0E8C96</Color>

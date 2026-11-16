@@ -11,6 +11,14 @@ namespace ArchiveX.Infrastructure.Catalog;
 /// </summary>
 internal sealed record ItemCursor(ItemSortField Sort, bool Descending, string Value, Guid Id)
 {
+    /// <summary>The sort value typed as SQLite compares it (text, integer or real).</summary>
+    public object SqlValue => Sort switch
+    {
+        ItemSortField.Name => Value,
+        ItemSortField.Relevance => double.Parse(Value, NumberStyles.Float, CultureInfo.InvariantCulture),
+        _ => long.Parse(Value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture),
+    };
+
     public string Encode()
     {
         var raw = string.Join('|',
@@ -21,7 +29,8 @@ internal sealed record ItemCursor(ItemSortField Sort, bool Descending, string Va
         return Base64Url.EncodeToString(Encoding.UTF8.GetBytes(raw));
     }
 
-    public static ItemCursor Decode(string cursor, ItemQuery query)
+    /// <param name="effectiveSort">The sort the query actually runs with (Relevance without text runs as Name).</param>
+    public static ItemCursor Decode(string cursor, ItemQuery query, ItemSortField effectiveSort)
     {
         try
         {
@@ -38,16 +47,12 @@ internal sealed record ItemCursor(ItemSortField Sort, bool Descending, string Va
                 parts[3],
                 Guid.ParseExact(parts[2], "N"));
 
-            if (parsed.Sort != query.Sort || parsed.Descending != query.Descending)
+            if (parsed.Sort != effectiveSort || parsed.Descending != query.Descending)
             {
                 throw new ArgumentException("The cursor belongs to a query with a different sort order.", nameof(query));
             }
 
-            if (parsed.Sort != ItemSortField.Name)
-            {
-                _ = long.Parse(parsed.Value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
-            }
-
+            _ = parsed.SqlValue; // validates the number format
             return parsed;
         }
         catch (Exception ex) when (ex is FormatException or OverflowException)

@@ -74,7 +74,6 @@
   <data name="Library_ImportText.Text" xml:space="preserve"><value>Dosya aktar…</value></data>
   <data name="Library_RefreshButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Yenile</value></data>
   <data name="Library_RefreshButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Yenile (F5)</value></data>
-  <data name="Library_Filter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Depolama filtresi</value></data>
   <data name="Library_FilterAll.Content" xml:space="preserve"><value>Tüm depolama türleri</value></data>
   <data name="Library_FilterManaged.Content" xml:space="preserve"><value>Yönetilen kopyalar</value></data>
   <data name="Library_FilterReferenced.Content" xml:space="preserve"><value>Başvurulan dosyalar</value></data>
@@ -83,8 +82,6 @@
   <data name="Library_ColumnName.Text" xml:space="preserve"><value>Ad</value></data>
   <data name="Library_ColumnSize.Text" xml:space="preserve"><value>Boyut</value></data>
   <data name="Library_ColumnAdded.Text" xml:space="preserve"><value>Eklenme</value></data>
-  <data name="Library_EmptyTitle.Text" xml:space="preserve"><value>Burada henüz dosya yok</value></data>
-  <data name="Library_EmptyText.Text" xml:space="preserve"><value>Dosyaları kasaya aktarın ya da dosyaları yerinde dizinlemek için Başvurulan Klasörler'e bir klasör ekleyin.</value></data>
   <data name="Library_NoSelection.Text" xml:space="preserve"><value>Baytlarının nerede saklandığını görmek için bir dosya seçin.</value></data>
   <data name="Library_LocationsHeader.Text" xml:space="preserve"><value>Baytlar nerede saklanıyor</value></data>
   <data name="Library_CopyToVault.Content" xml:space="preserve"><value>Kasaya kopyala (özgün kalır)</value></data>
@@ -157,4 +154,155 @@
   <data name="Dashboard_RecoveryInfo.Title" xml:space="preserve"><value>Yarıda kalan aktarmalar kurtarıldı</value></data>
   <data name="Dashboard_RecoveryNotice" xml:space="preserve"><value>ArchiveX son kapandığında {0} aktarma yarıda kaldı. {1} geçici dosya kaldırıldı; özgün dosyalar hiç değiştirilmedi. Tamamlamak için yeniden aktarın.</value></data>
   <data name="Common_PickerFailed" xml:space="preserve"><value>Sistem dosya penceresi açılamadı: {0}</value></data>
+  <data name="Nav_Favorites.Content" xml:space="preserve"><value>Favoriler</value></data>
+  <data name="Library_SearchBox.PlaceholderText" xml:space="preserve"><value>Ad, yol, etiket veya koleksiyonla ara (Ctrl+F)</value></data>
+  <data name="Library_SearchBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Kütüphanede ara</value></data>
+  <data name="Library_FiltersButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Filtreleri göster veya gizle</value></data>
+  <data name="Library_FiltersButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Filtreler: tür, boyut, tarih, klasör, depolama, etiket, koleksiyon</value></data>
+  <data name="Library_Sort.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Sıralama</value></data>
+  <data name="Library_SortRelevance.Content" xml:space="preserve"><value>En iyi eşleşme</value></data>
+  <data name="Library_SortName.Content" xml:space="preserve"><value>Ad</value></data>
+  <data name="Library_SortAdded.Content" xml:space="preserve"><value>Eklenme tarihi</value></data>
+  <data name="Library_SortSize.Content" xml:space="preserve"><value>Boyut</value></data>
+  <data name="Library_SortDirection.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Azalan sıra</value></data>
+  <data name="Library_SortDirection.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Sırayı ters çevir</value></data>
+  <data name="Library_ItemsList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Dosyalar</value></data>
+  <data name="Library_EmptyTitle" xml:space="preserve"><value>Burada henüz dosya yok</value></data>
+  <data name="Library_EmptyText" xml:space="preserve"><value>Dosyaları kasaya aktarın ya da dosyaları yerinde dizinlemek için Başvurulan Klasörler'e bir klasör ekleyin.</value></data>
+  <data name="Library_NoMatchTitle" xml:space="preserve"><value>Eşleşen dosya yok</value></data>
+  <data name="Library_NoMatchText" xml:space="preserve"><value>Başka sözcükler deneyin ya da bazı filtreleri kaldırın.</value></data>
+  <data name="Library_MatchCount" xml:space="preserve"><value>{0} sonuç</value></data>
+  <data name="Library_Filters" xml:space="preserve"><value>Filtreler</value></data>
+  <data name="Library_FiltersActive" xml:space="preserve"><value>Filtreler ({0})</value></data>
+  <data name="Library_ScopeMissing" xml:space="preserve"><value>Bulunamadı</value></data>
+  <data name="Library_SmartSubtitle" xml:space="preserve"><value>Akıllı koleksiyon: içerik kayıtlı filtreye göre belirlenir</value></data>
+  <data name="Library_CollectionSubtitle" xml:space="preserve"><value>Koleksiyon: dosyalar bağlanır, asla kopyalanmaz</value></data>
+  <data name="Library_TagSubtitle" xml:space="preserve"><value>Etiket</value></data>
+  <data name="Library_SelectedCount" xml:space="preserve"><value>{0} öğe seçildi</value></data>
+  <data name="Library_BulkHint.Text" xml:space="preserve"><value>Değişiklikler seçili tüm öğelere uygulanır. Diskteki dosyalar asla değiştirilmez.</value></data>
+  <data name="Library_BulkFavorite.Content" xml:space="preserve"><value>Favorilere ekle</value></data>
+  <data name="Library_BulkUnfavorite.Content" xml:space="preserve"><value>Favorilerden çıkar</value></data>
+  <data name="Library_AddTag.Content" xml:space="preserve"><value>Etiket ekle</value></data>
+  <data name="Library_AddToCollection.Content" xml:space="preserve"><value>Koleksiyona ekle</value></data>
+  <data name="Library_RemoveFromThisCollection.Content" xml:space="preserve"><value>Bu koleksiyondan çıkar</value></data>
+  <data name="Library_FavoriteToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Favori</value></data>
+  <data name="Library_FavoriteToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Favorilere ekle veya çıkar</value></data>
+  <data name="Library_TagsHeader.Text" xml:space="preserve"><value>Etiketler</value></data>
+  <data name="Library_NoTags.Text" xml:space="preserve"><value>Etiket yok</value></data>
+  <data name="Library_CollectionsHeader.Text" xml:space="preserve"><value>Koleksiyonlar</value></data>
+  <data name="Library_NoCollections.Text" xml:space="preserve"><value>Hiçbir koleksiyonda değil</value></data>
+  <data name="Library_FavoriteAdded" xml:space="preserve"><value>{0} öğe favorilere eklendi.</value></data>
+  <data name="Library_FavoriteRemoved" xml:space="preserve"><value>{0} öğe favorilerden çıkarıldı.</value></data>
+  <data name="Library_TagAssigned" xml:space="preserve"><value>"{0}" etiketi {1} öğeye eklendi.</value></data>
+  <data name="Library_AddedToCollection" xml:space="preserve"><value>{0} öğe "{1}" koleksiyonuna eklendi ({2} öğe zaten vardı). Hiçbir dosya kopyalanmadı.</value></data>
+  <data name="Library_RemovedFromCollection" xml:space="preserve"><value>{0} öğe koleksiyondan çıkarıldı. Dosyalara dokunulmadı.</value></data>
+  <data name="Library_NewTagMenu" xml:space="preserve"><value>Yeni etiket…</value></data>
+  <data name="Library_NewCollectionMenu" xml:space="preserve"><value>Yeni koleksiyon…</value></data>
+  <data name="Library_SaveSmart.Content" xml:space="preserve"><value>Akıllı koleksiyon olarak kaydet…</value></data>
+  <data name="Library_UpdateSmart.Content" xml:space="preserve"><value>Bu akıllı koleksiyonu güncelle</value></data>
+  <data name="Library_SaveSmartTitle" xml:space="preserve"><value>Akıllı koleksiyon olarak kaydet</value></data>
+  <data name="Library_SmartSaved" xml:space="preserve"><value>"{0}" akıllı koleksiyonu kaydedildi. Bu arama ve filtrelerle eşleşen dosyaları her zaman gösterir.</value></data>
+  <data name="Library_SmartUpdated" xml:space="preserve"><value>"{0}" akıllı koleksiyonu güncellendi.</value></data>
+  <data name="Filter_Kind.Header" xml:space="preserve"><value>Tür</value></data>
+  <data name="Filter_KindAny.Content" xml:space="preserve"><value>Tüm türler</value></data>
+  <data name="Filter_KindImage.Content" xml:space="preserve"><value>Görseller</value></data>
+  <data name="Filter_KindVideo.Content" xml:space="preserve"><value>Videolar</value></data>
+  <data name="Filter_KindAudio.Content" xml:space="preserve"><value>Ses</value></data>
+  <data name="Filter_KindDocument.Content" xml:space="preserve"><value>Belgeler</value></data>
+  <data name="Filter_KindArchive.Content" xml:space="preserve"><value>Arşiv dosyaları</value></data>
+  <data name="Filter_KindOther.Content" xml:space="preserve"><value>Diğer</value></data>
+  <data name="Filter_Size.Header" xml:space="preserve"><value>Boyut</value></data>
+  <data name="Filter_SizeAny" xml:space="preserve"><value>Tüm boyutlar</value></data>
+  <data name="Filter_SizeUnder1MB" xml:space="preserve"><value>1 MB'tan küçük</value></data>
+  <data name="Filter_Size1To10MB" xml:space="preserve"><value>1 MB – 10 MB</value></data>
+  <data name="Filter_Size10To100MB" xml:space="preserve"><value>10 MB – 100 MB</value></data>
+  <data name="Filter_Size100MBTo1GB" xml:space="preserve"><value>100 MB – 1 GB</value></data>
+  <data name="Filter_SizeOver1GB" xml:space="preserve"><value>1 GB veya daha büyük</value></data>
+  <data name="Filter_Date.Header" xml:space="preserve"><value>Eklenme tarihi</value></data>
+  <data name="Filter_DateAny" xml:space="preserve"><value>Tüm zamanlar</value></data>
+  <data name="Filter_DateLast7" xml:space="preserve"><value>Son 7 gün</value></data>
+  <data name="Filter_DateLast30" xml:space="preserve"><value>Son 30 gün</value></data>
+  <data name="Filter_DateLastYear" xml:space="preserve"><value>Son 12 ay</value></data>
+  <data name="Filter_DateCustom" xml:space="preserve"><value>Özel aralık…</value></data>
+  <data name="Filter_DateLastDays" xml:space="preserve"><value>Son {0} gün</value></data>
+  <data name="Filter_DateFrom.Header" xml:space="preserve"><value>Başlangıç</value></data>
+  <data name="Filter_DateTo.Header" xml:space="preserve"><value>Bitiş</value></data>
+  <data name="Filter_Storage.Header" xml:space="preserve"><value>Depolama</value></data>
+  <data name="Filter_Source.Header" xml:space="preserve"><value>Başvurulan klasör</value></data>
+  <data name="Filter_SourceAny" xml:space="preserve"><value>Tüm klasörler</value></data>
+  <data name="Filter_Tag.Header" xml:space="preserve"><value>Etiket</value></data>
+  <data name="Filter_TagAny" xml:space="preserve"><value>Tüm etiketler</value></data>
+  <data name="Filter_Collection.Header" xml:space="preserve"><value>Koleksiyon</value></data>
+  <data name="Filter_CollectionAny" xml:space="preserve"><value>Tüm koleksiyonlar</value></data>
+  <data name="Filter_IncludeSubcollections.Content" xml:space="preserve"><value>Alt koleksiyonları dahil et</value></data>
+  <data name="Filter_FavoritesOnly.Content" xml:space="preserve"><value>Yalnızca favoriler</value></data>
+  <data name="Filter_Deleted" xml:space="preserve"><value>(silinmiş)</value></data>
+  <data name="Filter_Clear.Content" xml:space="preserve"><value>Filtreleri temizle</value></data>
+  <data name="Collections_Title.Text" xml:space="preserve"><value>Koleksiyonlar</value></data>
+  <data name="Collections_Subtitle.Text" xml:space="preserve"><value>Sanal gruplar. Bir dosyayı koleksiyona eklemek onu asla kopyalamaz veya taşımaz; bir koleksiyonu silmek dosyaları asla silmez.</value></data>
+  <data name="Collections_NewText.Text" xml:space="preserve"><value>Yeni koleksiyon</value></data>
+  <data name="Collections_NewChildText.Text" xml:space="preserve"><value>Yeni alt koleksiyon</value></data>
+  <data name="Collections_OpenText.Text" xml:space="preserve"><value>Aç</value></data>
+  <data name="Collections_RenameText.Text" xml:space="preserve"><value>Yeniden adlandır</value></data>
+  <data name="Collections_MoveText.Text" xml:space="preserve"><value>Taşı</value></data>
+  <data name="Collections_DeleteText.Text" xml:space="preserve"><value>Sil</value></data>
+  <data name="Collections_SmartHint.Title" xml:space="preserve"><value>Akıllı koleksiyonlar</value></data>
+  <data name="Collections_SmartHint.Message" xml:space="preserve"><value>Oluşturmak için Tüm Dosyalar'da arama yapın veya filtre seçin, ardından filtre panelinde "Akıllı koleksiyon olarak kaydet"i seçin.</value></data>
+  <data name="Collections_Tree.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Koleksiyonlar</value></data>
+  <data name="Collections_EmptyTitle.Text" xml:space="preserve"><value>Henüz koleksiyon yok</value></data>
+  <data name="Collections_EmptyText.Text" xml:space="preserve"><value>Bir koleksiyon oluşturun, ardından kütüphaneden dosya ekleyin.</value></data>
+  <data name="Collections_NamePlaceholder" xml:space="preserve"><value>Koleksiyon adı</value></data>
+  <data name="Collections_NewTitle" xml:space="preserve"><value>Yeni koleksiyon</value></data>
+  <data name="Collections_NewChildTitle" xml:space="preserve"><value>Yeni alt koleksiyon</value></data>
+  <data name="Collections_RenameTitle" xml:space="preserve"><value>Koleksiyonu yeniden adlandır</value></data>
+  <data name="Collections_MoveTitle" xml:space="preserve"><value>Koleksiyonu taşı</value></data>
+  <data name="Collections_MoveHeader" xml:space="preserve"><value>"{0}" için yeni konum</value></data>
+  <data name="Collections_MoveButton" xml:space="preserve"><value>Taşı</value></data>
+  <data name="Collections_TopLevel" xml:space="preserve"><value>(En üst düzey)</value></data>
+  <data name="Collections_DeleteConfirmTitle" xml:space="preserve"><value>Koleksiyon silinsin mi?</value></data>
+  <data name="Collections_DeleteConfirmText" xml:space="preserve"><value>"{0}" silinecek. İçindeki dosyalar kütüphanede ve diskte kalır.</value></data>
+  <data name="Collections_DeleteSmartConfirmText" xml:space="preserve"><value>"{0}" akıllı koleksiyonu ve kayıtlı filtresi silinecek. Hiçbir dosya etkilenmez.</value></data>
+  <data name="Collections_DeleteButton" xml:space="preserve"><value>Sil</value></data>
+  <data name="Collections_HasChildrenError" xml:space="preserve"><value>Bu koleksiyonun alt koleksiyonları var. Önce onları taşıyın veya silin.</value></data>
+  <data name="Collections_CycleError" xml:space="preserve"><value>Bir koleksiyon kendisinin ya da alt koleksiyonlarından birinin içine taşınamaz.</value></data>
+  <data name="Collections_FilterInvalid" xml:space="preserve"><value>Filtre okunamadı</value></data>
+  <data name="Collections_Count" xml:space="preserve"><value>{0} koleksiyon</value></data>
+  <data name="Collections_Created" xml:space="preserve"><value>"{0}" koleksiyonu oluşturuldu.</value></data>
+  <data name="Collections_Deleted" xml:space="preserve"><value>"{0}" koleksiyonu silindi. Dosyalara dokunulmadı.</value></data>
+  <data name="Tags_Title.Text" xml:space="preserve"><value>Etiketler</value></data>
+  <data name="Tags_Subtitle.Text" xml:space="preserve"><value>Renkli etiketler. Bir etiketi silmek dosyaları asla silmez.</value></data>
+  <data name="Tags_NewText.Text" xml:space="preserve"><value>Yeni etiket</value></data>
+  <data name="Tags_OpenText.Text" xml:space="preserve"><value>Dosyaları göster</value></data>
+  <data name="Tags_EditText.Text" xml:space="preserve"><value>Düzenle</value></data>
+  <data name="Tags_DeleteText.Text" xml:space="preserve"><value>Sil</value></data>
+  <data name="Tags_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Etiketler</value></data>
+  <data name="Tags_EmptyTitle.Text" xml:space="preserve"><value>Henüz etiket yok</value></data>
+  <data name="Tags_EmptyText.Text" xml:space="preserve"><value>Buradan ya da kütüphanede bir dosyanın ayrıntılarından etiket oluşturun.</value></data>
+  <data name="Tags_NameHeader" xml:space="preserve"><value>Ad</value></data>
+  <data name="Tags_NamePlaceholder" xml:space="preserve"><value>Etiket adı</value></data>
+  <data name="Tags_ColorHeader" xml:space="preserve"><value>Renk</value></data>
+  <data name="Tags_NoColor" xml:space="preserve"><value>Yok</value></data>
+  <data name="Tags_NewTitle" xml:space="preserve"><value>Yeni etiket</value></data>
+  <data name="Tags_EditTitle" xml:space="preserve"><value>Etiketi düzenle</value></data>
+  <data name="Tags_DeleteConfirmTitle" xml:space="preserve"><value>Etiket silinsin mi?</value></data>
+  <data name="Tags_DeleteConfirmText" xml:space="preserve"><value>"{0}" etiketi tüm öğelerden kaldırılacak. Dosyalar kütüphanede ve diskte kalır.</value></data>
+  <data name="Tags_DeleteButton" xml:space="preserve"><value>Sil</value></data>
+  <data name="Tags_DuplicateName" xml:space="preserve"><value>Bu adda bir etiket zaten var.</value></data>
+  <data name="Tags_Count" xml:space="preserve"><value>{0} etiket</value></data>
+  <data name="Tags_Created" xml:space="preserve"><value>"{0}" etiketi oluşturuldu.</value></data>
+  <data name="Tags_Deleted" xml:space="preserve"><value>"{0}" etiketi silindi. Dosyalara dokunulmadı.</value></data>
+  <data name="Common_Save" xml:space="preserve"><value>Kaydet</value></data>
+  <data name="Common_Create" xml:space="preserve"><value>Oluştur</value></data>
+  <data name="Common_Ok" xml:space="preserve"><value>Tamam</value></data>
+  <data name="Common_ErrorTitle" xml:space="preserve"><value>Bir sorun oluştu</value></data>
+  <data name="Collections_NewButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Yeni koleksiyon (Ctrl+N)</value></data>
+  <data name="Collections_NewChildButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Yeni alt koleksiyon</value></data>
+  <data name="Collections_OpenButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Koleksiyonu aç</value></data>
+  <data name="Collections_RenameButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Koleksiyonu yeniden adlandır</value></data>
+  <data name="Collections_MoveButtonUi.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Koleksiyonu taşı</value></data>
+  <data name="Collections_DeleteButtonUi.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Koleksiyonu sil</value></data>
+  <data name="Tags_NewButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Yeni etiket (Ctrl+N)</value></data>
+  <data name="Tags_OpenButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Bu etiketli dosyaları göster</value></data>
+  <data name="Tags_EditButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Etiketi düzenle</value></data>
+  <data name="Tags_DeleteButtonUi.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Etiketi sil</value></data>
 </root>

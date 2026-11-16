@@ -1,45 +1,107 @@
 using System.Collections.ObjectModel;
 using System.Data.Common;
 using System.Globalization;
+using ArchiveX.App.Navigation;
 using ArchiveX.App.Services;
 using ArchiveX.Application.Catalog;
+using ArchiveX.Application.Organization;
+using ArchiveX.Application.Sources;
 using ArchiveX.Application.Storage;
 using ArchiveX.Domain.Library;
+using ArchiveX.Domain.Organization;
+using ArchiveX.Domain.Search;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml.Controls;
 
 namespace ArchiveX.App.ViewModels;
 
-/// <summary>All Files / Managed Archive: paged item list, details with physical locations, and managed import.</summary>
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "The CancellationTokenSource is created and disposed within each operation (finally block). Making transient view models IDisposable would make the DI root container retain them.")]
+/// <summary>
+/// The library list used by All Files, Managed Archive, Favorites, Recent and the views of one collection or
+/// tag: always-visible search, optional filter panel, sorting, a paged virtualized list, details with physical
+/// locations, tags, collections and favorites, bulk actions on a multi-selection, and managed import.
+/// </summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "CancellationTokenSources are created and disposed within each operation. Making transient view models IDisposable would make the DI root container retain them.")]
 public sealed partial class LibraryViewModel : ObservableObject
 {
     private const int PageSize = 200;
+    private const long MiB = 1024L * 1024;
+    private static readonly TimeSpan SearchDelay = TimeSpan.FromMilliseconds(250);
+
+    // Sort combo order.
+    private const int SortRelevance = 0;
+    private const int SortName = 1;
+    private const int SortAdded = 2;
+    private const int SortSize = 3;
 
     private readonly ILibraryCatalog _catalog;
+    private readonly ICollectionService _collections;
+    private readonly ITagService _tags;
+    private readonly ISourceService _sources;
     private readonly IManagedImporter _importer;
     private readonly IManagedStorageLocation _vault;
     private readonly ILocalizer _l;
     private readonly ILogger<LibraryViewModel> _logger;
     private CancellationTokenSource? _importCts;
-    private bool _initialized;
+    private CancellationTokenSource? _searchDelayCts;
+    private LibraryScope _scope = new(LibraryScopeKind.Section, NavigationCatalog.AllFiles);
+    private ItemQuery _scopeDefaults = new();
+    private Guid[] _selectedIds = [];
+    private bool _applying;
+    private bool _sortChosenByUser;
+    private int _generation;
 
-    public LibraryViewModel(ILibraryCatalog catalog, IManagedImporter importer, IManagedStorageLocation vault, ILocalizer localizer, ILogger<LibraryViewModel> logger)
+    public LibraryViewModel(
+        ILibraryCatalog catalog,
+        ICollectionService collections,
+        ITagService tags,
+        ISourceService sources,
+        IManagedImporter importer,
+        IManagedStorageLocation vault,
+        ILocalizer localizer,
+        ILogger<LibraryViewModel> logger)
     {
         _catalog = catalog;
+        _collections = collections;
+        _tags = tags;
+        _sources = sources;
         _importer = importer;
         _vault = vault;
         _l = localizer;
         _logger = logger;
-        Items = CreateCollection();
+        Items = CreateCollection(new ItemQuery { PageSize = PageSize });
+
+        Sizes =
+        [
+            new(_l.GetString("Filter_SizeAny"), null, null),
+            new(_l.GetString("Filter_SizeUnder1MB"), null, 1 * MiB),
+            new(_l.GetString("Filter_Size1To10MB"), 1 * MiB, 10 * MiB),
+            new(_l.GetString("Filter_Size10To100MB"), 10 * MiB, 100 * MiB),
+            new(_l.GetString("Filter_Size100MBTo1GB"), 100 * MiB, 1024 * MiB),
+            new(_l.GetString("Filter_SizeOver1GB"), 1024 * MiB, null),
+        ];
+        Dates =
+        [
+            new(_l.GetString("Filter_DateAny"), null),
+            new(_l.GetString("Filter_DateLast7"), 7),
+            new(_l.GetString("Filter_DateLast30"), 30),
+            new(_l.GetString("Filter_DateLastYear"), 365),
+            new(_l.GetString("Filter_DateCustom"), null, IsCustom: true),
+        ];
+        SelectedSize = Sizes[0];
+        SelectedDate = Dates[0];
     }
+
+    // ------------------------------------------------------------------ list
 
     [ObservableProperty]
     public partial IncrementalCollection<ItemRow> Items { get; set; }
 
     [ObservableProperty]
-    public partial int FilterIndex { get; set; }
+    public partial string Title { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string Subtitle { get; set; } = string.Empty;
 
     [ObservableProperty]
     public partial string CountText { get; set; } = string.Empty;
@@ -48,7 +110,112 @@ public sealed partial class LibraryViewModel : ObservableObject
     public partial bool IsEmpty { get; set; }
 
     [ObservableProperty]
+    public partial string EmptyTitle { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string EmptyText { get; set; } = string.Empty;
+
+    // ------------------------------------------------------------------ search and filters
+
+    [ObservableProperty]
+    public partial string SearchText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool IsFilterPanelOpen { get; set; }
+
+    /// <summary>0 any, then <see cref="FileKind"/> Image, Video, Audio, Document, Archive, Other.</summary>
+    [ObservableProperty]
+    public partial int KindIndex { get; set; }
+
+    /// <summary>0 any storage, 1 managed, 2 referenced.</summary>
+    [ObservableProperty]
+    public partial int FilterIndex { get; set; }
+
+    public ObservableCollection<SizeOption> Sizes { get; }
+
+    [ObservableProperty]
+    public partial SizeOption? SelectedSize { get; set; }
+
+    public ObservableCollection<DateOption> Dates { get; }
+
+    [ObservableProperty]
+    public partial DateOption? SelectedDate { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsCustomDate { get; set; }
+
+    [ObservableProperty]
+    public partial DateTimeOffset? CustomFrom { get; set; }
+
+    [ObservableProperty]
+    public partial DateTimeOffset? CustomTo { get; set; }
+
+    public ObservableCollection<FilterOption> SourceOptions { get; } = [];
+
+    [ObservableProperty]
+    public partial FilterOption? SelectedSource { get; set; }
+
+    public ObservableCollection<FilterOption> TagOptions { get; } = [];
+
+    [ObservableProperty]
+    public partial FilterOption? SelectedTag { get; set; }
+
+    public ObservableCollection<FilterOption> CollectionOptions { get; } = [];
+
+    [ObservableProperty]
+    public partial FilterOption? SelectedCollection { get; set; }
+
+    [ObservableProperty]
+    public partial bool IncludeSubcollections { get; set; }
+
+    [ObservableProperty]
+    public partial bool FavoritesOnly { get; set; }
+
+    [ObservableProperty]
+    public partial int SortIndex { get; set; } = SortName;
+
+    [ObservableProperty]
+    public partial bool Descending { get; set; }
+
+    [ObservableProperty]
+    public partial bool CanChangeDirection { get; set; } = true;
+
+    [ObservableProperty]
+    public partial int ActiveFilterCount { get; set; }
+
+    [ObservableProperty]
+    public partial bool HasActiveFilters { get; set; }
+
+    [ObservableProperty]
+    public partial string FilterButtonText { get; set; } = string.Empty;
+
+    /// <summary>True while viewing a smart collection: the current filter can be saved back into it.</summary>
+    [ObservableProperty]
+    public partial bool IsSmartScope { get; set; }
+
+    /// <summary>True while viewing a manual collection: selected items can be removed from it.</summary>
+    [ObservableProperty]
+    public partial bool IsCollectionScope { get; set; }
+
+    /// <summary>Tags available for assignment (for the "Add tag" menu).</summary>
+    public IReadOnlyList<Tag> AllTags { get; private set; } = [];
+
+    /// <summary>Manual collections, indented by depth (for the "Add to collection" menu).</summary>
+    public IReadOnlyList<FilterOption> ManualCollections { get; private set; } = [];
+
+    // ------------------------------------------------------------------ selection and details
+
+    [ObservableProperty]
     public partial bool HasSelection { get; set; }
+
+    [ObservableProperty]
+    public partial bool HasSingleSelection { get; set; }
+
+    [ObservableProperty]
+    public partial bool HasMultiSelection { get; set; }
+
+    [ObservableProperty]
+    public partial string SelectionText { get; set; } = string.Empty;
 
     [ObservableProperty]
     public partial string SelectedName { get; set; } = string.Empty;
@@ -60,9 +227,27 @@ public sealed partial class LibraryViewModel : ObservableObject
     public partial string SelectedDescription { get; set; } = string.Empty;
 
     [ObservableProperty]
+    public partial bool SelectedHasDescription { get; set; }
+
+    [ObservableProperty]
+    public partial bool SelectedIsFavorite { get; set; }
+
+    [ObservableProperty]
     public partial bool CanCopyToVault { get; set; }
 
     public ObservableCollection<LocationRow> Locations { get; } = [];
+
+    public ObservableCollection<TagChip> SelectedTags { get; } = [];
+
+    public ObservableCollection<CollectionChip> SelectedCollections { get; } = [];
+
+    [ObservableProperty]
+    public partial bool SelectedHasTags { get; set; }
+
+    [ObservableProperty]
+    public partial bool SelectedHasCollections { get; set; }
+
+    // ------------------------------------------------------------------ import and messages
 
     [ObservableProperty]
     public partial bool IsImporting { get; set; }
@@ -82,70 +267,453 @@ public sealed partial class LibraryViewModel : ObservableObject
     [ObservableProperty]
     public partial InfoBarSeverity MessageSeverity { get; set; }
 
-    private Guid? SelectedId { get; set; }
+    private Guid? SelectedId => _selectedIds.Length == 1 ? _selectedIds[0] : null;
 
     private string? SelectedReferencedPath { get; set; }
 
-    public async Task InitializeAsync(StoragePresence filter)
+    // ================================================================== initialization
+
+    public async Task InitializeAsync(LibraryScope scope)
     {
-        _initialized = false;
-        FilterIndex = filter switch
+        ArgumentNullException.ThrowIfNull(scope);
+        _scope = scope;
+        _applying = true;
+        try
+        {
+            await LoadOptionsAsync();
+            IsSmartScope = false;
+            IsCollectionScope = false;
+            Subtitle = string.Empty;
+
+            ItemQuery defaults;
+            switch (scope.Kind)
+            {
+                case LibraryScopeKind.Collection when scope.Id is { } collectionId:
+                {
+                    var collection = await _collections.GetAsync(collectionId);
+                    if (collection is null)
+                    {
+                        Title = _l.GetString("Library_ScopeMissing");
+                        defaults = new ItemQuery { CollectionId = collectionId };
+                        break;
+                    }
+
+                    Title = collection.Name;
+                    if (collection.IsSmart)
+                    {
+                        IsSmartScope = true;
+                        Subtitle = _l.GetString("Library_SmartSubtitle");
+                        defaults = await _collections.GetSmartFilterAsync(collectionId) ?? new ItemQuery();
+                    }
+                    else
+                    {
+                        IsCollectionScope = true;
+                        Subtitle = collection.Description ?? _l.GetString("Library_CollectionSubtitle");
+                        defaults = new ItemQuery { CollectionId = collectionId };
+                    }
+
+                    break;
+                }
+
+                case LibraryScopeKind.Tag when scope.Id is { } tagId:
+                {
+                    var tag = AllTags.FirstOrDefault(t => t.Id == tagId);
+                    Title = tag?.Name ?? _l.GetString("Library_ScopeMissing");
+                    Subtitle = _l.GetString("Library_TagSubtitle");
+                    defaults = new ItemQuery { TagId = tagId };
+                    break;
+                }
+
+                default:
+                    Title = _l.GetString($"Nav_{scope.Section}/Content");
+                    defaults = scope.Section switch
+                    {
+                        NavigationCatalog.Managed => new ItemQuery { Storage = StoragePresence.Managed },
+                        NavigationCatalog.Favorites => new ItemQuery { FavoritesOnly = true },
+                        NavigationCatalog.Recent => new ItemQuery { Sort = ItemSortField.Added, Descending = true },
+                        _ => new ItemQuery(),
+                    };
+                    break;
+            }
+
+            _scopeDefaults = defaults;
+            _sortChosenByUser = false;
+            ApplyQuery(defaults);
+        }
+        catch (Exception ex) when (IsExpected(ex))
+        {
+            ShowMessage(InfoBarSeverity.Error, _l.Format("Library_LoadFailed", ex.Message));
+        }
+        finally
+        {
+            _applying = false;
+        }
+
+        await RefreshAsync();
+    }
+
+    /// <summary>Reloads the source, tag and collection lists used by the filters and menus.</summary>
+    private async Task LoadOptionsAsync()
+    {
+        var sources = await _sources.ListAsync();
+        AllTags = await _tags.ListAsync();
+        var collections = await _collections.ListAllAsync();
+
+        Replace(SourceOptions, [new FilterOption(null, _l.GetString("Filter_SourceAny")), .. sources.Select(s => new FilterOption(s.Source.Id, s.Source.DisplayName))]);
+        Replace(TagOptions, [new FilterOption(null, _l.GetString("Filter_TagAny")), .. AllTags.Select(t => new FilterOption(t.Id, t.Name))]);
+
+        ManualCollections = CollectionTree.Flatten(collections.Where(c => !c.IsSmart).ToList())
+            .Select(n => new FilterOption(n.Collection.Id, new string(' ', n.Depth * 4) + n.Collection.Name))
+            .ToList();
+        Replace(CollectionOptions, [new FilterOption(null, _l.GetString("Filter_CollectionAny")), .. ManualCollections]);
+    }
+
+    /// <summary>Re-reads tags and collections after they changed elsewhere, keeping the current filter.</summary>
+    public async Task ReloadOptionsAsync()
+    {
+        var query = BuildQuery();
+        _applying = true;
+        try
+        {
+            await LoadOptionsAsync();
+            ApplyQuery(query);
+        }
+        catch (Exception ex) when (IsExpected(ex))
+        {
+            ShowMessage(InfoBarSeverity.Error, ex.Message);
+        }
+        finally
+        {
+            _applying = false;
+        }
+    }
+
+    // ================================================================== query <-> UI
+
+    /// <summary>The query the current UI state describes (without paging).</summary>
+    public ItemQuery BuildQuery()
+    {
+        DateTimeOffset? from = null, before = null;
+        int? days = null;
+        if (SelectedDate is { IsCustom: true })
+        {
+            var start = CustomFrom?.Date;
+            var end = CustomTo?.Date;
+            if (start is not null && end is not null && start > end)
+            {
+                (start, end) = (end, start);
+            }
+
+            from = start is { } s ? LocalMidnight(s) : null;
+            before = end is { } e ? LocalMidnight(e.AddDays(1)) : null;
+        }
+        else
+        {
+            days = SelectedDate?.Days;
+        }
+
+        var sort = SortIndex switch
+        {
+            SortRelevance => ItemSortField.Relevance,
+            SortAdded => ItemSortField.Added,
+            SortSize => ItemSortField.Size,
+            _ => ItemSortField.Name,
+        };
+
+        return new ItemQuery
+        {
+            Text = string.IsNullOrWhiteSpace(SearchText) ? null : SearchText.Trim(),
+            Storage = FilterIndex switch
+            {
+                1 => StoragePresence.Managed,
+                2 => StoragePresence.Referenced,
+                _ => StoragePresence.None,
+            },
+            FavoritesOnly = FavoritesOnly,
+            Kind = KindIndex is >= 1 and <= 6 ? KindFromIndex(KindIndex) : null,
+            MinSizeBytes = SelectedSize?.Min,
+            MaxSizeBytes = SelectedSize?.Max,
+            AddedWithinDays = days,
+            AddedFromUtc = from,
+            AddedBeforeUtc = before,
+            SourceId = SelectedSource?.Id,
+            TagId = SelectedTag?.Id,
+            CollectionId = SelectedCollection?.Id,
+            IncludeSubcollections = SelectedCollection?.Id is not null && IncludeSubcollections,
+            Sort = sort,
+            Descending = sort != ItemSortField.Relevance && Descending,
+            PageSize = PageSize,
+        };
+    }
+
+    /// <summary>Shows <paramref name="query"/> in the controls. Values without a preset get their own entry.</summary>
+    private void ApplyQuery(ItemQuery query)
+    {
+        SearchText = query.Text ?? string.Empty;
+        FilterIndex = query.Storage switch
         {
             StoragePresence.Managed => 1,
             StoragePresence.Referenced => 2,
             _ => 0,
         };
-        _initialized = true;
-        await RefreshAsync();
-    }
+        FavoritesOnly = query.FavoritesOnly;
+        KindIndex = query.Kind is { } kind ? IndexFromKind(kind) : 0;
 
-    partial void OnFilterIndexChanged(int value)
-    {
-        if (_initialized)
+        SelectedSize = Sizes.FirstOrDefault(s => s.Min == query.MinSizeBytes && s.Max == query.MaxSizeBytes)
+            ?? AddOption(Sizes, new SizeOption(SizeLabel(query.MinSizeBytes, query.MaxSizeBytes), query.MinSizeBytes, query.MaxSizeBytes));
+
+        if (query.AddedFromUtc is not null || query.AddedBeforeUtc is not null)
         {
-            _ = RefreshAsync();
+            SelectedDate = Dates.First(d => d.IsCustom);
+            CustomFrom = query.AddedFromUtc?.ToLocalTime();
+            CustomTo = query.AddedBeforeUtc?.ToLocalTime().AddDays(-1);
         }
+        else
+        {
+            SelectedDate = Dates.FirstOrDefault(d => !d.IsCustom && d.Days == query.AddedWithinDays)
+                ?? AddOption(Dates, new DateOption(_l.Format("Filter_DateLastDays", query.AddedWithinDays!.Value), query.AddedWithinDays));
+            CustomFrom = null;
+            CustomTo = null;
+        }
+
+        SelectedSource = Pick(SourceOptions, query.SourceId);
+        SelectedTag = Pick(TagOptions, query.TagId);
+        SelectedCollection = Pick(CollectionOptions, query.CollectionId);
+        IncludeSubcollections = query.IncludeSubcollections;
+
+        SortIndex = query.Sort switch
+        {
+            ItemSortField.Relevance => SortRelevance,
+            ItemSortField.Added => SortAdded,
+            ItemSortField.Size => SortSize,
+            _ => SortName,
+        };
+        Descending = query.Descending;
+        UpdateDerivedState();
     }
 
-    public async Task RefreshAsync()
+    public void ClearFilters()
     {
-        ClearSelection();
-        Items = CreateCollection();
+        _applying = true;
         try
         {
-            var count = await _catalog.CountItemsAsync(BaseQuery());
-            CountText = _l.Format("Library_Count", count.ToString("N0", CultureInfo.CurrentCulture));
-            IsEmpty = count == 0;
-            await Items.LoadNextPageAsync();
+            var text = SearchText;
+            ApplyQuery(_scopeDefaults with { Text = text });
+            if (!string.IsNullOrWhiteSpace(text) && !_sortChosenByUser)
+            {
+                SortIndex = SortRelevance;
+            }
         }
-        catch (Exception ex) when (ex is DbException or InvalidOperationException)
+        finally
         {
-            ShowMessage(InfoBarSeverity.Error, _l.Format("Library_LoadFailed", ex.Message));
+            _applying = false;
         }
+
+        _ = RefreshAsync();
     }
 
-    public async Task SelectAsync(ItemRow? row)
+    partial void OnSearchTextChanged(string value)
     {
-        if (row is null)
+        if (_applying)
         {
-            ClearSelection();
             return;
         }
 
+        // Best match first while searching, unless the user picked an order.
+        var hasText = !string.IsNullOrWhiteSpace(value);
+        if (!_sortChosenByUser)
+        {
+            var target = hasText ? SortRelevance : IndexOfSort(_scopeDefaults.Sort);
+            if (SortIndex != target)
+            {
+                _applying = true;
+                SortIndex = target;
+                _applying = false;
+            }
+        }
+
+        _ = DelayedRefreshAsync();
+    }
+
+    partial void OnKindIndexChanged(int value) => OnFilterChanged();
+
+    partial void OnFilterIndexChanged(int value) => OnFilterChanged();
+
+    partial void OnSelectedSizeChanged(SizeOption? value) => OnFilterChanged();
+
+    partial void OnSelectedDateChanged(DateOption? value)
+    {
+        IsCustomDate = value is { IsCustom: true };
+        OnFilterChanged();
+    }
+
+    partial void OnCustomFromChanged(DateTimeOffset? value) => OnFilterChanged();
+
+    partial void OnCustomToChanged(DateTimeOffset? value) => OnFilterChanged();
+
+    partial void OnSelectedSourceChanged(FilterOption? value) => OnFilterChanged();
+
+    partial void OnSelectedTagChanged(FilterOption? value) => OnFilterChanged();
+
+    partial void OnSelectedCollectionChanged(FilterOption? value) => OnFilterChanged();
+
+    partial void OnIncludeSubcollectionsChanged(bool value) => OnFilterChanged();
+
+    partial void OnFavoritesOnlyChanged(bool value) => OnFilterChanged();
+
+    partial void OnSortIndexChanged(int value)
+    {
+        if (!_applying)
+        {
+            _sortChosenByUser = true;
+        }
+
+        CanChangeDirection = value != SortRelevance;
+        OnFilterChanged();
+    }
+
+    partial void OnDescendingChanged(bool value) => OnFilterChanged();
+
+    private void OnFilterChanged()
+    {
+        if (_applying)
+        {
+            return;
+        }
+
+        UpdateDerivedState();
+        _ = RefreshAsync();
+    }
+
+    private async Task DelayedRefreshAsync()
+    {
+        _searchDelayCts?.Cancel();
+        _searchDelayCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _searchDelayCts = cts;
         try
         {
-            var item = await _catalog.GetItemAsync(row.Id);
-            if (item is null)
+            await Task.Delay(SearchDelay, cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        UpdateDerivedState();
+        await RefreshAsync();
+    }
+
+    /// <summary>Applies the search text immediately (Enter in the search box).</summary>
+    public Task SearchNowAsync()
+    {
+        _searchDelayCts?.Cancel();
+        UpdateDerivedState();
+        return RefreshAsync();
+    }
+
+    private void UpdateDerivedState()
+    {
+        var q = BuildQuery();
+        var d = _scopeDefaults;
+        var count = 0;
+        count += q.Kind != d.Kind ? 1 : 0;
+        count += q.Storage != d.Storage ? 1 : 0;
+        count += q.MinSizeBytes != d.MinSizeBytes || q.MaxSizeBytes != d.MaxSizeBytes ? 1 : 0;
+        count += q.AddedWithinDays != d.AddedWithinDays || q.AddedFromUtc != d.AddedFromUtc || q.AddedBeforeUtc != d.AddedBeforeUtc ? 1 : 0;
+        count += q.SourceId != d.SourceId ? 1 : 0;
+        count += q.TagId != d.TagId ? 1 : 0;
+        count += q.CollectionId != d.CollectionId || q.IncludeSubcollections != d.IncludeSubcollections ? 1 : 0;
+        count += q.FavoritesOnly != d.FavoritesOnly ? 1 : 0;
+        ActiveFilterCount = count;
+        HasActiveFilters = count > 0;
+        FilterButtonText = count > 0 ? _l.Format("Library_FiltersActive", count) : _l.GetString("Library_Filters");
+    }
+
+    // ================================================================== loading
+
+    public async Task RefreshAsync()
+    {
+        var generation = ++_generation;
+        var query = BuildQuery();
+        ClearSelection();
+        Items = CreateCollection(query);
+        try
+        {
+            var count = await _catalog.CountItemsAsync(query);
+            if (generation != _generation)
             {
-                ClearSelection();
+                return; // a newer refresh superseded this one
+            }
+
+            var searching = query.Text is not null || HasActiveFilters;
+            var filtered = searching || _scope.Kind != LibraryScopeKind.Section || _scopeDefaults.FavoritesOnly;
+            var countText = count.ToString("N0", CultureInfo.CurrentCulture);
+            CountText = searching ? _l.Format("Library_MatchCount", countText) : _l.Format("Library_Count", countText);
+            IsEmpty = count == 0;
+            EmptyTitle = filtered ? _l.GetString("Library_NoMatchTitle") : _l.GetString("Library_EmptyTitle");
+            EmptyText = filtered ? _l.GetString("Library_NoMatchText") : _l.GetString("Library_EmptyText");
+            await Items.LoadNextPageAsync();
+        }
+        catch (Exception ex) when (IsExpected(ex))
+        {
+            if (generation == _generation)
+            {
+                ShowMessage(InfoBarSeverity.Error, _l.Format("Library_LoadFailed", ex.Message));
+            }
+        }
+    }
+
+    private IncrementalCollection<ItemRow> CreateCollection(ItemQuery query)
+    {
+        var collection = new IncrementalCollection<ItemRow>(async cursor =>
+        {
+            var page = await _catalog.QueryItemsAsync(query with { Cursor = cursor });
+            return (page.Items.Select(i => ItemRow.From(i, _l)).ToArray(), page.NextCursor);
+        });
+        collection.LoadFailed += (_, ex) => ShowMessage(InfoBarSeverity.Error, _l.Format("Library_LoadFailed", ex.Message));
+        return collection;
+    }
+
+    // ================================================================== selection
+
+    public async Task SetSelectionAsync(IReadOnlyList<ItemRow> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        _selectedIds = rows.Select(r => r.Id).ToArray();
+        HasSelection = _selectedIds.Length > 0;
+        HasMultiSelection = _selectedIds.Length > 1;
+        HasSingleSelection = _selectedIds.Length == 1;
+        SelectionText = _l.Format("Library_SelectedCount", _selectedIds.Length.ToString("N0", CultureInfo.CurrentCulture));
+        if (SelectedId is { } id)
+        {
+            await LoadDetailsAsync(id);
+        }
+    }
+
+    private async Task LoadDetailsAsync(Guid id)
+    {
+        try
+        {
+            var item = await _catalog.GetItemAsync(id);
+            if (item is null || SelectedId != id)
+            {
                 return;
             }
 
             var locations = await _catalog.GetLocationsAsync(item.Id);
+            var tags = await _tags.GetTagsForItemAsync(item.Id);
+            var collections = await _collections.GetCollectionsForItemAsync(item.Id);
             var vaultRoot = await _vault.GetRootAsync();
-            SelectedId = item.Id;
+            if (SelectedId != id)
+            {
+                return; // selection moved on while loading
+            }
+
             SelectedName = item.DisplayName;
             SelectedDescription = item.Description ?? string.Empty;
+            SelectedHasDescription = !string.IsNullOrWhiteSpace(item.Description);
+            SelectedIsFavorite = item.IsFavorite;
             SelectedSummary = string.Join(" · ",
                 Labels.Storage(item.Storage, _l), Labels.Availability(item.Availability, _l),
                 ByteSizeFormatter.Format(item.SizeBytes, CultureInfo.CurrentCulture));
@@ -158,16 +726,199 @@ public sealed partial class LibraryViewModel : ObservableObject
                     : new LocationRow(_l.GetString("Location_Referenced"), location.Path ?? string.Empty, Labels.Availability(location.Availability, _l)));
             }
 
+            Replace(SelectedTags, tags.Select(t => new TagChip(t.Id, t.Name, t.Color)));
+            Replace(SelectedCollections, collections.Select(c => new CollectionChip(c.Id, c.Name)));
+            SelectedHasTags = SelectedTags.Count > 0;
+            SelectedHasCollections = SelectedCollections.Count > 0;
+
             var referenced = locations.FirstOrDefault(l => l.Kind == StorageKind.Referenced && l.Availability == AvailabilityStatus.Available);
             SelectedReferencedPath = referenced?.Path;
             CanCopyToVault = !item.Storage.HasFlag(StoragePresence.Managed) && referenced is not null;
-            HasSelection = true;
         }
-        catch (Exception ex) when (ex is DbException or InvalidOperationException)
+        catch (Exception ex) when (IsExpected(ex))
         {
             ShowMessage(InfoBarSeverity.Error, _l.Format("Library_LoadFailed", ex.Message));
         }
     }
+
+    private void ClearSelection()
+    {
+        _selectedIds = [];
+        SelectedReferencedPath = null;
+        HasSelection = false;
+        HasSingleSelection = false;
+        HasMultiSelection = false;
+        CanCopyToVault = false;
+        Locations.Clear();
+        SelectedTags.Clear();
+        SelectedCollections.Clear();
+    }
+
+    // ================================================================== organization actions
+
+    /// <summary>Single selection: toggles. Multi-selection: sets every selected item to <paramref name="favorite"/>.</summary>
+    public Task ToggleFavoriteAsync() => SetFavoriteAsync(!SelectedIsFavorite);
+
+    public async Task SetFavoriteAsync(bool favorite)
+    {
+        var ids = _selectedIds;
+        if (ids.Length == 0)
+        {
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            await _catalog.SetFavoriteAsync(ids, favorite);
+            if (ids.Length == 1)
+            {
+                SelectedIsFavorite = favorite;
+            }
+
+            foreach (var row in Items.Where(r => ids.Contains(r.Id)))
+            {
+                row.IsFavorite = favorite;
+            }
+            ShowMessage(InfoBarSeverity.Success, favorite ? _l.Format("Library_FavoriteAdded", ids.Length) : _l.Format("Library_FavoriteRemoved", ids.Length));
+        });
+
+        if (FavoritesOnly && !favorite)
+        {
+            await RefreshAsync(); // the item no longer matches
+        }
+    }
+
+    public async Task AssignTagAsync(Guid tagId)
+    {
+        var ids = _selectedIds;
+        if (ids.Length == 0)
+        {
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var added = await _tags.AssignAsync(tagId, ids);
+            var name = AllTags.FirstOrDefault(t => t.Id == tagId)?.Name ?? string.Empty;
+            ShowMessage(InfoBarSeverity.Success, _l.Format("Library_TagAssigned", name, added));
+            await AfterOrganizationChangeAsync(ids);
+        });
+    }
+
+    public async Task CreateAndAssignTagAsync(string name, string? color)
+    {
+        await RunAsync(async () =>
+        {
+            var tag = await _tags.CreateAsync(name, color);
+            await ReloadOptionsAsync();
+            if (_selectedIds.Length > 0)
+            {
+                await AssignTagAsync(tag.Id);
+            }
+        });
+    }
+
+    public async Task RemoveTagAsync(Guid tagId)
+    {
+        var ids = _selectedIds;
+        await RunAsync(async () =>
+        {
+            await _tags.UnassignAsync(tagId, ids);
+            await AfterOrganizationChangeAsync(ids);
+        });
+    }
+
+    public async Task AddToCollectionAsync(Guid collectionId)
+    {
+        var ids = _selectedIds;
+        if (ids.Length == 0)
+        {
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var added = await _collections.AddItemsAsync(collectionId, ids);
+            var name = ManualCollections.FirstOrDefault(c => c.Id == collectionId)?.Label.Trim() ?? string.Empty;
+            ShowMessage(InfoBarSeverity.Success, _l.Format("Library_AddedToCollection", added, name, ids.Length - added));
+            await AfterOrganizationChangeAsync(ids);
+        });
+    }
+
+    public async Task CreateCollectionAndAddAsync(string name)
+    {
+        await RunAsync(async () =>
+        {
+            var collection = await _collections.CreateAsync(name);
+            await ReloadOptionsAsync();
+            if (_selectedIds.Length > 0)
+            {
+                await AddToCollectionAsync(collection.Id);
+            }
+        });
+    }
+
+    public async Task RemoveFromCollectionAsync(Guid collectionId)
+    {
+        var ids = _selectedIds;
+        await RunAsync(async () =>
+        {
+            var removed = await _collections.RemoveItemsAsync(collectionId, ids);
+            ShowMessage(InfoBarSeverity.Success, _l.Format("Library_RemovedFromCollection", removed));
+            await AfterOrganizationChangeAsync(ids);
+        });
+    }
+
+    /// <summary>In a manual collection view: removes the selected items from that collection (files untouched).</summary>
+    public Task RemoveSelectionFromScopeAsync() =>
+        _scope is { Kind: LibraryScopeKind.Collection, Id: { } id } ? RemoveFromCollectionAsync(id) : Task.CompletedTask;
+
+    public async Task SaveAsSmartCollectionAsync(string name)
+    {
+        await RunAsync(async () =>
+        {
+            var created = await _collections.CreateSmartAsync(name, BuildQuery());
+            ShowMessage(InfoBarSeverity.Success, _l.Format("Library_SmartSaved", created.Name));
+        });
+    }
+
+    public async Task UpdateSmartCollectionAsync()
+    {
+        if (_scope is not { Kind: LibraryScopeKind.Collection, Id: { } id } || !IsSmartScope)
+        {
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var query = BuildQuery();
+            await _collections.UpdateSmartFilterAsync(id, query);
+            _scopeDefaults = query with { Cursor = null };
+            UpdateDerivedState();
+            ShowMessage(InfoBarSeverity.Success, _l.Format("Library_SmartUpdated", Title));
+        });
+    }
+
+    /// <summary>
+    /// After a tag or collection change: if the change can affect which items match (the list is filtered by
+    /// a tag or collection, or searched), reload the list; otherwise refresh only the details pane.
+    /// </summary>
+    private async Task AfterOrganizationChangeAsync(Guid[] ids)
+    {
+        var query = BuildQuery();
+        if (query.TagId is not null || query.CollectionId is not null || query.Text is not null)
+        {
+            await RefreshAsync();
+            return;
+        }
+
+        if (ids.Length == 1 && SelectedId == ids[0])
+        {
+            await LoadDetailsAsync(ids[0]);
+        }
+    }
+
+    // ================================================================== import
 
     public Task CopySelectedToVaultAsync() =>
         SelectedId is { } id && SelectedReferencedPath is { } path ? ImportAsync([path], id) : Task.CompletedTask;
@@ -240,41 +991,94 @@ public sealed partial class LibraryViewModel : ObservableObject
 
     public void ReportError(string message) => ShowMessage(InfoBarSeverity.Error, message);
 
-    private ItemQuery BaseQuery() => new()
-    {
-        Storage = FilterIndex switch
-        {
-            1 => StoragePresence.Managed,
-            2 => StoragePresence.Referenced,
-            _ => StoragePresence.None,
-        },
-        PageSize = PageSize,
-    };
+    // ================================================================== helpers
 
-    private IncrementalCollection<ItemRow> CreateCollection()
+    private async Task RunAsync(Func<Task> action)
     {
-        var collection = new IncrementalCollection<ItemRow>(async cursor =>
+        try
         {
-            var page = await _catalog.QueryItemsAsync(BaseQuery() with { Cursor = cursor });
-            return (page.Items.Select(i => ItemRow.From(i, _l)).ToArray(), page.NextCursor);
-        });
-        collection.LoadFailed += (_, ex) => ShowMessage(InfoBarSeverity.Error, _l.Format("Library_LoadFailed", ex.Message));
-        return collection;
+            await action();
+        }
+        catch (Exception ex) when (IsExpected(ex))
+        {
+            _logger.LogWarning(ex, "Library organization action failed");
+            ShowMessage(InfoBarSeverity.Error, ex.Message);
+        }
     }
 
-    private void ClearSelection()
-    {
-        SelectedId = null;
-        SelectedReferencedPath = null;
-        HasSelection = false;
-        CanCopyToVault = false;
-        Locations.Clear();
-    }
+    private static bool IsExpected(Exception ex) =>
+        ex is DbException or InvalidOperationException or CatalogException or ArgumentException or FormatException or IOException;
 
     private void ShowMessage(InfoBarSeverity severity, string message)
     {
         MessageSeverity = severity;
         Message = message;
         HasMessage = true;
+    }
+
+    private static DateTimeOffset LocalMidnight(DateTime date)
+    {
+        var local = DateTime.SpecifyKind(date.Date, DateTimeKind.Unspecified);
+        return new DateTimeOffset(local, TimeZoneInfo.Local.GetUtcOffset(local)).ToUniversalTime();
+    }
+
+    private static FileKind KindFromIndex(int index) => index switch
+    {
+        1 => FileKind.Image,
+        2 => FileKind.Video,
+        3 => FileKind.Audio,
+        4 => FileKind.Document,
+        5 => FileKind.Archive,
+        _ => FileKind.Other,
+    };
+
+    private static int IndexFromKind(FileKind kind) => kind switch
+    {
+        FileKind.Image => 1,
+        FileKind.Video => 2,
+        FileKind.Audio => 3,
+        FileKind.Document => 4,
+        FileKind.Archive => 5,
+        _ => 6,
+    };
+
+    private static int IndexOfSort(ItemSortField sort) => sort switch
+    {
+        ItemSortField.Relevance => SortRelevance,
+        ItemSortField.Added => SortAdded,
+        ItemSortField.Size => SortSize,
+        _ => SortName,
+    };
+
+    private string SizeLabel(long? min, long? max)
+    {
+        var culture = CultureInfo.CurrentCulture;
+        return (min, max) switch
+        {
+            (null, { } b) => "< " + ByteSizeFormatter.Format(b, culture),
+            ({ } a, null) => "≥ " + ByteSizeFormatter.Format(a, culture),
+            ({ } a, { } b) => ByteSizeFormatter.Format(a, culture) + " – " + ByteSizeFormatter.Format(b, culture),
+            _ => _l.GetString("Filter_SizeAny"),
+        };
+    }
+
+    /// <summary>Selects the option with <paramref name="id"/>; a filter that refers to something deleted gets a visible placeholder.</summary>
+    private FilterOption Pick(ObservableCollection<FilterOption> options, Guid? id) =>
+        options.FirstOrDefault(o => o.Id == id)
+        ?? AddOption(options, new FilterOption(id, _l.GetString("Filter_Deleted")));
+
+    private static T AddOption<T>(ObservableCollection<T> options, T option)
+    {
+        options.Add(option);
+        return option;
+    }
+
+    private static void Replace<T>(ObservableCollection<T> target, IEnumerable<T> items)
+    {
+        target.Clear();
+        foreach (var item in items)
+        {
+            target.Add(item);
+        }
     }
 }

@@ -8,6 +8,7 @@
   <Page.KeyboardAccelerators>
     <KeyboardAccelerator Key="F5" Invoked="OnRefreshInvoked" />
     <KeyboardAccelerator Key="I" Modifiers="Control" Invoked="OnImportInvoked" />
+    <KeyboardAccelerator Key="F" Modifiers="Control" Invoked="OnFindInvoked" />
   </Page.KeyboardAccelerators>
 
   <Grid Padding="{StaticResource PagePadding}" RowSpacing="12">
@@ -15,41 +16,128 @@
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
+    <Grid.ChildrenTransitions>
+      <TransitionCollection>
+        <RepositionThemeTransition IsStaggeringEnabled="False" />
+      </TransitionCollection>
+    </Grid.ChildrenTransitions>
 
     <StackPanel Spacing="2">
-      <TextBlock x:Name="TitleText" Style="{StaticResource TitleTextBlockStyle}" />
-      <TextBlock Text="{x:Bind ViewModel.CountText, Mode=OneWay}" Style="{StaticResource MutedBodyStyle}" />
+      <TextBlock Text="{x:Bind ViewModel.Title, Mode=OneWay}" Style="{StaticResource TitleTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+      <TextBlock Style="{StaticResource MutedBodyStyle}">
+        <Run Text="{x:Bind ViewModel.CountText, Mode=OneWay}" /><Run Text="{x:Bind ViewModel.Subtitle, Mode=OneWay, Converter={StaticResource SeparatorPrefix}}" />
+      </TextBlock>
     </StackPanel>
 
-    <!-- Toolbar -->
+    <!-- Search is always visible; filters open on demand. -->
     <Grid Grid.Row="1" ColumnSpacing="8">
       <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" MaxWidth="560" />
+        <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
-      <Button x:Uid="Library_ImportButton" Style="{StaticResource AccentButtonStyle}" Click="OnImportClick"
+      <AutoSuggestBox x:Name="SearchBox" x:Uid="Library_SearchBox" QueryIcon="Find"
+                      Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                      QuerySubmitted="OnSearchSubmitted" KeyDown="OnSearchKeyDown" />
+      <ToggleButton Grid.Column="1" x:Uid="Library_FiltersButton" IsChecked="{x:Bind ViewModel.IsFilterPanelOpen, Mode=TwoWay}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <FontIcon Glyph="&#xE71C;" FontSize="14" />
+          <TextBlock Text="{x:Bind ViewModel.FilterButtonText, Mode=OneWay}" />
+        </StackPanel>
+      </ToggleButton>
+      <ComboBox Grid.Column="2" x:Uid="Library_Sort" MinWidth="170" SelectedIndex="{x:Bind ViewModel.SortIndex, Mode=TwoWay}">
+        <ComboBoxItem x:Uid="Library_SortRelevance" />
+        <ComboBoxItem x:Uid="Library_SortName" />
+        <ComboBoxItem x:Uid="Library_SortAdded" />
+        <ComboBoxItem x:Uid="Library_SortSize" />
+      </ComboBox>
+      <ToggleButton Grid.Column="3" x:Uid="Library_SortDirection" IsChecked="{x:Bind ViewModel.Descending, Mode=TwoWay}"
+                    IsEnabled="{x:Bind ViewModel.CanChangeDirection, Mode=OneWay}">
+        <FontIcon Glyph="&#xE8CB;" FontSize="14" />
+      </ToggleButton>
+      <Button Grid.Column="5" x:Uid="Library_RefreshButton" Click="OnRefreshClick">
+        <FontIcon Glyph="&#xE72C;" FontSize="14" />
+      </Button>
+      <Button Grid.Column="6" x:Uid="Library_ImportButton" Style="{StaticResource AccentButtonStyle}" Click="OnImportClick"
               IsEnabled="{x:Bind ViewModel.IsImporting, Mode=OneWay, Converter={StaticResource InverseBool}}">
         <StackPanel Orientation="Horizontal" Spacing="8">
           <FontIcon Glyph="&#xE898;" FontSize="14" />
           <TextBlock x:Uid="Library_ImportText" />
         </StackPanel>
       </Button>
-      <Button Grid.Column="1" x:Uid="Library_RefreshButton" Click="OnRefreshClick">
-        <FontIcon Glyph="&#xE72C;" FontSize="14" />
-      </Button>
-      <ComboBox Grid.Column="3" x:Uid="Library_Filter" MinWidth="200"
-                SelectedIndex="{x:Bind ViewModel.FilterIndex, Mode=TwoWay}">
-        <ComboBoxItem x:Uid="Library_FilterAll" />
-        <ComboBoxItem x:Uid="Library_FilterManaged" />
-        <ComboBoxItem x:Uid="Library_FilterReferenced" />
-      </ComboBox>
     </Grid>
 
-    <StackPanel Grid.Row="2" Spacing="8">
+    <!-- Advanced filters -->
+    <Border x:Name="FilterPanel" Grid.Row="2" Style="{StaticResource CardStyle}"
+            Visibility="{x:Bind ViewModel.IsFilterPanelOpen, Mode=OneWay}">
+      <Grid RowSpacing="12" ColumnSpacing="16">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ComboBox x:Uid="Filter_Kind" HorizontalAlignment="Stretch" SelectedIndex="{x:Bind ViewModel.KindIndex, Mode=TwoWay}">
+          <ComboBoxItem x:Uid="Filter_KindAny" />
+          <ComboBoxItem x:Uid="Filter_KindImage" />
+          <ComboBoxItem x:Uid="Filter_KindVideo" />
+          <ComboBoxItem x:Uid="Filter_KindAudio" />
+          <ComboBoxItem x:Uid="Filter_KindDocument" />
+          <ComboBoxItem x:Uid="Filter_KindArchive" />
+          <ComboBoxItem x:Uid="Filter_KindOther" />
+        </ComboBox>
+        <ComboBox Grid.Column="1" x:Uid="Filter_Size" HorizontalAlignment="Stretch"
+                  ItemsSource="{x:Bind ViewModel.Sizes}" SelectedItem="{x:Bind ViewModel.SelectedSize, Mode=TwoWay, Converter={StaticResource Identity}}" />
+        <ComboBox Grid.Column="2" x:Uid="Filter_Date" HorizontalAlignment="Stretch"
+                  ItemsSource="{x:Bind ViewModel.Dates}" SelectedItem="{x:Bind ViewModel.SelectedDate, Mode=TwoWay, Converter={StaticResource Identity}}" />
+        <ComboBox Grid.Column="3" x:Uid="Filter_Storage" HorizontalAlignment="Stretch" SelectedIndex="{x:Bind ViewModel.FilterIndex, Mode=TwoWay}">
+          <ComboBoxItem x:Uid="Library_FilterAll" />
+          <ComboBoxItem x:Uid="Library_FilterManaged" />
+          <ComboBoxItem x:Uid="Library_FilterReferenced" />
+        </ComboBox>
+
+        <ComboBox Grid.Row="1" x:Uid="Filter_Source" HorizontalAlignment="Stretch"
+                  ItemsSource="{x:Bind ViewModel.SourceOptions}" SelectedItem="{x:Bind ViewModel.SelectedSource, Mode=TwoWay, Converter={StaticResource Identity}}" />
+        <ComboBox Grid.Row="1" Grid.Column="1" x:Uid="Filter_Tag" HorizontalAlignment="Stretch"
+                  ItemsSource="{x:Bind ViewModel.TagOptions}" SelectedItem="{x:Bind ViewModel.SelectedTag, Mode=TwoWay, Converter={StaticResource Identity}}" />
+        <StackPanel Grid.Row="1" Grid.Column="2" Spacing="4">
+          <ComboBox x:Uid="Filter_Collection" HorizontalAlignment="Stretch"
+                    ItemsSource="{x:Bind ViewModel.CollectionOptions}" SelectedItem="{x:Bind ViewModel.SelectedCollection, Mode=TwoWay, Converter={StaticResource Identity}}" />
+          <CheckBox x:Uid="Filter_IncludeSubcollections" IsChecked="{x:Bind ViewModel.IncludeSubcollections, Mode=TwoWay}" />
+        </StackPanel>
+        <StackPanel Grid.Row="1" Grid.Column="3" VerticalAlignment="Bottom">
+          <CheckBox x:Uid="Filter_FavoritesOnly" IsChecked="{x:Bind ViewModel.FavoritesOnly, Mode=TwoWay}" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="12"
+                    Visibility="{x:Bind ViewModel.IsCustomDate, Mode=OneWay}">
+          <CalendarDatePicker x:Uid="Filter_DateFrom" Date="{x:Bind ViewModel.CustomFrom, Mode=TwoWay}" />
+          <CalendarDatePicker x:Uid="Filter_DateTo" Date="{x:Bind ViewModel.CustomTo, Mode=TwoWay}" />
+        </StackPanel>
+        <StackPanel Grid.Row="3" Grid.ColumnSpan="4" Orientation="Horizontal" Spacing="8"
+                    HorizontalAlignment="Right" VerticalAlignment="Bottom">
+          <Button x:Uid="Filter_Clear" Click="OnClearFiltersClick" IsEnabled="{x:Bind ViewModel.HasActiveFilters, Mode=OneWay}" />
+          <Button x:Uid="Library_UpdateSmart" Click="OnUpdateSmartClick" Visibility="{x:Bind ViewModel.IsSmartScope, Mode=OneWay}" />
+          <Button x:Uid="Library_SaveSmart" Click="OnSaveSmartClick" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <StackPanel Grid.Row="3" Spacing="8">
       <InfoBar x:Uid="Library_ImportingInfo" IsClosable="False" Severity="Informational"
                IsOpen="{x:Bind ViewModel.IsImporting, Mode=OneWay}">
         <StackPanel Spacing="8" Margin="0,0,0,12">
@@ -63,7 +151,7 @@
                Message="{x:Bind ViewModel.Message, Mode=OneWay}" />
     </StackPanel>
 
-    <Grid Grid.Row="3" ColumnSpacing="16">
+    <Grid Grid.Row="4" ColumnSpacing="16">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="360" />
@@ -85,8 +173,8 @@
           <TextBlock Grid.Column="1" x:Uid="Library_ColumnSize" Style="{StaticResource CardLabelStyle}" TextAlignment="Right" />
           <TextBlock Grid.Column="2" x:Uid="Library_ColumnAdded" Style="{StaticResource CardLabelStyle}" />
         </Grid>
-        <ListView Grid.Row="1" x:Name="ItemsList" ItemsSource="{x:Bind ViewModel.Items, Mode=OneWay}"
-                  SelectionMode="Single" SelectionChanged="OnSelectionChanged"
+        <ListView Grid.Row="1" x:Name="ItemsList" x:Uid="Library_ItemsList" ItemsSource="{x:Bind ViewModel.Items, Mode=OneWay}"
+                  SelectionMode="Extended" SelectionChanged="OnSelectionChanged"
                   IncrementalLoadingTrigger="Edge" DataFetchSize="2">
           <ListView.ItemContainerStyle>
             <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
@@ -99,6 +187,7 @@
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="90" />
                   <ColumnDefinition Width="130" />
                 </Grid.ColumnDefinitions>
@@ -110,8 +199,11 @@
                     <Run Text="{x:Bind StorageText}" /><Run Text=" · " /><Run Text="{x:Bind AvailabilityText}" />
                   </TextBlock>
                 </StackPanel>
-                <TextBlock Grid.Column="2" Text="{x:Bind SizeText}" TextAlignment="Right" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="3" Text="{x:Bind AddedText}" Style="{StaticResource CardLabelStyle}" VerticalAlignment="Center" />
+                <FontIcon Grid.Column="2" Glyph="&#xE735;" FontSize="14" VerticalAlignment="Center"
+                          Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                          Visibility="{x:Bind IsFavorite, Mode=OneWay}" />
+                <TextBlock Grid.Column="3" Text="{x:Bind SizeText}" TextAlignment="Right" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="4" Text="{x:Bind AddedText}" Style="{StaticResource CardLabelStyle}" VerticalAlignment="Center" />
               </Grid>
             </DataTemplate>
           </ListView.ItemTemplate>
@@ -119,38 +211,132 @@
         <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" MaxWidth="420"
                     Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}">
           <FontIcon Glyph="&#xE8B7;" FontSize="36" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-          <TextBlock x:Uid="Library_EmptyTitle" Style="{StaticResource BodyStrongTextBlockStyle}" TextAlignment="Center" />
-          <TextBlock x:Uid="Library_EmptyText" Style="{StaticResource MutedBodyStyle}" TextAlignment="Center" />
+          <TextBlock Text="{x:Bind ViewModel.EmptyTitle, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" TextAlignment="Center" />
+          <TextBlock Text="{x:Bind ViewModel.EmptyText, Mode=OneWay}" Style="{StaticResource MutedBodyStyle}" TextAlignment="Center" />
         </StackPanel>
       </Grid>
 
-      <!-- Details: where the bytes actually are -->
-      <Border Grid.Column="1" Style="{StaticResource CardStyle}" VerticalAlignment="Top">
-        <Grid>
-          <TextBlock x:Uid="Library_NoSelection" Style="{StaticResource MutedBodyStyle}"
-                     Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay, Converter={StaticResource InverseVisibility}}" />
-          <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
-            <TextBlock Text="{x:Bind ViewModel.SelectedName, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
-            <TextBlock Text="{x:Bind ViewModel.SelectedSummary, Mode=OneWay}" Style="{StaticResource MutedBodyStyle}" />
-            <TextBlock Text="{x:Bind ViewModel.SelectedDescription, Mode=OneWay}" TextWrapping="Wrap" />
-            <TextBlock x:Uid="Library_LocationsHeader" Style="{StaticResource SectionHeaderStyle}" />
-            <ItemsControl ItemsSource="{x:Bind ViewModel.Locations}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:LocationRow">
-                  <StackPanel Spacing="2" Margin="0,0,0,10">
-                    <TextBlock Text="{x:Bind KindText}" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                    <TextBlock Text="{x:Bind Path}" TextWrapping="Wrap" IsTextSelectionEnabled="True" Style="{StaticResource CaptionTextBlockStyle}" />
-                    <TextBlock Text="{x:Bind AvailabilityText}" Style="{StaticResource CardLabelStyle}" />
-                  </StackPanel>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <Button x:Uid="Library_CopyToVault" Click="OnCopyToVaultClick"
-                    Visibility="{x:Bind ViewModel.CanCopyToVault, Mode=OneWay}"
-                    IsEnabled="{x:Bind ViewModel.IsImporting, Mode=OneWay, Converter={StaticResource InverseBool}}" />
-          </StackPanel>
-        </Grid>
-      </Border>
+      <!-- Details -->
+      <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+        <Border Style="{StaticResource CardStyle}" VerticalAlignment="Top">
+          <Grid>
+            <TextBlock x:Uid="Library_NoSelection" Style="{StaticResource MutedBodyStyle}"
+                       Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay, Converter={StaticResource InverseVisibility}}" />
+
+            <!-- Several items: bulk actions -->
+            <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.HasMultiSelection, Mode=OneWay}">
+              <TextBlock Text="{x:Bind ViewModel.SelectionText, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" />
+              <TextBlock x:Uid="Library_BulkHint" Style="{StaticResource MutedBodyStyle}" />
+              <Button x:Uid="Library_BulkFavorite" HorizontalAlignment="Stretch" Click="OnBulkFavoriteClick" />
+              <Button x:Uid="Library_BulkUnfavorite" HorizontalAlignment="Stretch" Click="OnBulkUnfavoriteClick" />
+              <DropDownButton x:Uid="Library_AddTag" HorizontalAlignment="Stretch">
+                <DropDownButton.Flyout>
+                  <MenuFlyout Placement="BottomEdgeAlignedLeft" Opening="OnTagMenuOpening" />
+                </DropDownButton.Flyout>
+              </DropDownButton>
+              <DropDownButton x:Uid="Library_AddToCollection" HorizontalAlignment="Stretch">
+                <DropDownButton.Flyout>
+                  <MenuFlyout Placement="BottomEdgeAlignedLeft" Opening="OnCollectionMenuOpening" />
+                </DropDownButton.Flyout>
+              </DropDownButton>
+              <Button x:Uid="Library_RemoveFromThisCollection" HorizontalAlignment="Stretch" Click="OnRemoveFromScopeClick"
+                      Visibility="{x:Bind ViewModel.IsCollectionScope, Mode=OneWay}" />
+            </StackPanel>
+
+            <!-- One item: details -->
+            <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.HasSingleSelection, Mode=OneWay}">
+              <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{x:Bind ViewModel.SelectedName, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                <ToggleButton Grid.Column="1" x:Uid="Library_FavoriteToggle" VerticalAlignment="Top"
+                              IsChecked="{x:Bind ViewModel.SelectedIsFavorite, Mode=OneWay}" Click="OnFavoriteClick">
+                  <FontIcon Glyph="&#xE734;" FontSize="14" />
+                </ToggleButton>
+              </Grid>
+              <TextBlock Text="{x:Bind ViewModel.SelectedSummary, Mode=OneWay}" Style="{StaticResource MutedBodyStyle}" />
+              <TextBlock Text="{x:Bind ViewModel.SelectedDescription, Mode=OneWay}" TextWrapping="Wrap"
+                         Visibility="{x:Bind ViewModel.SelectedHasDescription, Mode=OneWay}" />
+
+              <TextBlock x:Uid="Library_TagsHeader" Style="{StaticResource SectionHeaderStyle}" />
+              <TextBlock x:Uid="Library_NoTags" Style="{StaticResource CardLabelStyle}"
+                         Visibility="{x:Bind ViewModel.SelectedHasTags, Mode=OneWay, Converter={StaticResource InverseVisibility}}" />
+              <ItemsRepeater ItemsSource="{x:Bind ViewModel.SelectedTags}">
+                <ItemsRepeater.Layout>
+                  <LinedFlowLayout MinItemSpacing="6" LineSpacing="6" LineHeight="32" />
+                </ItemsRepeater.Layout>
+                <ItemsRepeater.ItemTemplate>
+                  <DataTemplate x:DataType="vm:TagChip">
+                    <Border Padding="10,0,2,0" Height="32" CornerRadius="16" BorderThickness="1"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Ellipse Width="10" Height="10" VerticalAlignment="Center" Fill="{x:Bind Color, Converter={StaticResource HexColorToBrush}}" />
+                        <TextBlock Text="{x:Bind Name}" VerticalAlignment="Center" />
+                        <Button Tag="{x:Bind Id}" Click="OnRemoveTagClick" Padding="6" Background="Transparent" BorderThickness="0"
+                                ToolTipService.ToolTip="{x:Bind Name}" AutomationProperties.Name="{x:Bind Name}">
+                          <FontIcon Glyph="&#xE711;" FontSize="10" />
+                        </Button>
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+              </ItemsRepeater>
+              <DropDownButton x:Uid="Library_AddTag">
+                <DropDownButton.Flyout>
+                  <MenuFlyout Placement="BottomEdgeAlignedLeft" Opening="OnTagMenuOpening" />
+                </DropDownButton.Flyout>
+              </DropDownButton>
+
+              <TextBlock x:Uid="Library_CollectionsHeader" Style="{StaticResource SectionHeaderStyle}" />
+              <TextBlock x:Uid="Library_NoCollections" Style="{StaticResource CardLabelStyle}"
+                         Visibility="{x:Bind ViewModel.SelectedHasCollections, Mode=OneWay, Converter={StaticResource InverseVisibility}}" />
+              <ItemsControl ItemsSource="{x:Bind ViewModel.SelectedCollections}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:CollectionChip">
+                    <Grid ColumnSpacing="8" Margin="0,0,0,4">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <FontIcon Glyph="&#xE8F1;" FontSize="14" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{x:Bind Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                      <Button Grid.Column="2" Tag="{x:Bind Id}" Click="OnRemoveCollectionClick" Padding="6" Background="Transparent" BorderThickness="0"
+                              ToolTipService.ToolTip="{x:Bind Name}" AutomationProperties.Name="{x:Bind Name}">
+                        <FontIcon Glyph="&#xE711;" FontSize="10" />
+                      </Button>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <DropDownButton x:Uid="Library_AddToCollection">
+                <DropDownButton.Flyout>
+                  <MenuFlyout Placement="BottomEdgeAlignedLeft" Opening="OnCollectionMenuOpening" />
+                </DropDownButton.Flyout>
+              </DropDownButton>
+
+              <TextBlock x:Uid="Library_LocationsHeader" Style="{StaticResource SectionHeaderStyle}" />
+              <ItemsControl ItemsSource="{x:Bind ViewModel.Locations}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:LocationRow">
+                    <StackPanel Spacing="2" Margin="0,0,0,10">
+                      <TextBlock Text="{x:Bind KindText}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                      <TextBlock Text="{x:Bind Path}" TextWrapping="Wrap" IsTextSelectionEnabled="True" Style="{StaticResource CaptionTextBlockStyle}" />
+                      <TextBlock Text="{x:Bind AvailabilityText}" Style="{StaticResource CardLabelStyle}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button x:Uid="Library_CopyToVault" Click="OnCopyToVaultClick"
+                      Visibility="{x:Bind ViewModel.CanCopyToVault, Mode=OneWay}"
+                      IsEnabled="{x:Bind ViewModel.IsImporting, Mode=OneWay, Converter={StaticResource InverseBool}}" />
+            </StackPanel>
+          </Grid>
+        </Border>
+      </ScrollViewer>
     </Grid>
   </Grid>
 </Page>

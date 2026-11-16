@@ -38,6 +38,7 @@
         IsSettingsVisible="True"
         OpenPaneLength="260"
         SelectionChanged="OnNavSelectionChanged"
+        ItemInvoked="OnNavItemInvoked"
         BackRequested="OnNavBackRequested">
       <NavigationView.MenuItems>
         <NavigationViewItem x:Uid="Nav_Dashboard" Tag="Dashboard">
@@ -49,6 +50,9 @@
         </NavigationViewItem>
         <NavigationViewItem x:Uid="Nav_Managed" Tag="Managed">
           <NavigationViewItem.Icon><FontIcon Glyph="&#xE7B8;" /></NavigationViewItem.Icon>
+        </NavigationViewItem>
+        <NavigationViewItem x:Uid="Nav_Favorites" Tag="Favorites">
+          <NavigationViewItem.Icon><FontIcon Glyph="&#xE734;" /></NavigationViewItem.Icon>
         </NavigationViewItem>
         <NavigationViewItem x:Uid="Nav_Referenced" Tag="Referenced">
           <NavigationViewItem.Icon><FontIcon Glyph="&#xE8B7;" /></NavigationViewItem.Icon>
