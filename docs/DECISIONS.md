@@ -119,3 +119,61 @@ failures are shown on the Dashboard instead of crashing.
 **Date:** 2026-11-16 · **Status:** Accepted
 **Decision:** The "Collection" entity is `LibraryCollection` in code to avoid confusion with .NET collection types;
 CA1711 is suppressed on that single type with a justification. The table remains `Collections`.
+
+### ADR-022 — Database-driven scan reconciliation (migration 0002)
+**Date:** 2026-11-16 · **Status:** Accepted
+**Decision:** Known files are loaded per directory via `FileLocations.dir_key`; each scan increments
+`Sources.scan_number` and stamps `seen_scan` on every file it sees. Unseen files are paged out of SQLite at the end.
+**Consequences:** Memory stays bounded by one directory plus one batch, independent of library size
+(designed for 1M items). One query per directory; measured ~0.74 s for 3,000 files in 60 folders on the dev machine.
+
+### ADR-023 — Missing only after a complete walk; unreachable roots never imply deletion
+**Date:** 2026-11-16 · **Status:** Accepted
+**Decision:** Cancelled scans mark nothing missing. Files under unreadable folders become Inaccessible.
+Volume absent → Offline; folder absent on a present volume → Missing. Scans never set Deleted or remove rows.
+
+### ADR-024 — Conservative rename/move detection
+**Date:** 2026-11-16 · **Status:** Accepted (revisit with file IDs)
+**Decision:** A new file inherits a missing item only when size and modification time match, it keeps its name or
+its folder, and the pairing is unique in both directions. Ambiguity creates a new item instead of guessing.
+`file_id`/`volume_serial` columns are reserved for a future file-ID based matcher.
+
+### ADR-025 — Import commit is one transaction; finalize ignores cancellation
+**Date:** 2026-11-16 · **Status:** Accepted
+**Decision:** Blob registration, catalog rows and journal completion commit together (`IImportJournal.CommitAsync`).
+Once the verified blob is moved into place, cancellation is ignored so a blob is never half-committed.
+A crash between finalize and commit leaves a verified, unreferenced blob that recovery keeps and the next import reuses.
+
+### ADR-026 — Blobs are read-only; mismatching blobs are quarantined
+**Date:** 2026-11-16 · **Status:** Accepted
+**Decision:** Finalized blobs get the ReadOnly attribute. Deduplication re-verifies the existing blob by hash;
+a mismatching file is moved to `quarantine/` (kept, never deleted) and replaced by the verified copy.
+
+### ADR-027 — Import source opened with FileShare.Read; copy then verify by independent re-read
+**Date:** 2026-11-16 · **Status:** Accepted
+**Decision:** No other process can write the source during the copy; size and modification time are checked again
+afterwards. Verification re-reads the staging file from disk instead of trusting the in-memory hash of written bytes
+(a corrupted write is caught — covered by a fault-injection test).
+
+### ADR-028 — Vault relocation only while empty
+**Date:** 2026-11-16 · **Status:** Accepted
+**Decision:** The vault root is a library setting. Changing it is refused once any blob is registered; moving
+stored data will be an explicit, verified operation in a later phase.
+
+### ADR-029 — Sources must not overlap each other or ArchiveX's own data
+**Date:** 2026-11-16 · **Status:** Accepted
+**Decision:** Registration rejects nested/duplicate folders and folders containing or inside the app data root or
+vault (prevents indexing our own blobs). Unregistering is refused while catalogued files belong to the source.
+
+### ADR-030 — Windows App SDK pickers instead of Windows.Storage.Pickers
+**Date:** 2026-11-16 · **Status:** Accepted
+**Context:** During end-to-end verification `Windows.Storage.Pickers.FolderPicker.PickSingleFolderAsync` threw
+COMException 0x80004005 in this unpackaged app (process not elevated); the exception escaped an `async void` click
+handler and crashed the app.
+**Decision:** Use `Microsoft.Windows.Storage.Pickers` (window-id based, returns paths). Picker failures are caught
+and shown in the page.
+
+### ADR-031 — FileSystemWatcher deferred
+**Date:** 2026-11-16 · **Status:** Accepted
+**Decision:** Phase 3 of the master prompt does not require live watching; reconciliation runs on registration and
+on Rescan. A watcher will be added as a hint source only (scans remain the source of truth).

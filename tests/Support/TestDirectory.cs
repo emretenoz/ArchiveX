@@ -29,9 +29,19 @@ public sealed class TestDirectory : IDisposable
 
         try
         {
+            // Managed blobs are read-only by design; clear the flag (inside the test root only) so cleanup works.
+            foreach (var file in Directory.EnumerateFiles(full, "*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 }))
+            {
+                var attributes = File.GetAttributes(file);
+                if (attributes.HasFlag(FileAttributes.ReadOnly))
+                {
+                    File.SetAttributes(file, attributes & ~FileAttributes.ReadOnly);
+                }
+            }
+
             Directory.Delete(full, recursive: true);
         }
-        catch (IOException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             // Best effort: a lingering handle must not fail the test.
         }

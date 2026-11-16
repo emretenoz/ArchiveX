@@ -1,6 +1,6 @@
 # ArchiveX Architecture
 
-Status: living document. Last updated: 2026-11-16 (Phase 2).
+Status: living document. Last updated: 2026-11-16 (Phase 3).
 
 ArchiveX is a local-first digital asset management and archival application for Windows.
 It manages two kinds of content in one library:
@@ -78,42 +78,68 @@ ArchiveX/
 | Logs | `<root>\logs\archivex-YYYYMMDD.log` (14 files retained, 20 MB roll) |
 | Library database | `<root>\library\archivex.db` (SQLite, WAL) |
 | Automatic DB backups | `<root>\library\backups\` (written before every migration of an existing database) |
-| Managed blob store (Phase 3) | user-configurable storage root; never inside the app data root by default without user confirmation |
+| Managed vault | `<root>\vault` by default (`blobs/`, `staging/`, `quarantine/`); user-configurable while empty |
 
 `ARCHIVEX_DATA_DIR` exists so that tests, smoke checks and experiments never touch the real user profile.
 
-## 5. Storage model (target design, implemented from Phase 2/3)
+## 5. Storage model (implemented in Phases 2 and 3)
 
 ### 5.1 Logical vs. physical identity
 
 - **LibraryItem** — stable UUID, user-visible metadata (name, description, tags, collections, favorite).
 - **FileLocation** — a physical place where an item's bytes can be found: either a referenced path
-  (volume ID + normalized path + size + timestamps + optional hash) or a managed blob reference.
+  (normalized path key, parent-directory key, size, timestamps) or a managed blob reference.
 - **ManagedBlob** — immutable, content-addressed by SHA-256 (`blobs/ab/cd/abcdef…`), with ownership tracking.
-  Two items with identical bytes may share one blob while keeping independent metadata.
-- A path is never treated as an identity. Renames/moves are matched via volume ID, size, timestamps and hash.
+  Two items with identical bytes share one blob while keeping independent metadata.
+- A path is never treated as an identity. Renames/moves are matched by size + modification time + (same name or
+  same folder), only when the pairing is unambiguous (see 5.3).
 
-### 5.2 Managed import pipeline (Phase 3)
+### 5.2 Managed import pipeline (`ManagedImporter`, Storage)
 
-1. Validate source readable, compute required space, check free space on destination volume.
-2. Write a **recovery journal** entry (`ImportJobs`) *before* touching the filesystem.
-3. Stream-copy source → `staging/<job-id>.partial` while hashing (bounded 1 MiB buffer; any file size).
-4. Flush to disk; re-read and verify the staged hash.
-5. If the blob already exists → discard staged copy (dedupe). Otherwise atomically move into `blobs/`.
-6. Commit DB transaction (item, location, blob ownership, FTS document).
-7. Mark journal entry complete. Source file is **never** moved or deleted by default.
+1. Validate the source (absolute path, exists, not inside the vault); check free space (file + 64 MiB margin).
+   Nothing is written if these fail — not even a journal entry.
+2. Write a **recovery journal** entry (`ImportJobs`, state Running) *before* touching the filesystem.
+3. Open the source read-only (`FileShare.Read`, so no writer can change it mid-copy) and stream it to
+   `staging/<guid>.partial` while hashing (pooled 1 MiB buffer; any file size; staging file pre-allocated).
+4. Flush to disk; confirm the source size and modification time did not change.
+5. **Verify** by re-reading the staging file independently and comparing SHA-256; record the hash in the journal.
+6. Finalize (cancellation ignored from here): if the blob exists, verify it — a valid blob deduplicates
+   (staging removed), an invalid one is moved to `quarantine/` (never overwritten or deleted) and replaced.
+   Otherwise atomically rename staging → `blobs/…` and mark the blob read-only.
+7. One SQLite transaction registers the blob, adds the item (or a managed copy to an existing item)
+   with its search document, and marks the job Completed.
 
-On startup, recovery inspects incomplete journal entries: orphaned staging files are removed only after
-verifying they are not referenced; blobs without DB records are adopted or quarantined — never deleted blindly.
-SQLite and the filesystem cannot share one transaction, so every step is designed to be safely re-runnable.
+Failure handling: cancellation, disk full, unreadable source, source change and verification failure all delete
+only the ArchiveX staging file and end the job as Cancelled/Failed. The original is never moved, modified or deleted.
 
-### 5.3 Referenced indexing (Phase 3)
+**Startup recovery** (`ImportRecovery`): every job still Running is marked Interrupted; its staging file (a
+temporary duplicate) is removed; a verified blob it already produced is kept and reused by the next import of the
+same content. Stray `*.partial` files in `staging/` are removed; nothing else in the vault is ever deleted.
+SQLite and the filesystem cannot share a transaction, so each step is safely re-runnable.
 
-- Non-destructive scans; `FileSystemWatcher` is a hint source only — periodic reconciliation scans are the truth.
-- Availability states are distinct: `Available`, `Missing`, `Offline` (volume absent), `Inaccessible`, `Deleted`.
-  An offline drive is never treated as deleted content.
-- Junctions/symlinks are not followed recursively by default; visited volume+file IDs prevent loops.
-- User-configurable exclusions; long paths and Unicode supported (`longPathAware` manifest).
+The vault location is a library setting (`storage.vault_root`, default `<root>\vault`). It can only change while
+no blob is registered — ArchiveX never moves stored data on its own — and may not overlap a referenced folder.
+
+### 5.3 Referenced indexing (`FolderScanner`, Indexing)
+
+- Registration (`ISourceService`) requires an existing absolute folder that does not overlap another source,
+  ArchiveX's data folder or the vault. Unregistering is refused while catalogued files belong to the source.
+- A scan is read-only: directory metadata only, files are never opened (cloud placeholders are not hydrated).
+- Bounded memory: known files are loaded **per directory** (`FileLocations.dir_key`), changes are committed in
+  batches of 500, and files not seen in this scan are found through `seen_scan` vs. the source's `scan_number`
+  (migration 0002) — the catalog is never loaded whole.
+- Links: symbolic links and junctions are never followed (no loops); cloud placeholders (also reparse points) are indexed.
+- Errors are isolated: an unreadable entry is recorded (first 100 kept, all counted); files under an unreadable
+  folder become **Inaccessible**, never Missing.
+- Reconciliation happens only after a complete, uncancelled walk: unseen files become **Missing**; renamed/moved
+  files keep their item, tags and collections when the match is unambiguous in both directions; otherwise the new
+  path is a new item and the old one is Missing.
+- Root unreachable: volume absent → every location **Offline**; volume present but folder gone → **Missing**.
+  Nothing is ever marked Deleted or removed by a scan.
+- Default exclusions (`$RECYCLE.BIN`, `System Volume Information`, `Thumbs.db`, `desktop.ini`, `.DS_Store`, `~$*`,
+  `*.tmp`) plus per-source name patterns. Long paths and Unicode are supported (`longPathAware` manifest).
+- `FileSystemWatcher` is **not implemented yet**: reconciliation is triggered by registration and the Rescan button.
+  It will be added as a hint source only; scans remain the source of truth.
 
 ### 5.4 Deletion
 
@@ -132,7 +158,7 @@ File: `<root>\library\archivex.db`. Every connection sets `foreign_keys=ON`, `bu
 | Table | Purpose |
 |---|---|
 | `LibraryItems` | Logical items (UUIDv7 id, name, sort key, extension, description, favorite, size, hash, denormalized `storage_presence` + `availability`, `trashed_utc`) |
-| `FileLocations` | Physical copies. `kind=1` managed → `blob_hash`; `kind=2` referenced → `path` + case-insensitive `path_key` (unique). A CHECK constraint enforces the shape. File identity columns for rename detection (Phase 3). |
+| `FileLocations` | Physical copies. `kind=1` managed → `blob_hash`; `kind=2` referenced → `path` + case-insensitive `path_key` (unique). A CHECK constraint enforces the shape. `dir_key`/`seen_scan` (migration 0002) drive scans. `volume_serial`/`file_id` are reserved and not filled yet. |
 | `ManagedBlobs` | Content-addressed blobs (`hash` PK, size, relative path). `ON DELETE RESTRICT` from locations and versions prevents removing a referenced blob. |
 | `Sources` | Registered referenced folders (Phase 3 fills it). |
 | `Collections`, `CollectionItems` | Nested virtual groups; memberships cascade, items never do. |
@@ -186,6 +212,10 @@ Enum numeric values that are persisted are pinned by `EnumContractTests`.
 - All strings in `Strings/<lang>/Resources.resw` (en-US, tr-TR); XAML uses `x:Uid`, code uses `ILocalizer`.
   Tests verify key parity, non-empty values, placeholder parity and that every `x:Uid` has resources.
 - Unimplemented sections show an honest placeholder naming the planned phase. No fake data anywhere.
+- All Files / Managed Archive use a virtualized `ListView` with keyset pages loaded on demand (`IncrementalCollection`);
+  the details pane lists every physical copy ("where the bytes are stored").
+- File and folder dialogs use the Windows App SDK pickers (`Microsoft.Windows.Storage.Pickers`); picker failures are
+  reported in the page instead of escaping an `async void` handler.
 - Language change takes effect after restart (MRT resolves resources at startup).
 
 ## 8. Logging and privacy

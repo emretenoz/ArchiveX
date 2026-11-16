@@ -3,6 +3,8 @@ using ArchiveX.Application.Catalog;
 using ArchiveX.Application.Organization;
 using ArchiveX.Application.Persistence;
 using ArchiveX.Application.Settings;
+using ArchiveX.Application.Sources;
+using ArchiveX.Application.Storage;
 using ArchiveX.Infrastructure.Catalog;
 using ArchiveX.Infrastructure.Persistence;
 using ArchiveX.Infrastructure.Persistence.Migrations;
@@ -35,6 +37,13 @@ public static class DependencyInjection
         services.AddSingleton<ICatalogStatistics, SqliteCatalogStatistics>();
         services.AddSingleton<ICollectionService, SqliteCollectionService>();
         services.AddSingleton<ITagService, SqliteTagService>();
+
+        // Hybrid storage persistence
+        services.AddSingleton<SqliteSourceService>();
+        services.AddSingleton<ISourceService>(sp => sp.GetRequiredService<SqliteSourceService>());
+        services.AddSingleton<ISourceCatalog>(sp => sp.GetRequiredService<SqliteSourceService>());
+        services.AddSingleton<IImportJournal, SqliteImportJournal>();
+        services.AddSingleton<IManagedStorageLocation, SqliteManagedStorageLocation>();
         return services;
     }
 }

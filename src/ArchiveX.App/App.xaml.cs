@@ -4,6 +4,8 @@ using ArchiveX.App.ViewModels;
 using ArchiveX.Application;
 using ArchiveX.Application.Persistence;
 using ArchiveX.Application.Settings;
+using ArchiveX.Application.Storage;
+using ArchiveX.Indexing;
 using ArchiveX.Infrastructure;
 using ArchiveX.Infrastructure.Logging;
 using ArchiveX.Infrastructure.Paths;
@@ -62,13 +64,18 @@ public partial class App : Microsoft.UI.Xaml.Application
         builder.Services
             .AddArchiveXInfrastructure(paths)
             .AddArchiveXApplication()
-            .AddArchiveXStorage();
+            .AddArchiveXStorage()
+            .AddArchiveXIndexing();
 
         builder.Services.AddSingleton<ILocalizer, ResourceLocalizer>();
         builder.Services.AddSingleton<ThemeService>();
+        builder.Services.AddSingleton<WindowContext>();
+        builder.Services.AddSingleton<StartupState>();
         builder.Services.AddSingleton<MainWindow>();
         builder.Services.AddTransient<DashboardViewModel>();
         builder.Services.AddTransient<SettingsViewModel>();
+        builder.Services.AddTransient<LibraryViewModel>();
+        builder.Services.AddTransient<SourcesViewModel>();
 
         return builder.Build();
     }
@@ -86,7 +93,12 @@ public partial class App : Microsoft.UI.Xaml.Application
 
             // Create/migrate the library database before any page queries it. Failures do not throw:
             // the database reports State = Failed and the UI explains it instead of crashing.
-            await _host.Services.GetRequiredService<ILibraryDatabase>().InitializeAsync();
+            var database = _host.Services.GetRequiredService<ILibraryDatabase>();
+            await database.InitializeAsync();
+            if (database.State == DatabaseState.Ready)
+            {
+                await RecoverInterruptedImportsAsync();
+            }
 
             _window = _host.Services.GetRequiredService<MainWindow>();
             _window.Closed += OnMainWindowClosed;
@@ -97,6 +109,20 @@ public partial class App : Microsoft.UI.Xaml.Application
             Log.Fatal(ex, "Startup failed");
             await Log.CloseAndFlushAsync();
             throw;
+        }
+    }
+
+    /// <summary>Cleans up imports interrupted by a previous crash before any new import can start.</summary>
+    private async Task RecoverInterruptedImportsAsync()
+    {
+        try
+        {
+            var report = await _host.Services.GetRequiredService<IImportRecovery>().RecoverAsync();
+            _host.Services.GetRequiredService<StartupState>().Recovery = report;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.Data.Common.DbException)
+        {
+            Log.Error(ex, "Import recovery failed; it will be retried at the next start");
         }
     }
 

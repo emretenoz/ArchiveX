@@ -63,6 +63,36 @@ public partial class LocalizationResourceTests
         Assert.Empty(missing);
     }
 
+    [Fact]
+    public void Every_string_key_used_in_code_exists()
+    {
+        var keys = Load("en-US").Keys.ToHashSet(StringComparer.Ordinal);
+        var code = Directory.GetFiles(Path.Combine(RepositoryLayout.Root, "src", "ArchiveX.App"), "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
+
+        var used = code.SelectMany(f => CodeKey().Matches(File.ReadAllText(f)).Select(m => m.Groups[1].Value)).Distinct().ToList();
+
+        Assert.NotEmpty(used);
+        var missing = used.Where(k => !keys.Contains(k)).ToArray();
+        Assert.True(missing.Length == 0, "Missing keys: " + string.Join(", ", missing));
+    }
+
+    [Fact]
+    public void Every_enum_derived_key_exists()
+    {
+        var keys = Load("en-US").Keys.ToHashSet(StringComparer.Ordinal);
+        var expected = Enum.GetNames<Domain.Library.AvailabilityStatus>().Select(n => "Availability_" + n)
+            .Concat(Enum.GetNames<Domain.Jobs.JobState>().Select(n => "JobState_" + n))
+            .Concat(Enum.GetNames<Application.Storage.ImportStage>().Select(n => "ImportStage_" + n))
+            .Concat(Enum.GetNames<Application.Storage.ImportFailure>().Select(n => "ImportFailure_" + n));
+
+        var missing = expected.Where(k => !keys.Contains(k)).ToArray();
+        Assert.True(missing.Length == 0, "Missing keys: " + string.Join(", ", missing));
+    }
+
+    [GeneratedRegex("""(?:GetString|Format)\("([A-Za-z0-9_]+)"[,)]""")]
+    private static partial Regex CodeKey();
+
     [GeneratedRegex(@"\{\d+\}")]
     private static partial Regex Placeholders();
 

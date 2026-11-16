@@ -19,7 +19,10 @@ public sealed class AppPaths : IAppPaths
         SettingsFile = Path.Combine(Root, "settings.json");
         DatabaseFile = Path.Combine(Root, "library", "archivex.db");
         DatabaseBackupsDirectory = Path.Combine(Root, "library", "backups");
+        DefaultVaultDirectory = Path.Combine(Root, "vault");
     }
+
+    public string DefaultVaultDirectory { get; }
 
     public string DatabaseFile { get; }
 

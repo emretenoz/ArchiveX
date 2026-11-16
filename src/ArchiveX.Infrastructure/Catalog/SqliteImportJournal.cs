@@ -1,0 +1,164 @@
+using ArchiveX.Application.Abstractions;
+using ArchiveX.Application.Catalog;
+using ArchiveX.Application.Storage;
+using ArchiveX.Domain.Integrity;
+using ArchiveX.Domain.Jobs;
+using ArchiveX.Domain.Library;
+using ArchiveX.Infrastructure.Persistence;
+using Microsoft.Data.Sqlite;
+
+namespace ArchiveX.Infrastructure.Catalog;
+
+/// <summary>
+/// Import recovery journal (<c>ImportJobs</c>). The final commit registers the blob, writes the catalog
+/// rows and completes the job in one transaction, so a crash can never leave a "completed" job without
+/// its item or an item without a completed job.
+/// </summary>
+public sealed class SqliteImportJournal : IImportJournal
+{
+    private const string Columns = "id, state, source_path, staging_path, expected_size, content_hash, item_id, error, created_utc, updated_utc";
+
+    private readonly SqliteExecutor _db;
+    private readonly IClock _clock;
+
+    public SqliteImportJournal(SqliteExecutor db, IClock clock)
+    {
+        _db = db ?? throw new ArgumentNullException(nameof(db));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+    }
+
+    public Task<Guid> StartAsync(string sourcePath, string stagingPath, long expectedSize, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourcePath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(stagingPath);
+        return _db.WriteAsync(
+            (c, tx) =>
+            {
+                var id = Guid.CreateVersion7();
+                var now = _clock.UtcNow.ToDb();
+                c.Execute(tx, """
+                    INSERT INTO ImportJobs (id, state, source_path, staging_path, expected_size, created_utc, updated_utc)
+                    VALUES ($id, $s, $src, $stg, $size, $now, $now)
+                    """,
+                    ("$id", id.ToDb()), ("$s", (int)JobState.Running), ("$src", sourcePath), ("$stg", stagingPath),
+                    ("$size", expectedSize), ("$now", now));
+                return id;
+            },
+            cancellationToken);
+    }
+
+    public Task MarkVerifiedAsync(Guid jobId, ContentHash hash, CancellationToken cancellationToken = default) =>
+        _db.WriteAsync(
+            (c, tx) => RequireRunning(c.Execute(tx,
+                "UPDATE ImportJobs SET content_hash = $h, bytes_done = coalesce(expected_size, 0), updated_utc = $now WHERE id = $id AND state = $running",
+                ("$h", hash.Value), ("$now", _clock.UtcNow.ToDb()), ("$id", jobId.ToDb()), ("$running", (int)JobState.Running)), jobId),
+            cancellationToken);
+
+    public Task<LibraryItem> CommitAsync(Guid jobId, ImportCommit commit, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(commit);
+        return _db.WriteAsync(
+            (c, tx) =>
+            {
+                var state = c.Scalar<long?>(tx, "SELECT state FROM ImportJobs WHERE id = $id", ("$id", jobId.ToDb()));
+                if (state != (long)JobState.Running)
+                {
+                    throw new InvalidOperationException($"Import job {jobId} is not running.");
+                }
+
+                CatalogWriter.RegisterBlob(c, tx, commit.Blob);
+
+                Guid itemId;
+                if (commit.AttachToItemId is { } existing)
+                {
+                    if (!ItemRows.ItemExists(c, tx, existing))
+                    {
+                        throw new CatalogNotFoundException($"Item {existing} does not exist.");
+                    }
+
+                    CatalogWriter.InsertLocation(c, tx, _clock, existing, new NewManagedLocation(commit.Blob.Hash));
+                    c.Execute(tx, "UPDATE LibraryItems SET content_hash = coalesce(content_hash, $h), modified_utc = $now WHERE id = $id",
+                        ("$h", commit.Blob.Hash.Value), ("$now", _clock.UtcNow.ToDb()), ("$id", existing.ToDb()));
+                    CatalogWriter.RefreshDerivedState(c, tx, existing);
+                    SearchIndexWriter.Reindex(c, tx, existing, _clock);
+                    itemId = existing;
+                }
+                else
+                {
+                    itemId = CatalogWriter.AddItem(c, tx, _clock, commit.Item with { ContentHash = commit.Blob.Hash }, new NewManagedLocation(commit.Blob.Hash));
+                }
+
+                var now = _clock.UtcNow.ToDb();
+                c.Execute(tx, """
+                    UPDATE ImportJobs SET state = $done, item_id = $item, content_hash = $h, staging_path = NULL, error = NULL, updated_utc = $now
+                    WHERE id = $id
+                    """,
+                    ("$done", (int)JobState.Completed), ("$item", itemId.ToDb()), ("$h", commit.Blob.Hash.Value), ("$now", now), ("$id", jobId.ToDb()));
+                c.Execute(tx, "INSERT INTO ActivityLog (occurred_utc, kind, item_id, message) VALUES ($t, 'import.completed', $i, $m)",
+                    ("$t", now), ("$i", itemId.ToDb()), ("$m", "Imported into managed vault (original untouched): " + commit.Item.DisplayName));
+                return ItemRows.GetItem(c, tx, itemId)!;
+            },
+            cancellationToken);
+    }
+
+    public Task EndAsync(Guid jobId, JobState state, string reason, CancellationToken cancellationToken = default)
+    {
+        if (state is not (JobState.Failed or JobState.Cancelled or JobState.Interrupted))
+        {
+            throw new ArgumentOutOfRangeException(nameof(state), "Only Failed, Cancelled or Interrupted end a job this way.");
+        }
+
+        return _db.WriteAsync(
+            (c, tx) =>
+            {
+                var now = _clock.UtcNow.ToDb();
+                if (c.Execute(tx, "UPDATE ImportJobs SET state = $s, error = $e, updated_utc = $now WHERE id = $id AND state IN (0, 1)",
+                    ("$s", (int)state), ("$e", reason), ("$now", now), ("$id", jobId.ToDb())) > 0)
+                {
+                    c.Execute(tx, "INSERT INTO ActivityLog (occurred_utc, kind, message) VALUES ($t, $k, $m)",
+                        ("$t", now), ("$k", "import." + state.ToString().ToLowerInvariant()), ("$m", reason));
+                }
+            },
+            cancellationToken);
+    }
+
+    public Task<IReadOnlyList<ImportJobRecord>> GetUnfinishedAsync(CancellationToken cancellationToken = default) =>
+        _db.ReadAsync<IReadOnlyList<ImportJobRecord>>(c => Read(c, $"SELECT {Columns} FROM ImportJobs WHERE state IN (0, 1) ORDER BY created_utc"), cancellationToken);
+
+    public Task<IReadOnlyList<ImportJobRecord>> GetRecentAsync(int limit, CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);
+        return _db.ReadAsync<IReadOnlyList<ImportJobRecord>>(c => Read(c, $"SELECT {Columns} FROM ImportJobs ORDER BY created_utc DESC, id DESC LIMIT $l", ("$l", limit)), cancellationToken);
+    }
+
+    private static List<ImportJobRecord> Read(SqliteConnection c, string sql, params (string, object?)[] parameters)
+    {
+        var list = new List<ImportJobRecord>();
+        using var command = c.Command(null, sql, parameters);
+        using var r = command.ExecuteReader();
+        while (r.Read())
+        {
+            list.Add(new ImportJobRecord(
+                r.GetString(0).ToGuid(),
+                (JobState)r.GetInt32(1),
+                r.GetString(2),
+                r.GetNullableString(3),
+                r.GetNullableInt64(4),
+                r.GetNullableString(5) is { } h ? ContentHash.Parse(h) : default,
+                r.GetNullableString(6)?.ToGuid(),
+                r.GetNullableString(7),
+                r.GetInt64(8).ToTime(),
+                r.GetInt64(9).ToTime()));
+        }
+
+        return list;
+    }
+
+    private static void RequireRunning(int changed, Guid jobId)
+    {
+        if (changed == 0)
+        {
+            throw new InvalidOperationException($"Import job {jobId} is not running.");
+        }
+    }
+}

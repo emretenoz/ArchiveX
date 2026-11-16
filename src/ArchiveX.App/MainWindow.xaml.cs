@@ -19,10 +19,11 @@ public sealed partial class MainWindow : Window
     private readonly ILogger<MainWindow> _logger;
     private bool _syncingSelection;
 
-    public MainWindow(ThemeService themeService, ILogger<MainWindow> logger)
+    public MainWindow(ThemeService themeService, WindowContext windowContext, ILogger<MainWindow> logger)
     {
         _logger = logger;
         InitializeComponent();
+        windowContext.WindowId = AppWindow.Id;
 
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
@@ -59,7 +60,7 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        var parameter = section.PageType == typeof(PlaceholderPage) ? section.Key : null;
+        var parameter = section.Key;
         if (ContentFrame.CurrentSourcePageType == section.PageType && Equals(CurrentParameter, parameter))
         {
             return;

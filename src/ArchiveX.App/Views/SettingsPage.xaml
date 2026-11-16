@@ -32,6 +32,18 @@
         </StackPanel>
       </Border>
 
+      <TextBlock x:Uid="Settings_VaultHeader" Style="{StaticResource SectionHeaderStyle}" />
+      <Border Style="{StaticResource CardStyle}">
+        <StackPanel Spacing="12">
+          <TextBlock x:Uid="Settings_VaultNote" Style="{StaticResource MutedBodyStyle}" />
+          <TextBlock Text="{x:Bind ViewModel.VaultRoot, Mode=OneWay}" IsTextSelectionEnabled="True" TextWrapping="Wrap" />
+          <Button x:Uid="Settings_VaultChange" Click="OnChangeVaultClick" IsEnabled="{x:Bind ViewModel.CanChangeVault, Mode=OneWay}" />
+          <InfoBar x:Uid="Settings_VaultErrorInfo" Severity="Warning" IsClosable="True"
+                   IsOpen="{x:Bind ViewModel.HasVaultError, Mode=TwoWay}"
+                   Message="{x:Bind ViewModel.VaultError, Mode=OneWay}" />
+        </StackPanel>
+      </Border>
+
       <TextBlock x:Uid="Settings_DataHeader" Style="{StaticResource SectionHeaderStyle}" />
       <Border Style="{StaticResource CardStyle}">
         <StackPanel Spacing="12">

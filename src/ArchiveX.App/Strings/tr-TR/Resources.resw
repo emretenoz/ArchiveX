@@ -14,9 +14,6 @@
   <data name="Nav_Duplicates.Content" xml:space="preserve"><value>Yinelenenler</value></data>
   <data name="Nav_Integrity.Content" xml:space="preserve"><value>Bütünlük Merkezi</value></data>
   <data name="Nav_Activity.Content" xml:space="preserve"><value>Etkinlik</value></data>
-  <data name="Section_AllFiles_Description" xml:space="preserve"><value>Yönetilen ve başvurulan tüm öğelere tek bir birleşik kitaplıkta göz atın.</value></data>
-  <data name="Section_Managed_Description" xml:space="preserve"><value>SHA-256 doğrulamasıyla ArchiveX kasasına kopyalanan dosyalar.</value></data>
-  <data name="Section_Referenced_Description" xml:space="preserve"><value>Yerinde dizinlenen klasörler. Özgün dosyalar asla değiştirilmez.</value></data>
   <data name="Section_Collections_Description" xml:space="preserve"><value>Sanal gruplar. Bir dosyayı koleksiyona eklemek onu asla kopyalamaz.</value></data>
   <data name="Section_Tags_Description" xml:space="preserve"><value>Öğeleri düzenlemek için renkli manuel etiketler.</value></data>
   <data name="Section_Recent_Description" xml:space="preserve"><value>Son eklenen ve açılan öğeler.</value></data>
@@ -32,9 +29,9 @@
   <data name="Dashboard_StatReferencedHint.Text" xml:space="preserve"><value>ArchiveX tarafından depolanmaz</value></data>
   <data name="Dashboard_StatCollections.Text" xml:space="preserve"><value>Koleksiyonlar</value></data>
   <data name="Dashboard_RecentHeader.Text" xml:space="preserve"><value>Son içe aktarmalar</value></data>
-  <data name="Dashboard_RecentEmpty.Text" xml:space="preserve"><value>Yönetilen içe aktarma henüz uygulanmadı (Faz 3).</value></data>
+  <data name="Dashboard_RecentEmpty.Text" xml:space="preserve"><value>Henüz aktarma yok.</value></data>
   <data name="Dashboard_SourcesHeader.Text" xml:space="preserve"><value>Dizinlenen kaynaklar</value></data>
-  <data name="Dashboard_SourcesEmpty.Text" xml:space="preserve"><value>Başvurulan klasörler henüz uygulanmadı (Faz 3).</value></data>
+  <data name="Dashboard_SourcesEmpty.Text" xml:space="preserve"><value>Henüz başvurulan klasör yok.</value></data>
   <data name="Dashboard_JobsHeader.Text" xml:space="preserve"><value>Arka plan görevleri</value></data>
   <data name="Dashboard_JobsEmpty.Text" xml:space="preserve"><value>Arka plan iş motoru henüz uygulanmadı (Faz 6).</value></data>
   <data name="Dashboard_IntegrityHeader.Text" xml:space="preserve"><value>Bütünlük uyarıları</value></data>
@@ -63,7 +60,7 @@
   <data name="Settings_OpenDataFolder.Content" xml:space="preserve"><value>Veri klasörünü aç</value></data>
   <data name="Settings_OpenLogsFolder.Content" xml:space="preserve"><value>Günlük klasörünü aç</value></data>
   <data name="Dashboard_ReadyInfo.Title" xml:space="preserve"><value>Kitaplık veritabanı hazır</value></data>
-  <data name="Dashboard_ReadyInfo.Message" xml:space="preserve"><value>Aşağıdaki sayılar doğrudan katalogdan gelir. Dosya ekleme Faz 3'te gelecek.</value></data>
+  <data name="Dashboard_ReadyInfo.Message" xml:space="preserve"><value>Aşağıdaki sayılar doğrudan katalogdan gelir; hiçbir şey tahmin edilmez.</value></data>
   <data name="Dashboard_ErrorInfo.Title" xml:space="preserve"><value>Kitaplık kullanılamıyor</value></data>
   <data name="Dashboard_DatabaseUnavailable" xml:space="preserve"><value>Kitaplık veritabanı açılamadı: {0} Dosyalarınız değiştirilmedi. Ayrıntılar günlükte.</value></data>
   <data name="Dashboard_StatisticsFailed" xml:space="preserve"><value>İstatistikler yüklenemedi: {0}</value></data>
@@ -72,4 +69,92 @@
   <data name="Dashboard_StatCollectionsHint.Text" xml:space="preserve"><value>Sanal gruplar, dosya kopyası yok</value></data>
   <data name="Dashboard_DatabaseLabel.Text" xml:space="preserve"><value>Kitaplık veritabanı</value></data>
   <data name="Dashboard_SchemaLabel.Text" xml:space="preserve"><value>Şema sürümü</value></data>
+  <data name="Library_ImportButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Dosyaları kasaya aktar</value></data>
+  <data name="Library_ImportButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Dosyaları yönetilen kasaya kopyala (Ctrl+I). Özgün dosyalar yerinde kalır.</value></data>
+  <data name="Library_ImportText.Text" xml:space="preserve"><value>Dosya aktar…</value></data>
+  <data name="Library_RefreshButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Yenile</value></data>
+  <data name="Library_RefreshButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Yenile (F5)</value></data>
+  <data name="Library_Filter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Depolama filtresi</value></data>
+  <data name="Library_FilterAll.Content" xml:space="preserve"><value>Tüm depolama türleri</value></data>
+  <data name="Library_FilterManaged.Content" xml:space="preserve"><value>Yönetilen kopyalar</value></data>
+  <data name="Library_FilterReferenced.Content" xml:space="preserve"><value>Başvurulan dosyalar</value></data>
+  <data name="Library_ImportingInfo.Title" xml:space="preserve"><value>Yönetilen kasaya aktarılıyor</value></data>
+  <data name="Library_CancelImport.Content" xml:space="preserve"><value>İptal</value></data>
+  <data name="Library_ColumnName.Text" xml:space="preserve"><value>Ad</value></data>
+  <data name="Library_ColumnSize.Text" xml:space="preserve"><value>Boyut</value></data>
+  <data name="Library_ColumnAdded.Text" xml:space="preserve"><value>Eklenme</value></data>
+  <data name="Library_EmptyTitle.Text" xml:space="preserve"><value>Burada henüz dosya yok</value></data>
+  <data name="Library_EmptyText.Text" xml:space="preserve"><value>Dosyaları kasaya aktarın ya da dosyaları yerinde dizinlemek için Başvurulan Klasörler'e bir klasör ekleyin.</value></data>
+  <data name="Library_NoSelection.Text" xml:space="preserve"><value>Baytlarının nerede saklandığını görmek için bir dosya seçin.</value></data>
+  <data name="Library_LocationsHeader.Text" xml:space="preserve"><value>Baytlar nerede saklanıyor</value></data>
+  <data name="Library_CopyToVault.Content" xml:space="preserve"><value>Kasaya kopyala (özgün kalır)</value></data>
+  <data name="Library_Count" xml:space="preserve"><value>{0} öğe</value></data>
+  <data name="Library_LoadFailed" xml:space="preserve"><value>Kitaplık yüklenemedi: {0}</value></data>
+  <data name="Library_Importing" xml:space="preserve"><value>{1} dosyadan {0}. aktarılıyor: {2}</value></data>
+  <data name="Library_ImportCancelled" xml:space="preserve"><value>iptal edildi, özgün dosyaya dokunulmadı</value></data>
+  <data name="Library_ImportSummary" xml:space="preserve"><value>{0} aktarıldı ({1} zaten kasadaydı, bir kez saklandı), {2} başarısız. Özgün dosyalar değiştirilmedi.</value></data>
+  <data name="ImportStage_Preparing" xml:space="preserve"><value>Hazırlanıyor</value></data>
+  <data name="ImportStage_Copying" xml:space="preserve"><value>Kopyalanıyor</value></data>
+  <data name="ImportStage_Verifying" xml:space="preserve"><value>Doğrulanıyor</value></data>
+  <data name="ImportStage_Finalizing" xml:space="preserve"><value>Tamamlanıyor</value></data>
+  <data name="ImportStage_Completed" xml:space="preserve"><value>Bitti</value></data>
+  <data name="ImportFailure_SourceNotFound" xml:space="preserve"><value>Dosya artık mevcut değil.</value></data>
+  <data name="ImportFailure_SourceUnreadable" xml:space="preserve"><value>Dosya okunamıyor (başka bir programda açık olabilir veya erişim reddedildi).</value></data>
+  <data name="ImportFailure_InsufficientSpace" xml:space="preserve"><value>Kasada yeterli boş alan yok.</value></data>
+  <data name="ImportFailure_DiskFull" xml:space="preserve"><value>Kasa sürücüsü doldu; yarım kopya kaldırıldı.</value></data>
+  <data name="ImportFailure_SourceChangedDuringCopy" xml:space="preserve"><value>Dosya kopyalanırken değişti.</value></data>
+  <data name="ImportFailure_VerificationFailed" xml:space="preserve"><value>Kopya geri okunduğunda özgünle eşleşmedi; hiçbir şey saklanmadı.</value></data>
+  <data name="ImportFailure_CatalogRejected" xml:space="preserve"><value>Kitaplık bu dosyayı reddetti (örneğin zaten kasanın içinde).</value></data>
+  <data name="Storage_Managed" xml:space="preserve"><value>Yönetilen</value></data>
+  <data name="Storage_Referenced" xml:space="preserve"><value>Başvurulan</value></data>
+  <data name="Storage_Both" xml:space="preserve"><value>Yönetilen + başvurulan</value></data>
+  <data name="Storage_None" xml:space="preserve"><value>Kopya yok</value></data>
+  <data name="Availability_Unknown" xml:space="preserve"><value>Bilinmiyor</value></data>
+  <data name="Availability_Available" xml:space="preserve"><value>Erişilebilir</value></data>
+  <data name="Availability_Missing" xml:space="preserve"><value>Eksik</value></data>
+  <data name="Availability_Offline" xml:space="preserve"><value>Çevrimdışı</value></data>
+  <data name="Availability_Inaccessible" xml:space="preserve"><value>Erişilemez</value></data>
+  <data name="Availability_Deleted" xml:space="preserve"><value>Silinmiş</value></data>
+  <data name="JobState_Pending" xml:space="preserve"><value>Bekliyor</value></data>
+  <data name="JobState_Running" xml:space="preserve"><value>Çalışıyor</value></data>
+  <data name="JobState_Paused" xml:space="preserve"><value>Duraklatıldı</value></data>
+  <data name="JobState_Completed" xml:space="preserve"><value>Tamamlandı</value></data>
+  <data name="JobState_Failed" xml:space="preserve"><value>Başarısız</value></data>
+  <data name="JobState_Cancelled" xml:space="preserve"><value>İptal edildi</value></data>
+  <data name="JobState_Interrupted" xml:space="preserve"><value>Yarıda kaldı</value></data>
+  <data name="Location_Managed" xml:space="preserve"><value>Yönetilen kopya (kasa)</value></data>
+  <data name="Location_Referenced" xml:space="preserve"><value>Başvurulan özgün dosya</value></data>
+  <data name="Sources_Title.Text" xml:space="preserve"><value>Başvurulan Klasörler</value></data>
+  <data name="Sources_Subtitle.Text" xml:space="preserve"><value>Yerinde dizinlenen klasörler. ArchiveX yalnızca okur; dosyalarınızı asla değiştirmez, taşımaz veya silmez.</value></data>
+  <data name="Sources_AddText.Text" xml:space="preserve"><value>Klasör ekle…</value></data>
+  <data name="Sources_RescanText.Text" xml:space="preserve"><value>Yeniden tara</value></data>
+  <data name="Sources_RemoveText.Text" xml:space="preserve"><value>Kitaplıktan kaldır</value></data>
+  <data name="Sources_ScanningInfo.Title" xml:space="preserve"><value>Taranıyor</value></data>
+  <data name="Sources_CancelScan.Content" xml:space="preserve"><value>İptal</value></data>
+  <data name="Sources_EmptyTitle.Text" xml:space="preserve"><value>Başvurulan klasör yok</value></data>
+  <data name="Sources_EmptyText.Text" xml:space="preserve"><value>Dosyalarını yerinde dizinlemek için bir klasör ekleyin. Hiçbir şey kopyalanmaz.</value></data>
+  <data name="Sources_ItemCount" xml:space="preserve"><value>{0} dosya</value></data>
+  <data name="Sources_LastScan" xml:space="preserve"><value>Tarandı: {0}</value></data>
+  <data name="Sources_NeverScanned" xml:space="preserve"><value>Henüz taranmadı</value></data>
+  <data name="Sources_AddFailed" xml:space="preserve"><value>Klasör eklenemedi: {0}</value></data>
+  <data name="Sources_Removed" xml:space="preserve"><value>{0} kitaplıktan kaldırıldı. Hiçbir dosya değiştirilmedi.</value></data>
+  <data name="Sources_ScanStarting" xml:space="preserve"><value>Tarama başlıyor…</value></data>
+  <data name="Sources_ScanProgress" xml:space="preserve"><value>{0} dosya denetlendi, {1} yeni · {2}</value></data>
+  <data name="Sources_ScanFailed" xml:space="preserve"><value>Tarama başarısız oldu: {0}</value></data>
+  <data name="Sources_ScanCompleted" xml:space="preserve"><value>Tarama tamamlandı: {0} dosya denetlendi, {1} yeni, {2} değişmiş, {3} taşınmış, {4} eksik, {5} sorun ({6} sn).</value></data>
+  <data name="Sources_ScanCompletedWithErrors" xml:space="preserve"><value>Tarama {5} sorunla bitti: {0} dosya denetlendi, {1} yeni, {2} değişmiş, {3} taşınmış, {4} eksik ({6} sn). Okunamayan klasörlerdeki dosyalar eksik değil, erişilemez olarak işaretlendi.</value></data>
+  <data name="Sources_ScanOffline" xml:space="preserve"><value>Sürücü bağlı değil ({0} dosya denetlendi, {1} yeni, {2} değişmiş, {3} taşınmış, {4} eksik, {5} sorun, {6} sn). Dosyaları çevrimdışı olarak işaretlendi; hiçbir şey kaldırılmadı.</value></data>
+  <data name="Sources_ScanMissing" xml:space="preserve"><value>Klasör sürücüsünde bulunamadı ({0} dosya denetlendi, {1} yeni, {2} değişmiş, {3} taşınmış, {5} sorun, {6} sn). {4} dosya eksik olarak işaretlendi; hiçbir şey kaldırılmadı.</value></data>
+  <data name="Sources_ScanCancelled" xml:space="preserve"><value>Tarama {0} dosyadan sonra iptal edildi ({1} yeni, {2} değişmiş, {3} taşınmış, {4} eksik, {5} sorun, {6} sn). O ana kadarki değişiklikler kaydedildi; hiçbir şey eksik olarak işaretlenmedi.</value></data>
+  <data name="Sources_RemoveConfirmTitle" xml:space="preserve"><value>Klasör kitaplıktan kaldırılsın mı?</value></data>
+  <data name="Sources_RemoveConfirmText" xml:space="preserve"><value>"{0}" ({1}) artık dizinlenmeyecek. Diskteki dosyalar değiştirilmez. Dosyaları hâlâ kitaplıkta olan bir klasör henüz kaldırılamaz.</value></data>
+  <data name="Sources_RemoveConfirmButton" xml:space="preserve"><value>Kaldır</value></data>
+  <data name="Common_Cancel" xml:space="preserve"><value>İptal</value></data>
+  <data name="Settings_VaultHeader.Text" xml:space="preserve"><value>Yönetilen kasa</value></data>
+  <data name="Settings_VaultNote.Text" xml:space="preserve"><value>Aktarılan dosyalar buraya kopyalanır ve SHA-256 ile doğrulanır. Konum yalnızca kasa boşken değiştirilebilir: ArchiveX saklanan verileri kendiliğinden asla taşımaz.</value></data>
+  <data name="Settings_VaultChange.Content" xml:space="preserve"><value>Konumu değiştir…</value></data>
+  <data name="Settings_VaultErrorInfo.Title" xml:space="preserve"><value>Konum değiştirilmedi</value></data>
+  <data name="Dashboard_RecoveryInfo.Title" xml:space="preserve"><value>Yarıda kalan aktarmalar kurtarıldı</value></data>
+  <data name="Dashboard_RecoveryNotice" xml:space="preserve"><value>ArchiveX son kapandığında {0} aktarma yarıda kaldı. {1} geçici dosya kaldırıldı; özgün dosyalar hiç değiştirilmedi. Tamamlamak için yeniden aktarın.</value></data>
+  <data name="Common_PickerFailed" xml:space="preserve"><value>Sistem dosya penceresi açılamadı: {0}</value></data>
 </root>

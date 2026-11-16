@@ -21,7 +21,7 @@ public sealed class TestLibrary : IDisposable
 
     private readonly ServiceProvider _provider;
 
-    private TestLibrary(TestDirectory directory)
+    private TestLibrary(TestDirectory directory, Action<IServiceCollection>? configure)
     {
         Directory = directory;
         Paths = new AppPaths(directory.Combine("appdata"));
@@ -29,6 +29,7 @@ public sealed class TestLibrary : IDisposable
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddArchiveXInfrastructure(Paths).AddArchiveXApplication();
+        configure?.Invoke(services);
         services.Replace(ServiceDescriptor.Singleton<IClock>(Clock));
         _provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
     }
@@ -53,12 +54,15 @@ public sealed class TestLibrary : IDisposable
 
     public SqliteConnectionFactory Connections => _provider.GetRequiredService<SqliteConnectionFactory>();
 
-    public static Task<TestLibrary> CreateAsync() => CreateAsync(new TestDirectory());
+    /// <summary>Resolves any registered service (for layers added through the configure callback).</summary>
+    public T Get<T>() where T : notnull => _provider.GetRequiredService<T>();
+
+    public static Task<TestLibrary> CreateAsync(Action<IServiceCollection>? configure = null) => CreateAsync(new TestDirectory(), configure);
 
     /// <summary>Opens (or reopens) a library rooted in <paramref name="directory"/>, simulating an app restart.</summary>
-    public static async Task<TestLibrary> CreateAsync(TestDirectory directory)
+    public static async Task<TestLibrary> CreateAsync(TestDirectory directory, Action<IServiceCollection>? configure = null)
     {
-        var library = new TestLibrary(directory);
+        var library = new TestLibrary(directory, configure);
         await library.Database.InitializeAsync();
         if (library.Database.State != DatabaseState.Ready)
         {

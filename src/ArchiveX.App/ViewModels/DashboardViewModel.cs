@@ -1,9 +1,12 @@
+using System.Collections.ObjectModel;
 using System.Data.Common;
 using System.Globalization;
 using ArchiveX.App.Services;
 using ArchiveX.Application.Abstractions;
 using ArchiveX.Application.Catalog;
 using ArchiveX.Application.Persistence;
+using ArchiveX.Application.Sources;
+using ArchiveX.Application.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
 
@@ -22,11 +25,26 @@ public sealed partial class DashboardViewModel : ObservableObject
     private readonly ILocalizer _localizer;
     private readonly ILogger<DashboardViewModel> _logger;
 
-    public DashboardViewModel(IAppPaths paths, ILibraryDatabase database, ICatalogStatistics statistics, ILocalizer localizer, ILogger<DashboardViewModel> logger)
+    private readonly IImportJournal _journal;
+    private readonly ISourceService _sources;
+    private readonly StartupState _startup;
+
+    public DashboardViewModel(
+        IAppPaths paths,
+        ILibraryDatabase database,
+        ICatalogStatistics statistics,
+        IImportJournal journal,
+        ISourceService sources,
+        StartupState startup,
+        ILocalizer localizer,
+        ILogger<DashboardViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(paths);
         _database = database;
         _statistics = statistics;
+        _journal = journal;
+        _sources = sources;
+        _startup = startup;
         _localizer = localizer;
         _logger = logger;
         DataDirectory = paths.Root;
@@ -69,6 +87,22 @@ public sealed partial class DashboardViewModel : ObservableObject
     [ObservableProperty]
     public partial string ErrorMessage { get; set; } = string.Empty;
 
+    public ObservableCollection<InfoLine> RecentImports { get; } = [];
+
+    public ObservableCollection<InfoLine> SourceLines { get; } = [];
+
+    [ObservableProperty]
+    public partial bool HasNoImports { get; set; }
+
+    [ObservableProperty]
+    public partial bool HasNoSources { get; set; }
+
+    [ObservableProperty]
+    public partial bool HasRecoveryNotice { get; set; }
+
+    [ObservableProperty]
+    public partial string RecoveryNotice { get; set; } = string.Empty;
+
     public async Task LoadAsync()
     {
         if (_database.State != DatabaseState.Ready)
@@ -87,6 +121,31 @@ public sealed partial class DashboardViewModel : ObservableObject
             ReferencedSize = ByteSizeFormatter.Format(stats.ReferencedBytes, culture);
             CollectionCount = stats.CollectionCount.ToString("N0", culture);
             SchemaVersion = _database.SchemaVersion.ToString(culture);
+
+            RecentImports.Clear();
+            foreach (var job in await _journal.GetRecentAsync(5))
+            {
+                RecentImports.Add(new InfoLine(
+                    Path.GetFileName(job.SourcePath),
+                    $"{Labels.JobState(job.State, _localizer)} · {job.UpdatedUtc.ToLocalTime().ToString("g", culture)}"));
+            }
+
+            SourceLines.Clear();
+            foreach (var source in await _sources.ListAsync())
+            {
+                SourceLines.Add(new InfoLine(
+                    source.Source.DisplayName,
+                    $"{_localizer.Format("Sources_ItemCount", source.ItemCount.ToString("N0", culture))} · {Labels.Availability(source.Source.Availability, _localizer)}"));
+            }
+
+            HasNoImports = RecentImports.Count == 0;
+            HasNoSources = SourceLines.Count == 0;
+            if (_startup.Recovery is { InterruptedJobs: > 0 } recovery)
+            {
+                RecoveryNotice = _localizer.Format("Dashboard_RecoveryNotice", recovery.InterruptedJobs, recovery.StagingFilesRemoved);
+                HasRecoveryNotice = true;
+            }
+
             IsLibraryReady = true;
             HasError = false;
         }

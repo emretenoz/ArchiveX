@@ -18,6 +18,9 @@ public interface IAppPaths
     /// <summary>Directory for automatic database backups (for example before migrations).</summary>
     string DatabaseBackupsDirectory { get; }
 
+    /// <summary>Default managed vault location, used until the user chooses another one.</summary>
+    string DefaultVaultDirectory { get; }
+
     /// <summary>Creates the application directories if they do not exist.</summary>
     void EnsureDirectories();
 }

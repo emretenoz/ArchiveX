@@ -14,9 +14,6 @@
   <data name="Nav_Duplicates.Content" xml:space="preserve"><value>Duplicates</value></data>
   <data name="Nav_Integrity.Content" xml:space="preserve"><value>Integrity Center</value></data>
   <data name="Nav_Activity.Content" xml:space="preserve"><value>Activity</value></data>
-  <data name="Section_AllFiles_Description" xml:space="preserve"><value>Browse every managed and referenced item in one unified library.</value></data>
-  <data name="Section_Managed_Description" xml:space="preserve"><value>Files copied into the ArchiveX vault with SHA-256 verification.</value></data>
-  <data name="Section_Referenced_Description" xml:space="preserve"><value>Folders indexed in place. Original files are never modified.</value></data>
   <data name="Section_Collections_Description" xml:space="preserve"><value>Virtual groups. Adding a file to a collection never copies it.</value></data>
   <data name="Section_Tags_Description" xml:space="preserve"><value>Manual tags with colors for organizing items.</value></data>
   <data name="Section_Recent_Description" xml:space="preserve"><value>Recently added and opened items.</value></data>
@@ -32,9 +29,9 @@
   <data name="Dashboard_StatReferencedHint.Text" xml:space="preserve"><value>Not stored by ArchiveX</value></data>
   <data name="Dashboard_StatCollections.Text" xml:space="preserve"><value>Collections</value></data>
   <data name="Dashboard_RecentHeader.Text" xml:space="preserve"><value>Recent imports</value></data>
-  <data name="Dashboard_RecentEmpty.Text" xml:space="preserve"><value>Managed import is not implemented yet (Phase 3).</value></data>
+  <data name="Dashboard_RecentEmpty.Text" xml:space="preserve"><value>No imports yet.</value></data>
   <data name="Dashboard_SourcesHeader.Text" xml:space="preserve"><value>Indexed sources</value></data>
-  <data name="Dashboard_SourcesEmpty.Text" xml:space="preserve"><value>Referenced folders are not implemented yet (Phase 3).</value></data>
+  <data name="Dashboard_SourcesEmpty.Text" xml:space="preserve"><value>No referenced folders yet.</value></data>
   <data name="Dashboard_JobsHeader.Text" xml:space="preserve"><value>Background tasks</value></data>
   <data name="Dashboard_JobsEmpty.Text" xml:space="preserve"><value>The background job engine is not implemented yet (Phase 6).</value></data>
   <data name="Dashboard_IntegrityHeader.Text" xml:space="preserve"><value>Integrity warnings</value></data>
@@ -63,7 +60,7 @@
   <data name="Settings_OpenDataFolder.Content" xml:space="preserve"><value>Open data folder</value></data>
   <data name="Settings_OpenLogsFolder.Content" xml:space="preserve"><value>Open log folder</value></data>
   <data name="Dashboard_ReadyInfo.Title" xml:space="preserve"><value>Library database ready</value></data>
-  <data name="Dashboard_ReadyInfo.Message" xml:space="preserve"><value>Numbers below come directly from the catalog. Adding files arrives in Phase 3.</value></data>
+  <data name="Dashboard_ReadyInfo.Message" xml:space="preserve"><value>Numbers below come directly from the catalog; nothing is estimated.</value></data>
   <data name="Dashboard_ErrorInfo.Title" xml:space="preserve"><value>Library unavailable</value></data>
   <data name="Dashboard_DatabaseUnavailable" xml:space="preserve"><value>The library database could not be opened: {0} Your files were not changed. Details are in the log.</value></data>
   <data name="Dashboard_StatisticsFailed" xml:space="preserve"><value>Statistics could not be loaded: {0}</value></data>
@@ -72,4 +69,92 @@
   <data name="Dashboard_StatCollectionsHint.Text" xml:space="preserve"><value>Virtual groups, no file copies</value></data>
   <data name="Dashboard_DatabaseLabel.Text" xml:space="preserve"><value>Library database</value></data>
   <data name="Dashboard_SchemaLabel.Text" xml:space="preserve"><value>Schema version</value></data>
+  <data name="Library_ImportButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Import files into the vault</value></data>
+  <data name="Library_ImportButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Copy files into the managed vault (Ctrl+I). Originals stay where they are.</value></data>
+  <data name="Library_ImportText.Text" xml:space="preserve"><value>Import files…</value></data>
+  <data name="Library_RefreshButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Library_RefreshButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Refresh (F5)</value></data>
+  <data name="Library_Filter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Storage filter</value></data>
+  <data name="Library_FilterAll.Content" xml:space="preserve"><value>All storage types</value></data>
+  <data name="Library_FilterManaged.Content" xml:space="preserve"><value>Managed copies</value></data>
+  <data name="Library_FilterReferenced.Content" xml:space="preserve"><value>Referenced files</value></data>
+  <data name="Library_ImportingInfo.Title" xml:space="preserve"><value>Importing into the managed vault</value></data>
+  <data name="Library_CancelImport.Content" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Library_ColumnName.Text" xml:space="preserve"><value>Name</value></data>
+  <data name="Library_ColumnSize.Text" xml:space="preserve"><value>Size</value></data>
+  <data name="Library_ColumnAdded.Text" xml:space="preserve"><value>Added</value></data>
+  <data name="Library_EmptyTitle.Text" xml:space="preserve"><value>No files here yet</value></data>
+  <data name="Library_EmptyText.Text" xml:space="preserve"><value>Import files into the vault, or add a folder under Referenced Folders to index files where they are.</value></data>
+  <data name="Library_NoSelection.Text" xml:space="preserve"><value>Select a file to see where its bytes are stored.</value></data>
+  <data name="Library_LocationsHeader.Text" xml:space="preserve"><value>Where the bytes are stored</value></data>
+  <data name="Library_CopyToVault.Content" xml:space="preserve"><value>Copy into vault (keep original)</value></data>
+  <data name="Library_Count" xml:space="preserve"><value>{0} items</value></data>
+  <data name="Library_LoadFailed" xml:space="preserve"><value>The library could not be loaded: {0}</value></data>
+  <data name="Library_Importing" xml:space="preserve"><value>Importing {0} of {1}: {2}</value></data>
+  <data name="Library_ImportCancelled" xml:space="preserve"><value>cancelled, original untouched</value></data>
+  <data name="Library_ImportSummary" xml:space="preserve"><value>{0} imported ({1} already in the vault, stored once), {2} failed. Original files were not modified.</value></data>
+  <data name="ImportStage_Preparing" xml:space="preserve"><value>Preparing</value></data>
+  <data name="ImportStage_Copying" xml:space="preserve"><value>Copying</value></data>
+  <data name="ImportStage_Verifying" xml:space="preserve"><value>Verifying</value></data>
+  <data name="ImportStage_Finalizing" xml:space="preserve"><value>Finalizing</value></data>
+  <data name="ImportStage_Completed" xml:space="preserve"><value>Done</value></data>
+  <data name="ImportFailure_SourceNotFound" xml:space="preserve"><value>The file no longer exists.</value></data>
+  <data name="ImportFailure_SourceUnreadable" xml:space="preserve"><value>The file cannot be read (it may be open in another program, or access is denied).</value></data>
+  <data name="ImportFailure_InsufficientSpace" xml:space="preserve"><value>Not enough free space in the vault.</value></data>
+  <data name="ImportFailure_DiskFull" xml:space="preserve"><value>The vault drive ran out of space; the partial copy was removed.</value></data>
+  <data name="ImportFailure_SourceChangedDuringCopy" xml:space="preserve"><value>The file changed while it was being copied.</value></data>
+  <data name="ImportFailure_VerificationFailed" xml:space="preserve"><value>The copy did not match the original when read back; nothing was stored.</value></data>
+  <data name="ImportFailure_CatalogRejected" xml:space="preserve"><value>The library rejected this file (for example, it is already inside the vault).</value></data>
+  <data name="Storage_Managed" xml:space="preserve"><value>Managed</value></data>
+  <data name="Storage_Referenced" xml:space="preserve"><value>Referenced</value></data>
+  <data name="Storage_Both" xml:space="preserve"><value>Managed + referenced</value></data>
+  <data name="Storage_None" xml:space="preserve"><value>No copy</value></data>
+  <data name="Availability_Unknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="Availability_Available" xml:space="preserve"><value>Available</value></data>
+  <data name="Availability_Missing" xml:space="preserve"><value>Missing</value></data>
+  <data name="Availability_Offline" xml:space="preserve"><value>Offline</value></data>
+  <data name="Availability_Inaccessible" xml:space="preserve"><value>Inaccessible</value></data>
+  <data name="Availability_Deleted" xml:space="preserve"><value>Deleted</value></data>
+  <data name="JobState_Pending" xml:space="preserve"><value>Pending</value></data>
+  <data name="JobState_Running" xml:space="preserve"><value>Running</value></data>
+  <data name="JobState_Paused" xml:space="preserve"><value>Paused</value></data>
+  <data name="JobState_Completed" xml:space="preserve"><value>Completed</value></data>
+  <data name="JobState_Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="JobState_Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="JobState_Interrupted" xml:space="preserve"><value>Interrupted</value></data>
+  <data name="Location_Managed" xml:space="preserve"><value>Managed copy (vault)</value></data>
+  <data name="Location_Referenced" xml:space="preserve"><value>Referenced original</value></data>
+  <data name="Sources_Title.Text" xml:space="preserve"><value>Referenced Folders</value></data>
+  <data name="Sources_Subtitle.Text" xml:space="preserve"><value>Folders indexed in place. ArchiveX only reads them and never changes, moves or deletes your files.</value></data>
+  <data name="Sources_AddText.Text" xml:space="preserve"><value>Add folder…</value></data>
+  <data name="Sources_RescanText.Text" xml:space="preserve"><value>Rescan</value></data>
+  <data name="Sources_RemoveText.Text" xml:space="preserve"><value>Remove from library</value></data>
+  <data name="Sources_ScanningInfo.Title" xml:space="preserve"><value>Scanning</value></data>
+  <data name="Sources_CancelScan.Content" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Sources_EmptyTitle.Text" xml:space="preserve"><value>No referenced folders</value></data>
+  <data name="Sources_EmptyText.Text" xml:space="preserve"><value>Add a folder to index its files where they are. Nothing is copied.</value></data>
+  <data name="Sources_ItemCount" xml:space="preserve"><value>{0} files</value></data>
+  <data name="Sources_LastScan" xml:space="preserve"><value>Scanned {0}</value></data>
+  <data name="Sources_NeverScanned" xml:space="preserve"><value>Not scanned yet</value></data>
+  <data name="Sources_AddFailed" xml:space="preserve"><value>The folder could not be added: {0}</value></data>
+  <data name="Sources_Removed" xml:space="preserve"><value>{0} was removed from the library. No files were changed.</value></data>
+  <data name="Sources_ScanStarting" xml:space="preserve"><value>Starting scan…</value></data>
+  <data name="Sources_ScanProgress" xml:space="preserve"><value>{0} files checked, {1} new · {2}</value></data>
+  <data name="Sources_ScanFailed" xml:space="preserve"><value>The scan failed: {0}</value></data>
+  <data name="Sources_ScanCompleted" xml:space="preserve"><value>Scan complete: {0} files checked, {1} new, {2} changed, {3} moved, {4} missing, {5} problems ({6} s).</value></data>
+  <data name="Sources_ScanCompletedWithErrors" xml:space="preserve"><value>Scan finished with {5} problem(s): {0} files checked, {1} new, {2} changed, {3} moved, {4} missing ({6} s). Files in unreadable folders were marked inaccessible, not missing.</value></data>
+  <data name="Sources_ScanOffline" xml:space="preserve"><value>The drive is not connected ({0} files checked, {1} new, {2} changed, {3} moved, {4} missing, {5} problems, {6} s). Its files were marked offline; nothing was removed.</value></data>
+  <data name="Sources_ScanMissing" xml:space="preserve"><value>The folder was not found on its drive ({0} files checked, {1} new, {2} changed, {3} moved, {5} problems, {6} s). {4} file(s) were marked missing; nothing was removed.</value></data>
+  <data name="Sources_ScanCancelled" xml:space="preserve"><value>Scan cancelled after {0} files ({1} new, {2} changed, {3} moved, {4} missing, {5} problems, {6} s). Changes found so far were saved; nothing was marked missing.</value></data>
+  <data name="Sources_RemoveConfirmTitle" xml:space="preserve"><value>Remove folder from library?</value></data>
+  <data name="Sources_RemoveConfirmText" xml:space="preserve"><value>"{0}" ({1}) will no longer be indexed. Files on disk are not changed. A folder whose files are still in the library cannot be removed yet.</value></data>
+  <data name="Sources_RemoveConfirmButton" xml:space="preserve"><value>Remove</value></data>
+  <data name="Common_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Settings_VaultHeader.Text" xml:space="preserve"><value>Managed vault</value></data>
+  <data name="Settings_VaultNote.Text" xml:space="preserve"><value>Imported files are copied here and verified with SHA-256. The location can only be changed while the vault is empty: ArchiveX never moves stored data on its own.</value></data>
+  <data name="Settings_VaultChange.Content" xml:space="preserve"><value>Change location…</value></data>
+  <data name="Settings_VaultErrorInfo.Title" xml:space="preserve"><value>Location not changed</value></data>
+  <data name="Dashboard_RecoveryInfo.Title" xml:space="preserve"><value>Interrupted imports recovered</value></data>
+  <data name="Dashboard_RecoveryNotice" xml:space="preserve"><value>{0} import(s) were interrupted when ArchiveX last closed. {1} temporary file(s) were removed; original files were never modified. Import them again to finish.</value></data>
+  <data name="Common_PickerFailed" xml:space="preserve"><value>The system file dialog could not be opened: {0}</value></data>
 </root>

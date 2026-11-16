@@ -12,8 +12,8 @@ namespace ArchiveX.Infrastructure.Catalog;
 
 public sealed class SqliteLibraryCatalog : ILibraryCatalog
 {
-    public const int MaxDisplayNameLength = 1024;
-    public const int MaxDescriptionLength = 10_000;
+    public const int MaxDisplayNameLength = CatalogWriter.MaxDisplayNameLength;
+    public const int MaxDescriptionLength = CatalogWriter.MaxDescriptionLength;
 
     private readonly SqliteExecutor _db;
     private readonly IClock _clock;
@@ -30,28 +30,14 @@ public sealed class SqliteLibraryCatalog : ILibraryCatalog
     {
         ArgumentNullException.ThrowIfNull(item);
         ArgumentNullException.ThrowIfNull(location);
-        var name = NormalizeDisplayName(item.DisplayName);
-        var description = NormalizeDescription(item.Description);
+        var name = CatalogWriter.NormalizeDisplayName(item.DisplayName);
+        var description = CatalogWriter.NormalizeDescription(item.Description);
         ArgumentOutOfRangeException.ThrowIfNegative(item.SizeBytes);
 
+        // Validated above so invalid input never opens a transaction.
+        var normalized = item with { DisplayName = name, Description = description };
         return _db.WriteAsync(
-            (c, tx) =>
-            {
-                var id = Guid.CreateVersion7();
-                var now = _clock.UtcNow.ToDb();
-                c.Execute(tx, """
-                    INSERT INTO LibraryItems (id, display_name, sort_name, extension, description, size_bytes, content_hash, added_utc, modified_utc)
-                    VALUES ($id, $name, $sort, $ext, $desc, $size, $hash, $now, $now)
-                    """,
-                    ("$id", id.ToDb()), ("$name", name), ("$sort", SortKey(name)), ("$ext", LibraryItem.ExtensionOf(name)),
-                    ("$desc", description), ("$size", item.SizeBytes),
-                    ("$hash", item.ContentHash.IsEmpty ? null : item.ContentHash.Value), ("$now", now));
-
-                InsertLocation(c, tx, id, location);
-                RefreshDerivedState(c, tx, id);
-                SearchIndexWriter.Reindex(c, tx, id, _clock);
-                return ItemRows.GetItem(c, tx, id)!;
-            },
+            (c, tx) => ItemRows.GetItem(c, tx, CatalogWriter.AddItem(c, tx, _clock, normalized, location))!,
             cancellationToken);
     }
 
@@ -66,8 +52,8 @@ public sealed class SqliteLibraryCatalog : ILibraryCatalog
                     throw new CatalogNotFoundException($"Item {itemId} does not exist.");
                 }
 
-                var locationId = InsertLocation(c, tx, itemId, location);
-                RefreshDerivedState(c, tx, itemId);
+                var locationId = CatalogWriter.InsertLocation(c, tx, _clock, itemId, location);
+                CatalogWriter.RefreshDerivedState(c, tx, itemId);
                 SearchIndexWriter.Reindex(c, tx, itemId, _clock);
                 using var command = c.Command(tx, $"SELECT {ItemRows.LocationColumns} FROM FileLocations l WHERE l.id = $id", ("$id", locationId.ToDb()));
                 using var reader = command.ExecuteReader();
@@ -178,13 +164,13 @@ public sealed class SqliteLibraryCatalog : ILibraryCatalog
 
     public Task RenameAsync(Guid itemId, string displayName, CancellationToken cancellationToken = default)
     {
-        var name = NormalizeDisplayName(displayName);
+        var name = CatalogWriter.NormalizeDisplayName(displayName);
         return _db.WriteAsync(
             (c, tx) =>
             {
                 var changed = c.Execute(tx,
                     "UPDATE LibraryItems SET display_name = $name, sort_name = $sort, modified_utc = $now WHERE id = $id",
-                    ("$name", name), ("$sort", SortKey(name)), ("$now", _clock.UtcNow.ToDb()), ("$id", itemId.ToDb()));
+                    ("$name", name), ("$sort", CatalogWriter.SortKey(name)), ("$now", _clock.UtcNow.ToDb()), ("$id", itemId.ToDb()));
                 RequireChanged(changed, itemId);
                 SearchIndexWriter.Reindex(c, tx, itemId, _clock);
             },
@@ -193,7 +179,7 @@ public sealed class SqliteLibraryCatalog : ILibraryCatalog
 
     public Task SetDescriptionAsync(Guid itemId, string? description, CancellationToken cancellationToken = default)
     {
-        var normalized = NormalizeDescription(description);
+        var normalized = CatalogWriter.NormalizeDescription(description);
         return _db.WriteAsync(
             (c, tx) =>
             {
@@ -243,7 +229,7 @@ public sealed class SqliteLibraryCatalog : ILibraryCatalog
                 c.Execute(tx,
                     "UPDATE FileLocations SET availability = $a, last_seen_utc = coalesce($seen, last_seen_utc) WHERE id = $id",
                     ("$a", (int)availability), ("$seen", seenUtc?.ToDb()), ("$id", locationId.ToDb()));
-                RefreshDerivedState(c, tx, itemId.ToGuid());
+                CatalogWriter.RefreshDerivedState(c, tx, itemId.ToGuid());
             },
             cancellationToken);
     }
@@ -262,26 +248,7 @@ public sealed class SqliteLibraryCatalog : ILibraryCatalog
         return _db.WriteAsync(
             (c, tx) =>
             {
-                using (var command = c.Command(tx, "SELECT size_bytes, relative_path FROM ManagedBlobs WHERE hash = $h", ("$h", blob.Hash.Value)))
-                using (var reader = command.ExecuteReader())
-                {
-                    if (reader.Read())
-                    {
-                        if (reader.GetInt64(0) != blob.SizeBytes || !string.Equals(reader.GetString(1), blob.RelativePath, StringComparison.Ordinal))
-                        {
-                            throw new CatalogConflictException($"Blob {blob.Hash} is already registered with different size or path.");
-                        }
-
-                        return;
-                    }
-                }
-
-                c.Execute(tx, """
-                    INSERT INTO ManagedBlobs (hash, size_bytes, relative_path, stored_utc, last_verified_utc)
-                    VALUES ($h, $s, $p, $t, $v)
-                    """,
-                    ("$h", blob.Hash.Value), ("$s", blob.SizeBytes), ("$p", blob.RelativePath),
-                    ("$t", blob.StoredUtc.ToDb()), ("$v", blob.LastVerifiedUtc?.ToDb()));
+                CatalogWriter.RegisterBlob(c, tx, blob);
             },
             cancellationToken);
     }
@@ -340,83 +307,6 @@ public sealed class SqliteLibraryCatalog : ILibraryCatalog
             cancellationToken);
     }
 
-    private Guid InsertLocation(SqliteConnection c, SqliteTransaction tx, Guid itemId, NewLocation location)
-    {
-        var id = Guid.CreateVersion7();
-        var now = _clock.UtcNow.ToDb();
-        switch (location)
-        {
-            case NewReferencedLocation r:
-            {
-                ArgumentOutOfRangeException.ThrowIfNegative(r.SizeBytes);
-                var key = PathKey.From(r.Path);
-                if (r.SourceId is { } sourceId &&
-                    c.Scalar<long>(tx, "SELECT count(*) FROM Sources WHERE id = $s", ("$s", sourceId.ToDb())) == 0)
-                {
-                    throw new CatalogNotFoundException($"Source {sourceId} does not exist.");
-                }
-
-                try
-                {
-                    c.Execute(tx, """
-                        INSERT INTO FileLocations (id, item_id, kind, source_id, path, path_key, availability, size_bytes, last_write_utc, last_seen_utc, added_utc)
-                        VALUES ($id, $item, 2, $src, $path, $key, $a, $size, $lw, $now, $now)
-                        """,
-                        ("$id", id.ToDb()), ("$item", itemId.ToDb()), ("$src", r.SourceId?.ToDb()), ("$path", r.Path.Trim()),
-                        ("$key", key), ("$a", (int)r.Availability), ("$size", r.SizeBytes), ("$lw", r.LastWriteUtc?.ToDb()), ("$now", now));
-                }
-                catch (SqliteException ex) when (ex.IsUniqueViolation())
-                {
-                    throw new CatalogConflictException($"The file '{r.Path}' is already in the library.", ex);
-                }
-
-                break;
-            }
-
-            case NewManagedLocation m:
-            {
-                if (m.BlobHash.IsEmpty)
-                {
-                    throw new ArgumentException("Managed location needs a blob hash.", nameof(location));
-                }
-
-                var size = c.Scalar<long?>(tx, "SELECT size_bytes FROM ManagedBlobs WHERE hash = $h", ("$h", m.BlobHash.Value))
-                    ?? throw new CatalogNotFoundException($"Blob {m.BlobHash} is not registered in the managed store.");
-                c.Execute(tx, """
-                    INSERT INTO FileLocations (id, item_id, kind, blob_hash, availability, size_bytes, last_seen_utc, added_utc)
-                    VALUES ($id, $item, 1, $h, $a, $size, $now, $now)
-                    """,
-                    ("$id", id.ToDb()), ("$item", itemId.ToDb()), ("$h", m.BlobHash.Value),
-                    ("$a", (int)AvailabilityStatus.Available), ("$size", size), ("$now", now));
-                break;
-            }
-
-            default:
-                throw new ArgumentException($"Unsupported location type {location.GetType().Name}.", nameof(location));
-        }
-
-        return id;
-    }
-
-    /// <summary>Recomputes the denormalized storage presence and availability of an item from its locations.</summary>
-    internal static void RefreshDerivedState(SqliteConnection c, SqliteTransaction tx, Guid itemId)
-    {
-        var presence = StoragePresence.None;
-        var statuses = new List<AvailabilityStatus>();
-        using (var command = c.Command(tx, "SELECT kind, availability FROM FileLocations WHERE item_id = $id", ("$id", itemId.ToDb())))
-        using (var reader = command.ExecuteReader())
-        {
-            while (reader.Read())
-            {
-                presence |= (StorageKind)reader.GetInt32(0) == StorageKind.Managed ? StoragePresence.Managed : StoragePresence.Referenced;
-                statuses.Add((AvailabilityStatus)reader.GetInt32(1));
-            }
-        }
-
-        c.Execute(tx, "UPDATE LibraryItems SET storage_presence = $p, availability = $a WHERE id = $id",
-            ("$p", (int)presence), ("$a", (int)Availability.Combine(statuses)), ("$id", itemId.ToDb()));
-    }
-
     private static void AppendFilters(StringBuilder sql, List<(string, object?)> parameters, ItemQuery query)
     {
         sql.Append(query.Trashed ? "i.trashed_utc IS NOT NULL" : "i.trashed_utc IS NULL");
@@ -454,39 +344,11 @@ public sealed class SqliteLibraryCatalog : ILibraryCatalog
 
     private static string SortValue(LibraryItem item, ItemSortField sort) => sort switch
     {
-        ItemSortField.Name => SortKey(item.DisplayName),
+        ItemSortField.Name => CatalogWriter.SortKey(item.DisplayName),
         ItemSortField.Added => item.AddedUtc.ToDb().ToString(CultureInfo.InvariantCulture),
         ItemSortField.Size => item.SizeBytes.ToString(CultureInfo.InvariantCulture),
         _ => throw new ArgumentOutOfRangeException(nameof(sort)),
     };
-
-    /// <summary>Case-insensitive sort key (ordinal comparison of invariant upper case).</summary>
-    internal static string SortKey(string displayName) => displayName.ToUpperInvariant();
-
-    private static string NormalizeDisplayName(string name)
-    {
-        ArgumentNullException.ThrowIfNull(name);
-        var trimmed = name.Trim();
-        if (trimmed.Length == 0 || trimmed.Length > MaxDisplayNameLength)
-        {
-            throw new ArgumentException($"Display name must be 1-{MaxDisplayNameLength} characters.", nameof(name));
-        }
-
-        return trimmed;
-    }
-
-    private static string? NormalizeDescription(string? description)
-    {
-        if (string.IsNullOrWhiteSpace(description))
-        {
-            return null;
-        }
-
-        var trimmed = description.Trim();
-        return trimmed.Length > MaxDescriptionLength
-            ? throw new ArgumentException($"Description must be at most {MaxDescriptionLength} characters.", nameof(description))
-            : trimmed;
-    }
 
     private static void RequireChanged(int changed, Guid itemId)
     {

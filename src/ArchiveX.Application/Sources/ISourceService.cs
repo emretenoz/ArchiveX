@@ -1,0 +1,32 @@
+using ArchiveX.Domain.Library;
+
+namespace ArchiveX.Application.Sources;
+
+public sealed record SourceSummary(Source Source, long ItemCount, long TotalBytes);
+
+/// <summary>
+/// Registered folders indexed in place (referenced storage). Registering or removing a source
+/// never modifies, moves or deletes any file inside it.
+/// </summary>
+public interface ISourceService
+{
+    /// <summary>Registers an existing folder.</summary>
+    /// <exception cref="ArgumentException">The path is not an absolute path to an existing folder.</exception>
+    /// <exception cref="Catalog.CatalogConflictException">
+    /// The folder is already registered, overlaps another source, or overlaps ArchiveX's own data or vault.
+    /// </exception>
+    Task<Source> RegisterAsync(string rootPath, string? displayName = null, CancellationToken cancellationToken = default);
+
+    Task<Source?> GetAsync(Guid sourceId, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<SourceSummary>> ListAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Exclusion patterns (file or folder names, <c>*</c> and <c>?</c> wildcards) in addition to the defaults.</summary>
+    Task<IReadOnlyList<string>> GetExclusionsAsync(Guid sourceId, CancellationToken cancellationToken = default);
+
+    Task SetExclusionsAsync(Guid sourceId, IReadOnlyList<string> patterns, CancellationToken cancellationToken = default);
+
+    /// <summary>Unregisters a source that has no catalogued files. Files on disk are never touched.</summary>
+    /// <exception cref="Catalog.CatalogConflictException">Items from this source are still in the catalog.</exception>
+    Task RemoveAsync(Guid sourceId, CancellationToken cancellationToken = default);
+}

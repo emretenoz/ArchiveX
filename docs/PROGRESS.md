@@ -105,3 +105,68 @@ statistics, integrity, backup, restart persistence, startup composition.
 ### Next recommended milestone
 Phase 3 — referenced folder registration and non-destructive scanning, virtualized library list, managed import
 with staging, streaming hash verification, atomic finalize, dedupe and recovery journal.
+
+## 2026-11-16 — Milestone: Phase 3 (Hybrid storage MVP)
+
+### Implemented
+- **Application:** `ISourceService`, `ISourceCatalog`, `IFolderScanner` (+ scan models), `IManagedImporter`,
+  `IImportJournal`, `IImportRecovery`, `IManagedStorageLocation`, `ImportException` with typed reasons.
+- **Infrastructure:** migration `0002_scan_tracking.sql` (`dir_key`, `seen_scan`, `scan_number`), `CatalogWriter`
+  (shared in-transaction catalog writes), `SqliteSourceService` (registration with overlap checks, exclusions,
+  batched scan persistence with savepoints, offline/missing marking), `SqliteImportJournal` (atomic commit),
+  `SqliteManagedStorageLocation` (vault root setting, relocation only while empty).
+- **Indexing:** `FolderScanner` (per-directory, batched, link-safe, error-isolated reconciliation with
+  conservative move detection), `ExclusionMatcher` with default exclusions.
+- **Storage:** `VaultLayout`, `ManagedImporter` (staging copy with SHA-256, independent re-read verification,
+  atomic finalize, dedupe, read-only blobs, quarantine), `ImportRecovery`.
+- **App:** All Files / Managed Archive page (virtualized incremental list, storage filter, details with every
+  physical location, import with progress/cancel, "copy into vault"), Referenced Folders page (add, rescan,
+  cancel, remove with confirmation), vault location in Settings, Dashboard recent imports / sources / recovery
+  notice, startup import recovery, Windows App SDK pickers. All new strings in en-US and tr-TR.
+
+### Build result
+`dotnet build ArchiveX.sln --no-incremental` → **0 warnings, 0 errors**.
+
+### Test results
+`dotnet test --solution ArchiveX.sln` → **230 total, 230 passed, 0 failed, 0 skipped** (194 existing + 36 new).
+All filesystem tests run on generated files inside `%TEMP%\ArchiveX.Tests\<guid>`; none touch user folders.
+New coverage: initial scan with default exclusions; source tree byte-for-byte unchanged by scans; idempotent
+rescan; modified, deleted-then-restored, renamed and moved files (item, tags kept); ambiguous moves not guessed;
+offline volume (Offline, then Available on reconnect); missing root; junction loop (`mklink /J`); unreadable folder
+via ACL deny (Inaccessible, not Missing); cancelled scan marks nothing missing; custom exclusions; Unicode + >260
+char paths; 3,000-file tree; source registration rules; import copy + verify with original unchanged; dedupe
+(one blob, two items); referenced item gaining a managed copy and staying Available after the original is deleted;
+insufficient space; simulated disk full; locked source; missing source / file inside vault; cancellation; corrupted
+write caught by verification; corrupt existing blob quarantined; crash after finalize recovered and retried;
+crash during copy cleaned up (foreign files in staging untouched); vault relocation rules; 64 MiB import;
+every localized key used in code and every enum-derived key exists.
+
+### Measured (dev machine, files in OS cache — indicative only, not guarantees)
+- Scan of 3,000 files in 60 folders: ~0.74 s; rescan ~0.07 s.
+- Import of a 64 MiB file (copy + verify + finalize): ~0.17 s.
+
+### Verified manually (isolated data dir + generated sample folder, UI Automation, screenshots)
+- Add folder via picker → scan registered 4 files; All Files lists them; details show the referenced path.
+- "Copy into vault" → item becomes Managed + referenced; details show vault blob path and original path.
+- Import via file picker → managed item; Dashboard shows 5 items, 307 KB managed, 2.0 MB referenced, recent imports,
+  indexed source. Sample files' hashes, sizes and timestamps unchanged; 2 blobs in the vault; staging empty.
+
+### Bugs found and fixed during this milestone
+- **App crash:** `Windows.Storage.Pickers.FolderPicker` threw COMException 0x80004005 and the exception escaped an
+  `async void` handler. Switched to `Microsoft.Windows.Storage.Pickers`; picker errors are now shown in the page (ADR-030).
+- **Unreadable list:** fixed-width columns squeezed the Name column to one character; rows are now two-line.
+- **Stray tooltips:** keyboard-accelerator hints appeared over the whole window; placement hidden.
+- **Test cleanup:** read-only blobs blocked temp-directory cleanup; the test helper now clears ReadOnly inside its own root.
+
+### Known problems / not done
+- No FileSystemWatcher; changes are picked up on Rescan (ADR-031).
+- Scans are single-threaded and not resumable mid-walk (a cancelled scan is simply re-run); no pause/resume yet.
+- Referenced files are not hashed; rename detection is heuristic (size + time + name/folder).
+- A source with catalogued files cannot be unregistered yet; items cannot be removed from the library via the UI.
+- Import of very large files was tested up to 64 MiB in tests (design streams any size; >100 GB not exercised).
+- Cancel and startup recovery were verified by automated tests only, not by interacting with the running app.
+- Orphan blobs (from a failed commit) are kept but not yet reported anywhere (integrity scan is Phase 6).
+- Search, collections and tags have services but no UI yet (Phase 4).
+
+### Next recommended milestone
+Phase 4 — search UI (FTS5 already in place), filters and sorting, collections and tags UI, saved searches.

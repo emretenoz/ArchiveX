@@ -32,16 +32,22 @@ Legend: `[x]` done and verified · `[~]` partially done · `[ ]` not started.
 - [x] Database integrity check (`integrity_check`, `foreign_key_check`, FTS integrity, unindexed items)
 - [~] Metadata backup (online backup, never overwrites) — restore UI/flow not implemented (Phase 6)
 - [x] Dashboard shows real catalog statistics and database failures
-- [ ] Sources CRUD service (schema exists; registration arrives with Phase 3 scanning)
+- [x] Sources service (delivered in Phase 3)
 
 ## Phase 3 — Hybrid storage MVP
-- [ ] Referenced folder registration + non-destructive scan
-- [ ] Library list (virtualized) showing scanned files
-- [ ] Managed import: staging, streaming hash, verify, atomic finalize, dedupe
-- [ ] Recovery journal + interrupted import recovery
-- [ ] Storage kind + availability shown per item
-- [ ] Watcher + reconciliation scan; offline drive handling
-
+- [x] Referenced folder registration (overlap and self-indexing protection) + non-destructive scan
+- [x] Reconciliation: changed, missing, moved/renamed (unambiguous), inaccessible, offline/missing root
+- [x] Library list (virtualized, keyset pages on demand) showing scanned and imported files
+- [x] Managed import: staging, streaming hash, independent verification, atomic finalize, dedupe, read-only blobs
+- [x] Corrupt existing blob quarantined, never overwritten
+- [x] Recovery journal + startup recovery of interrupted imports (staging cleanup, verified blobs reused)
+- [x] Storage kind, availability and every physical location shown per item; "copy into vault" for referenced items
+- [x] Vault location setting (changeable only while empty)
+- [x] Dashboard: recent imports, indexed sources, recovery notice
+- [ ] FileSystemWatcher as a change hint (scans are triggered manually / on registration for now)
+- [ ] Bounded multi-worker indexing pipeline with pause/resume (Phase 6 job engine); scans are single-threaded
+- [ ] Optional hashing of referenced files; file-ID based rename detection (`file_id` column reserved)
+- [ ] Unregistering a source that still has catalogued items (currently refused)
 ## Phase 4 — Search and organization
 - [ ] FTS5 search (filename, metadata, tags), filters, sorting
 - [ ] Collections (nested, cycle prevention), tags with colors, favorites
@@ -55,14 +61,14 @@ Legend: `[x]` done and verified · `[~]` partially done · `[ ]` not started.
 | # | Criterion | Status |
 |---|---|---|
 | 1 | Launch ArchiveX on Windows | ✅ verified (unpackaged dev build) |
-| 2 | Register a folder for referenced indexing | ❌ Phase 3 |
-| 3 | See indexed files in the library | ❌ Phase 3 |
-| 4 | Import a file into managed storage | ❌ Phase 3 |
-| 5 | Verify original file remains intact | ❌ Phase 3 (hasher proven non-modifying) |
-| 6 | Distinguish managed and referenced content | ❌ Phase 3 (domain enums exist) |
+| 2 | Register a folder for referenced indexing | ✅ tests + verified in the app (isolated folder) |
+| 3 | See indexed files in the library | ✅ tests + verified in the app |
+| 4 | Import a file into managed storage | ✅ tests + verified in the app (file picker and "copy into vault") |
+| 5 | Verify original file remains intact | ✅ tests compare hash/size/timestamps before and after; app run confirmed the same |
+| 6 | Distinguish managed and referenced content | ✅ list, filter and details pane |
 | 7 | Search by filename and metadata | ❌ Phase 4 |
 | 8 | Create a collection | ❌ Phase 4 |
 | 9 | Add files to collections without duplication | ❌ Phase 4 |
-| 10 | Restart without losing the catalog | ✅ verified by tests (catalog + collections survive restart); not yet reachable from the UI since items cannot be added until Phase 3 |
+| 10 | Restart without losing the catalog | ✅ verified by tests (catalog + collections survive restart) |
 | 11 | Inspect failures in a diagnostics interface | ❌ Phase 6 (logs exist, folder openable from Settings) |
-| 12 | Cancel or recover an interrupted import | ❌ Phase 3 |
+| 12 | Cancel or recover an interrupted import | ✅ implemented (cancel button, startup recovery); covered by cancellation and crash-simulation tests — neither was exercised manually in the running app |
