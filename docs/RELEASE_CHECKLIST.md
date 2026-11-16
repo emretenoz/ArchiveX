@@ -1,0 +1,49 @@
+# Release checklist
+
+Use for every release. Current target: **0.1.0-preview** (development-signed preview; not production-ready).
+Tick items in the release PR or tracking issue, not in this file.
+
+## Before building
+- [ ] All changes merged; `git status` clean on the release commit; build from that commit only.
+- [ ] Version in `Directory.Build.props` updated (prefix, label, revision) and higher than every package already shipped
+      (four-part MSIX comparison, `docs/RELEASE.md` §1).
+- [ ] `docs/release-notes/<version>.md` written from `git log <previous tag>..HEAD` and `docs/PROGRESS.md` (no planned work).
+- [ ] New migrations: backup-before-migrate covered by tests; if the data layout changed in a way older builds would
+      misread, `DataCompatibilityPolicy.CurrentDataFormatVersion` bumped (ADR-056).
+- [ ] `docs/DEPENDENCIES.md` matches `Directory.Packages.props`; no package younger than ~2 weeks (ADR-003).
+- [ ] Capabilities unchanged, or the change reviewed against `docs/PACKAGING.md` §1.
+
+## Build
+- [ ] `scripts\release\Build-ArchiveXRelease.ps1` (no `-SkipTests`, no version overrides) exits 0.
+- [ ] Signing: development → `-SigningThumbprint <dev thumbprint>`; production → real certificate + `-TimestampUrl`
+      (production signing is not set up yet).
+- [ ] `release-manifest.json`: `workingTreeDirty=false`, `versionOverridden=false`, expected publisher/family name,
+      test totals with 0 failures.
+- [ ] `Test-ArchiveXReleaseArtifacts.ps1 -Directory artifacts\<version>` exits 0.
+- [ ] CI run for the same commit is green (build + verify jobs); compare its unsigned package hash only with an unsigned local build.
+
+## Verify the package on a test machine (synthetic data only, never a personal archive)
+- [ ] Clean VM or Windows Sandbox if available; otherwise state "development machine" in the results.
+- [ ] Install; Start menu entry; launch (also from the Start menu tile on a machine without real ArchiveX data).
+- [ ] About shows the version, commit, package identity and signature kind; Windows App SDK version present.
+- [ ] Fresh data folder: database initializes; register a folder; import; search; preview; background jobs; restart.
+- [ ] Upgrade from the previous released package with a synthetic library (`InstalledUpgradeFixture` seed → snapshot →
+      upgrade → verify, `docs/PROGRESS.md` Phase 7 shows the commands).
+- [ ] Package downgrade refused; uninstall keeps the library (hash comparison); reinstall reopens it.
+- [ ] English and Turkish UI, light and dark theme.
+
+## Publish (requires explicit approval; nothing in the repository does this automatically)
+- [ ] Tag `v<version>` on the release commit (after approval).
+- [ ] Attach `.msix`, `SHA256SUMS.txt`, `release-manifest.json`, `RELEASE_NOTES.md` to a GitHub release marked
+      **pre-release** for preview versions.
+- [ ] Development-signed packages are for the project's own test machines only — do not publish them for other people.
+
+## After
+- [ ] `docs/PROGRESS.md` and `docs/MILESTONES.md` updated with what was verified and what was not.
+- [ ] Development certificate trust removed from machines that no longer test ArchiveX.
+
+## Open hardening items (not done for 0.1.0-preview)
+- [ ] Pin GitHub Actions to verified full commit SHAs before any job handles signing material.
+- [ ] Production code-signing certificate, timestamping, protected CI environment.
+- [ ] Clean-VM installation test; Windows 10 test; Arm64 decision.
+- [ ] Final artwork to replace the provisional icons.

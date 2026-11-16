@@ -468,3 +468,92 @@ Baseline: 0 warnings / 0 errors; 438 tests (437 passed, 1 skipped). Plan: `docs/
 
 ### Next recommended milestone
 Phase 7 — distribution (MSIX), plus the deferred items above (extraction jobs, background hashing option, decoder process).
+
+## 2026-11-17 — Milestone: Phase 7 (Distribution and release engineering)
+
+Branch `phase-7-distribution-release` (from `main` at `67deb2f`). Baseline re-verified first: clean Release build 0 warnings /
+0 errors; 546 tests, 544 passed, 2 conditionally skipped.
+
+### Implemented
+- MSIX packaging (ADR-054/055): `Package.appxmanifest`, opt-in `-p:ArchiveXPackage=true`, generated manifest with version and
+  publisher from MSBuild, self-contained Windows App SDK, x64, Windows 10 2004+, embedded symbols, `runFullTrust` +
+  `unvirtualizedResources` with write virtualization disabled, Start menu tile, no extensions.
+- Provisional branding: `scripts/new-brand-assets.ps1` (archive box on teal `#0E8C96`): scaled logos, target-size icons
+  (plated/unplated/light-unplated), splash, `ArchiveX.ico` (also the exe icon).
+- Version policy (ADR-058): `Directory.Build.props` → assembly/file/informational/package versions; `AppVersion` (SemVer
+  precedence, MSIX mapping, 0…65535 limits).
+- Data compatibility (ADR-056): `archivex-data.json`, `DataCompatibilityPolicy`/`DataCompatibilityService`,
+  `LibraryDatabase.RefuseToOpen`; startup refuses newer schema/format before restore or migration.
+- Release scripts (`scripts/release`): `Build-ArchiveXRelease.ps1`, `Test-ArchiveXPackage.ps1`,
+  `Test-ArchiveXReleaseArtifacts.ps1`, `Sign-ArchiveXPackage.ps1`, `New-ArchiveXDevCertificate.ps1`, shared module
+  (version rules, package family name, manifest policy, forbidden-content scan, checksums).
+- CI: `.github/workflows/build.yml` (ADR-060) — **committed locally, not pushed**.
+- About section in Settings (en/tr). Docs: RELEASE, PACKAGING, INSTALLATION, RELEASE_CHECKLIST, release notes.
+
+### Build and tests
+- `dotnet build ArchiveX.sln -c Release --no-incremental`: 0 warnings, 0 errors. The release script builds with `-warnaserror`.
+- `dotnet test --solution ArchiveX.sln -c Release`: **653 total, 648 passed, 0 failed, 5 skipped** (the 2 earlier
+  conditional skips + the 3 opt-in steps of `InstalledUpgradeFixture`, which run only with `ARCHIVEX_FIXTURE_DIR`).
+- 107 new tests: `AppVersionTests`, `DataCompatibilityPolicyTests` (Application); `JsonDataVersionMarkerStoreTests`,
+  `UpgradeSafetyTests` (schema 3 → 4 upgrade keeps rows, vault bytes and settings and backs up first; newer database never
+  modified; refused database untouched; startup sequence blocks newer data) (Infrastructure); `PackageManifestTests`,
+  `ReleaseConfigurationTests`, `ReleaseScriptTests` (scripts run in Windows PowerShell 5.1: tampered/missing/unlisted
+  artifacts, invalid versions, non-empty output folder, bad thumbprints, unsafe manifest mutations, forbidden content,
+  paths with spaces, package family name vs. Windows' `8wekyb3d8bbwe`) (Integration).
+
+### Package
+- `ArchiveX_0.1.0.0_x64.msix`: 446 files, ~61 MB; family `ArchiveX_b9jdka5tj480g` (identical to the value Windows assigned).
+- Development certificate `CN=ArchiveX Development` created in `Cert:\CurrentUser\My` (non-exportable key); the user
+  trusted the public certificate in `LocalMachine\TrustedPeople` (manual elevated step).
+
+### Verified with real installations (developer's Windows 11 Pro 10.0.26300, Turkish UI — NOT a clean VM)
+Synthetic data only, in `%TEMP%\ArchiveX.Phase7\…` and `%LOCALAPPDATA%\ArchiveX.Phase7.Retention`; the real
+`%LOCALAPPDATA%\ArchiveX` was not used (it does not exist on this machine). UI driven through UI Automation; window captures.
+- Unsigned install refused by Windows: `0x80073D2B` ("unsigned package cannot include Executable activations") — first with an
+  execution alias, then without; hence ADR-057.
+- Install of the dev-signed package; `Get-StartApps` shows `ArchiveX_b9jdka5tj480g!App`.
+- The installed executable started directly keeps package identity and honours `ARCHIVEX_DATA_DIR`.
+- Upgrade fixture: `InstalledUpgradeFixture` seed (referenced folder with 3 files, 3 managed imports, collection, tag,
+  favorite, settings) → installed **0.0.9.0** opened it ("UnknownHistory", 3 maintenance jobs) → snapshot → `Add-AppxPackage`
+  **0.1.0.0** (in-place upgrade; old install folder removed) → 0.1.0 logged "Upgrade (previous 0.0.9-preview)" → verify:
+  table counts, schema, job ids, vault/referenced/original file hashes, settings, backups and thumbnails unchanged; data record
+  history `[0.0.9-preview, 0.1.0-preview]`. About showed "Upgraded from version 0.0.9-preview"; search and text preview worked.
+- Package downgrade 0.1.0 → 0.0.9 refused by Windows (`0x80073D06`).
+- Copy of the library marked as written by "0.2.0, schema 5": 0.1.0 refused it; database hash and timestamp unchanged;
+  dashboard explained the reason.
+- Fresh data folder under `%LOCALAPPDATA%`: files written to the real path, nothing in the package's `LocalCache`
+  (write virtualization really disabled). Folder registration via the folder picker (18 files scanned), two imports via the
+  file picker (originals byte-identical, timestamps unchanged; read-only blobs; thumbnails), theme → Light persisted across a
+  restart; 20 items after restart ("SameVersion").
+- Uninstall (`Remove-AppxPackage`): package, Start entry, install folder and `Packages\ArchiveX_b9jdka5tj480g` removed; all
+  47 files of both synthetic libraries identical (SHA-256 + attributes). Reinstall reopened the library (20 items).
+- Not exercised: activation from the Start menu tile itself (it would create data in the real `%LOCALAPPDATA%\ArchiveX`;
+  the attempt was blocked by the session's safety policy), clean VM, Windows 10, the full en/tr × light/dark matrix of the new
+  About section (seen: Turkish dark).
+
+### Bugs found and fixed during this milestone
+- **Language stuck after switching back to "System" (packaged only):** Windows persists `PrimaryLanguageOverride` in the
+  package's settings, so an earlier Turkish choice survived "System"; after uninstall/reinstall the same setting showed English.
+  "System" now sets the override from the Windows display language when packaged.
+- **Windows App SDK version empty in About:** `RuntimeInfo.AsString` is empty for self-contained apps; About now falls back to
+  the bundled runtime's file version.
+- **Stale dashboard texts:** "background job engine / integrity checks not implemented yet (Phase 6)" was still shown;
+  replaced by pointers to the Background Tasks page and the Integrity Center (en/tr).
+- Release-script defects caught by their own failure handling: StrictMode property access on optional XML attributes; package
+  symbol warning (`mspdbcmf.exe`) removed by embedding symbols; a `secrets.` substring in a workflow comment tripped the CI
+  policy test.
+- Test harness note: a malformed multi-file picker input left a modal error box that blocked closing one test instance
+  (harness problem, not an app defect); dialogs were dismissed and the restart test was repeated with a single process.
+
+### Known problems / not done
+- No clean-VM test (no VM or Windows Sandbox available); Windows 10 untested; no Arm64 package.
+- Start menu tile activation not exercised (see above).
+- Development signing only; no production certificate, no timestamp; Actions referenced by tag, not SHA.
+- No update channel by design (ADR-059); the data-compatibility explanation is English inside a Turkish UI.
+- `MaxVersionTested` is 10.0.19041.0 (from the target framework).
+- Branding is provisional.
+- Development and future production packages will have different package family names (shared data folder).
+
+### Next recommended milestone
+Production signing and an App Installer/winget channel (after a certificate exists), clean-VM/Windows 10 installation runs,
+then the deferred items from Phase 6 (extraction jobs, background hashing, decoder isolation).

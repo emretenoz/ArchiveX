@@ -11,7 +11,7 @@ Short ADR-style entries. Newest last. Status values: Accepted, Superseded, Revis
 **Consequences:** Builds are reproducible from the command line. No XAML designer/Hot Reload unless VS is installed later.
 
 ### ADR-002 — Unpackaged, self-contained Windows App SDK during development
-**Date:** 2026-11-16 · **Status:** Accepted (MSIX revisited in Phase 7)
+**Date:** 2026-11-16 · **Status:** Accepted for development builds; release packaging in ADR-054 (Phase 7)
 **Decision:** `WindowsPackageType=None`, `WindowsAppSDKSelfContained=true`, `EnableMsixTooling=true` (for PRI generation).
 **Consequences:** No runtime installer or package identity needed to run. APIs requiring package identity
 (some notifications, `ApplicationData`) are unavailable; we use explicit paths under `%LOCALAPPDATA%` instead.
@@ -346,3 +346,60 @@ masks secret-looking values always, and omits file names, hashes, job payloads a
 **Decision:** Scans, import batches, verification, duplicate analysis, database checks, index rebuild and cache maintenance are
 jobs. Thumbnail generation stays an on-demand, cancellable, deduplicated in-memory operation (its output is a disposable cache);
 previews are interactive. Metadata/text extraction is deferred until an extractor exists. Persisting those would only add rows.
+
+### ADR-054 — Single-project MSIX, opt-in, self-contained Windows App SDK
+**Date:** 2026-11-17 · **Status:** Accepted
+**Context:** Phase 7 needs an installable package without giving up the unpackaged development loop or requiring Visual Studio.
+**Decision:** Package with the Windows App SDK single-project MSIX tooling (restored from NuGet) only when
+`ArchiveXPackage=true`; development builds keep `WindowsPackageType=None`. The Windows App SDK stays self-contained inside the
+package (no framework package to install). One x64 `.msix`, no bundle. Packaged builds embed symbols in the binaries. The packaged
+manifest is generated from `Package.appxmanifest` with version and publisher from MSBuild properties.
+**Consequences:** One build output feeds both modes; the package is ~61 MB; Arm64 is not produced; the generated manifest gets
+`MaxVersionTested` from the target framework (10.0.19041.0).
+
+### ADR-055 — User data lives outside the package (write virtualization disabled)
+**Date:** 2026-11-17 · **Status:** Accepted
+**Context:** By default Windows redirects a packaged desktop app's new files under `%LOCALAPPDATA%` into the package's private
+`LocalCache` and deletes that location at uninstall — it would take the catalog, managed vault, backups and logs with it.
+**Decision:** Declare `desktop6:FileSystemWriteVirtualization=disabled` with the restricted `unvirtualizedResources` capability.
+ArchiveX keeps using the explicit data root (`%LOCALAPPDATA%\ArchiveX` or `ARCHIVEX_DATA_DIR`), identical for packaged and
+unpackaged builds. Minimum OS becomes Windows 10 2004 (19041), which the declaration requires.
+**Consequences:** Install, upgrade and uninstall never touch library data; uninstall leaves it for the user to keep or remove
+(`docs/INSTALLATION.md`). Store submission would need a capability justification. Verified with real installs (PROGRESS.md).
+
+### ADR-056 — Data compatibility record and downgrade policy
+**Date:** 2026-11-17 · **Status:** Accepted
+**Decision:** After every successful open, `archivex-data.json` in the data root records the last and highest ArchiveX version,
+schema version, data format version and a capped history. Before opening anything at startup, `DataCompatibilityPolicy` refuses a
+library whose schema or data format is newer than the running build (database left closed and untouched, scheduled restore not
+applied, explanation shown); an older build on the same schema is allowed and recorded as a compatible downgrade; a missing or
+damaged record never blocks (the migration runner's schema check remains the final guard).
+**Consequences:** Downgrades are safe by construction; a future breaking layout change bumps `CurrentDataFormatVersion`.
+
+### ADR-057 — No unsigned install path; development certificate is local and non-exportable
+**Date:** 2026-11-17 · **Status:** Accepted
+**Context:** Windows refuses unsigned packages that contain an application (`0x80073D2B`); `-AllowUnsigned` only covers packages
+without executables. App execution aliases are refused the same way in that state.
+**Decision:** Default publisher `CN=ArchiveX Development`. A script creates a self-signed development certificate in the current
+user's store with a non-exportable key and exports only the public certificate outside the repository; trusting it is a manual,
+elevated step done by a person. CI builds unsigned packages (verifiable, not installable). Production signing is future work with a
+real certificate, timestamping and a protected CI environment. No execution alias for now.
+**Consequences:** Development and production packages will have different package family names (separate apps, shared data folder).
+
+### ADR-058 — One version source; MSIX version = Major.Minor.Patch.Revision
+**Date:** 2026-11-17 · **Status:** Accepted
+**Decision:** `Directory.Build.props` holds prefix, pre-release label and package revision; assembly, file, informational and
+package versions derive from them. SemVer precedence inside the app (`AppVersion`), numeric precedence for Windows. Every shipped
+package must have a higher four-part version than the previous one (a final release after a preview bumps revision or patch).
+
+### ADR-059 — No updater until there is a trustworthy channel
+**Date:** 2026-11-17 · **Status:** Accepted
+**Decision:** No update check, download or self-update code. The About section states that updates are not checked. Future paths
+(App Installer over HTTPS with a production-signed package, Store, winget) rely on Windows to verify signatures.
+
+### ADR-060 — CI is read-only and never publishes
+**Date:** 2026-11-17 · **Status:** Accepted
+**Decision:** GitHub Actions on Windows runners runs the same release script as a developer (build, tests, unsigned MSIX,
+verification, checksums), uploads the artifact folder, and a second job re-verifies the downloaded artifacts. `permissions:
+contents: read`, `persist-credentials: false`, no secrets, no release creation. Actions are referenced by major tag for now; pinning
+to verified commit SHAs is a checklist item before any job handles signing material.

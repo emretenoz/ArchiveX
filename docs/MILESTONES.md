@@ -93,6 +93,22 @@ Legend: `[x]` done and verified · `[~]` partially done · `[ ]` not started.
 - [ ] Restore of individual vault files (only the database can be restored; blobs must come from the user's own backup)
 
 ## Phase 7 — Distribution (MSIX)
+- [x] Release architecture: source / build output / artifacts / installed program / package state / user data separated (ARCHITECTURE §12)
+- [x] MSIX packaging (single-project, opt-in, self-contained, x64, Windows 10 2004+), Start menu tile, provisional icons and splash
+- [x] User data outside the package (write virtualization disabled) — verified by real install, upgrade, uninstall and reinstall
+- [x] Central version policy (0.1.0-preview → package 0.1.0.0), `AppVersion`, consistency tests, release notes
+- [x] Data compatibility record + downgrade policy (newer schema/format refused untouched; compatible downgrade allowed)
+- [x] Release scripts: build, test, package, verify, sign, checksums, release manifest, artifact verification (nonzero exit on failure)
+- [x] Development signing (non-exportable self-signed certificate; trust is a manual admin step); no secrets in the repository
+- [x] GitHub Actions workflow (read-only token, Windows runner, unsigned package, artifact upload + re-verification); **not pushed**
+- [x] About section (version, build, runtime, package identity, schema, data history, updates "not checked", licenses), en/tr
+- [x] Installation verification on the development machine (12 functional checks), upgrade 0.0.9 → 0.1.0 with synthetic data, package downgrade refusal, uninstall retention, reinstall
+- [ ] Clean-VM installation test (no VM/Sandbox available) and Windows 10 test
+- [ ] Launch from the Start menu tile itself (not exercised: it would use the real `%LOCALAPPDATA%\ArchiveX`)
+- [ ] Production signing certificate, timestamping, protected CI signing; pinning Actions to commit SHAs
+- [ ] Update channel (App Installer / Store / winget) — intentionally absent (ADR-059)
+- [ ] Final artwork (current icons are provisional)
+- [ ] Arm64 package
 
 ## MVP acceptance criteria (section 17)
 | # | Criterion | Status |

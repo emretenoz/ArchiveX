@@ -1,6 +1,6 @@
 # ArchiveX Architecture
 
-Status: living document. Last updated: 2026-11-16 (Phase 6).
+Status: living document. Last updated: 2026-11-17 (Phase 7).
 
 ArchiveX is a local-first digital asset management and archival application for Windows.
 It manages two kinds of content in one library:
@@ -84,8 +84,13 @@ ArchiveX/
 | Managed vault | `<root>\vault` by default (`blobs/`, `staging/`, `quarantine/`); user-configurable while empty |
 | Thumbnail cache | `<root>\cache\thumbnails\ab\<key>.axt` — derived data, size-limited (setting), safe to delete |
 | "Open with" copies of vault items | `<root>\cache\open\<guid>\<item name>` — read-only, removed after one day |
+| Data version record | `<root>\archivex-data.json` (+ `.bak`): ArchiveX versions that opened this library, schema and data format (ADR-056) |
 
 `ARCHIVEX_DATA_DIR` exists so that tests, smoke checks and experiments never touch the real user profile.
+
+The data root is the same for the unpackaged development build and the installed MSIX: the package disables file-system
+write virtualization (ADR-055), so nothing ArchiveX writes lands in the package's private folder and nothing in this table is
+removed by installing, upgrading or uninstalling the package. Distribution architecture: section 12.
 
 ## 5. Storage model (implemented in Phases 2 and 3)
 
@@ -521,3 +526,48 @@ File names, hashes, job payloads/subjects and activity messages are omitted unle
 | Error text | job error 2000 chars, activity 1000 / 2000 chars |
 | Completed jobs | pruned after 90 days (failed/cancelled are kept) |
 | Shutdown | 5 s for jobs, then 5 s for the host |
+
+## 12. Distribution and release (Phase 7)
+
+### 12.1 Separation of concerns
+
+| Concern | Where | Lifecycle |
+|---|---|---|
+| Source code | Git repository | Versioned; no binaries, packages, certificates or user data (`.gitignore` + `ReleaseConfigurationTests`) |
+| Build output | `bin/`, `obj/` (incl. `obj/package/Package.generated.appxmanifest`) | Disposable |
+| Release artifacts | `artifacts/<version>/` (`.msix`, `SHA256SUMS.txt`, `release-manifest.json`, `RELEASE_NOTES.md`) | Produced by `scripts/release/Build-ArchiveXRelease.ps1`; ignored by git; published only with approval |
+| Installed program | `C:\Program Files\WindowsApps\ArchiveX_<ver>_x64__b9jdka5tj480g\` | Owned by Windows; replaced on upgrade, removed on uninstall |
+| Package state | `%LOCALAPPDATA%\Packages\ArchiveX_b9jdka5tj480g\` | Windows-owned (package settings, e.g. language override); removed on uninstall; holds no library data |
+| Settings, database, backups, logs, caches, data record | Data root (section 4) | User-owned; never removed by install/upgrade/uninstall |
+| Managed vault | Data root or user-chosen folder | User-owned; never removed by ArchiveX or Windows |
+| Signing material | Developer's certificate store (non-exportable key); future: protected CI environment | Never in the repository or packages |
+
+### 12.2 Packaging
+Single-project MSIX produced only with `-p:ArchiveXPackage=true` (ADR-054); development builds stay unpackaged (ADR-002).
+Self-contained Windows App SDK; x64; minimum Windows 10 2004. Capabilities: `runFullTrust` and `unvirtualizedResources` with
+file-system write virtualization disabled (ADR-055). Details: `docs/PACKAGING.md`.
+
+### 12.3 Versioning and compatibility
+`Directory.Build.props` is the only version source (ADR-058); `AppVersion` (Application) parses and orders versions (SemVer
+precedence) and maps them to four-part MSIX versions. At startup, before the database or a scheduled restore is touched,
+`DataCompatibilityService` evaluates `archivex-data.json` with `DataCompatibilityPolicy` (ADR-056):
+
+```
+App.OnLaunched → host start → DataCompatibilityService.Check(version, supported schema)
+      ├─ BlockedNewerData → LibraryDatabase.RefuseToOpen(explanation)  (no restore, no migration, no writes)
+      └─ otherwise        → scheduled restore → LibraryDatabase.InitializeAsync (backup → migrations)
+                             → RecordOpened(version, schema)  → archivex-data.json
+```
+`MigrationRunner` remains the final guard (never modifies a newer or altered schema).
+
+### 12.4 Release pipeline and CI
+`Build-ArchiveXRelease.ps1`: version validation → clean Release build (`-warnaserror`) → full tests → MSIX → verification
+(`Test-ArchiveXPackage.ps1`: unpack, manifest policy, required files, forbidden content, signature when signed) → optional
+signing (`Sign-ArchiveXPackage.ps1`, certificate store by thumbprint) → checksums + release manifest → artifact verification
+(`Test-ArchiveXReleaseArtifacts.ps1`). `.github/workflows/build.yml` runs the same script on `windows-2025` with a read-only
+token and re-verifies the uploaded artifacts in a second job (ADR-060). No updater exists (ADR-059).
+
+### 12.5 About section
+Settings → About shows version, file version/configuration/commit, .NET and Windows App SDK runtime, OS, package identity and
+signature kind (or "development build"), database schema version, the data-compatibility outcome, an honest "updates are not
+checked" line, license notes and a link to the installation guide (`AppInfo`, `SettingsViewModel`).
