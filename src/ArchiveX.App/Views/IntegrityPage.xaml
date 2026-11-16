@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="ArchiveX.App.Views.IntegrityPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:ArchiveX.App.ViewModels"
+    KeyboardAcceleratorPlacementMode="Hidden">
+  <Page.KeyboardAccelerators>
+    <KeyboardAccelerator Key="F5" Invoked="OnRefreshInvoked" />
+  </Page.KeyboardAccelerators>
+  <Page.Resources>
+    <DataTemplate x:Key="FactTemplate" x:DataType="vm:FactLine">
+      <Grid ColumnSpacing="12" Margin="0,2">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Text="{x:Bind Label}" Style="{StaticResource CardLabelStyle}" TextWrapping="Wrap" MaxWidth="170" />
+        <TextBlock Grid.Column="1" Text="{x:Bind Value}" TextAlignment="Right" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+      </Grid>
+    </DataTemplate>
+  </Page.Resources>
+
+  <ScrollViewer>
+    <StackPanel Padding="{StaticResource PagePadding}" MaxWidth="{StaticResource PageMaxWidth}" Spacing="12">
+      <StackPanel Spacing="2">
+        <TextBlock x:Uid="Integrity_Title" Style="{StaticResource TitleTextBlockStyle}" />
+        <TextBlock x:Uid="Integrity_Subtitle" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" />
+      </StackPanel>
+
+      <InfoBar IsClosable="True" Severity="{x:Bind ViewModel.MessageSeverity, Mode=OneWay}"
+               IsOpen="{x:Bind ViewModel.HasMessage, Mode=TwoWay}" Message="{x:Bind ViewModel.Message, Mode=OneWay}" />
+      <ProgressBar IsIndeterminate="True" Visibility="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
+
+      <Grid ColumnSpacing="12" RowSpacing="12">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Border Style="{StaticResource CardStyle}">
+          <StackPanel Spacing="8">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <FontIcon Glyph="{x:Bind ViewModel.DatabaseGlyph, Mode=OneWay}" FontSize="22"
+                        Foreground="{x:Bind ViewModel.DatabaseHealth, Mode=OneWay, Converter={StaticResource HealthToBrush}}" />
+              <StackPanel>
+                <TextBlock x:Uid="Integrity_DatabaseCard" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <TextBlock Text="{x:Bind ViewModel.DatabaseHealthText, Mode=OneWay}" Style="{StaticResource CardLabelStyle}" />
+              </StackPanel>
+            </StackPanel>
+            <ItemsControl ItemsSource="{x:Bind ViewModel.DatabaseFacts}" ItemTemplate="{StaticResource FactTemplate}" />
+          </StackPanel>
+        </Border>
+
+        <Border Grid.Column="1" Style="{StaticResource CardStyle}">
+          <StackPanel Spacing="8">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <FontIcon Glyph="{x:Bind ViewModel.StorageGlyph, Mode=OneWay}" FontSize="22"
+                        Foreground="{x:Bind ViewModel.StorageHealth, Mode=OneWay, Converter={StaticResource HealthToBrush}}" />
+              <StackPanel>
+                <TextBlock x:Uid="Integrity_StorageCard" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <TextBlock Text="{x:Bind ViewModel.StorageHealthText, Mode=OneWay}" Style="{StaticResource CardLabelStyle}" />
+              </StackPanel>
+            </StackPanel>
+            <ItemsControl ItemsSource="{x:Bind ViewModel.StorageFacts}" ItemTemplate="{StaticResource FactTemplate}" />
+          </StackPanel>
+        </Border>
+
+        <Border Grid.Column="2" Style="{StaticResource CardStyle}">
+          <StackPanel Spacing="8">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <FontIcon Glyph="{x:Bind ViewModel.OperationsGlyph, Mode=OneWay}" FontSize="22"
+                        Foreground="{x:Bind ViewModel.OperationsHealth, Mode=OneWay, Converter={StaticResource HealthToBrush}}" />
+              <StackPanel>
+                <TextBlock x:Uid="Integrity_OperationsCard" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <TextBlock Text="{x:Bind ViewModel.OperationsHealthText, Mode=OneWay}" Style="{StaticResource CardLabelStyle}" />
+              </StackPanel>
+            </StackPanel>
+            <ItemsControl ItemsSource="{x:Bind ViewModel.OperationFacts}" ItemTemplate="{StaticResource FactTemplate}" />
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- Actions: every check runs as a background task; nothing here repairs or deletes on its own. -->
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button x:Uid="Integrity_QuickCheckButton" Style="{StaticResource AccentButtonStyle}" Click="OnQuickCheckClick">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <FontIcon Glyph="&#xE9D9;" FontSize="14" />
+            <TextBlock x:Uid="Integrity_QuickCheckText" />
+          </StackPanel>
+        </Button>
+        <Button x:Uid="Integrity_FullCheckButton" Click="OnFullCheckClick">
+          <TextBlock x:Uid="Integrity_FullCheckText" />
+        </Button>
+        <Button x:Uid="Integrity_VerifyButton" Click="OnVerifyClick">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <FontIcon Glyph="&#xEA18;" FontSize="14" />
+            <TextBlock x:Uid="Integrity_VerifyText" />
+          </StackPanel>
+        </Button>
+        <Button x:Uid="Integrity_RebuildButton" Click="OnRebuildClick">
+          <TextBlock x:Uid="Integrity_RebuildText" />
+        </Button>
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <HyperlinkButton x:Uid="Integrity_ReviewFailuresLink" Click="OnReviewFailuresClick" />
+        <HyperlinkButton x:Uid="Integrity_InterruptedLink" Click="OnInterruptedClick" />
+        <HyperlinkButton x:Uid="Integrity_ExportLink" Click="OnExportClick" />
+      </StackPanel>
+
+      <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.HasRunningChecks, Mode=OneWay}">
+        <TextBlock x:Uid="Integrity_RunningHeader" Style="{StaticResource SectionHeaderStyle}" />
+        <ItemsControl ItemsSource="{x:Bind ViewModel.RunningChecks}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:JobRow">
+              <StackPanel Spacing="2" Margin="0,4">
+                <TextBlock>
+                  <Run Text="{x:Bind Title, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" · " /><Run Text="{x:Bind StateText, Mode=OneWay}" />
+                </TextBlock>
+                <ProgressBar Maximum="100" Value="{x:Bind ProgressValue, Mode=OneWay}" IsIndeterminate="{x:Bind IsIndeterminate, Mode=OneWay}"
+                             Visibility="{x:Bind ShowProgress, Mode=OneWay}" />
+                <TextBlock Text="{x:Bind ProgressText, Mode=OneWay}" Style="{StaticResource CardLabelStyle}" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
+      <TextBlock x:Uid="Integrity_RecommendationsHeader" Style="{StaticResource SectionHeaderStyle}" />
+      <TextBlock x:Uid="Integrity_NoRecommendations" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap"
+                 Visibility="{x:Bind ViewModel.HasRecommendations, Mode=OneWay, Converter={StaticResource InverseVisibility}}" />
+      <ItemsControl ItemsSource="{x:Bind ViewModel.Recommendations}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:RecommendationRow">
+            <Grid ColumnSpacing="10" Margin="0,4">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <FontIcon Glyph="{x:Bind Glyph}" FontSize="14" VerticalAlignment="Top" Margin="0,3,0,0" />
+              <TextBlock Grid.Column="1" Text="{x:Bind Text}" TextWrapping="Wrap" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.HasProblems, Mode=OneWay}">
+        <TextBlock x:Uid="Integrity_ProblemsHeader" Style="{StaticResource SectionHeaderStyle}" />
+        <TextBlock x:Uid="Integrity_ProblemsNote" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" />
+        <ItemsControl ItemsSource="{x:Bind ViewModel.Problems}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:BlobProblemRow">
+              <StackPanel Margin="0,6" Spacing="2">
+                <TextBlock TextWrapping="Wrap">
+                  <Run Text="{x:Bind Status}" FontWeight="SemiBold" /><Run Text=" · " /><Run Text="{x:Bind Items}" />
+                </TextBlock>
+                <TextBlock Text="{x:Bind Copies}" Style="{StaticResource CardLabelStyle}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                <TextBlock Text="{x:Bind Detail}" Style="{StaticResource CardLabelStyle}" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</Page>

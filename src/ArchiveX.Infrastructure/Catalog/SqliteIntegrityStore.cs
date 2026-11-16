@@ -22,8 +22,8 @@ public sealed class SqliteIntegrityStore : IIntegrityStore
 
     public Task<IReadOnlyList<BlobRecord>> GetBlobsAsync(string? afterHash, int limit, CancellationToken cancellationToken = default) =>
         _db.ReadAsync<IReadOnlyList<BlobRecord>>(
-            c => ReadBlobs(c, $"SELECT {BlobColumns} FROM ManagedBlobs WHERE ($after IS NULL OR hash > $after) ORDER BY hash LIMIT $limit",
-                ("$after", afterHash), ("$limit", Math.Clamp(limit, 1, 5000))),
+            c => ReadBlobs(c, $"SELECT {BlobColumns} FROM ManagedBlobs WHERE hash > $after ORDER BY hash LIMIT $limit",
+                ("$after", afterHash ?? string.Empty), ("$limit", Math.Clamp(limit, 1, 5000))),
             cancellationToken);
 
     public Task<int> CountBlobsAsync(CancellationToken cancellationToken = default) =>

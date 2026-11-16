@@ -64,6 +64,14 @@ internal static class Dialogs
         return await dialog.ShowAsync() == ContentDialogResult.Primary;
     }
 
+    /// <summary>Confirmation for consequential actions (restore, cancel, clear): Enter and the highlighted button mean "Cancel".</summary>
+    public static async Task<bool> ConfirmConsequentialAsync(XamlRoot root, ILocalizer l, string title, string content, string primary)
+    {
+        var dialog = Create(root, l, title, new TextBlock { Text = content, TextWrapping = TextWrapping.Wrap, MaxWidth = 460 }, primary);
+        dialog.DefaultButton = ContentDialogButton.Close;
+        return await dialog.ShowAsync() == ContentDialogResult.Primary;
+    }
+
     public static Task ShowErrorAsync(XamlRoot root, ILocalizer l, string message)
     {
         var dialog = new ContentDialog

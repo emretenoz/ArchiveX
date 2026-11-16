@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="ArchiveX.App.Views.DiagnosticsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:ArchiveX.App.ViewModels"
+    KeyboardAcceleratorPlacementMode="Hidden">
+  <Page.KeyboardAccelerators>
+    <KeyboardAccelerator Key="F5" Invoked="OnRefreshInvoked" />
+  </Page.KeyboardAccelerators>
+  <Page.Resources>
+    <DataTemplate x:Key="FactTemplate" x:DataType="vm:FactLine">
+      <Grid ColumnSpacing="16" Padding="0,6">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="240" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Text="{x:Bind Label}" Style="{StaticResource CardLabelStyle}" TextWrapping="Wrap" />
+        <TextBlock Grid.Column="1" Text="{x:Bind Value}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+      </Grid>
+    </DataTemplate>
+  </Page.Resources>
+
+  <ScrollViewer>
+    <StackPanel Padding="{StaticResource PagePadding}" MaxWidth="{StaticResource PageMaxWidth}" Spacing="12">
+      <StackPanel Spacing="2">
+        <TextBlock x:Uid="Diagnostics_Title" Style="{StaticResource TitleTextBlockStyle}" />
+        <TextBlock x:Uid="Diagnostics_Subtitle" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" />
+      </StackPanel>
+
+      <InfoBar IsClosable="True" Severity="{x:Bind ViewModel.MessageSeverity, Mode=OneWay}"
+               IsOpen="{x:Bind ViewModel.HasMessage, Mode=TwoWay}" Message="{x:Bind ViewModel.Message, Mode=OneWay}" />
+      <ProgressBar IsIndeterminate="True" Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
+
+      <Border Style="{StaticResource CardStyle}">
+        <ItemsControl ItemsSource="{x:Bind ViewModel.Facts}" ItemTemplate="{StaticResource FactTemplate}" />
+      </Border>
+
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button x:Uid="Diagnostics_OpenLogsButton" Click="OnOpenLogsClick">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <FontIcon Glyph="&#xE838;" FontSize="14" />
+            <TextBlock x:Uid="Diagnostics_OpenLogsText" />
+          </StackPanel>
+        </Button>
+        <Button x:Uid="Diagnostics_CopyButton" Click="OnCopyClick">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <FontIcon Glyph="&#xE8C8;" FontSize="14" />
+            <TextBlock x:Uid="Diagnostics_CopyText" />
+          </StackPanel>
+        </Button>
+        <Button x:Uid="Diagnostics_CheckButton" Click="OnCheckClick">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <FontIcon Glyph="&#xE9D9;" FontSize="14" />
+            <TextBlock x:Uid="Diagnostics_CheckText" />
+          </StackPanel>
+        </Button>
+        <Button x:Uid="Diagnostics_ClearCacheButton" Click="OnClearCacheClick">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <FontIcon Glyph="&#xE74D;" FontSize="14" />
+            <TextBlock x:Uid="Diagnostics_ClearCacheText" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+
+      <TextBlock x:Uid="Diagnostics_ExportHeader" Style="{StaticResource SectionHeaderStyle}" />
+      <TextBlock x:Uid="Diagnostics_ExportNote" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" />
+      <CheckBox x:Uid="Diagnostics_IncludePaths" IsChecked="{x:Bind ViewModel.IncludeAbsolutePaths, Mode=TwoWay}" />
+      <InfoBar x:Uid="Diagnostics_PathsWarning" IsClosable="False" Severity="Warning"
+               IsOpen="{x:Bind ViewModel.IncludeAbsolutePaths, Mode=OneWay}" />
+      <Button x:Uid="Diagnostics_ExportButton" Style="{StaticResource AccentButtonStyle}" Click="OnExportClick">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <FontIcon Glyph="&#xEDE1;" FontSize="14" />
+          <TextBlock x:Uid="Diagnostics_ExportText" />
+        </StackPanel>
+      </Button>
+
+      <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.HasFailures, Mode=OneWay}">
+        <TextBlock x:Uid="Diagnostics_FailuresHeader" Style="{StaticResource SectionHeaderStyle}" />
+        <ItemsControl ItemsSource="{x:Bind ViewModel.Failures}" ItemTemplate="{StaticResource FactTemplate}" />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</Page>

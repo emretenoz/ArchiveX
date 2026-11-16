@@ -209,6 +209,7 @@ Content sniffing can be added in Phase 5 (preview) without changing stored filte
 **Context:** The Duplicates placeholder pointed at Phase 4, but referenced files are not hashed yet, so a duplicate
 view would only see managed items, which are already deduplicated by content.
 **Decision:** The placeholder now names Phase 6, when the job engine hashes referenced files.
+**Update (Phase 6):** Implemented; see ADR-049.
 
 ### ADR-036 — Previews use the decoders that ship with Windows
 **Date:** 2026-11-16 · **Status:** Accepted
@@ -269,3 +270,79 @@ are refused; only "Show in folder" is offered for referenced files.
 **Decision:** `PreviewOverlay` covers the library page and shares its list: navigation moves the list selection, Esc
 returns focus to the same row, tags/collections/favorites and filters are untouched. One session at a time; opening
 another item, closing or leaving the page disposes it.
+
+### ADR-044 — In-process persistent job engine with SQLite as the source of truth
+**Date:** 2026-11-16 · **Status:** Accepted
+**Context:** Scans and imports ran inside view models: lost on navigation or crash, no queue, no limits. ArchiveX is a
+local-first desktop app; a message broker or a separate service would add moving parts without adding safety.
+**Decision:** `JobScheduler` (Application) dispatches persisted jobs (`BackgroundJobs`) to `IJobHandler`s contributed by every
+layer. One dispatcher loop and bounded slots (Disk 1, CPU ≤ 2) — no thread per job. Every state change is a conditional
+UPDATE in a short IMMEDIATE transaction; no transaction is held during file I/O. The persisted state, not memory, decides what
+happens after a restart.
+**Consequences:** Exactly-one final state on races (cancel vs. complete); a crash can never lose a job silently. In-flight work
+since the last checkpoint may be repeated, so handlers must be idempotent.
+
+### ADR-045 — Explicit job state machine; Interrupted is a real state
+**Date:** 2026-11-16 · **Status:** Accepted
+**Decision:** The pinned `JobState` values are governed by `JobTransitions.IsAllowed` (enforced in the store). A job running
+when the process stopped becomes Interrupted — graceful shutdown records it immediately, a crash is reconciled at the next
+start. Kinds declare `ResumePolicy`: idempotent maintenance resumes automatically, imports wait for the user.
+**Consequences:** Users see what was interrupted and why; an import never restarts copying from an unplugged drive unasked.
+
+### ADR-046 — Cooperative pause at checkpoints; cancel overrides pause
+**Date:** 2026-11-16 · **Status:** Accepted
+**Decision:** Pause, cancel, shutdown and "yield to a user job" all surface to the handler as cancellation of its token; the
+scheduler records the reason. Handlers write a JSON checkpoint at most every 2 s (results before checkpoint). Pause/cancel
+requests are persisted first, so a crash in between still honours them. Kinds whose work cannot resume meaningfully (scan,
+database check) do not offer pause; cancel is the honest control.
+
+### ADR-047 — Retry only what can succeed later; bounded and recorded
+**Date:** 2026-11-16 · **Status:** Accepted
+**Decision:** `RetryPolicy` classifies by exception and Win32 code: sharing/lock violations, device not ready, busy database,
+timeouts and an unreachable vault are transient (exponential backoff 2 s · 2ⁿ ≤ 5 min, 2–3 attempts); disk full, access denied,
+invalid data and programming errors are permanent. Every attempt's failure is a `JobErrors` row; unit-level failures are
+`Item` errors and never fail the job.
+**Consequences:** No retry storms on full disks; transient trouble heals itself; users get a precise error history.
+
+### ADR-048 — Blob verification is read-only and never infers "missing" from an absent drive
+**Date:** 2026-11-16 · **Status:** Accepted
+**Decision:** Verification streams each blob with `FileShare.Read`, stores the result in new `ManagedBlobs.verify_*` columns
+and never moves, repairs, quarantines or deletes anything. If the vault folder is not reachable the run stops (progress kept)
+and is recorded as Unknown. Unregistered files in `blobs/` are reported, not removed. A per-blob in-process gate serializes
+verification with import finalization of the same blob.
+
+### ADR-049 — Referenced-file hashes are stamped with size and write time; only user-initiated analysis hashes
+**Date:** 2026-11-16 · **Status:** Accepted
+**Decision:** `FileLocations.content_hash` is stored with `hashed_size` and `hashed_write_utc` and counts only while both
+still match. Scans never open files. Duplicate analysis (a user action) hashes only size-matched candidates, re-checks the
+file before and after reading, skips online-only/offline/locked/changed files, and writes with a conditional update.
+Duplicates are reported by SHA-256 equality only; a managed blob is one physical copy. No automatic deletion; the page offers
+only non-destructive actions. A background-hashing option was not implemented.
+
+### ADR-050 — Staged, verified, reversible database restore
+**Date:** 2026-11-16 · **Status:** Accepted
+**Context:** Replacing a live SQLite database while connections are pooled is unsafe, and a restore that loses the current
+database cannot be undone.
+**Decision:** Backups are online backups converted to single-file (DELETE journal) and validated read-only (integrity_check,
+migration history/checksums, schema not newer, counts, SHA-256). The user confirms a validated backup; a marker is written.
+At the next start, before anything opens the database, the marker's SHA-256 and integrity are re-checked, the current files are
+moved to `library/preserved/…`, the backup is copied in, verified and renamed. Failures roll back. The marker is always removed.
+**Consequences:** Two restarts' worth of friction in exchange for a restore that is always reversible.
+
+### ADR-051 — Activity rows carry arguments, not localized text
+**Date:** 2026-11-16 · **Status:** Accepted
+**Decision:** `ActivityLog` gains `category`, `result`, `job_id`; `details_json` holds up to 8 bounded arguments and error
+details. The UI renders a localized template per `kind` and falls back to the stored English message (all pre-Phase-6 rows).
+Migration 0004 backfills categories/results of existing rows from their kind.
+
+### ADR-052 — Diagnostics are redacted by default and never leave the machine on their own
+**Date:** 2026-11-16 · **Status:** Accepted
+**Decision:** The export replaces known roots with placeholders, any other path with `<path>`, the user name with `<user>`,
+masks secret-looking values always, and omits file names, hashes, job payloads and activity messages unless the user opts in
+(with a warning). The report is written only to a location the user picks. No upload exists.
+
+### ADR-053 — Durable jobs only where durability buys something
+**Date:** 2026-11-16 · **Status:** Accepted
+**Decision:** Scans, import batches, verification, duplicate analysis, database checks, index rebuild and cache maintenance are
+jobs. Thumbnail generation stays an on-demand, cancellable, deduplicated in-memory operation (its output is a disposable cache);
+previews are interactive. Metadata/text extraction is deferred until an extractor exists. Persisting those would only add rows.

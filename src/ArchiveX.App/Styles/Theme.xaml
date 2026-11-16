@@ -12,6 +12,7 @@
   <svc:NullToVisibleConverter x:Key="NullToVisible" />
   <svc:NullableBoolToVisibilityConverter x:Key="NullableBoolToVisibility" />
   <svc:EmptyToCollapsedConverter x:Key="EmptyToCollapsed" />
+  <svc:HealthToBrushConverter x:Key="HealthToBrush" />
 
   <!-- Restrained teal accent. Light/Dark variants feed WinUI's accent brushes in both themes. -->
   <Color x:Key="SystemAccentColor">#0E8C96</Color>

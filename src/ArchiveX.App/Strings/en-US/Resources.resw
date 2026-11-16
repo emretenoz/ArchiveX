@@ -460,4 +460,339 @@
   <data name="Preview_TextLimit" xml:space="preserve"><value>preview limit reached; open the file to see the rest</value></data>
   <data name="Preview_TextEmpty" xml:space="preserve"><value>The file is empty.</value></data>
   <data name="Preview_FindNone" xml:space="preserve"><value>No matches</value></data>
+  <data name="Nav_Tasks.Content" xml:space="preserve"><value>Background Tasks</value></data>
+  <data name="Nav_Recovery.Content" xml:space="preserve"><value>Recovery</value></data>
+  <data name="Nav_Diagnostics.Content" xml:space="preserve"><value>Diagnostics</value></data>
+  <data name="Common_Close" xml:space="preserve"><value>Close</value></data>
+  <data name="JobKind_FolderScan" xml:space="preserve"><value>Folder scan</value></data>
+  <data name="JobKind_ManagedImport" xml:space="preserve"><value>Import into the vault</value></data>
+  <data name="JobKind_BlobVerification" xml:space="preserve"><value>Managed storage verification</value></data>
+  <data name="JobKind_DatabaseCheck" xml:space="preserve"><value>Database check</value></data>
+  <data name="JobKind_DuplicateAnalysis" xml:space="preserve"><value>Duplicate analysis</value></data>
+  <data name="JobKind_SearchIndexRebuild" xml:space="preserve"><value>Search index rebuild</value></data>
+  <data name="JobKind_CacheMaintenance" xml:space="preserve"><value>Cache maintenance</value></data>
+  <data name="DbLevel_Quick" xml:space="preserve"><value>quick</value></data>
+  <data name="DbLevel_Full" xml:space="preserve"><value>full</value></data>
+  <data name="JobPriority_Maintenance" xml:space="preserve"><value>Maintenance (runs after your tasks)</value></data>
+  <data name="JobPriority_Normal" xml:space="preserve"><value>Normal</value></data>
+  <data name="JobPriority_User" xml:space="preserve"><value>Started by you</value></data>
+  <data name="JobErrorSeverity_Transient" xml:space="preserve"><value>retried</value></data>
+  <data name="JobErrorSeverity_Permanent" xml:space="preserve"><value>final</value></data>
+  <data name="JobErrorSeverity_Item" xml:space="preserve"><value>one item</value></data>
+  <data name="Jobs_WaitingRetry" xml:space="preserve"><value>Attempt {0} of {1} failed; retrying automatically at {2}.</value></data>
+  <data name="Jobs_Queued" xml:space="preserve"><value>Waiting for a free slot.</value></data>
+  <data name="Jobs_QueuedMaintenance" xml:space="preserve"><value>Waiting; runs after tasks you started.</value></data>
+  <data name="Jobs_Pausing" xml:space="preserve"><value>Pausing at the next safe point…</value></data>
+  <data name="Jobs_Cancelling" xml:space="preserve"><value>Cancelling…</value></data>
+  <data name="Jobs_RunningSince" xml:space="preserve"><value>Started {0}.</value></data>
+  <data name="Jobs_PausedText" xml:space="preserve"><value>Resume continues where it stopped.</value></data>
+  <data name="Jobs_InterruptedAuto" xml:space="preserve"><value>ArchiveX stopped while this was running. It continues automatically.</value></data>
+  <data name="Jobs_InterruptedUser" xml:space="preserve"><value>ArchiveX stopped while this was running. Resume it when you are ready.</value></data>
+  <data name="Jobs_FailedText" xml:space="preserve"><value>Failed after {0} attempt(s): {1}</value></data>
+  <data name="Jobs_CancelledText" xml:space="preserve"><value>Cancelled {0}.</value></data>
+  <data name="Jobs_CompletedText" xml:space="preserve"><value>Finished {0}.</value></data>
+  <data name="Jobs_ProgressOf" xml:space="preserve"><value>{0} of {1}</value></data>
+  <data name="Jobs_ProgressItems" xml:space="preserve"><value>{0} items</value></data>
+  <data name="Jobs_FilesSubject" xml:space="preserve"><value>{0} files</value></data>
+  <data name="Tasks_Title.Text" xml:space="preserve"><value>Background Tasks</value></data>
+  <data name="Tasks_Counts" xml:space="preserve"><value>{0} running · {1} queued · {2} paused · {3} interrupted · {4} failed</value></data>
+  <data name="Tasks_Filter.Header" xml:space="preserve"><value>Show</value></data>
+  <data name="Tasks_FilterActive.Content" xml:space="preserve"><value>Active (running, queued, paused, interrupted)</value></data>
+  <data name="Tasks_FilterAttention.Content" xml:space="preserve"><value>Needs attention (failed, interrupted)</value></data>
+  <data name="Tasks_FilterFinished.Content" xml:space="preserve"><value>Finished</value></data>
+  <data name="Tasks_FilterAll.Content" xml:space="preserve"><value>All</value></data>
+  <data name="Tasks_RefreshButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Tasks_RefreshButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Refresh (F5)</value></data>
+  <data name="Tasks_RefreshText.Text" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Tasks_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Background tasks</value></data>
+  <data name="Tasks_PauseButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Pause</value></data>
+  <data name="Tasks_PauseButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Pause at the next safe point</value></data>
+  <data name="Tasks_ResumeButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Resume</value></data>
+  <data name="Tasks_ResumeButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Resume from where it stopped</value></data>
+  <data name="Tasks_RetryButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Retry</value></data>
+  <data name="Tasks_RetryButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Run this task again</value></data>
+  <data name="Tasks_CancelButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Tasks_CancelButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Cancel this task</value></data>
+  <data name="Tasks_DismissButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Dismiss</value></data>
+  <data name="Tasks_DismissButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Remove from the attention list (the record is kept)</value></data>
+  <data name="Tasks_DetailsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Details</value></data>
+  <data name="Tasks_DetailsButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Show details and error history</value></data>
+  <data name="Tasks_EmptyTitle.Text" xml:space="preserve"><value>Nothing here</value></data>
+  <data name="Tasks_EmptyText.Text" xml:space="preserve"><value>Scans, imports, verifications and checks appear here while they run and after they finish.</value></data>
+  <data name="Tasks_ActionNotApplicable" xml:space="preserve"><value>That action no longer applies to this task (its state changed).</value></data>
+  <data name="Tasks_CancelConfirmTitle" xml:space="preserve"><value>Cancel this task?</value></data>
+  <data name="Tasks_CancelConfirmText" xml:space="preserve"><value>"{0}" stops at the next safe point. Work already completed is kept; nothing is deleted. You can run it again later.</value></data>
+  <data name="Tasks_CancelConfirmButton" xml:space="preserve"><value>Cancel task</value></data>
+  <data name="Tasks_DetailState" xml:space="preserve"><value>State</value></data>
+  <data name="Tasks_DetailPriority" xml:space="preserve"><value>Priority</value></data>
+  <data name="Tasks_DetailAttempts" xml:space="preserve"><value>Attempts</value></data>
+  <data name="Tasks_DetailCreated" xml:space="preserve"><value>Queued</value></data>
+  <data name="Tasks_DetailStarted" xml:space="preserve"><value>Started</value></data>
+  <data name="Tasks_DetailFinished" xml:space="preserve"><value>Finished</value></data>
+  <data name="Tasks_DetailReason" xml:space="preserve"><value>Reason (technical)</value></data>
+  <data name="Tasks_DetailErrors" xml:space="preserve"><value>Error history (newest first):</value></data>
+  <data name="Health_NotChecked" xml:space="preserve"><value>Not checked yet</value></data>
+  <data name="Health_Healthy" xml:space="preserve"><value>Healthy</value></data>
+  <data name="Health_Warning" xml:space="preserve"><value>Needs attention</value></data>
+  <data name="Health_Error" xml:space="preserve"><value>Problems found</value></data>
+  <data name="Health_Unknown" xml:space="preserve"><value>Unknown (could not be checked)</value></data>
+  <data name="BlobStatus_NotVerified" xml:space="preserve"><value>Not verified</value></data>
+  <data name="BlobStatus_Verified" xml:space="preserve"><value>Verified</value></data>
+  <data name="BlobStatus_Missing" xml:space="preserve"><value>Missing from the vault</value></data>
+  <data name="BlobStatus_Inaccessible" xml:space="preserve"><value>Cannot be read (locked or access denied)</value></data>
+  <data name="BlobStatus_HashMismatch" xml:space="preserve"><value>Content changed (SHA-256 mismatch)</value></data>
+  <data name="BlobStatus_SizeMismatch" xml:space="preserve"><value>Wrong size (truncated or damaged)</value></data>
+  <data name="BlobStatus_PathMismatch" xml:space="preserve"><value>Recorded at the wrong path</value></data>
+  <data name="Integrity_Title.Text" xml:space="preserve"><value>Integrity Center</value></data>
+  <data name="Integrity_Subtitle.Text" xml:space="preserve"><value>Results of real checks only. A successful check is not a backup.</value></data>
+  <data name="Integrity_DatabaseCard.Text" xml:space="preserve"><value>Library database</value></data>
+  <data name="Integrity_StorageCard.Text" xml:space="preserve"><value>Managed storage</value></data>
+  <data name="Integrity_OperationsCard.Text" xml:space="preserve"><value>Operations</value></data>
+  <data name="Integrity_Never" xml:space="preserve"><value>Never</value></data>
+  <data name="Integrity_CheckResult" xml:space="preserve"><value>{0} · {1} · {2} finding(s)</value></data>
+  <data name="Integrity_LastQuickCheck" xml:space="preserve"><value>Last quick check</value></data>
+  <data name="Integrity_LastFullCheck" xml:space="preserve"><value>Last full check</value></data>
+  <data name="Integrity_SchemaVersion" xml:space="preserve"><value>Schema version (database / app)</value></data>
+  <data name="Integrity_LatestBackup" xml:space="preserve"><value>Latest backup</value></data>
+  <data name="Integrity_NoBackup" xml:space="preserve"><value>None</value></data>
+  <data name="Integrity_BlobsTotal" xml:space="preserve"><value>Stored files</value></data>
+  <data name="Integrity_BlobsVerified" xml:space="preserve"><value>Verified</value></data>
+  <data name="Integrity_BlobsNotVerified" xml:space="preserve"><value>Not verified yet</value></data>
+  <data name="Integrity_BlobsMissing" xml:space="preserve"><value>Missing</value></data>
+  <data name="Integrity_BlobsCorrupted" xml:space="preserve"><value>Corrupted</value></data>
+  <data name="Integrity_BlobsInaccessible" xml:space="preserve"><value>Unreadable</value></data>
+  <data name="Integrity_LastCompletedScan" xml:space="preserve"><value>Last completed verification</value></data>
+  <data name="Integrity_Unregistered" xml:space="preserve"><value>Unregistered files in the vault</value></data>
+  <data name="Integrity_InterruptedJobs" xml:space="preserve"><value>Interrupted tasks</value></data>
+  <data name="Integrity_InterruptedImports" xml:space="preserve"><value>Interrupted file imports (30 days)</value></data>
+  <data name="Integrity_FailedJobs" xml:space="preserve"><value>Failed tasks</value></data>
+  <data name="Integrity_OfflineSources" xml:space="preserve"><value>Offline or missing folders</value></data>
+  <data name="Integrity_QuickCheckButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Run a quick database check</value></data>
+  <data name="Integrity_QuickCheckText.Text" xml:space="preserve"><value>Check database</value></data>
+  <data name="Integrity_FullCheckButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Run a full database integrity check</value></data>
+  <data name="Integrity_FullCheckButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Verifies every page and index (slower)</value></data>
+  <data name="Integrity_FullCheckText.Text" xml:space="preserve"><value>Full check</value></data>
+  <data name="Integrity_VerifyButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Verify managed storage</value></data>
+  <data name="Integrity_VerifyButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Reads every stored file and compares its SHA-256. Nothing is changed.</value></data>
+  <data name="Integrity_VerifyText.Text" xml:space="preserve"><value>Verify storage</value></data>
+  <data name="Integrity_RebuildButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Rebuild the search index</value></data>
+  <data name="Integrity_RebuildButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Rebuilds derived search data after a verified backup</value></data>
+  <data name="Integrity_RebuildText.Text" xml:space="preserve"><value>Rebuild search index</value></data>
+  <data name="Integrity_ReviewFailuresLink.Content" xml:space="preserve"><value>Review failures</value></data>
+  <data name="Integrity_InterruptedLink.Content" xml:space="preserve"><value>Inspect interrupted operations</value></data>
+  <data name="Integrity_ExportLink.Content" xml:space="preserve"><value>Export diagnostic report</value></data>
+  <data name="Integrity_RunningHeader.Text" xml:space="preserve"><value>Checks in progress</value></data>
+  <data name="Integrity_RecommendationsHeader.Text" xml:space="preserve"><value>Recommendations</value></data>
+  <data name="Integrity_ProblemsHeader.Text" xml:space="preserve"><value>Storage problems</value></data>
+  <data name="Integrity_ProblemsNote.Text" xml:space="preserve"><value>Damaged or missing files are never repaired, replaced or deleted automatically. Restore them from your own backup or import them again from another copy.</value></data>
+  <data name="Integrity_OtherCopy" xml:space="preserve"><value>Another copy may exist at: {0}</value></data>
+  <data name="Integrity_NoOtherCopy" xml:space="preserve"><value>ArchiveX knows no other copy of these bytes.</value></data>
+  <data name="Integrity_Queued" xml:space="preserve"><value>{0} queued. Progress is shown below and in Background Tasks.</value></data>
+  <data name="Integrity_AlreadyQueued" xml:space="preserve"><value>{0} is already queued or running.</value></data>
+  <data name="Recommend_db_unavailable" xml:space="preserve"><value>The library database cannot be opened: {0}. Open Recovery to restore a verified backup.</value></data>
+  <data name="Recommend_db_run_check" xml:space="preserve"><value>The database has not been checked yet. Run a database check.</value></data>
+  <data name="Recommend_db_errors" xml:space="preserve"><value>The last database check found {0} problem(s). Review them before adding new data; a verified backup can be restored from Recovery.</value></data>
+  <data name="Recommend_db_rebuild_index" xml:space="preserve"><value>The search index is incomplete or damaged. Rebuild it (a backup is made first).</value></data>
+  <data name="Recommend_db_check_stale" xml:space="preserve"><value>The last database check was on {0}. Run a new one.</value></data>
+  <data name="Recommend_db_create_backup" xml:space="preserve"><value>No database backup from the last 7 days. Create one in Recovery.</value></data>
+  <data name="Recommend_storage_unreachable" xml:space="preserve"><value>The vault could not be reached during the last verification (drive disconnected?). Connect it and verify again.</value></data>
+  <data name="Recommend_storage_missing" xml:space="preserve"><value>{0} stored file(s) are missing. Restore them from your own backup, or import them again from another copy.</value></data>
+  <data name="Recommend_storage_corrupted" xml:space="preserve"><value>{0} stored file(s) no longer match their checksum. They were left untouched; replace them from a good copy.</value></data>
+  <data name="Recommend_storage_inaccessible" xml:space="preserve"><value>{0} stored file(s) could not be read. Close programs that may lock them, check permissions, then verify again.</value></data>
+  <data name="Recommend_storage_verify" xml:space="preserve"><value>{0} stored file(s) have not been verified yet. Run a storage verification.</value></data>
+  <data name="Recommend_storage_unregistered" xml:space="preserve"><value>{0} file(s) in the vault are not in the catalog. They were not deleted; see the verification details.</value></data>
+  <data name="Recommend_jobs_interrupted" xml:space="preserve"><value>{0} task(s) were interrupted. Review them in Recovery.</value></data>
+  <data name="Recommend_jobs_failed" xml:space="preserve"><value>{0} task(s) failed. Review the errors in Background Tasks.</value></data>
+  <data name="Recommend_sources_offline" xml:space="preserve"><value>{0} referenced folder(s) are offline or missing. Their files stay in the catalog, marked unavailable.</value></data>
+  <data name="Duplicates_Title.Text" xml:space="preserve"><value>Duplicates</value></data>
+  <data name="Duplicates_NeverAnalyzed" xml:space="preserve"><value>Not analyzed yet. Duplicate analysis reads files whose size matches another copy and compares their SHA-256.</value></data>
+  <data name="Duplicates_Summary" xml:space="preserve"><value>{0} group(s) of identical files · {1} extra copies · {2} used by extra copies · analyzed {3}</value></data>
+  <data name="Duplicates_Pending" xml:space="preserve"><value>{0} file(s) of matching size have not been compared yet (new or changed since the last analysis).</value></data>
+  <data name="Duplicates_SharedBlobs" xml:space="preserve"><value>{0} stored file(s) are shared by several items; they occupy space only once and are not counted as duplicates.</value></data>
+  <data name="Duplicates_AnalyzeButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Analyze duplicates</value></data>
+  <data name="Duplicates_AnalyzeButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Hashes files of matching size (read-only). Nothing is moved or deleted.</value></data>
+  <data name="Duplicates_AnalyzeText.Text" xml:space="preserve"><value>Analyze</value></data>
+  <data name="Duplicates_Explanation.Text" xml:space="preserve"><value>Files are duplicates only when their SHA-256 matches; equal names, dates or sizes are never enough. Offline, online-only, locked and changed files are skipped.</value></data>
+  <data name="Duplicates_GroupHeader" xml:space="preserve"><value>{0} identical copies · {1} each · {2} in extra copies</value></data>
+  <data name="Duplicates_Managed" xml:space="preserve"><value>Managed vault</value></data>
+  <data name="Duplicates_Referenced" xml:space="preserve"><value>Referenced file</value></data>
+  <data name="Duplicates_ManagedLocation" xml:space="preserve"><value>One stored copy, used by: {0}</value></data>
+  <data name="Duplicates_CollectButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Collect these items into a new collection</value></data>
+  <data name="Duplicates_CollectButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Creates a collection with these items. No file is copied, moved or deleted.</value></data>
+  <data name="Duplicates_CollectText.Text" xml:space="preserve"><value>Collect</value></data>
+  <data name="Duplicates_CopyPathsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Copy the file paths</value></data>
+  <data name="Duplicates_CopyPathsButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Copy the paths of these copies to the clipboard</value></data>
+  <data name="Duplicates_MoreButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Show more groups</value></data>
+  <data name="Duplicates_MoreText.Text" xml:space="preserve"><value>Show more</value></data>
+  <data name="Duplicates_EmptyTitle.Text" xml:space="preserve"><value>No duplicates found</value></data>
+  <data name="Duplicates_EmptyText.Text" xml:space="preserve"><value>No two files with identical content were found among the analyzed files.</value></data>
+  <data name="Duplicates_CollectTitle" xml:space="preserve"><value>Collect duplicates</value></data>
+  <data name="Duplicates_CollectDefaultName" xml:space="preserve"><value>Duplicates {0}</value></data>
+  <data name="Duplicates_Collected" xml:space="preserve"><value>{0} item(s) added to "{1}". No files were changed.</value></data>
+  <data name="Activity_Title.Text" xml:space="preserve"><value>Activity</value></data>
+  <data name="Activity_Subtitle.Text" xml:space="preserve"><value>What ArchiveX did, newest first. File contents are never recorded.</value></data>
+  <data name="Activity_CategoryFilter.Header" xml:space="preserve"><value>Category</value></data>
+  <data name="Activity_ResultFilter.Header" xml:space="preserve"><value>Result</value></data>
+  <data name="Activity_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Activity history</value></data>
+  <data name="Activity_ErrorExpander.Header" xml:space="preserve"><value>Error details</value></data>
+  <data name="Activity_MoreButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Show older entries</value></data>
+  <data name="Activity_MoreText.Text" xml:space="preserve"><value>Show older</value></data>
+  <data name="Activity_EmptyTitle.Text" xml:space="preserve"><value>No activity recorded</value></data>
+  <data name="Activity_AllCategories" xml:space="preserve"><value>All categories</value></data>
+  <data name="Activity_AllResults" xml:space="preserve"><value>All results</value></data>
+  <data name="ActivityCategory_Other" xml:space="preserve"><value>Other</value></data>
+  <data name="ActivityCategory_Source" xml:space="preserve"><value>Folders</value></data>
+  <data name="ActivityCategory_Scan" xml:space="preserve"><value>Scans</value></data>
+  <data name="ActivityCategory_Import" xml:space="preserve"><value>Imports</value></data>
+  <data name="ActivityCategory_Integrity" xml:space="preserve"><value>Integrity</value></data>
+  <data name="ActivityCategory_Database" xml:space="preserve"><value>Database</value></data>
+  <data name="ActivityCategory_Duplicates" xml:space="preserve"><value>Duplicates</value></data>
+  <data name="ActivityCategory_Recovery" xml:space="preserve"><value>Recovery</value></data>
+  <data name="ActivityCategory_Job" xml:space="preserve"><value>Tasks</value></data>
+  <data name="ActivityCategory_Metadata" xml:space="preserve"><value>Library changes</value></data>
+  <data name="ActivityCategory_Maintenance" xml:space="preserve"><value>Maintenance</value></data>
+  <data name="ActivityResult_Info" xml:space="preserve"><value>Information</value></data>
+  <data name="ActivityResult_Succeeded" xml:space="preserve"><value>Succeeded</value></data>
+  <data name="ActivityResult_Warning" xml:space="preserve"><value>Warning</value></data>
+  <data name="ActivityResult_Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="ActivityResult_Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Activity_job_interrupted" xml:space="preserve"><value>{0} was interrupted because ArchiveX stopped unexpectedly.</value></data>
+  <data name="Activity_job_failed" xml:space="preserve"><value>{0} failed: {1}</value></data>
+  <data name="Activity_job_cancelled" xml:space="preserve"><value>{0} was cancelled.</value></data>
+  <data name="Activity_import_completed" xml:space="preserve"><value>Imported into the vault (original untouched): {0}</value></data>
+  <data name="Activity_import_failed" xml:space="preserve"><value>Import of {0} failed. The original was not modified. {1}</value></data>
+  <data name="Activity_import_cancelled" xml:space="preserve"><value>Import of {0} was cancelled. The original was not modified.</value></data>
+  <data name="Activity_import_interrupted" xml:space="preserve"><value>Import of {0} was interrupted; its temporary copy was removed. The original was not modified.</value></data>
+  <data name="Activity_import_batch_completed" xml:space="preserve"><value>Import finished: {0} of {1} file(s) imported ({2} already in the vault), {3} failed.</value></data>
+  <data name="Activity_source_registered" xml:space="preserve"><value>Folder registered for referenced indexing: {0}</value></data>
+  <data name="Activity_source_removed" xml:space="preserve"><value>Folder unregistered (files untouched): {0}</value></data>
+  <data name="Activity_vault_relocated" xml:space="preserve"><value>Managed vault location changed from {0} to {1}</value></data>
+  <data name="Activity_item_trashed" xml:space="preserve"><value>Item moved to the ArchiveX trash (files untouched)</value></data>
+  <data name="Activity_item_restored" xml:space="preserve"><value>Item restored from the ArchiveX trash</value></data>
+  <data name="Activity_item_moved" xml:space="preserve"><value>File moved or renamed: {0} → {1}</value></data>
+  <data name="Activity_scan_completed" xml:space="preserve"><value>Scan of {0}: {1} file(s) seen, {2} added, {3} updated, {4} missing, {5} error(s).</value></data>
+  <data name="Activity_scan_completedwitherrors" xml:space="preserve"><value>Scan of {0} finished with errors: {1} file(s) seen, {2} added, {3} updated, {4} missing, {5} error(s).</value></data>
+  <data name="Activity_scan_sourceoffline" xml:space="preserve"><value>Scan of {0}: the drive is not connected; nothing was changed.</value></data>
+  <data name="Activity_scan_sourcemissing" xml:space="preserve"><value>Scan of {0}: the folder was not found; its files are marked missing (nothing was deleted).</value></data>
+  <data name="Activity_integrity_vault_completed" xml:space="preserve"><value>Managed storage verification finished: {0} verified, {1} problem(s), {2} unregistered file(s).</value></data>
+  <data name="Activity_database_check_quick" xml:space="preserve"><value>Quick database check: {0} ({1} finding(s)).</value></data>
+  <data name="Activity_database_check_full" xml:space="preserve"><value>Full database check: {0} ({1} finding(s)).</value></data>
+  <data name="Activity_database_backup_created" xml:space="preserve"><value>Database backup created and verified: {0}</value></data>
+  <data name="Activity_database_search_rebuilt" xml:space="preserve"><value>Search index rebuilt for {0} item(s) and verified. Backup kept: {1}</value></data>
+  <data name="Activity_duplicates_completed" xml:space="preserve"><value>Duplicate analysis finished: {0} group(s), {1} in extra copies; {2} file(s) hashed, {3} skipped.</value></data>
+  <data name="Activity_recovery_restore_scheduled" xml:space="preserve"><value>Restore of the library database from {0} scheduled for the next start.</value></data>
+  <data name="Activity_recovery_restore_applied" xml:space="preserve"><value>The library database was restored from {0}. The previous database was preserved.</value></data>
+  <data name="Activity_recovery_restore_failed" xml:space="preserve"><value>The restore from {0} was not applied; the current database was kept.</value></data>
+  <data name="Activity_recovery_cleanup" xml:space="preserve"><value>Removed {0} abandoned temporary item(s) ({1}); {2} could not be removed.</value></data>
+  <data name="Activity_maintenance_cache" xml:space="preserve"><value>Cache maintenance: {0} thumbnail(s) trimmed, {1} temporary copy folder(s) removed.</value></data>
+  <data name="Activity_diagnostics_exported" xml:space="preserve"><value>Diagnostic report exported ({0}).</value></data>
+  <data name="Recovery_Title.Text" xml:space="preserve"><value>Recovery</value></data>
+  <data name="Recovery_Subtitle.Text" xml:space="preserve"><value>Interrupted operations, safe retries, leftover temporary data and verified database backups. Nothing here deletes or replaces anything without your confirmation.</value></data>
+  <data name="Recovery_CancelRestoreButton.Content" xml:space="preserve"><value>Cancel restore</value></data>
+  <data name="Recovery_OperationsHeader.Text" xml:space="preserve"><value>Interrupted, paused and failed tasks</value></data>
+  <data name="Recovery_OperationsNone.Text" xml:space="preserve"><value>No task needs attention.</value></data>
+  <data name="Recovery_ImportsHeader.Text" xml:space="preserve"><value>File imports that did not finish</value></data>
+  <data name="Recovery_ImportsNote.Text" xml:space="preserve"><value>The originals were never modified and temporary copies were removed. Import them again to finish.</value></data>
+  <data name="Recovery_ImportInterrupted" xml:space="preserve"><value>Interrupted.</value></data>
+  <data name="Recovery_ImportFailed" xml:space="preserve"><value>Failed.</value></data>
+  <data name="Recovery_ReimportButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Import this file again</value></data>
+  <data name="Recovery_ReimportButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Copies the original into the vault again (the original is only read)</value></data>
+  <data name="Recovery_ReimportText.Text" xml:space="preserve"><value>Import again</value></data>
+  <data name="Recovery_SourceGone" xml:space="preserve"><value>The original is no longer at {0}; it cannot be imported again from there.</value></data>
+  <data name="Recovery_ReimportQueued" xml:space="preserve"><value>Import of {0} queued.</value></data>
+  <data name="Recovery_StorageHeader.Text" xml:space="preserve"><value>Managed storage inconsistencies</value></data>
+  <data name="Recovery_StorageProblems" xml:space="preserve"><value>Last verification: {0} missing, {1} corrupted, {2} unreadable. These files were left exactly as found.</value></data>
+  <data name="Recovery_OpenIntegrityLink.Content" xml:space="preserve"><value>Open the Integrity Center for details and recommendations</value></data>
+  <data name="Recovery_ArtifactsHeader.Text" xml:space="preserve"><value>Abandoned temporary data</value></data>
+  <data name="Recovery_ArtifactsNote.Text" xml:space="preserve"><value>Partial import copies and old "Open with" copies that ArchiveX created itself. Originals, stored files and quarantined data are never listed here.</value></data>
+  <data name="Recovery_FindArtifactsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Find abandoned temporary data</value></data>
+  <data name="Recovery_FindArtifactsText.Text" xml:space="preserve"><value>Find leftovers</value></data>
+  <data name="Recovery_RemoveArtifactsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Remove the selected temporary data</value></data>
+  <data name="Recovery_RemoveArtifactsText.Text" xml:space="preserve"><value>Remove selected…</value></data>
+  <data name="Recovery_ArtifactsFound" xml:space="preserve"><value>{0} item(s), {1} in total.</value></data>
+  <data name="Recovery_ArtifactsNone" xml:space="preserve"><value>No abandoned temporary data found.</value></data>
+  <data name="Recovery_ArtifactKind_staging" xml:space="preserve"><value>Partial import copy</value></data>
+  <data name="Recovery_ArtifactKind_open_copies" xml:space="preserve"><value>"Open with" copy</value></data>
+  <data name="Recovery_CleanupConfirmTitle" xml:space="preserve"><value>Remove temporary data?</value></data>
+  <data name="Recovery_CleanupConfirmText" xml:space="preserve"><value>These {0} item(s) are temporary copies made by ArchiveX. Removing them frees space and cannot be undone, but no original or stored file is affected:</value></data>
+  <data name="Recovery_CleanupConfirmButton" xml:space="preserve"><value>Remove</value></data>
+  <data name="Recovery_AndMore" xml:space="preserve"><value>…and {0} more</value></data>
+  <data name="Recovery_CleanupDone" xml:space="preserve"><value>Removed {0} item(s), {1} freed. {2} could not be removed (still in use or no longer temporary).</value></data>
+  <data name="Recovery_BackupsHeader.Text" xml:space="preserve"><value>Database backups</value></data>
+  <data name="Recovery_BackupsNote.Text" xml:space="preserve"><value>Backups of the library database (catalog, collections, tags). They do not contain your files. A backup is only offered for restore after it has been opened and verified.</value></data>
+  <data name="Recovery_CreateBackupButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Create a verified database backup</value></data>
+  <data name="Recovery_CreateBackupText.Text" xml:space="preserve"><value>Create backup</value></data>
+  <data name="Recovery_ValidateButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Validate this backup</value></data>
+  <data name="Recovery_ValidateText.Text" xml:space="preserve"><value>Validate</value></data>
+  <data name="Recovery_RestoreButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Restore this backup at the next start</value></data>
+  <data name="Recovery_RestoreText.Text" xml:space="preserve"><value>Restore…</value></data>
+  <data name="Recovery_BackupCreated" xml:space="preserve"><value>Backup created and verified: {0}</value></data>
+  <data name="Recovery_BackupInvalid" xml:space="preserve"><value>This backup cannot be restored: {0}</value></data>
+  <data name="Recovery_BackupValid" xml:space="preserve"><value>{0} is valid (schema {1}): {2} items, {3} stored files, {4} collections, {5} tags.</value></data>
+  <data name="Recovery_RestoreConfirmTitle" xml:space="preserve"><value>Restore the library database?</value></data>
+  <data name="Recovery_RestoreConfirmText" xml:space="preserve"><value>The library will be replaced by the backup "{0}" from {1} ({2} items, {3} stored files, {4} collections, {5} tags) the next time ArchiveX starts. Changes made after the backup will not be in the restored library. The current database is moved to the "preserved" folder, not deleted, and your files are not touched. Files imported into the vault after the backup stay in the vault and are reported as unregistered.</value></data>
+  <data name="Recovery_RestoreConfirmButton" xml:space="preserve"><value>Restore at next start</value></data>
+  <data name="Recovery_RestoreScheduled" xml:space="preserve"><value>A restore from {0} will be applied the next time ArchiveX starts.</value></data>
+  <data name="Recovery_RestoreScheduledRestart" xml:space="preserve"><value>Restore scheduled. Close and reopen ArchiveX to apply it.</value></data>
+  <data name="Recovery_RestoreCancelled" xml:space="preserve"><value>The scheduled restore was cancelled. Nothing was changed.</value></data>
+  <data name="Recovery_RestoreApplied" xml:space="preserve"><value>The library database was restored from {0}. The previous database was kept in: {1}</value></data>
+  <data name="Recovery_RestoreNotApplied" xml:space="preserve"><value>The restore from {0} was not applied: {1}</value></data>
+  <data name="DatabaseState_NotInitialized" xml:space="preserve"><value>Not opened</value></data>
+  <data name="DatabaseState_Ready" xml:space="preserve"><value>Ready</value></data>
+  <data name="DatabaseState_Failed" xml:space="preserve"><value>Cannot be opened</value></data>
+  <data name="Diagnostics_Title.Text" xml:space="preserve"><value>Diagnostics</value></data>
+  <data name="Diagnostics_Subtitle.Text" xml:space="preserve"><value>Facts about this installation. Nothing is sent anywhere: reports are only saved where you choose.</value></data>
+  <data name="Diagnostics_Version" xml:space="preserve"><value>Application version</value></data>
+  <data name="Diagnostics_Os" xml:space="preserve"><value>Operating system</value></data>
+  <data name="Diagnostics_Runtime" xml:space="preserve"><value>Runtime</value></data>
+  <data name="Diagnostics_DatabaseState" xml:space="preserve"><value>Library database</value></data>
+  <data name="Diagnostics_Schema" xml:space="preserve"><value>Database schema version</value></data>
+  <data name="Diagnostics_DataDir" xml:space="preserve"><value>Data folder</value></data>
+  <data name="Diagnostics_VaultDir" xml:space="preserve"><value>Managed storage (vault) folder</value></data>
+  <data name="Diagnostics_VaultFree" xml:space="preserve"><value>Free space on the vault drive</value></data>
+  <data name="Diagnostics_DatabaseFile" xml:space="preserve"><value>Database file</value></data>
+  <data name="Diagnostics_DatabaseSize" xml:space="preserve"><value>Database size</value></data>
+  <data name="Diagnostics_CacheSize" xml:space="preserve"><value>Thumbnail cache</value></data>
+  <data name="Diagnostics_CacheValue" xml:space="preserve"><value>{0} entries · {1} of {2}</value></data>
+  <data name="Diagnostics_Jobs" xml:space="preserve"><value>Background tasks</value></data>
+  <data name="Diagnostics_JobsValue" xml:space="preserve"><value>{0} running · {1} queued · {2} paused · {3} interrupted · {4} failed</value></data>
+  <data name="Diagnostics_Sources" xml:space="preserve"><value>Referenced folders</value></data>
+  <data name="Diagnostics_SourcesValue" xml:space="preserve"><value>{0} ({1} offline or missing)</value></data>
+  <data name="Diagnostics_LogDir" xml:space="preserve"><value>Log folder</value></data>
+  <data name="Diagnostics_OpenLogsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Open the log folder</value></data>
+  <data name="Diagnostics_OpenLogsText.Text" xml:space="preserve"><value>Open log folder</value></data>
+  <data name="Diagnostics_CopyButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Copy a diagnostic summary</value></data>
+  <data name="Diagnostics_CopyButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Copies a short redacted summary (no paths, no file names) to the clipboard</value></data>
+  <data name="Diagnostics_CopyText.Text" xml:space="preserve"><value>Copy summary</value></data>
+  <data name="Diagnostics_CheckButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Run a database health check</value></data>
+  <data name="Diagnostics_CheckText.Text" xml:space="preserve"><value>Check database</value></data>
+  <data name="Diagnostics_ClearCacheButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Clear disposable cache</value></data>
+  <data name="Diagnostics_ClearCacheButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Removes thumbnails and old "Open with" copies. Your files and the vault are not touched.</value></data>
+  <data name="Diagnostics_ClearCacheText.Text" xml:space="preserve"><value>Clear cache</value></data>
+  <data name="Diagnostics_ClearConfirmTitle" xml:space="preserve"><value>Clear the disposable cache?</value></data>
+  <data name="Diagnostics_ClearConfirmText" xml:space="preserve"><value>Thumbnails are deleted and recreated when needed; "Open with" copies older than an hour are removed. Your files, the vault and the catalog are not affected.</value></data>
+  <data name="Diagnostics_ClearConfirmButton" xml:space="preserve"><value>Clear</value></data>
+  <data name="Diagnostics_CacheCleared" xml:space="preserve"><value>{0} thumbnail(s) and {1} temporary copy folder(s) removed.</value></data>
+  <data name="Diagnostics_ExportHeader.Text" xml:space="preserve"><value>Diagnostic report</value></data>
+  <data name="Diagnostics_ExportNote.Text" xml:space="preserve"><value>A JSON file with versions, sizes, health results, task states and recent activity types. File contents, file and folder names, hashes and secrets are never included; folder locations are replaced by placeholders such as &lt;data&gt;.</value></data>
+  <data name="Diagnostics_IncludePaths.Content" xml:space="preserve"><value>Include full folder paths and activity messages (may reveal file and folder names)</value></data>
+  <data name="Diagnostics_PathsWarning.Title" xml:space="preserve"><value>Detailed report</value></data>
+  <data name="Diagnostics_PathsWarning.Message" xml:space="preserve"><value>This report will contain absolute paths and file names. Review it before sharing it with anyone.</value></data>
+  <data name="Diagnostics_ExportButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Export the diagnostic report</value></data>
+  <data name="Diagnostics_ExportText.Text" xml:space="preserve"><value>Export report…</value></data>
+  <data name="Diagnostics_FileType" xml:space="preserve"><value>Diagnostic report</value></data>
+  <data name="Diagnostics_Exported" xml:space="preserve"><value>Redacted report saved to {0}.</value></data>
+  <data name="Diagnostics_ExportedDetailed" xml:space="preserve"><value>Detailed report (with paths) saved to {0}.</value></data>
+  <data name="Diagnostics_Copied" xml:space="preserve"><value>Summary copied to the clipboard.</value></data>
+  <data name="Diagnostics_FailuresHeader.Text" xml:space="preserve"><value>Recent failures</value></data>
+  <data name="Sources_ScanProgressJob" xml:space="preserve"><value>Scanning… {0} files seen · {1}</value></data>
+  <data name="Sources_ScanCancelledJob" xml:space="preserve"><value>Scan cancelled. Changes found so far were kept; nothing was marked missing.</value></data>
+  <data name="Sources_ScanState" xml:space="preserve"><value>The scan is {0}. See Background Tasks.</value></data>
+  <data name="Library_ImportJobCancelled" xml:space="preserve"><value>Import cancelled. Files imported before the cancellation were kept; originals were not modified.</value></data>
+  <data name="Library_ImportJobFailed" xml:space="preserve"><value>Import failed: {0} Originals were not modified.</value></data>
+  <data name="Library_ImportJobStopped" xml:space="preserve"><value>The import is {1}. Resume it from Background Tasks or Recovery.</value></data>
+  <data name="Sources_AddButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Add a folder for referenced indexing</value></data>
+  <data name="Sources_RescanButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Rescan the selected folder</value></data>
+  <data name="Sources_RemoveButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Unregister the selected folder</value></data>
+  <data name="Integrity_NoRecommendations.Text" xml:space="preserve"><value>Nothing to recommend right now. Keep your own backups of the vault: a successful check is not a backup.</value></data>
 </root>

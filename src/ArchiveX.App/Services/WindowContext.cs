@@ -54,6 +54,24 @@ public sealed class WindowContext
         }
     }
 
+    /// <summary>Save dialog for a file ArchiveX writes (diagnostic reports). Returns null when cancelled.</summary>
+    /// <exception cref="PickerUnavailableException">The system dialog could not be shown.</exception>
+    public async Task<string?> PickSaveFileAsync(string suggestedName, string typeLabel, string extension)
+    {
+        try
+        {
+            var picker = new FileSavePicker(WindowId) { SuggestedStartLocation = PickerLocationId.DocumentsLibrary, SuggestedFileName = suggestedName };
+            picker.FileTypeChoices.Add(typeLabel, [extension]);
+            var result = await picker.PickSaveFileAsync();
+            return string.IsNullOrEmpty(result?.Path) ? null : result.Path;
+        }
+        catch (COMException ex)
+        {
+            _logger.LogError(ex, "Save picker failed (0x{HResult:X8})", ex.HResult);
+            throw new PickerUnavailableException(ex.Message, ex);
+        }
+    }
+
     /// <exception cref="PickerUnavailableException">The system dialog could not be shown.</exception>
     public async Task<string?> PickFolderAsync()
     {
@@ -75,4 +93,7 @@ public sealed class WindowContext
 public sealed class StartupState
 {
     public RecoveryReport? Recovery { get; set; }
+
+    /// <summary>Outcome of a database restore applied at this start (scheduled and confirmed in the previous session).</summary>
+    public ArchiveX.Application.Persistence.RestoreOutcome? Restore { get; set; }
 }

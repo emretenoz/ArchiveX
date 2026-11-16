@@ -460,4 +460,339 @@
   <data name="Preview_TextLimit" xml:space="preserve"><value>önizleme sınırına ulaşıldı; kalanı görmek için dosyayı açın</value></data>
   <data name="Preview_TextEmpty" xml:space="preserve"><value>Dosya boş.</value></data>
   <data name="Preview_FindNone" xml:space="preserve"><value>Eşleşme yok</value></data>
+  <data name="Nav_Tasks.Content" xml:space="preserve"><value>Arka Plan Görevleri</value></data>
+  <data name="Nav_Recovery.Content" xml:space="preserve"><value>Kurtarma</value></data>
+  <data name="Nav_Diagnostics.Content" xml:space="preserve"><value>Tanılama</value></data>
+  <data name="Common_Close" xml:space="preserve"><value>Kapat</value></data>
+  <data name="JobKind_FolderScan" xml:space="preserve"><value>Klasör taraması</value></data>
+  <data name="JobKind_ManagedImport" xml:space="preserve"><value>Kasaya aktarma</value></data>
+  <data name="JobKind_BlobVerification" xml:space="preserve"><value>Yönetilen depolama doğrulaması</value></data>
+  <data name="JobKind_DatabaseCheck" xml:space="preserve"><value>Veritabanı denetimi</value></data>
+  <data name="JobKind_DuplicateAnalysis" xml:space="preserve"><value>Yinelenen dosya analizi</value></data>
+  <data name="JobKind_SearchIndexRebuild" xml:space="preserve"><value>Arama dizinini yeniden oluşturma</value></data>
+  <data name="JobKind_CacheMaintenance" xml:space="preserve"><value>Önbellek bakımı</value></data>
+  <data name="DbLevel_Quick" xml:space="preserve"><value>hızlı</value></data>
+  <data name="DbLevel_Full" xml:space="preserve"><value>tam</value></data>
+  <data name="JobPriority_Maintenance" xml:space="preserve"><value>Bakım (sizin görevlerinizden sonra çalışır)</value></data>
+  <data name="JobPriority_Normal" xml:space="preserve"><value>Normal</value></data>
+  <data name="JobPriority_User" xml:space="preserve"><value>Sizin başlattığınız</value></data>
+  <data name="JobErrorSeverity_Transient" xml:space="preserve"><value>yeniden denendi</value></data>
+  <data name="JobErrorSeverity_Permanent" xml:space="preserve"><value>kesin</value></data>
+  <data name="JobErrorSeverity_Item" xml:space="preserve"><value>tek öğe</value></data>
+  <data name="Jobs_WaitingRetry" xml:space="preserve"><value>{1} denemenin {0}. denemesi başarısız oldu; {2} itibarıyla otomatik olarak yeniden denenecek.</value></data>
+  <data name="Jobs_Queued" xml:space="preserve"><value>Boş bir çalışma yuvası bekleniyor.</value></data>
+  <data name="Jobs_QueuedMaintenance" xml:space="preserve"><value>Bekliyor; sizin başlattığınız görevlerden sonra çalışacak.</value></data>
+  <data name="Jobs_Pausing" xml:space="preserve"><value>Bir sonraki güvenli noktada duraklatılıyor…</value></data>
+  <data name="Jobs_Cancelling" xml:space="preserve"><value>İptal ediliyor…</value></data>
+  <data name="Jobs_RunningSince" xml:space="preserve"><value>Başlangıç: {0}.</value></data>
+  <data name="Jobs_PausedText" xml:space="preserve"><value>Devam ettirildiğinde kaldığı yerden sürer.</value></data>
+  <data name="Jobs_InterruptedAuto" xml:space="preserve"><value>ArchiveX bu görev çalışırken durdu. Görev otomatik olarak devam edecek.</value></data>
+  <data name="Jobs_InterruptedUser" xml:space="preserve"><value>ArchiveX bu görev çalışırken durdu. Hazır olduğunuzda devam ettirin.</value></data>
+  <data name="Jobs_FailedText" xml:space="preserve"><value>{0} denemeden sonra başarısız oldu: {1}</value></data>
+  <data name="Jobs_CancelledText" xml:space="preserve"><value>İptal edildi: {0}.</value></data>
+  <data name="Jobs_CompletedText" xml:space="preserve"><value>Bitti: {0}.</value></data>
+  <data name="Jobs_ProgressOf" xml:space="preserve"><value>{0} / {1}</value></data>
+  <data name="Jobs_ProgressItems" xml:space="preserve"><value>{0} öğe</value></data>
+  <data name="Jobs_FilesSubject" xml:space="preserve"><value>{0} dosya</value></data>
+  <data name="Tasks_Title.Text" xml:space="preserve"><value>Arka Plan Görevleri</value></data>
+  <data name="Tasks_Counts" xml:space="preserve"><value>{0} çalışıyor · {1} sırada · {2} duraklatıldı · {3} yarıda kaldı · {4} başarısız</value></data>
+  <data name="Tasks_Filter.Header" xml:space="preserve"><value>Göster</value></data>
+  <data name="Tasks_FilterActive.Content" xml:space="preserve"><value>Etkin (çalışan, sıradaki, duraklatılan, yarıda kalan)</value></data>
+  <data name="Tasks_FilterAttention.Content" xml:space="preserve"><value>İlgi bekleyen (başarısız, yarıda kalan)</value></data>
+  <data name="Tasks_FilterFinished.Content" xml:space="preserve"><value>Bitenler</value></data>
+  <data name="Tasks_FilterAll.Content" xml:space="preserve"><value>Tümü</value></data>
+  <data name="Tasks_RefreshButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Yenile</value></data>
+  <data name="Tasks_RefreshButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Yenile (F5)</value></data>
+  <data name="Tasks_RefreshText.Text" xml:space="preserve"><value>Yenile</value></data>
+  <data name="Tasks_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Arka plan görevleri</value></data>
+  <data name="Tasks_PauseButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Duraklat</value></data>
+  <data name="Tasks_PauseButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Bir sonraki güvenli noktada duraklat</value></data>
+  <data name="Tasks_ResumeButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Devam ettir</value></data>
+  <data name="Tasks_ResumeButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Kaldığı yerden devam ettir</value></data>
+  <data name="Tasks_RetryButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Yeniden dene</value></data>
+  <data name="Tasks_RetryButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Bu görevi yeniden çalıştır</value></data>
+  <data name="Tasks_CancelButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>İptal et</value></data>
+  <data name="Tasks_CancelButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Bu görevi iptal et</value></data>
+  <data name="Tasks_DismissButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Kapat</value></data>
+  <data name="Tasks_DismissButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>İlgi listesinden kaldır (kayıt saklanır)</value></data>
+  <data name="Tasks_DetailsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Ayrıntılar</value></data>
+  <data name="Tasks_DetailsButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Ayrıntıları ve hata geçmişini göster</value></data>
+  <data name="Tasks_EmptyTitle.Text" xml:space="preserve"><value>Burada bir şey yok</value></data>
+  <data name="Tasks_EmptyText.Text" xml:space="preserve"><value>Taramalar, aktarmalar, doğrulamalar ve denetimler çalışırken ve bittikten sonra burada görünür.</value></data>
+  <data name="Tasks_ActionNotApplicable" xml:space="preserve"><value>Bu işlem artık bu görev için geçerli değil (durumu değişti).</value></data>
+  <data name="Tasks_CancelConfirmTitle" xml:space="preserve"><value>Bu görev iptal edilsin mi?</value></data>
+  <data name="Tasks_CancelConfirmText" xml:space="preserve"><value>"{0}" bir sonraki güvenli noktada durur. Tamamlanan iş korunur; hiçbir şey silinmez. Daha sonra yeniden çalıştırabilirsiniz.</value></data>
+  <data name="Tasks_CancelConfirmButton" xml:space="preserve"><value>Görevi iptal et</value></data>
+  <data name="Tasks_DetailState" xml:space="preserve"><value>Durum</value></data>
+  <data name="Tasks_DetailPriority" xml:space="preserve"><value>Öncelik</value></data>
+  <data name="Tasks_DetailAttempts" xml:space="preserve"><value>Denemeler</value></data>
+  <data name="Tasks_DetailCreated" xml:space="preserve"><value>Sıraya alındı</value></data>
+  <data name="Tasks_DetailStarted" xml:space="preserve"><value>Başladı</value></data>
+  <data name="Tasks_DetailFinished" xml:space="preserve"><value>Bitti</value></data>
+  <data name="Tasks_DetailReason" xml:space="preserve"><value>Neden (teknik)</value></data>
+  <data name="Tasks_DetailErrors" xml:space="preserve"><value>Hata geçmişi (en yenisi önce):</value></data>
+  <data name="Health_NotChecked" xml:space="preserve"><value>Henüz denetlenmedi</value></data>
+  <data name="Health_Healthy" xml:space="preserve"><value>Sağlıklı</value></data>
+  <data name="Health_Warning" xml:space="preserve"><value>İlgi gerekiyor</value></data>
+  <data name="Health_Error" xml:space="preserve"><value>Sorun bulundu</value></data>
+  <data name="Health_Unknown" xml:space="preserve"><value>Bilinmiyor (denetlenemedi)</value></data>
+  <data name="BlobStatus_NotVerified" xml:space="preserve"><value>Doğrulanmadı</value></data>
+  <data name="BlobStatus_Verified" xml:space="preserve"><value>Doğrulandı</value></data>
+  <data name="BlobStatus_Missing" xml:space="preserve"><value>Kasada yok</value></data>
+  <data name="BlobStatus_Inaccessible" xml:space="preserve"><value>Okunamıyor (kilitli veya erişim reddedildi)</value></data>
+  <data name="BlobStatus_HashMismatch" xml:space="preserve"><value>İçerik değişmiş (SHA-256 uyuşmuyor)</value></data>
+  <data name="BlobStatus_SizeMismatch" xml:space="preserve"><value>Boyut yanlış (kesilmiş veya bozulmuş)</value></data>
+  <data name="BlobStatus_PathMismatch" xml:space="preserve"><value>Yanlış yolda kayıtlı</value></data>
+  <data name="Integrity_Title.Text" xml:space="preserve"><value>Bütünlük Merkezi</value></data>
+  <data name="Integrity_Subtitle.Text" xml:space="preserve"><value>Yalnızca gerçek denetimlerin sonuçları. Başarılı bir denetim yedek yerine geçmez.</value></data>
+  <data name="Integrity_DatabaseCard.Text" xml:space="preserve"><value>Kitaplık veritabanı</value></data>
+  <data name="Integrity_StorageCard.Text" xml:space="preserve"><value>Yönetilen depolama</value></data>
+  <data name="Integrity_OperationsCard.Text" xml:space="preserve"><value>İşlemler</value></data>
+  <data name="Integrity_Never" xml:space="preserve"><value>Hiç</value></data>
+  <data name="Integrity_CheckResult" xml:space="preserve"><value>{0} · {1} · {2} bulgu</value></data>
+  <data name="Integrity_LastQuickCheck" xml:space="preserve"><value>Son hızlı denetim</value></data>
+  <data name="Integrity_LastFullCheck" xml:space="preserve"><value>Son tam denetim</value></data>
+  <data name="Integrity_SchemaVersion" xml:space="preserve"><value>Şema sürümü (veritabanı / uygulama)</value></data>
+  <data name="Integrity_LatestBackup" xml:space="preserve"><value>Son yedek</value></data>
+  <data name="Integrity_NoBackup" xml:space="preserve"><value>Yok</value></data>
+  <data name="Integrity_BlobsTotal" xml:space="preserve"><value>Depolanan dosyalar</value></data>
+  <data name="Integrity_BlobsVerified" xml:space="preserve"><value>Doğrulanan</value></data>
+  <data name="Integrity_BlobsNotVerified" xml:space="preserve"><value>Henüz doğrulanmayan</value></data>
+  <data name="Integrity_BlobsMissing" xml:space="preserve"><value>Eksik</value></data>
+  <data name="Integrity_BlobsCorrupted" xml:space="preserve"><value>Bozuk</value></data>
+  <data name="Integrity_BlobsInaccessible" xml:space="preserve"><value>Okunamayan</value></data>
+  <data name="Integrity_LastCompletedScan" xml:space="preserve"><value>Son tamamlanan doğrulama</value></data>
+  <data name="Integrity_Unregistered" xml:space="preserve"><value>Kasada kaydı olmayan dosyalar</value></data>
+  <data name="Integrity_InterruptedJobs" xml:space="preserve"><value>Yarıda kalan görevler</value></data>
+  <data name="Integrity_InterruptedImports" xml:space="preserve"><value>Yarıda kalan dosya aktarmaları (30 gün)</value></data>
+  <data name="Integrity_FailedJobs" xml:space="preserve"><value>Başarısız görevler</value></data>
+  <data name="Integrity_OfflineSources" xml:space="preserve"><value>Çevrimdışı veya eksik klasörler</value></data>
+  <data name="Integrity_QuickCheckButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Hızlı veritabanı denetimi çalıştır</value></data>
+  <data name="Integrity_QuickCheckText.Text" xml:space="preserve"><value>Veritabanını denetle</value></data>
+  <data name="Integrity_FullCheckButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Tam veritabanı bütünlük denetimi çalıştır</value></data>
+  <data name="Integrity_FullCheckButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Her sayfayı ve dizini doğrular (daha yavaş)</value></data>
+  <data name="Integrity_FullCheckText.Text" xml:space="preserve"><value>Tam denetim</value></data>
+  <data name="Integrity_VerifyButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Yönetilen depolamayı doğrula</value></data>
+  <data name="Integrity_VerifyButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Depolanan her dosyayı okur ve SHA-256 değerini karşılaştırır. Hiçbir şey değiştirilmez.</value></data>
+  <data name="Integrity_VerifyText.Text" xml:space="preserve"><value>Depolamayı doğrula</value></data>
+  <data name="Integrity_RebuildButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Arama dizinini yeniden oluştur</value></data>
+  <data name="Integrity_RebuildButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Doğrulanmış bir yedekten sonra türetilmiş arama verisini yeniden oluşturur</value></data>
+  <data name="Integrity_RebuildText.Text" xml:space="preserve"><value>Arama dizinini yenile</value></data>
+  <data name="Integrity_ReviewFailuresLink.Content" xml:space="preserve"><value>Hataları incele</value></data>
+  <data name="Integrity_InterruptedLink.Content" xml:space="preserve"><value>Yarıda kalan işlemleri incele</value></data>
+  <data name="Integrity_ExportLink.Content" xml:space="preserve"><value>Tanılama raporunu dışa aktar</value></data>
+  <data name="Integrity_RunningHeader.Text" xml:space="preserve"><value>Süren denetimler</value></data>
+  <data name="Integrity_RecommendationsHeader.Text" xml:space="preserve"><value>Öneriler</value></data>
+  <data name="Integrity_ProblemsHeader.Text" xml:space="preserve"><value>Depolama sorunları</value></data>
+  <data name="Integrity_ProblemsNote.Text" xml:space="preserve"><value>Hasarlı veya eksik dosyalar hiçbir zaman otomatik olarak onarılmaz, değiştirilmez veya silinmez. Bunları kendi yedeğinizden geri yükleyin ya da başka bir kopyadan yeniden aktarın.</value></data>
+  <data name="Integrity_OtherCopy" xml:space="preserve"><value>Başka bir kopya şurada olabilir: {0}</value></data>
+  <data name="Integrity_NoOtherCopy" xml:space="preserve"><value>ArchiveX bu baytların başka bir kopyasını bilmiyor.</value></data>
+  <data name="Integrity_Queued" xml:space="preserve"><value>{0} sıraya alındı. İlerleme aşağıda ve Arka Plan Görevleri'nde gösterilir.</value></data>
+  <data name="Integrity_AlreadyQueued" xml:space="preserve"><value>{0} zaten sırada veya çalışıyor.</value></data>
+  <data name="Recommend_db_unavailable" xml:space="preserve"><value>Kitaplık veritabanı açılamıyor: {0}. Doğrulanmış bir yedeği geri yüklemek için Kurtarma'yı açın.</value></data>
+  <data name="Recommend_db_run_check" xml:space="preserve"><value>Veritabanı henüz denetlenmedi. Bir veritabanı denetimi çalıştırın.</value></data>
+  <data name="Recommend_db_errors" xml:space="preserve"><value>Son veritabanı denetimi {0} sorun buldu. Yeni veri eklemeden önce inceleyin; doğrulanmış bir yedek Kurtarma'dan geri yüklenebilir.</value></data>
+  <data name="Recommend_db_rebuild_index" xml:space="preserve"><value>Arama dizini eksik veya hasarlı. Yeniden oluşturun (önce bir yedek alınır).</value></data>
+  <data name="Recommend_db_check_stale" xml:space="preserve"><value>Son veritabanı denetimi {0} tarihindeydi. Yeni bir denetim çalıştırın.</value></data>
+  <data name="Recommend_db_create_backup" xml:space="preserve"><value>Son 7 güne ait veritabanı yedeği yok. Kurtarma'da bir yedek oluşturun.</value></data>
+  <data name="Recommend_storage_unreachable" xml:space="preserve"><value>Son doğrulamada kasaya ulaşılamadı (sürücü bağlı değil mi?). Bağlayıp yeniden doğrulayın.</value></data>
+  <data name="Recommend_storage_missing" xml:space="preserve"><value>{0} depolanan dosya eksik. Kendi yedeğinizden geri yükleyin veya başka bir kopyadan yeniden aktarın.</value></data>
+  <data name="Recommend_storage_corrupted" xml:space="preserve"><value>{0} depolanan dosya artık sağlama değeriyle uyuşmuyor. Dokunulmadan bırakıldılar; sağlam bir kopyadan değiştirin.</value></data>
+  <data name="Recommend_storage_inaccessible" xml:space="preserve"><value>{0} depolanan dosya okunamadı. Onları kilitleyebilecek programları kapatın, izinleri denetleyin ve yeniden doğrulayın.</value></data>
+  <data name="Recommend_storage_verify" xml:space="preserve"><value>{0} depolanan dosya henüz doğrulanmadı. Bir depolama doğrulaması çalıştırın.</value></data>
+  <data name="Recommend_storage_unregistered" xml:space="preserve"><value>Kasada katalogda olmayan {0} dosya var. Silinmediler; doğrulama ayrıntılarına bakın.</value></data>
+  <data name="Recommend_jobs_interrupted" xml:space="preserve"><value>{0} görev yarıda kaldı. Kurtarma'da inceleyin.</value></data>
+  <data name="Recommend_jobs_failed" xml:space="preserve"><value>{0} görev başarısız oldu. Hataları Arka Plan Görevleri'nde inceleyin.</value></data>
+  <data name="Recommend_sources_offline" xml:space="preserve"><value>{0} başvurulan klasör çevrimdışı veya eksik. Dosyaları katalogda kalır ve erişilemez olarak işaretlenir.</value></data>
+  <data name="Duplicates_Title.Text" xml:space="preserve"><value>Yinelenenler</value></data>
+  <data name="Duplicates_NeverAnalyzed" xml:space="preserve"><value>Henüz analiz edilmedi. Yinelenen analizi, boyutu başka bir kopyayla aynı olan dosyaları okur ve SHA-256 değerlerini karşılaştırır.</value></data>
+  <data name="Duplicates_Summary" xml:space="preserve"><value>{0} özdeş dosya grubu · {1} fazladan kopya · fazladan kopyaların kullandığı alan {2} · analiz: {3}</value></data>
+  <data name="Duplicates_Pending" xml:space="preserve"><value>Boyutu eşleşen {0} dosya henüz karşılaştırılmadı (son analizden sonra eklenmiş veya değişmiş).</value></data>
+  <data name="Duplicates_SharedBlobs" xml:space="preserve"><value>{0} depolanan dosya birden fazla öğe tarafından paylaşılıyor; diskte yalnızca bir kez yer kaplar ve yinelenen sayılmaz.</value></data>
+  <data name="Duplicates_AnalyzeButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Yinelenenleri analiz et</value></data>
+  <data name="Duplicates_AnalyzeButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Boyutu eşleşen dosyaların SHA-256 değerini hesaplar (salt okunur). Hiçbir şey taşınmaz veya silinmez.</value></data>
+  <data name="Duplicates_AnalyzeText.Text" xml:space="preserve"><value>Analiz et</value></data>
+  <data name="Duplicates_Explanation.Text" xml:space="preserve"><value>Dosyalar yalnızca SHA-256 değerleri eşleştiğinde yinelenen sayılır; aynı ad, tarih veya boyut asla yeterli değildir. Çevrimdışı, yalnızca çevrimiçi, kilitli ve değişmiş dosyalar atlanır.</value></data>
+  <data name="Duplicates_GroupHeader" xml:space="preserve"><value>{0} özdeş kopya · her biri {1} · fazladan kopyalarda {2}</value></data>
+  <data name="Duplicates_Managed" xml:space="preserve"><value>Yönetilen kasa</value></data>
+  <data name="Duplicates_Referenced" xml:space="preserve"><value>Başvurulan dosya</value></data>
+  <data name="Duplicates_ManagedLocation" xml:space="preserve"><value>Tek depolanan kopya, kullanan: {0}</value></data>
+  <data name="Duplicates_CollectButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Bu öğeleri yeni bir koleksiyonda topla</value></data>
+  <data name="Duplicates_CollectButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Bu öğelerle bir koleksiyon oluşturur. Hiçbir dosya kopyalanmaz, taşınmaz veya silinmez.</value></data>
+  <data name="Duplicates_CollectText.Text" xml:space="preserve"><value>Topla</value></data>
+  <data name="Duplicates_CopyPathsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Dosya yollarını kopyala</value></data>
+  <data name="Duplicates_CopyPathsButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Bu kopyaların yollarını panoya kopyala</value></data>
+  <data name="Duplicates_MoreButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Daha fazla grup göster</value></data>
+  <data name="Duplicates_MoreText.Text" xml:space="preserve"><value>Daha fazla</value></data>
+  <data name="Duplicates_EmptyTitle.Text" xml:space="preserve"><value>Yinelenen bulunamadı</value></data>
+  <data name="Duplicates_EmptyText.Text" xml:space="preserve"><value>Analiz edilen dosyalar arasında içeriği özdeş iki dosya bulunamadı.</value></data>
+  <data name="Duplicates_CollectTitle" xml:space="preserve"><value>Yinelenenleri topla</value></data>
+  <data name="Duplicates_CollectDefaultName" xml:space="preserve"><value>Yinelenenler {0}</value></data>
+  <data name="Duplicates_Collected" xml:space="preserve"><value>{0} öğe "{1}" koleksiyonuna eklendi. Hiçbir dosya değiştirilmedi.</value></data>
+  <data name="Activity_Title.Text" xml:space="preserve"><value>Etkinlik</value></data>
+  <data name="Activity_Subtitle.Text" xml:space="preserve"><value>ArchiveX'in yaptıkları, en yenisi önce. Dosya içerikleri asla kaydedilmez.</value></data>
+  <data name="Activity_CategoryFilter.Header" xml:space="preserve"><value>Kategori</value></data>
+  <data name="Activity_ResultFilter.Header" xml:space="preserve"><value>Sonuç</value></data>
+  <data name="Activity_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Etkinlik geçmişi</value></data>
+  <data name="Activity_ErrorExpander.Header" xml:space="preserve"><value>Hata ayrıntıları</value></data>
+  <data name="Activity_MoreButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Daha eski kayıtları göster</value></data>
+  <data name="Activity_MoreText.Text" xml:space="preserve"><value>Daha eskiler</value></data>
+  <data name="Activity_EmptyTitle.Text" xml:space="preserve"><value>Kayıtlı etkinlik yok</value></data>
+  <data name="Activity_AllCategories" xml:space="preserve"><value>Tüm kategoriler</value></data>
+  <data name="Activity_AllResults" xml:space="preserve"><value>Tüm sonuçlar</value></data>
+  <data name="ActivityCategory_Other" xml:space="preserve"><value>Diğer</value></data>
+  <data name="ActivityCategory_Source" xml:space="preserve"><value>Klasörler</value></data>
+  <data name="ActivityCategory_Scan" xml:space="preserve"><value>Taramalar</value></data>
+  <data name="ActivityCategory_Import" xml:space="preserve"><value>Aktarmalar</value></data>
+  <data name="ActivityCategory_Integrity" xml:space="preserve"><value>Bütünlük</value></data>
+  <data name="ActivityCategory_Database" xml:space="preserve"><value>Veritabanı</value></data>
+  <data name="ActivityCategory_Duplicates" xml:space="preserve"><value>Yinelenenler</value></data>
+  <data name="ActivityCategory_Recovery" xml:space="preserve"><value>Kurtarma</value></data>
+  <data name="ActivityCategory_Job" xml:space="preserve"><value>Görevler</value></data>
+  <data name="ActivityCategory_Metadata" xml:space="preserve"><value>Kitaplık değişiklikleri</value></data>
+  <data name="ActivityCategory_Maintenance" xml:space="preserve"><value>Bakım</value></data>
+  <data name="ActivityResult_Info" xml:space="preserve"><value>Bilgi</value></data>
+  <data name="ActivityResult_Succeeded" xml:space="preserve"><value>Başarılı</value></data>
+  <data name="ActivityResult_Warning" xml:space="preserve"><value>Uyarı</value></data>
+  <data name="ActivityResult_Failed" xml:space="preserve"><value>Başarısız</value></data>
+  <data name="ActivityResult_Cancelled" xml:space="preserve"><value>İptal edildi</value></data>
+  <data name="Activity_job_interrupted" xml:space="preserve"><value>ArchiveX beklenmedik şekilde durduğu için {0} yarıda kaldı.</value></data>
+  <data name="Activity_job_failed" xml:space="preserve"><value>{0} başarısız oldu: {1}</value></data>
+  <data name="Activity_job_cancelled" xml:space="preserve"><value>{0} iptal edildi.</value></data>
+  <data name="Activity_import_completed" xml:space="preserve"><value>Kasaya aktarıldı (özgün dosyaya dokunulmadı): {0}</value></data>
+  <data name="Activity_import_failed" xml:space="preserve"><value>{0} aktarılamadı. Özgün dosya değiştirilmedi. {1}</value></data>
+  <data name="Activity_import_cancelled" xml:space="preserve"><value>{0} aktarımı iptal edildi. Özgün dosya değiştirilmedi.</value></data>
+  <data name="Activity_import_interrupted" xml:space="preserve"><value>{0} aktarımı yarıda kaldı; geçici kopyası kaldırıldı. Özgün dosya değiştirilmedi.</value></data>
+  <data name="Activity_import_batch_completed" xml:space="preserve"><value>Aktarma bitti: {1} dosyadan {0} aktarıldı ({2} zaten kasadaydı), {3} başarısız.</value></data>
+  <data name="Activity_source_registered" xml:space="preserve"><value>Başvurulu dizinleme için klasör kaydedildi: {0}</value></data>
+  <data name="Activity_source_removed" xml:space="preserve"><value>Klasör kaydı kaldırıldı (dosyalara dokunulmadı): {0}</value></data>
+  <data name="Activity_vault_relocated" xml:space="preserve"><value>Yönetilen kasa konumu {0} yerine {1} oldu</value></data>
+  <data name="Activity_item_trashed" xml:space="preserve"><value>Öğe ArchiveX çöp kutusuna taşındı (dosyalara dokunulmadı)</value></data>
+  <data name="Activity_item_restored" xml:space="preserve"><value>Öğe ArchiveX çöp kutusundan geri alındı</value></data>
+  <data name="Activity_item_moved" xml:space="preserve"><value>Dosya taşındı veya yeniden adlandırıldı: {0} → {1}</value></data>
+  <data name="Activity_scan_completed" xml:space="preserve"><value>{0} taraması: {1} dosya görüldü, {2} eklendi, {3} güncellendi, {4} eksik, {5} hata.</value></data>
+  <data name="Activity_scan_completedwitherrors" xml:space="preserve"><value>{0} taraması hatalarla bitti: {1} dosya görüldü, {2} eklendi, {3} güncellendi, {4} eksik, {5} hata.</value></data>
+  <data name="Activity_scan_sourceoffline" xml:space="preserve"><value>{0} taraması: sürücü bağlı değil; hiçbir şey değiştirilmedi.</value></data>
+  <data name="Activity_scan_sourcemissing" xml:space="preserve"><value>{0} taraması: klasör bulunamadı; dosyaları eksik olarak işaretlendi (hiçbir şey silinmedi).</value></data>
+  <data name="Activity_integrity_vault_completed" xml:space="preserve"><value>Yönetilen depolama doğrulaması bitti: {0} doğrulandı, {1} sorun, kaydı olmayan {2} dosya.</value></data>
+  <data name="Activity_database_check_quick" xml:space="preserve"><value>Hızlı veritabanı denetimi: {0} ({1} bulgu).</value></data>
+  <data name="Activity_database_check_full" xml:space="preserve"><value>Tam veritabanı denetimi: {0} ({1} bulgu).</value></data>
+  <data name="Activity_database_backup_created" xml:space="preserve"><value>Veritabanı yedeği oluşturuldu ve doğrulandı: {0}</value></data>
+  <data name="Activity_database_search_rebuilt" xml:space="preserve"><value>{0} öğe için arama dizini yeniden oluşturuldu ve doğrulandı. Saklanan yedek: {1}</value></data>
+  <data name="Activity_duplicates_completed" xml:space="preserve"><value>Yinelenen analizi bitti: {0} grup, fazladan kopyalarda {1}; {2} dosya özetlendi, {3} atlandı.</value></data>
+  <data name="Activity_recovery_restore_scheduled" xml:space="preserve"><value>Kitaplık veritabanının {0} yedeğinden geri yüklenmesi bir sonraki başlangıç için planlandı.</value></data>
+  <data name="Activity_recovery_restore_applied" xml:space="preserve"><value>Kitaplık veritabanı {0} yedeğinden geri yüklendi. Önceki veritabanı korundu.</value></data>
+  <data name="Activity_recovery_restore_failed" xml:space="preserve"><value>{0} yedeğinden geri yükleme uygulanmadı; mevcut veritabanı korundu.</value></data>
+  <data name="Activity_recovery_cleanup" xml:space="preserve"><value>Terk edilmiş {0} geçici öğe kaldırıldı ({1}); {2} öğe kaldırılamadı.</value></data>
+  <data name="Activity_maintenance_cache" xml:space="preserve"><value>Önbellek bakımı: {0} küçük resim kırpıldı, {1} geçici kopya klasörü kaldırıldı.</value></data>
+  <data name="Activity_diagnostics_exported" xml:space="preserve"><value>Tanılama raporu dışa aktarıldı ({0}).</value></data>
+  <data name="Recovery_Title.Text" xml:space="preserve"><value>Kurtarma</value></data>
+  <data name="Recovery_Subtitle.Text" xml:space="preserve"><value>Yarıda kalan işlemler, güvenli yeniden denemeler, geride kalan geçici veriler ve doğrulanmış veritabanı yedekleri. Buradaki hiçbir işlem onayınız olmadan bir şeyi silmez veya değiştirmez.</value></data>
+  <data name="Recovery_CancelRestoreButton.Content" xml:space="preserve"><value>Geri yüklemeyi iptal et</value></data>
+  <data name="Recovery_OperationsHeader.Text" xml:space="preserve"><value>Yarıda kalan, duraklatılan ve başarısız görevler</value></data>
+  <data name="Recovery_OperationsNone.Text" xml:space="preserve"><value>İlgi bekleyen görev yok.</value></data>
+  <data name="Recovery_ImportsHeader.Text" xml:space="preserve"><value>Tamamlanmayan dosya aktarmaları</value></data>
+  <data name="Recovery_ImportsNote.Text" xml:space="preserve"><value>Özgün dosyalar hiç değiştirilmedi ve geçici kopyalar kaldırıldı. Tamamlamak için yeniden aktarın.</value></data>
+  <data name="Recovery_ImportInterrupted" xml:space="preserve"><value>Yarıda kaldı.</value></data>
+  <data name="Recovery_ImportFailed" xml:space="preserve"><value>Başarısız oldu.</value></data>
+  <data name="Recovery_ReimportButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Bu dosyayı yeniden aktar</value></data>
+  <data name="Recovery_ReimportButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Özgün dosyayı yeniden kasaya kopyalar (özgün dosya yalnızca okunur)</value></data>
+  <data name="Recovery_ReimportText.Text" xml:space="preserve"><value>Yeniden aktar</value></data>
+  <data name="Recovery_SourceGone" xml:space="preserve"><value>Özgün dosya artık {0} konumunda değil; oradan yeniden aktarılamaz.</value></data>
+  <data name="Recovery_ReimportQueued" xml:space="preserve"><value>{0} aktarımı sıraya alındı.</value></data>
+  <data name="Recovery_StorageHeader.Text" xml:space="preserve"><value>Yönetilen depolama tutarsızlıkları</value></data>
+  <data name="Recovery_StorageProblems" xml:space="preserve"><value>Son doğrulama: {0} eksik, {1} bozuk, {2} okunamayan. Bu dosyalar bulundukları gibi bırakıldı.</value></data>
+  <data name="Recovery_OpenIntegrityLink.Content" xml:space="preserve"><value>Ayrıntılar ve öneriler için Bütünlük Merkezi'ni aç</value></data>
+  <data name="Recovery_ArtifactsHeader.Text" xml:space="preserve"><value>Terk edilmiş geçici veriler</value></data>
+  <data name="Recovery_ArtifactsNote.Text" xml:space="preserve"><value>ArchiveX'in kendi oluşturduğu yarım aktarma kopyaları ve eski "Birlikte aç" kopyaları. Özgün dosyalar, depolanan dosyalar ve karantinadaki veriler burada asla listelenmez.</value></data>
+  <data name="Recovery_FindArtifactsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Terk edilmiş geçici verileri bul</value></data>
+  <data name="Recovery_FindArtifactsText.Text" xml:space="preserve"><value>Kalıntıları bul</value></data>
+  <data name="Recovery_RemoveArtifactsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Seçili geçici verileri kaldır</value></data>
+  <data name="Recovery_RemoveArtifactsText.Text" xml:space="preserve"><value>Seçilenleri kaldır…</value></data>
+  <data name="Recovery_ArtifactsFound" xml:space="preserve"><value>{0} öğe, toplam {1}.</value></data>
+  <data name="Recovery_ArtifactsNone" xml:space="preserve"><value>Terk edilmiş geçici veri bulunamadı.</value></data>
+  <data name="Recovery_ArtifactKind_staging" xml:space="preserve"><value>Yarım aktarma kopyası</value></data>
+  <data name="Recovery_ArtifactKind_open_copies" xml:space="preserve"><value>"Birlikte aç" kopyası</value></data>
+  <data name="Recovery_CleanupConfirmTitle" xml:space="preserve"><value>Geçici veriler kaldırılsın mı?</value></data>
+  <data name="Recovery_CleanupConfirmText" xml:space="preserve"><value>Bu {0} öğe ArchiveX'in oluşturduğu geçici kopyalardır. Kaldırmak yer açar ve geri alınamaz, ancak hiçbir özgün veya depolanan dosya etkilenmez:</value></data>
+  <data name="Recovery_CleanupConfirmButton" xml:space="preserve"><value>Kaldır</value></data>
+  <data name="Recovery_AndMore" xml:space="preserve"><value>…ve {0} tane daha</value></data>
+  <data name="Recovery_CleanupDone" xml:space="preserve"><value>{0} öğe kaldırıldı, {1} boşaltıldı. {2} öğe kaldırılamadı (hâlâ kullanımda veya artık geçici değil).</value></data>
+  <data name="Recovery_BackupsHeader.Text" xml:space="preserve"><value>Veritabanı yedekleri</value></data>
+  <data name="Recovery_BackupsNote.Text" xml:space="preserve"><value>Kitaplık veritabanının (katalog, koleksiyonlar, etiketler) yedekleri. Dosyalarınızı içermezler. Bir yedek, ancak açılıp doğrulandıktan sonra geri yükleme için sunulur.</value></data>
+  <data name="Recovery_CreateBackupButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Doğrulanmış bir veritabanı yedeği oluştur</value></data>
+  <data name="Recovery_CreateBackupText.Text" xml:space="preserve"><value>Yedek oluştur</value></data>
+  <data name="Recovery_ValidateButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Bu yedeği doğrula</value></data>
+  <data name="Recovery_ValidateText.Text" xml:space="preserve"><value>Doğrula</value></data>
+  <data name="Recovery_RestoreButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Bu yedeği bir sonraki başlangıçta geri yükle</value></data>
+  <data name="Recovery_RestoreText.Text" xml:space="preserve"><value>Geri yükle…</value></data>
+  <data name="Recovery_BackupCreated" xml:space="preserve"><value>Yedek oluşturuldu ve doğrulandı: {0}</value></data>
+  <data name="Recovery_BackupInvalid" xml:space="preserve"><value>Bu yedek geri yüklenemez: {0}</value></data>
+  <data name="Recovery_BackupValid" xml:space="preserve"><value>{0} geçerli (şema {1}): {2} öğe, {3} depolanan dosya, {4} koleksiyon, {5} etiket.</value></data>
+  <data name="Recovery_RestoreConfirmTitle" xml:space="preserve"><value>Kitaplık veritabanı geri yüklensin mi?</value></data>
+  <data name="Recovery_RestoreConfirmText" xml:space="preserve"><value>Kitaplık, ArchiveX bir sonraki başlatıldığında {1} tarihli "{0}" yedeğiyle ({2} öğe, {3} depolanan dosya, {4} koleksiyon, {5} etiket) değiştirilecek. Yedekten sonra yapılan değişiklikler geri yüklenen kitaplıkta olmayacak. Mevcut veritabanı silinmez, "preserved" klasörüne taşınır ve dosyalarınıza dokunulmaz. Yedekten sonra kasaya aktarılan dosyalar kasada kalır ve kaydı olmayan dosyalar olarak bildirilir.</value></data>
+  <data name="Recovery_RestoreConfirmButton" xml:space="preserve"><value>Sonraki başlangıçta geri yükle</value></data>
+  <data name="Recovery_RestoreScheduled" xml:space="preserve"><value>ArchiveX bir sonraki başlatıldığında {0} yedeğinden geri yükleme uygulanacak.</value></data>
+  <data name="Recovery_RestoreScheduledRestart" xml:space="preserve"><value>Geri yükleme planlandı. Uygulamak için ArchiveX'i kapatıp yeniden açın.</value></data>
+  <data name="Recovery_RestoreCancelled" xml:space="preserve"><value>Planlanan geri yükleme iptal edildi. Hiçbir şey değiştirilmedi.</value></data>
+  <data name="Recovery_RestoreApplied" xml:space="preserve"><value>Kitaplık veritabanı {0} yedeğinden geri yüklendi. Önceki veritabanı şurada saklandı: {1}</value></data>
+  <data name="Recovery_RestoreNotApplied" xml:space="preserve"><value>{0} yedeğinden geri yükleme uygulanmadı: {1}</value></data>
+  <data name="DatabaseState_NotInitialized" xml:space="preserve"><value>Açılmadı</value></data>
+  <data name="DatabaseState_Ready" xml:space="preserve"><value>Hazır</value></data>
+  <data name="DatabaseState_Failed" xml:space="preserve"><value>Açılamıyor</value></data>
+  <data name="Diagnostics_Title.Text" xml:space="preserve"><value>Tanılama</value></data>
+  <data name="Diagnostics_Subtitle.Text" xml:space="preserve"><value>Bu kurulum hakkındaki bilgiler. Hiçbir şey bir yere gönderilmez: raporlar yalnızca seçtiğiniz yere kaydedilir.</value></data>
+  <data name="Diagnostics_Version" xml:space="preserve"><value>Uygulama sürümü</value></data>
+  <data name="Diagnostics_Os" xml:space="preserve"><value>İşletim sistemi</value></data>
+  <data name="Diagnostics_Runtime" xml:space="preserve"><value>Çalışma zamanı</value></data>
+  <data name="Diagnostics_DatabaseState" xml:space="preserve"><value>Kitaplık veritabanı</value></data>
+  <data name="Diagnostics_Schema" xml:space="preserve"><value>Veritabanı şema sürümü</value></data>
+  <data name="Diagnostics_DataDir" xml:space="preserve"><value>Veri klasörü</value></data>
+  <data name="Diagnostics_VaultDir" xml:space="preserve"><value>Yönetilen depolama (kasa) klasörü</value></data>
+  <data name="Diagnostics_VaultFree" xml:space="preserve"><value>Kasa sürücüsündeki boş alan</value></data>
+  <data name="Diagnostics_DatabaseFile" xml:space="preserve"><value>Veritabanı dosyası</value></data>
+  <data name="Diagnostics_DatabaseSize" xml:space="preserve"><value>Veritabanı boyutu</value></data>
+  <data name="Diagnostics_CacheSize" xml:space="preserve"><value>Küçük resim önbelleği</value></data>
+  <data name="Diagnostics_CacheValue" xml:space="preserve"><value>{0} kayıt · {1} / {2}</value></data>
+  <data name="Diagnostics_Jobs" xml:space="preserve"><value>Arka plan görevleri</value></data>
+  <data name="Diagnostics_JobsValue" xml:space="preserve"><value>{0} çalışıyor · {1} sırada · {2} duraklatıldı · {3} yarıda kaldı · {4} başarısız</value></data>
+  <data name="Diagnostics_Sources" xml:space="preserve"><value>Başvurulan klasörler</value></data>
+  <data name="Diagnostics_SourcesValue" xml:space="preserve"><value>{0} ({1} çevrimdışı veya eksik)</value></data>
+  <data name="Diagnostics_LogDir" xml:space="preserve"><value>Günlük klasörü</value></data>
+  <data name="Diagnostics_OpenLogsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Günlük klasörünü aç</value></data>
+  <data name="Diagnostics_OpenLogsText.Text" xml:space="preserve"><value>Günlük klasörünü aç</value></data>
+  <data name="Diagnostics_CopyButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Tanılama özetini kopyala</value></data>
+  <data name="Diagnostics_CopyButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Kısa, maskelenmiş bir özeti (yol ve dosya adı olmadan) panoya kopyalar</value></data>
+  <data name="Diagnostics_CopyText.Text" xml:space="preserve"><value>Özeti kopyala</value></data>
+  <data name="Diagnostics_CheckButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Veritabanı sağlık denetimi çalıştır</value></data>
+  <data name="Diagnostics_CheckText.Text" xml:space="preserve"><value>Veritabanını denetle</value></data>
+  <data name="Diagnostics_ClearCacheButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Atılabilir önbelleği temizle</value></data>
+  <data name="Diagnostics_ClearCacheButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Küçük resimleri ve eski "Birlikte aç" kopyalarını kaldırır. Dosyalarınıza ve kasaya dokunulmaz.</value></data>
+  <data name="Diagnostics_ClearCacheText.Text" xml:space="preserve"><value>Önbelleği temizle</value></data>
+  <data name="Diagnostics_ClearConfirmTitle" xml:space="preserve"><value>Atılabilir önbellek temizlensin mi?</value></data>
+  <data name="Diagnostics_ClearConfirmText" xml:space="preserve"><value>Küçük resimler silinir ve gerektiğinde yeniden oluşturulur; bir saatten eski "Birlikte aç" kopyaları kaldırılır. Dosyalarınız, kasa ve katalog etkilenmez.</value></data>
+  <data name="Diagnostics_ClearConfirmButton" xml:space="preserve"><value>Temizle</value></data>
+  <data name="Diagnostics_CacheCleared" xml:space="preserve"><value>{0} küçük resim ve {1} geçici kopya klasörü kaldırıldı.</value></data>
+  <data name="Diagnostics_ExportHeader.Text" xml:space="preserve"><value>Tanılama raporu</value></data>
+  <data name="Diagnostics_ExportNote.Text" xml:space="preserve"><value>Sürümler, boyutlar, sağlık sonuçları, görev durumları ve son etkinlik türlerini içeren bir JSON dosyası. Dosya içerikleri, dosya ve klasör adları, özet değerleri ve gizli bilgiler asla eklenmez; klasör konumları &lt;data&gt; gibi yer tutucularla değiştirilir.</value></data>
+  <data name="Diagnostics_IncludePaths.Content" xml:space="preserve"><value>Tam klasör yollarını ve etkinlik iletilerini ekle (dosya ve klasör adlarını gösterebilir)</value></data>
+  <data name="Diagnostics_PathsWarning.Title" xml:space="preserve"><value>Ayrıntılı rapor</value></data>
+  <data name="Diagnostics_PathsWarning.Message" xml:space="preserve"><value>Bu rapor mutlak yolları ve dosya adlarını içerecek. Kimseyle paylaşmadan önce gözden geçirin.</value></data>
+  <data name="Diagnostics_ExportButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Tanılama raporunu dışa aktar</value></data>
+  <data name="Diagnostics_ExportText.Text" xml:space="preserve"><value>Raporu dışa aktar…</value></data>
+  <data name="Diagnostics_FileType" xml:space="preserve"><value>Tanılama raporu</value></data>
+  <data name="Diagnostics_Exported" xml:space="preserve"><value>Maskelenmiş rapor şuraya kaydedildi: {0}.</value></data>
+  <data name="Diagnostics_ExportedDetailed" xml:space="preserve"><value>Ayrıntılı rapor (yollarla) şuraya kaydedildi: {0}.</value></data>
+  <data name="Diagnostics_Copied" xml:space="preserve"><value>Özet panoya kopyalandı.</value></data>
+  <data name="Diagnostics_FailuresHeader.Text" xml:space="preserve"><value>Son hatalar</value></data>
+  <data name="Sources_ScanProgressJob" xml:space="preserve"><value>Taranıyor… {0} dosya görüldü · {1}</value></data>
+  <data name="Sources_ScanCancelledJob" xml:space="preserve"><value>Tarama iptal edildi. Şimdiye kadar bulunan değişiklikler korundu; hiçbir şey eksik olarak işaretlenmedi.</value></data>
+  <data name="Sources_ScanState" xml:space="preserve"><value>Tarama durumu: {0}. Arka Plan Görevleri'ne bakın.</value></data>
+  <data name="Library_ImportJobCancelled" xml:space="preserve"><value>Aktarma iptal edildi. İptalden önce aktarılan dosyalar korundu; özgün dosyalar değiştirilmedi.</value></data>
+  <data name="Library_ImportJobFailed" xml:space="preserve"><value>Aktarma başarısız oldu: {0} Özgün dosyalar değiştirilmedi.</value></data>
+  <data name="Library_ImportJobStopped" xml:space="preserve"><value>Aktarma durumu: {1}. Arka Plan Görevleri'nden veya Kurtarma'dan devam ettirin.</value></data>
+  <data name="Sources_AddButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Başvurulu dizinleme için klasör ekle</value></data>
+  <data name="Sources_RescanButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Seçili klasörü yeniden tara</value></data>
+  <data name="Sources_RemoveButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Seçili klasörün kaydını kaldır</value></data>
+  <data name="Integrity_NoRecommendations.Text" xml:space="preserve"><value>Şu anda bir öneri yok. Kasanın kendi yedeklerini almaya devam edin: başarılı bir denetim yedek yerine geçmez.</value></data>
 </root>

@@ -91,3 +91,23 @@ public sealed partial class EmptyToCollapsedConverter : IValueConverter
     public object ConvertBack(object value, Type targetType, object parameter, string language) =>
         throw new NotSupportedException();
 }
+
+/// <summary>Health status to a theme brush (success / caution / critical / neutral). Color is never the only signal: a glyph and text accompany it.</summary>
+public sealed partial class HealthToBrushConverter : IValueConverter
+{
+    public object? Convert(object value, Type targetType, object parameter, string language)
+    {
+        var key = value is ArchiveX.Domain.Integrity.HealthStatus status
+            ? status switch
+            {
+                ArchiveX.Domain.Integrity.HealthStatus.Healthy => "SystemFillColorSuccessBrush",
+                ArchiveX.Domain.Integrity.HealthStatus.Warning => "SystemFillColorCautionBrush",
+                ArchiveX.Domain.Integrity.HealthStatus.Error => "SystemFillColorCriticalBrush",
+                _ => "TextFillColorSecondaryBrush",
+            }
+            : "TextFillColorSecondaryBrush";
+        return Microsoft.UI.Xaml.Application.Current.Resources.TryGetValue(key, out var brush) ? brush : null;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, string language) => throw new NotSupportedException();
+}

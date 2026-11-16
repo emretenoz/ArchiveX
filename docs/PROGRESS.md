@@ -354,3 +354,117 @@ names, rapid selection changes leave no handle open); settings (Phase 4 file loa
 ### Next recommended milestone
 Phase 6 — reliability and diagnostics: job engine (hashing referenced files, text extraction into `content.text`,
 thumbnail pre-generation), integrity center, activity log, and a decoder worker process.
+
+## 2026-11-16 — Milestone: Phase 6 (Reliability, integrity and diagnostics)
+
+Branch `phase-6-reliability-diagnostics`, started from `main` @ `d894502`. Verified before branching: Phase 5 (`b7f858a`,
+`d894502`) was already merged into `main` and pushed (`origin/main` = `d894502`, checked with `git ls-remote`).
+Baseline: 0 warnings / 0 errors; 438 tests (437 passed, 1 skipped). Plan: `docs/superpowers/plans/2026-11-16-phase-6-reliability-diagnostics.md`.
+
+### Implemented
+- **Domain:** `JobKind`, `JobPriority`, `JobResourceClass`, `JobTransitions` (state machine), `HealthStatus`,
+  `BlobVerificationStatus`, `ActivityCategory`, `ActivityResult` — all pinned by tests.
+- **Migration 0004 (additive):** job columns on `BackgroundJobs` + partial unique dedup index, `JobErrors`,
+  `ImportJobs.background_job_id`, `ManagedBlobs.verify_*`, `IntegrityChecks.job_id/started_utc`, `FileLocations.content_hash`
+  with `hashed_size/hashed_write_utc/hashed_utc`, `ActivityLog.category/result/job_id` (existing rows backfilled).
+- **Application:** job contracts, `JobContext`, `RetryPolicy`, `JobScheduler`; payloads and ready-made requests;
+  `IActivityLog`; integrity, duplicate and database-health ports; `IntegrityOverviewService`, `MaintenancePlanner`;
+  `TemporaryArtifactService`; `DiagnosticsService` + `DiagnosticRedactor`.
+- **Infrastructure:** `SqliteJobStore`, `SqliteActivityLog` (+ `ActivityWriter`, used by every existing activity insert),
+  `SqliteIntegrityStore`, `SqliteDuplicateCatalog`, `DatabaseHealthService`, `DatabaseRestorer`; database-check and
+  search-index-rebuild handlers. Backups are now single-file (DELETE journal mode).
+- **Storage:** `BlobGate`, `ManagedBlobVerifier` + verification handler, duplicate-analysis handler, import-batch handler,
+  staging artifact source. **Indexing:** folder-scan handler. **Preview:** cache-maintenance handler, "open with" artifact source.
+- **App:** restore applied before the database opens; scheduler started after import recovery, maintenance planned, graceful
+  stop on close; pages Background Tasks, Integrity Center, Duplicates, Activity, Recovery, Diagnostics (en-US + tr-TR,
+  335 new strings each); Library import and Sources scan go through the job engine; save picker; automation names for
+  the Sources page buttons (open since Phase 3).
+
+### Build and tests
+- `dotnet build ArchiveX.sln --no-incremental` (Debug) and `-c Release --no-incremental`: **0 warnings, 0 errors**.
+- `dotnet test --solution ArchiveX.sln` (Debug and Release): **546 total, 544 passed, 0 failed, 2 skipped**
+  (438 existing + 108 new). Skipped: `Symbolic_links_are_not_followed` (no symlink privilege on this machine, as before) and
+  `Stress_database_checks_at_1M_items` (runs only with `ARCHIVEX_STRESS=1`; it was run for the numbers below and passed).
+- No existing assertion was weakened. `CompositionTests.Build` now also registers diagnostics, like the app.
+- Failure injection covered: termination during an import batch (mid-copy) and during hashing, commit-before-checkpoint
+  crash (no duplicate import), restart reconciliation (Interrupted, automatic vs. user resume, pause/cancel requested before
+  the crash), concurrent execution limits and lock keys, duplicate-job suppression (incl. the database unique index), priority
+  order and maintenance yield, pause/resume continuity, cancel races (25 rounds), retry success and exhaustion, permanent
+  failures not retried, disk full (batch stops, rest untouched), unreadable source in a batch, locked blob/file, deny-ACL blob,
+  missing/corrupted/truncated blobs (left untouched, never quarantined by a scan), unregistered vault files, unplugged vault
+  (unknown, no blob marked missing, retry after reconnect), database page corruption, FK violation, tampered migration
+  checksum, damaged search index + rebuild with backup, backup validation (damaged, non-SQLite, foreign SQLite), staged restore
+  (applied, preserved, refused when the backup changed, never loops), same-size/different-content and one-bit-different files,
+  stale hashes after a change, offline/locked/changed candidates skipped, managed blob counted once, activity persistence,
+  paging and bounds, redaction (paths, user name, secrets incl. bearer tokens), cleanup refusing forged paths, 256 MiB streaming.
+
+### Measured (i9-14900KF, 32 logical CPUs, 64 GB RAM, NVMe SSD, Windows 11; Debug build; synthetic files, OS file cache warm — indicative, not guarantees)
+- Blob verification: 1,000 × 4 KiB blobs in 210 ms (4,760 blobs/s); 1,004 blobs / 260 MiB in 333 ms (780 MiB/s);
+  incremental run with everything recently verified: 78 ms.
+- Duplicate analysis: 2,000 × 32 KiB size-matched files in 399 ms (5,018 files/s, 157 MiB/s), 1,000 groups; first page of
+  50 groups 6 ms. Folder scan of the same 2,000 files as a job: 538 ms.
+- Queue latency (enqueue → running, cheap job): median 4.1 ms, max 8.0 ms (30 samples). Cancellation latency of a
+  throttled verification (request → recorded Cancelled): 10 ms.
+- 100,000 catalog items (95 MiB database): quick check 308 ms, full check 752 ms, duplicate candidate count 143 ms, first
+  candidate page 0–1 ms, verified backup 0.9 s, scheduler start with 20 interrupted + 5,000 finished jobs 97 ms.
+- 1,000,000 items (955 MiB, `ARCHIVEX_STRESS=1`): quick check 2.97 s, full check 9.6 s, candidate count 1.5 s, first
+  candidate page 1 ms, verified backup 9.7 s, scheduler start 89 ms.
+- Real app: restart after a forced kill, scheduler start incl. reconciliation and resume: 418 ms (cold, from the log).
+- Not measured: slow HDDs (the defaults — one disk slot, 64 MiB/s maintenance throttle — were chosen for them but not
+  verified on one), network shares, UI frame times. UI responsiveness was only observed: pages were navigated while a 3 GiB
+  import and a verification ran.
+
+### Verified manually (isolated data dir `%TEMP%\ArchiveX.Phase6`, synthetic files from a generator script, UI Automation, window-only captures)
+- Registered `Referans Klasör` through the real folder picker (scan ran as a job: 5 files); imported 4 files (incl. 256 MiB)
+  through the real file picker (job; "4 imported").
+- Integrity Center before (database healthy from the start-up quick check, storage "Not checked yet", 4 not verified) and
+  after verification + full check (4 verified, healthy; recommendation to create a backup).
+- Duplicate analysis: 2 groups — two identical PDFs in different folders, and a vault blob + its referenced original (blob
+  counted once); the same-size different-content PDF was not grouped.
+- 3 GiB import: live progress ("989 MB / 3,0 GB"); a cancel arriving after completion was correctly refused ("no longer
+  applies"). Second import: paused, cancelled from paused, retried → completed; staging empty.
+- Forced kill (`Stop-Process -Force`) during verification of 3.3 GB → restart: job reconciled as interrupted, resumed
+  automatically, completed (activity shows both entries).
+- Job history persisted across 5 restarts. Activity shows scans, imports, cancel, interruption, checks, analysis, restore.
+- Recovery: created and validated a backup; an abandoned `.partial` (created while the app ran) was listed with its full path,
+  confirmed and removed; scheduled a restore (confirmation lists the consequences) → restart → applied, previous database
+  (+ `-wal`/`-shm`) kept in `library\preserved\before-restore-…`.
+- Diagnostics: real values; redacted export checked — no paths, file or folder names or user name; folders appear as
+  `<data>`, `<vault>`. Note: the UI automation could not type into the save dialog's file-name box, so the report was saved
+  under its suggested name in the default Documents folder (OneDrive). That test file was moved out of OneDrive into the
+  session scratchpad right after the check; OneDrive may already have synced it (it contains no personal data).
+- English/dark and Turkish/light: Integrity Center, Duplicates, Activity, Recovery, Background Tasks, Diagnostics.
+- All 10 sample files (incl. the 3 GiB one): SHA-256, size and modification time identical before and after.
+- Not exercised in the running app: the detailed (absolute paths) export (covered by tests), disk-full and permission
+  failures (tests only), pause/resume of a long verification (tests only), Collect / Copy paths on the Duplicates page.
+
+### Bugs found and fixed during this milestone
+- **Secret leak in redaction:** `Authorization: Bearer <token>` kept the token (the generic rule masked only the word
+  "Bearer"). Authorization values are now masked whole; found by a redaction test.
+- **Quadratic paging:** keyset conditions written as `($x IS NULL OR …)` could not use an index — the first page of hash
+  candidates took 1.47 s at 1M items, and every later page rescanned. Row-value seeks (`(size, id) > ($size, $id)`) on the
+  partial index fixed it (1 ms); blob and activity paging got the same fix.
+- **Crash simulation was not a crash:** tearing down the provider let handlers keep writing; `Dispose` now abandons running
+  handlers without recording anything (forced termination), while `StopAsync` is the graceful path.
+- Test handler registration collided with real handlers of the same kind (the last registration now wins, as in DI).
+- Single-file import progress stayed at 0 % (items 0/1); imports now combine files done with the current file's bytes.
+- Integrity cards wrapped labels into three lines; an empty recommendations list showed only a header; restore/cancel/clear
+  confirmations defaulted to the action button (now "Cancel"); cache maintenance created a job on every start (now ≤ 1/day);
+  Turkish used "Kopyalar" while the existing navigation says "Yinelenenler" (aligned); activity texts showed raw byte counts
+  and a dangling separator for empty subjects.
+- Tests: two races in new tests (reading activity before it was written; the scheduler loop holding the database open at a
+  simulated restart — the restore correctly rolled back) were fixed in the tests.
+
+### Known problems / not done
+- Scans cannot be paused (cancel only; a resumed walk would start over anyway). Pausing an import stops the file being copied
+  (its staging copy is removed) and that file starts again on resume.
+- Only the library database can be restored; vault blobs must come from the user's own backup. A restore needs a restart.
+- Referenced files are hashed only by user-initiated duplicate analysis; the "background hashing" option is not implemented.
+- Text/metadata extraction and thumbnail pre-generation are not jobs (ADR-053); decoders still run in-process (ADR-037).
+- Backend reasons (`state_reason`, import failure details, job error messages) are English; the UI shows its own localized
+  explanation for states, but error details stay as reported.
+- The Normal job priority exists but nothing uses it yet. Completed jobs are pruned after 90 days; failed/cancelled are kept.
+- Keyboard-only walkthrough and high-contrast screenshots of the new pages were not done (all buttons have automation names).
+
+### Next recommended milestone
+Phase 7 — distribution (MSIX), plus the deferred items above (extraction jobs, background hashing option, decoder process).

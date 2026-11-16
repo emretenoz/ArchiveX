@@ -57,15 +57,17 @@ public sealed class SqliteDuplicateCatalog : IDuplicateCatalog
             c =>
             {
                 var list = new List<HashCandidate>();
+                // Walk IX_FileLocations_RefSize (size_bytes, id) from the cursor: the row-value comparison is a range
+                // seek, and CROSS JOIN keeps FileLocations as the outer loop, so every page costs O(page), not O(table).
                 using var command = c.Command(null, $"""
                     SELECT l.id, l.item_id, l.path, l.size_bytes, l.last_write_utc
-                    FROM FileLocations l JOIN LibraryItems i ON i.id = l.item_id
-                    WHERE {CandidateWhere}
-                      AND ($size IS NULL OR l.size_bytes > $size OR (l.size_bytes = $size AND l.id > $id))
+                    FROM FileLocations l INDEXED BY IX_FileLocations_RefSize CROSS JOIN LibraryItems i
+                    WHERE i.id = l.item_id AND {CandidateWhere}
+                      AND (l.size_bytes, l.id) > ($size, $id)
                     ORDER BY l.size_bytes, l.id
                     LIMIT $limit
                     """,
-                    ("$size", after?.SizeBytes), ("$id", after?.LocationId.ToDb()), ("$limit", Math.Clamp(limit, 1, 5000)));
+                    ("$size", after?.SizeBytes ?? 0L), ("$id", after?.LocationId.ToDb() ?? string.Empty), ("$limit", Math.Clamp(limit, 1, 5000)));
                 using var r = command.ExecuteReader();
                 while (r.Read())
                 {

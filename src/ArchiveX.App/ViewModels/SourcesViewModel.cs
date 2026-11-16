@@ -3,27 +3,32 @@ using System.Data.Common;
 using System.Globalization;
 using ArchiveX.App.Services;
 using ArchiveX.Application.Catalog;
+using ArchiveX.Application.Jobs;
 using ArchiveX.Application.Sources;
+using ArchiveX.Domain.Jobs;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml.Controls;
 
 namespace ArchiveX.App.ViewModels;
 
-/// <summary>Referenced Folders: register folders, rescan (reconcile) and unregister.</summary>
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "The CancellationTokenSource is created and disposed within each operation (finally block). Making transient view models IDisposable would make the DI root container retain them.")]
+/// <summary>
+/// Referenced Folders: register folders, rescan (reconcile) and unregister. Scans run as durable background jobs, so a scan
+/// keeps going when the page is left and is resumed after a restart; this page only observes it.
+/// </summary>
 public sealed partial class SourcesViewModel : ObservableObject
 {
     private readonly ISourceService _sources;
-    private readonly IFolderScanner _scanner;
+    private readonly IJobScheduler _scheduler;
     private readonly ILocalizer _l;
     private readonly ILogger<SourcesViewModel> _logger;
-    private CancellationTokenSource? _scanCts;
+    private readonly Microsoft.UI.Dispatching.DispatcherQueue _dispatcher = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+    private Guid? _scanJobId;
 
-    public SourcesViewModel(ISourceService sources, IFolderScanner scanner, ILocalizer localizer, ILogger<SourcesViewModel> logger)
+    public SourcesViewModel(ISourceService sources, IJobScheduler scheduler, ILocalizer localizer, ILogger<SourcesViewModel> logger)
     {
         _sources = sources;
-        _scanner = scanner;
+        _scheduler = scheduler;
         _l = localizer;
         _logger = logger;
     }
@@ -96,7 +101,13 @@ public sealed partial class SourcesViewModel : ObservableObject
 
     public Task RescanSelectedAsync() => Selected is { } s ? ScanAsync(s.Id) : Task.CompletedTask;
 
-    public void CancelScan() => _scanCts?.Cancel();
+    public void CancelScan()
+    {
+        if (_scanJobId is { } id)
+        {
+            _ = _scheduler.CancelAsync(id);
+        }
+    }
 
     public void ReportError(string message) => Show(InfoBarSeverity.Error, message);
 
@@ -127,28 +138,53 @@ public sealed partial class SourcesViewModel : ObservableObject
             return;
         }
 
-        _scanCts = new CancellationTokenSource();
         IsScanning = true;
         HasMessage = false;
         ScanStatus = _l.GetString("Sources_ScanStarting");
+        var culture = CultureInfo.CurrentCulture;
+        void OnChanged(object? sender, JobChangedEventArgs e)
+        {
+            if (e.Job.Id == _scanJobId && e.LiveProgress is { } p)
+            {
+                _dispatcher.TryEnqueue(() => ScanStatus = _l.Format("Sources_ScanProgressJob", p.ItemsDone.ToString("N0", culture), p.Detail ?? string.Empty));
+            }
+        }
+
+        _scheduler.JobChanged += OnChanged;
         try
         {
-            var culture = CultureInfo.CurrentCulture;
-            var progress = new Progress<ScanProgress>(p => ScanStatus = _l.Format("Sources_ScanProgress",
-                p.FilesSeen.ToString("N0", culture), p.Added.ToString("N0", culture), p.CurrentDirectory ?? string.Empty));
-            var result = await _scanner.ScanAsync(sourceId, progress, _scanCts.Token);
-            ShowResult(result);
+            var name = Sources.FirstOrDefault(s => s.Id == sourceId)?.Name ?? string.Empty;
+            var job = (await _scheduler.EnqueueAsync(JobRequests.Scan(sourceId, name))).Job;
+            _scanJobId = job.Id;
+            var final = await _scheduler.WaitForSettledAsync(job.Id);
+            switch (final.State)
+            {
+                case JobState.Completed when final.ResultJson is { } json:
+                    var s = JobJson.Deserialize<ArchiveX.Indexing.Scanning.FolderScanSummary>(json, "result");
+                    ShowResult(new ScanResult(sourceId, Enum.Parse<ScanOutcome>(s.Outcome), s.FilesSeen, s.Added, s.Updated, s.Moved,
+                        s.MarkedMissing, s.MarkedInaccessible, 0, 0, [], s.Errors, TimeSpan.FromMilliseconds(s.DurationMs)));
+                    break;
+                case JobState.Cancelled:
+                    Show(InfoBarSeverity.Informational, _l.GetString("Sources_ScanCancelledJob"));
+                    break;
+                case JobState.Failed:
+                    Show(InfoBarSeverity.Error, _l.Format("Sources_ScanFailed", final.Error ?? string.Empty));
+                    break;
+                default:
+                    Show(InfoBarSeverity.Informational, _l.Format("Sources_ScanState", ReliabilityText.State(final.State, _l)));
+                    break;
+            }
         }
-        catch (Exception ex) when (ex is DbException or InvalidOperationException or CatalogException or IOException)
+        catch (Exception ex) when (ex is DbException or InvalidOperationException or CatalogException or IOException or JobFailedException)
         {
             _logger.LogError(ex, "Scan failed");
             Show(InfoBarSeverity.Error, _l.Format("Sources_ScanFailed", ex.Message));
         }
         finally
         {
+            _scheduler.JobChanged -= OnChanged;
             IsScanning = false;
-            _scanCts.Dispose();
-            _scanCts = null;
+            _scanJobId = null;
         }
 
         await LoadAsync();

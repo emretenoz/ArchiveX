@@ -62,12 +62,14 @@ public partial class App : Microsoft.UI.Xaml.Application
             ContentRootPath = AppContext.BaseDirectory,
         });
         builder.Services.AddSerilog(logger, dispose: true);
+        builder.Services.AddSingleton(new ArchiveX.Application.Diagnostics.ApplicationInfo(AppInfo.Version));
         builder.Services
             .AddArchiveXInfrastructure(paths)
             .AddArchiveXApplication()
             .AddArchiveXStorage()
             .AddArchiveXIndexing()
-            .AddArchiveXPreview();
+            .AddArchiveXPreview()
+            .AddArchiveXDiagnostics();
 
         builder.Services.AddSingleton<ILocalizer, ResourceLocalizer>();
         builder.Services.AddSingleton<ThemeService>();
@@ -82,6 +84,12 @@ public partial class App : Microsoft.UI.Xaml.Application
         builder.Services.AddTransient<SourcesViewModel>();
         builder.Services.AddTransient<CollectionsViewModel>();
         builder.Services.AddTransient<TagsViewModel>();
+        builder.Services.AddTransient<BackgroundTasksViewModel>();
+        builder.Services.AddTransient<IntegrityViewModel>();
+        builder.Services.AddTransient<DuplicatesViewModel>();
+        builder.Services.AddTransient<ActivityViewModel>();
+        builder.Services.AddTransient<RecoveryViewModel>();
+        builder.Services.AddTransient<DiagnosticsViewModel>();
 
         return builder.Build();
     }
@@ -97,6 +105,10 @@ public partial class App : Microsoft.UI.Xaml.Application
         {
             await _host.StartAsync();
 
+            // A restore the user confirmed in the previous session is applied before anything opens the database
+            // (the current database is preserved, never deleted).
+            ApplyScheduledRestore();
+
             // Create/migrate the library database before any page queries it. Failures do not throw:
             // the database reports State = Failed and the UI explains it instead of crashing.
             var database = _host.Services.GetRequiredService<ILibraryDatabase>();
@@ -104,7 +116,7 @@ public partial class App : Microsoft.UI.Xaml.Application
             if (database.State == DatabaseState.Ready)
             {
                 await RecoverInterruptedImportsAsync();
-                StartPreviewHousekeeping();
+                await StartJobsAsync();
             }
 
             _window = _host.Services.GetRequiredService<MainWindow>();
@@ -119,27 +131,51 @@ public partial class App : Microsoft.UI.Xaml.Application
         }
     }
 
-    /// <summary>
-    /// Background, non-blocking: removes "open with" copies older than a day and trims the thumbnail cache to its limit.
-    /// Both only ever touch ArchiveX's cache folder.
-    /// </summary>
-    private void StartPreviewHousekeeping()
+    private void ApplyScheduledRestore()
     {
-        var copies = _host.Services.GetRequiredService<TemporaryCopies>();
-        var cache = _host.Services.GetRequiredService<ArchiveX.Application.Preview.IThumbnailCache>();
-        _ = Task.Run(async () =>
+        try
         {
-            try
+            var paths = _host.Services.GetRequiredService<ArchiveX.Application.Abstractions.IAppPaths>();
+            var clock = _host.Services.GetRequiredService<ArchiveX.Application.Abstractions.IClock>();
+            var logger = _host.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Restore");
+            _host.Services.GetRequiredService<StartupState>().Restore =
+                ArchiveX.Infrastructure.Persistence.DatabaseRestorer.ApplyPendingRestore(paths, clock.UtcNow, logger);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            Log.Error(ex, "A scheduled database restore could not be read or applied; the current database was kept");
+        }
+    }
+
+    /// <summary>
+    /// Starts the persistent job engine (after import recovery, so no import is running): reconciles jobs left running by
+    /// a crash, resumes what is safe to resume, and queues routine maintenance (cache trim, quick database check,
+    /// incremental vault verification) at maintenance priority.
+    /// </summary>
+    private async Task StartJobsAsync()
+    {
+        try
+        {
+            await _host.Services.GetRequiredService<ArchiveX.Application.Jobs.JobScheduler>().StartAsync();
+            var restore = _host.Services.GetRequiredService<StartupState>().Restore;
+            if (restore is not null)
             {
-                var removed = copies.Cleanup(TimeSpan.FromDays(1));
-                var trimmed = await cache.TrimAsync();
-                Log.Information("Preview housekeeping: {Copies} temporary copies removed, {Thumbnails} thumbnails trimmed", removed, trimmed);
+                await _host.Services.GetRequiredService<ArchiveX.Application.Activity.IActivityLog>().RecordAsync(
+                    new ArchiveX.Application.Activity.NewActivity(ArchiveX.Domain.Jobs.ActivityCategory.Recovery,
+                        restore.Succeeded ? ArchiveX.Domain.Jobs.ActivityResult.Succeeded : ArchiveX.Domain.Jobs.ActivityResult.Failed,
+                        restore.Succeeded ? "recovery.restore.applied" : "recovery.restore.failed", restore.Message)
+                    {
+                        Arguments = [restore.BackupFileName],
+                    });
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                Log.Warning(ex, "Preview housekeeping failed; it is retried at the next start");
-            }
-        });
+
+            var queued = await _host.Services.GetRequiredService<ArchiveX.Application.Integrity.MaintenancePlanner>().PlanAsync();
+            Log.Information("Maintenance planned: {Queued} job(s) queued", queued);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or System.Data.Common.DbException)
+        {
+            Log.Error(ex, "The job engine could not start; background tasks will be retried at the next start");
+        }
     }
 
     /// <summary>Cleans up imports interrupted by a previous crash before any new import can start.</summary>
@@ -160,6 +196,12 @@ public partial class App : Microsoft.UI.Xaml.Application
     {
         try
         {
+            // Graceful stop first: running jobs save a checkpoint and are recorded as interrupted (resumed at next start).
+            using (var jobsTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(5)))
+            {
+                await _host.Services.GetRequiredService<ArchiveX.Application.Jobs.JobScheduler>().StopAsync(jobsTimeout.Token);
+            }
+
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
             await _host.StopAsync(timeout.Token);
         }

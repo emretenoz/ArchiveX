@@ -21,6 +21,12 @@ public static class NavigationCatalog
     public const string Collections = "Collections";
     public const string Tags = "Tags";
     public const string Recent = "Recent";
+    public const string Duplicates = "Duplicates";
+    public const string Integrity = "Integrity";
+    public const string Tasks = "Tasks";
+    public const string Recovery = "Recovery";
+    public const string Activity = "Activity";
+    public const string Diagnostics = "Diagnostics";
     public const string Settings = "Settings";
 
     private static readonly Dictionary<string, NavigationSection> Sections = new(StringComparer.Ordinal)
@@ -33,10 +39,12 @@ public static class NavigationCatalog
         [Collections] = new(Collections, typeof(CollectionsPage)),
         [Tags] = new(Tags, typeof(TagsPage)),
         [Recent] = new(Recent, typeof(LibraryPage)),
-        // Duplicate detection needs content hashes of referenced files, which arrive with the job engine.
-        ["Duplicates"] = new("Duplicates", typeof(PlaceholderPage), 6),
-        ["Integrity"] = new("Integrity", typeof(PlaceholderPage), 6),
-        ["Activity"] = new("Activity", typeof(PlaceholderPage), 6),
+        [Duplicates] = new(Duplicates, typeof(DuplicatesPage)),
+        [Integrity] = new(Integrity, typeof(IntegrityPage)),
+        [Tasks] = new(Tasks, typeof(BackgroundTasksPage)),
+        [Recovery] = new(Recovery, typeof(RecoveryPage)),
+        [Activity] = new(Activity, typeof(ActivityPage)),
+        [Diagnostics] = new(Diagnostics, typeof(DiagnosticsPage)),
         [Settings] = new(Settings, typeof(SettingsPage)),
     };
 

@@ -82,7 +82,7 @@ public sealed class SqliteActivityLog : IActivityLog
                 using var command = c.Command(null, """
                     SELECT id, occurred_utc, category, result, kind, message, item_id, job_id, details_json
                     FROM ActivityLog
-                    WHERE ($before IS NULL OR id < $before)
+                    WHERE id < $before
                       AND ($category IS NULL OR category = $category)
                       AND ($result IS NULL OR result = $result)
                       AND ($from IS NULL OR occurred_utc >= $from)
@@ -91,7 +91,7 @@ public sealed class SqliteActivityLog : IActivityLog
                     ORDER BY id DESC
                     LIMIT $limit
                     """,
-                    ("$before", query.BeforeId), ("$category", query.Category is { } cat ? (int)cat : null),
+                    ("$before", query.BeforeId ?? long.MaxValue), ("$category", query.Category is { } cat ? (int)cat : null),
                     ("$result", query.Result is { } res ? (int)res : null), ("$from", query.FromUtc?.ToDb()), ("$to", query.ToUtc?.ToDb()),
                     ("$job", query.JobId?.ToDb()), ("$limit", limit + 1));
                 using var r = command.ExecuteReader();

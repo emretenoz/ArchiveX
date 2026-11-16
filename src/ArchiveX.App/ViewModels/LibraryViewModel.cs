@@ -4,10 +4,12 @@ using System.Globalization;
 using ArchiveX.App.Navigation;
 using ArchiveX.App.Services;
 using ArchiveX.Application.Catalog;
+using ArchiveX.Application.Jobs;
 using ArchiveX.Application.Organization;
 using ArchiveX.Application.Preview;
 using ArchiveX.Application.Sources;
 using ArchiveX.Application.Storage;
+using ArchiveX.Domain.Jobs;
 using ArchiveX.Domain.Library;
 using ArchiveX.Domain.Organization;
 using ArchiveX.Domain.Search;
@@ -22,7 +24,7 @@ namespace ArchiveX.App.ViewModels;
 /// tag: always-visible search, optional filter panel, sorting, a paged virtualized list, details with physical
 /// locations, tags, collections and favorites, bulk actions on a multi-selection, and managed import.
 /// </summary>
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "CancellationTokenSources are created and disposed within each operation. Making transient view models IDisposable would make the DI root container retain them.")]
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "The search-delay CancellationTokenSource is created and disposed within each operation. Making transient view models IDisposable would make the DI root container retain them.")]
 public sealed partial class LibraryViewModel : ObservableObject
 {
     private const int PageSize = 200;
@@ -39,12 +41,13 @@ public sealed partial class LibraryViewModel : ObservableObject
     private readonly ICollectionService _collections;
     private readonly ITagService _tags;
     private readonly ISourceService _sources;
-    private readonly IManagedImporter _importer;
+    private readonly IJobScheduler _scheduler;
+    private readonly IJobStore _jobStore;
     private readonly IManagedStorageLocation _vault;
     private readonly ILocalizer _l;
     private readonly ILogger<LibraryViewModel> _logger;
     private readonly IThumbnailService _thumbnails;
-    private CancellationTokenSource? _importCts;
+    private Guid? _importJobId;
     private CancellationTokenSource? _searchDelayCts;
     private LibraryScope _scope = new(LibraryScopeKind.Section, NavigationCatalog.AllFiles);
     private ItemQuery _scopeDefaults = new();
@@ -58,7 +61,8 @@ public sealed partial class LibraryViewModel : ObservableObject
         ICollectionService collections,
         ITagService tags,
         ISourceService sources,
-        IManagedImporter importer,
+        IJobScheduler scheduler,
+        IJobStore jobStore,
         IManagedStorageLocation vault,
         ILocalizer localizer,
         ILogger<LibraryViewModel> logger,
@@ -70,7 +74,8 @@ public sealed partial class LibraryViewModel : ObservableObject
         _collections = collections;
         _tags = tags;
         _sources = sources;
-        _importer = importer;
+        _scheduler = scheduler;
+        _jobStore = jobStore;
         _vault = vault;
         _l = localizer;
         _logger = logger;
@@ -988,64 +993,87 @@ public sealed partial class LibraryViewModel : ObservableObject
             return;
         }
 
-        _importCts = new CancellationTokenSource();
+        // The import runs as a durable background job: it continues if this page is left, survives a restart (the user
+        // resumes it from Recovery), and appears in Background Tasks. This view model only observes it.
         IsImporting = true;
         HasMessage = false;
-        var imported = 0;
-        var deduplicated = 0;
-        var failures = new List<string>();
+        ImportProgress = 0;
+        ImportStatus = _l.Format("Library_Importing", 1, paths.Count, Path.GetFileName(paths[0]));
+        var dispatcher = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+        void OnChanged(object? sender, JobChangedEventArgs e)
+        {
+            if (e.Job.Id == _importJobId && e.LiveProgress is { } p)
+            {
+                dispatcher.TryEnqueue(() =>
+                {
+                    ImportProgress = p.BytesTotal is > 0 ? p.BytesDone * 100.0 / p.BytesTotal.Value : 0;
+                    ImportStatus = _l.Format("Library_Importing", Math.Min(p.ItemsDone + 1, paths.Count), paths.Count, p.Detail ?? string.Empty);
+                });
+            }
+        }
+
+        _scheduler.JobChanged += OnChanged;
         try
         {
-            for (var i = 0; i < paths.Count; i++)
+            var files = paths.Select(p => new ImportBatchFile(p) { AttachToItemId = attachTo }).ToArray();
+            var subject = paths.Count == 1 ? Path.GetFileName(paths[0]) : _l.Format("Jobs_FilesSubject", paths.Count);
+            var job = (await _scheduler.EnqueueAsync(JobRequests.Import(files, subject))).Job;
+            _importJobId = job.Id;
+            var final = await _scheduler.WaitForSettledAsync(job.Id);
+            var failures = (await _jobStore.GetErrorsAsync(job.Id, 20))
+                .Where(e => e.Severity == JobErrorSeverity.Item)
+                .Select(e => $"{Path.GetFileName(e.Target ?? string.Empty)}: {ImportErrorText(e)}")
+                .ToList();
+            if (final.State == JobState.Completed && final.ResultJson is { } json)
             {
-                var name = Path.GetFileName(paths[i]);
-                ImportStatus = _l.Format("Library_Importing", i + 1, paths.Count, name);
-                ImportProgress = 0;
-                var progress = new Progress<ImportProgress>(p =>
+                var r = JobJson.Deserialize<ArchiveX.Storage.Import.ImportBatchResult>(json, "result");
+                var summary = _l.Format("Library_ImportSummary", r.Imported, r.Deduplicated, r.Failed);
+                if (failures.Count > 0)
                 {
-                    ImportProgress = p.TotalBytes == 0 ? 100 : p.BytesProcessed * 100.0 / p.TotalBytes;
-                    ImportStatus = _l.Format("Library_Importing", i + 1, paths.Count, name) + " · " + _l.GetString("ImportStage_" + p.Stage);
-                });
+                    summary += Environment.NewLine + string.Join(Environment.NewLine, failures.Take(5));
+                }
 
-                try
-                {
-                    var result = await _importer.ImportAsync(new ImportRequest(paths[i]) { AttachToItemId = attachTo }, progress, _importCts.Token);
-                    imported++;
-                    if (result.Deduplicated)
-                    {
-                        deduplicated++;
-                    }
-                }
-                catch (ImportException ex)
-                {
-                    _logger.LogWarning(ex, "Import of {Path} failed", paths[i]);
-                    failures.Add($"{name}: {Labels.ImportFailure(ex, _l)}");
-                }
-                catch (OperationCanceledException)
-                {
-                    failures.Add($"{name}: {_l.GetString("Library_ImportCancelled")}");
-                    break;
-                }
+                ShowMessage(r.Failed == 0 ? InfoBarSeverity.Success : r.Imported > 0 ? InfoBarSeverity.Warning : InfoBarSeverity.Error, summary);
             }
+            else
+            {
+                var key = final.State switch
+                {
+                    JobState.Cancelled => "Library_ImportJobCancelled",
+                    JobState.Failed => "Library_ImportJobFailed",
+                    _ => "Library_ImportJobStopped",
+                };
+                ShowMessage(final.State == JobState.Failed ? InfoBarSeverity.Error : InfoBarSeverity.Warning,
+                    _l.Format(key, final.Error ?? string.Empty, ReliabilityText.State(final.State, _l)));
+            }
+        }
+        catch (Exception ex) when (ex is DbException or InvalidOperationException or JobFailedException)
+        {
+            _logger.LogWarning(ex, "Import job could not be queued or observed");
+            ShowMessage(InfoBarSeverity.Error, ex.Message);
         }
         finally
         {
+            _scheduler.JobChanged -= OnChanged;
             IsImporting = false;
-            _importCts.Dispose();
-            _importCts = null;
+            _importJobId = null;
         }
 
-        var summary = _l.Format("Library_ImportSummary", imported, deduplicated, failures.Count);
-        if (failures.Count > 0)
-        {
-            summary += Environment.NewLine + string.Join(Environment.NewLine, failures.Take(5));
-        }
-
-        ShowMessage(failures.Count == 0 ? InfoBarSeverity.Success : imported > 0 ? InfoBarSeverity.Warning : InfoBarSeverity.Error, summary);
         await RefreshAsync();
     }
 
-    public void CancelImport() => _importCts?.Cancel();
+    public void CancelImport()
+    {
+        if (_importJobId is { } id)
+        {
+            _ = _scheduler.CancelAsync(id);
+        }
+    }
+
+    private string ImportErrorText(JobErrorRecord error) =>
+        error.Code.StartsWith("import.", StringComparison.Ordinal) && Enum.TryParse<ImportFailure>(error.Code["import.".Length..], out var reason)
+            ? _l.GetString("ImportFailure_" + reason)
+            : error.Message;
 
     public void ReportError(string message) => ShowMessage(InfoBarSeverity.Error, message);
 

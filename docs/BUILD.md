@@ -54,3 +54,22 @@ Run only the performance measurements and save the numbers:
 ```powershell
 $env:ARCHIVEX_PERF_OUT = "$env:TEMP\archivex-perf.txt"; dotnet test --project tests\ArchiveX.Preview.Tests\ArchiveX.Preview.Tests.csproj -- --filter-class "*PerformanceMeasurements"
 ```
+
+## Reliability checks (Phase 6)
+
+Release build and the full suite (the 1,000,000-item stress test skips itself unless asked for):
+```bash
+dotnet build ArchiveX.sln -c Release --no-incremental
+```
+```bash
+dotnet test --solution ArchiveX.sln -c Release
+```
+
+Measurements, including the 1,000,000-item stress run (several minutes, about 1 GB of temporary disk under `%TEMP%\ArchiveX.Tests`):
+```powershell
+$env:ARCHIVEX_PERF_OUT = "$env:TEMP\archivex-perf6.txt"; $env:ARCHIVEX_STRESS = "1"; dotnet test --project tests\ArchiveX.Integration.Tests\ArchiveX.Integration.Tests.csproj -- --filter-class "*ReliabilityPerformanceMeasurements"
+```
+
+Manual checks always use an isolated data folder (`ARCHIVEX_DATA_DIR`) and generated files. Forced-termination checks
+(`Stop-Process -Force` while a verification runs) are safe there: the next start reconciles the job as interrupted and resumes it.
+A scheduled database restore is applied at the next start; the replaced database is kept in `library\preserved\`.

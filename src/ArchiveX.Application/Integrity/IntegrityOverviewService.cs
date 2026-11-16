@@ -223,19 +223,23 @@ public sealed class IntegrityOverviewService
 public sealed class MaintenancePlanner
 {
     private readonly IJobScheduler _scheduler;
+    private readonly IJobStore _jobs;
     private readonly IIntegrityStore _integrity;
     private readonly IDatabaseHealth _health;
     private readonly IClock _clock;
 
-    public MaintenancePlanner(IJobScheduler scheduler, IIntegrityStore integrity, IDatabaseHealth health, IClock clock)
+    public MaintenancePlanner(IJobScheduler scheduler, IJobStore jobs, IIntegrityStore integrity, IDatabaseHealth health, IClock clock)
     {
         _scheduler = scheduler ?? throw new ArgumentNullException(nameof(scheduler));
+        _jobs = jobs ?? throw new ArgumentNullException(nameof(jobs));
         _integrity = integrity ?? throw new ArgumentNullException(nameof(integrity));
         _health = health ?? throw new ArgumentNullException(nameof(health));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
     }
 
     public static TimeSpan VaultInterval { get; } = TimeSpan.FromDays(7);
+
+    public static TimeSpan CacheInterval { get; } = TimeSpan.FromDays(1);
 
     public static TimeSpan DatabaseInterval { get; } = TimeSpan.FromDays(1);
 
@@ -258,7 +262,12 @@ public sealed class MaintenancePlanner
             queued += (await _scheduler.EnqueueAsync(JobRequests.VerifyVault(JobPriority.Maintenance, incremental: true, MaintenanceThrottleMiBPerSecond), cancellationToken).ConfigureAwait(false)).Created ? 1 : 0;
         }
 
-        queued += (await _scheduler.EnqueueAsync(JobRequests.CacheMaintenance(), cancellationToken).ConfigureAwait(false)).Created ? 1 : 0;
+        var lastCache = await _jobs.ListAsync(new JobListQuery { States = [JobState.Completed], Kind = JobKind.CacheMaintenance, Limit = 1 }, cancellationToken).ConfigureAwait(false);
+        if (lastCache.Count == 0 || lastCache[0].FinishedUtc is not { } finished || now - finished > CacheInterval)
+        {
+            queued += (await _scheduler.EnqueueAsync(JobRequests.CacheMaintenance(), cancellationToken).ConfigureAwait(false)).Created ? 1 : 0;
+        }
+
         return queued;
     }
 }

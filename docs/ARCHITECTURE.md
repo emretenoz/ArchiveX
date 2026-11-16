@@ -1,6 +1,6 @@
 # ArchiveX Architecture
 
-Status: living document. Last updated: 2026-11-16 (Phase 5).
+Status: living document. Last updated: 2026-11-16 (Phase 6).
 
 ArchiveX is a local-first digital asset management and archival application for Windows.
 It manages two kinds of content in one library:
@@ -67,8 +67,8 @@ ArchiveX/
 - Serilog is created before the host so that startup failures are logged.
 - WinUI pages need parameterless constructors for `Frame.Navigate`; pages resolve their view model
   from `App.Services`. This service-locator use is confined to page code-behind.
-- Long-running work (indexing, imports, integrity scans) will run as hosted background services with
-  bounded channels, never on the UI thread.
+- Long-running work (scans, imports, verification, duplicate analysis, database checks) runs as persistent jobs in the
+  in-process job engine (section 11), never on the UI thread.
 
 ## 4. Application data locations
 
@@ -78,7 +78,9 @@ ArchiveX/
 | UI preferences | `<root>\settings.json` (+ `.bak` previous version, `.corrupt-<UTC stamp>` quarantined files) |
 | Logs | `<root>\logs\archivex-YYYYMMDD.log` (14 files retained, 20 MB roll) |
 | Library database | `<root>\library\archivex.db` (SQLite, WAL) |
-| Automatic DB backups | `<root>\library\backups\` (written before every migration of an existing database) |
+| DB backups | `<root>\library\backups\` (before every migration, before a search index rebuild, and on request; never overwritten) |
+| Staged restore | `<root>\library\restore-pending.json` (scheduled, confirmed restore) and `restore-outcome.json` (last result) |
+| Preserved databases | `<root>\library\preserved\before-restore-<UTC>\` (the database replaced by a restore; never deleted by ArchiveX) |
 | Managed vault | `<root>\vault` by default (`blobs/`, `staging/`, `quarantine/`); user-configurable while empty |
 | Thumbnail cache | `<root>\cache\thumbnails\ab\<key>.axt` — derived data, size-limited (setting), safe to delete |
 | "Open with" copies of vault items | `<root>\cache\open\<guid>\<item name>` — read-only, removed after one day |
@@ -156,7 +158,7 @@ no blob is registered — ArchiveX never moves stored data on its own — and ma
 File: `<root>\library\archivex.db`. Every connection sets `foreign_keys=ON`, `busy_timeout=5000`,
 `synchronous=FULL` (durability over speed). WAL journal mode is persistent and enabled by the migration runner.
 
-**Schema (migrations 0001–0003, `STRICT` tables):**
+**Schema (migrations 0001–0004, `STRICT` tables):**
 
 | Table | Purpose |
 |---|---|
@@ -168,7 +170,7 @@ File: `<root>\library\archivex.db`. Every connection sets `foreign_keys=ON`, `bu
 | `Tags`, `ItemTags` | Tags with case-insensitive unique `name_key` and `#RRGGBB` color. |
 | `FileVersions`, `Metadata` | Retained versions (future) and key/value metadata (`content.text` feeds search). |
 | `IndexDocuments`, `ItemSearch` | `doc_id` ↔ item map and the FTS5 table (`unicode61 remove_diacritics 2`, prefix 2/3). |
-| `ImportJobs`, `BackgroundJobs`, `IntegrityChecks`, `ActivityLog`, `Settings` | Recovery journal, job engine, integrity history, activity, library-scoped settings. |
+| `ImportJobs`, `BackgroundJobs`, `JobErrors`, `IntegrityChecks`, `ActivityLog`, `Settings` | Per-file import journal (linked to its batch job), persistent jobs and their structured errors, integrity runs, activity history (category/result/job), library-scoped settings. Migration 0004 also adds `ManagedBlobs.verify_*` and `FileLocations.content_hash` + the size/time it was computed for. |
 | `schema_migrations` | Applied migrations with SHA-256 checksums. |
 
 Conventions: ids are UUID text, times are Unix milliseconds (UTC), enums store pinned numeric values.
@@ -235,7 +237,7 @@ Enum numeric values that are persisted are pinned by `EnumContractTests`.
 - Teal accent via `SystemAccentColor*` overrides in `Styles/Theme.xaml`; light/dark/system theme persisted.
 - All strings in `Strings/<lang>/Resources.resw` (en-US, tr-TR); XAML uses `x:Uid`, code uses `ILocalizer`.
   Tests verify key parity, non-empty values, placeholder parity and that every `x:Uid` has resources.
-- Unimplemented sections show an honest placeholder naming the planned phase. No fake data anywhere.
+- Every sidebar section is implemented (Phase 6 replaced the last placeholders). No fake data anywhere.
 - All Files / Managed Archive use a virtualized `ListView` with keyset pages loaded on demand (`IncrementalCollection`);
   the details pane lists every physical copy ("where the bytes are stored").
 - One `LibraryPage` serves All Files, Managed Archive, Favorites, Recent and the view of one collection or tag. The
@@ -265,6 +267,13 @@ Enum numeric values that are persisted are pinned by `EnumContractTests`.
   word wrap, "Show more". Media: facts, poster, Play (playback never starts by itself). Unsupported/failed/offline/
   online-only/password states explain what happened and what can be done.
 - Settings: thumbnail cache size (128 MB–8 GB), usage, "Clear thumbnail cache".
+- Phase 6 pages (section 11): **Background Tasks** (filter active / needs attention / finished / all; per-row pause, resume,
+  retry, cancel, dismiss, details with the error history — only the actions valid for the state are shown), **Integrity
+  Center** (database, managed storage and operations cards with "not checked yet"/"unknown" states, recommendations, blob
+  problems, running checks), **Duplicates**, **Activity** (filters, keyset "show older"), **Recovery**, **Diagnostics**.
+  Pages subscribe to scheduler events while visible and coalesce bursts into one refresh (400 ms). Library imports and folder
+  scans are durable jobs: the page observes them and they keep running if the page is left. Consequential confirmations
+  (cancel, restore, clear cache) default to "Cancel".
 
 ## 8. Logging and privacy
 
@@ -283,6 +292,13 @@ Enum numeric values that are persisted are pinned by `EnumContractTests`.
   by byte (including RC4-encrypted ones), WAV, text in several encodings, corrupt and mislabelled files. No personal or
   downloaded files are used. `scripts/new-preview-samples.ps1` creates the same kinds of files for manual checks.
 - `PerformanceMeasurements` writes measured timings to the file named by `ARCHIVEX_PERF_OUT`.
+- Phase 6 failure injection (`ArchiveX.Integration.Tests/Reliability`, `ArchiveX.Infrastructure.Tests/Jobs`): process
+  termination is simulated by tearing the service provider down without a graceful stop (`JobScheduler.Dispose` cancels
+  handlers and records nothing, like a killed process); a stuck copy has its handle closed as the OS would. Disk full and
+  mid-copy blocking use `ImporterHooks`; locked files use `FileShare.None`; permission changes use a deny ACL; an unplugged
+  vault drive is simulated by moving the vault folder away; database corruption overwrites pages of a disposable copy.
+  `ReliabilityPerformanceMeasurements` covers verification, duplicates, queue/cancel latency, checks at 100k items, and a
+  1,000,000-item run when `ARCHIVEX_STRESS=1`.
 
 ## 10. Preview and media (Phase 5)
 
@@ -363,3 +379,145 @@ version" or "recorded on … — not reachable now". `content.text` (search) is 
 - "Open with the default app" needs a click. Programs and scripts (by extension or by content) are never launched.
   Vault blobs are never handed out: a read-only, named temporary copy is opened instead.
 - PDF passwords are passed to the renderer for one attempt and are not stored, logged or kept in the control.
+
+## 11. Reliability, integrity and diagnostics (Phase 6)
+
+### 11.1 Persistent job engine
+```
+UI (Background Tasks, Integrity, Duplicates, Recovery, Library import, Sources scan)
+        │  IJobScheduler (Application/Jobs)                  JobChanged events → UI dispatcher
+        ▼
+JobScheduler ── one dispatcher loop + bounded workers ── IJobHandler[] (one per JobKind, from every layer)
+        │                                                  FolderScan (Indexing) · ManagedImport, BlobVerification,
+        ▼                                                  DuplicateAnalysis (Storage) · DatabaseCheck, SearchIndexRebuild
+IJobStore = SqliteJobStore (BackgroundJobs, JobErrors)     (Infrastructure) · CacheMaintenance (Preview)
+```
+- **SQLite is the source of truth.** Every state change is one conditional `UPDATE … WHERE id = $id AND state = $from` in a
+  short `BEGIN IMMEDIATE` transaction; no transaction is ever held open during file work. A cancel racing with completion
+  therefore ends in exactly one final state.
+- **Bounded concurrency:** `DiskSlots` (default 1: HDD friendly) and `CpuSlots` (default min(2, cores/4)) plus exclusive
+  lock keys (`database`, `source:{id}`, `cache`). No thread per job: handlers run on the thread pool inside the slots.
+- **Priorities:** User (2) > Normal (1) > Maintenance (0); within a priority, oldest first. A pausable maintenance job
+  yields its slot to a waiting user job and is re-queued (it continues from its checkpoint).
+- **Per-blob gate** (`BlobGate`, Storage): an import finalizing a blob and a verification reading it never overlap.
+- **Deduplication:** `dedup_key` with a partial unique index over active states (Pending/Running/Paused/Interrupted).
+  Asking again for a paused or interrupted user job resumes it. Imports are never deduplicated (importing twice is a choice).
+- **Checkpoints:** handlers save a small JSON checkpoint at most every 2 s (results first, then the checkpoint: a crash
+  repeats a little work, never skips any). Progress is published live (throttled to 250 ms) and persisted with checkpoints.
+
+**State transitions** (`Domain/Jobs/JobTransitions`; anything else is rejected):
+
+| From | To | When |
+|---|---|---|
+| Pending | Running | claimed by the dispatcher (attempt + 1) |
+| Pending | Paused / Cancelled | user |
+| Running | Completed | handler returned after verifying its effects |
+| Running | Pending | transient failure with attempts left (retry at `next_attempt_utc`), or yield to a user job |
+| Running | Failed | permanent failure, or transient failure after the last attempt |
+| Running | Paused / Cancelled | user (pause only for kinds that can pause; takes effect at the next checkpoint/await) |
+| Running | Interrupted | graceful shutdown, or startup reconciliation after a crash |
+| Paused / Interrupted | Pending | user resume, or automatic resume at start (kinds with `ResumePolicy.Automatic`) |
+| Interrupted | Cancelled / Failed | user cancel / no handler for the kind |
+| Failed / Cancelled | Pending | user retry (attempt counter reset, checkpoint kept) |
+
+**Retry:** transient = sharing/lock violation, device not ready, busy database, timeout, vault drive unavailable;
+permanent = disk full, access denied, not found, invalid data, programming errors. Backoff `2 s · 2^(attempt−1)`, capped at
+5 min; default 3 attempts (scan, import, checks: 2). Each failed attempt is a `JobErrors` row (severity transient /
+permanent / item, code, message, target). Item-level failures (one file) never fail the whole job.
+
+**Shutdown vs. termination:** closing the window calls `StopAsync` (5 s budget): running handlers stop at the next await and
+are recorded as "Interrupted — ArchiveX was closed". A forced termination records nothing; at the next start
+`ReconcileAfterRestartAsync` turns every `Running` row into "Interrupted — stopped unexpectedly" (or Paused/Cancelled when
+that was requested before the stop), records `job.interrupted` activity, and re-queues kinds that resume automatically.
+Imports resume only when the user says so (Recovery page): the source drive may be gone, and copying is the user's call.
+
+| Kind | Resource | Pause | After a crash | Lock | Notes |
+|---|---|---|---|---|---|
+| FolderScan | Disk | no (a walk restarts anyway) | automatic | `source:{id}` | idempotent reconciliation |
+| ManagedImport | Disk | between files | user decision | — | journal rows link to the job: committed files are never imported twice |
+| BlobVerification | Disk | yes | automatic | — | keyset by hash; optional throttle (maintenance: 64 MiB/s) |
+| DuplicateAnalysis | Disk | yes | automatic | — | keyset by (size, location id) |
+| DatabaseCheck | CPU | no | automatic | `database` | quick / full |
+| SearchIndexRebuild | CPU | no | automatic | `database` | verified backup first, full check after |
+| CacheMaintenance | CPU | no | automatic | `cache` | thumbnail trim + old "open with" copies |
+
+Thumbnail generation stays on demand (the cache is disposable and generations are already deduplicated and cancellable);
+text/metadata extraction into `content.text` has no extractor yet. Neither is a durable job.
+
+**Maintenance planner** (at start, maintenance priority): quick database check if the last is older than 1 day; incremental
+vault verification (skips blobs verified in the last 30 days) if the last run is older than 7 days; cache maintenance at most
+once a day. Nothing is repaired or deleted automatically.
+
+### 11.2 Managed blob verification
+For each blob (keyset pages of 100): canonical path (`relative_path` must equal the content address) → presence → size →
+streamed SHA-256 (one pooled 1 MiB buffer, `FileShare.Read`, cancellable between reads) → result stored in
+`ManagedBlobs.verify_status / last_checked_utc / verify_detail` (`last_verified_utc` only moves on success). Statuses:
+Verified, Missing, Inaccessible (locked, access denied, read error), HashMismatch, SizeMismatch, PathMismatch.
+A missing file is only reported as Missing while the vault folder itself is reachable; a disconnected vault drive stops the
+run (`vault.unavailable`, transient, progress kept) and, after the last attempt, records an "Unknown" run — no blob is ever
+marked missing because its drive is absent. After the blob pass the `blobs/` folder is listed to count files the catalog does
+not describe (reported with up to 20 relative names; never deleted), plus quarantine and staging file counts.
+Verification never writes to the vault: damaged blobs are left exactly where they are. **A successful scan is not a backup.**
+`verify_status` reflects integrity scans only; the import-time re-read is recorded as `last_verified_utc`.
+
+### 11.3 Database checks, backups and restore
+- **Quick** (`PRAGMA quick_check(100)`, `foreign_key_check`, migration history vs. embedded scripts incl. checksums,
+  `user_version`, journal mode) and **Full** (`integrity_check(100)` instead of quick_check, plus FTS5 `integrity-check`,
+  unindexed items, items without any physical copy). Checks open their own connection and work even when the library failed
+  to initialize; SQLite errors such as `SQLITE_CORRUPT`/`NOTADB` become findings. Results go to `IntegrityChecks` (JSON report).
+- **Backups** use SQLite's online backup into `library/backups/` (never overwriting), are converted to rollback-journal mode
+  (one self-contained file) and are **validated** by opening them read-only: `integrity_check`, ArchiveX migration history and
+  checksums, schema not newer than the app, row counts, SHA-256 of the file. Only a validated backup is offered for restore.
+- **Restore is staged:** the user validates and confirms → `library/restore-pending.json` (path + SHA-256) → at the next
+  start, before anything opens the database, `DatabaseRestorer` re-checks the hash and `integrity_check`, **moves** the current
+  `.db/-wal/-shm` to `library/preserved/before-restore-<UTC>/`, copies the backup in under a temporary name, verifies it and
+  renames it into place. Any failure puts the preserved files back; the marker is removed either way (no restore loop).
+  The outcome is shown on the Recovery page and recorded as activity. Vault files imported after the backup stay in the vault
+  and are reported as unregistered by the next verification.
+- Repairs never run on their own. The only repair (search index rebuild) writes a verified backup first.
+
+### 11.4 Duplicate detection
+Candidates: referenced locations of non-trashed items, available, size > 0, whose size equals another live referenced copy or
+a managed blob, and whose stored hash is missing or stale (walked by `(size, id)` keyset on `IX_FileLocations_RefSize`). Each
+candidate is re-checked on disk (exists, size and write time equal the catalog, not online-only, not a link), hashed
+read-only, and the hash is kept only if the file did not change while it was read and the row still has the same size/time
+(conditional update). A stored hash counts only while `hashed_size`/`hashed_write_utc` match the location. Groups = equal
+SHA-256 with ≥ 2 **physical** copies; a managed blob is one copy however many items share it (blobs shared by several items are
+reported separately, never as duplicates). "Extra bytes" = (copies − 1) × size, an estimate. Scans never hash. Offline,
+online-only, locked, changed and missing files are skipped and listed as item errors. The page only offers non-destructive
+actions: collect the items into a collection, copy paths.
+
+### 11.5 Activity history
+`ActivityLog` rows carry category, result, kind, optional item/job ids, an English fallback message, up to 8 arguments
+(≤ 400 chars each) for the localized text, and optional error details (≤ 2000 chars). Never file contents, credentials or
+tokens. History rows are written in the same transaction as the change they describe where possible (imports, trash,
+sources). Keyset pagination (`id < $before`), filters by category, result, time range and job.
+
+### 11.6 Recovery
+Interrupted/paused/failed jobs (resume, retry, cancel, dismiss — dismiss only hides from the attention list), file imports
+that did not finish (import again, only if the original still exists; the original is only read), storage inconsistencies
+(link to the Integrity Center), abandoned temporary data and backups. Temporary data = `vault/staging/*.partial` not owned by a
+running journal row while no import runs, and "open with" copies older than an hour. Deletion is two-step: the page lists
+every path, the user confirms the exact list, each source re-validates the path against its own gate before deleting, the
+result is verified (file gone) and recorded. Originals, blobs and quarantine are never candidates.
+
+### 11.7 Diagnostics
+Snapshot: versions, OS/runtime, database state and schema, data/vault/log folders, database + WAL size, thumbnail cache,
+vault free space, job counts, recent failures, sources. Export (`archivex-diagnostics` JSON, format version 1) is written where
+the user chooses (temp file + rename) and never uploaded. **Redaction by default:** known roots become `<data>`, `<vault>`,
+`<source-N>`, `%USERPROFILE%`; any other absolute or UNC path becomes `<path>`; the Windows user name becomes `<user>`;
+secret-looking values (password, token, API key, authorization/bearer, cookie) are always masked, even in detailed exports.
+File names, hashes, job payloads/subjects and activity messages are omitted unless the user opts in to the detailed export
+(a warning is shown).
+
+### 11.8 Resource limits
+| Resource | Limit |
+|---|---|
+| Worker slots | Disk 1, CPU min(2, logical CPUs / 4); one dispatcher loop |
+| Read buffer per verification/hash | 1 MiB (pooled) |
+| Pages | blobs 100, hash candidates 200, activity ≤ 500, jobs ≤ 1000 |
+| Checkpoint / progress | ≤ every 2 s / 250 ms |
+| Retries | ≤ 20 attempts (default 2–3), backoff ≤ 5 min |
+| Error text | job error 2000 chars, activity 1000 / 2000 chars |
+| Completed jobs | pruned after 90 days (failed/cancelled are kept) |
+| Shutdown | 5 s for jobs, then 5 s for the host |
