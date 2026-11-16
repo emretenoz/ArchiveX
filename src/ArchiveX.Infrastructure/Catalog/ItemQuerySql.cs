@@ -96,66 +96,126 @@ internal sealed class ItemQuerySql
     };
 
     /// <summary>
-    /// <c>[WITH ...] SELECT {select} FROM LibraryItems i [LEFT JOIN hits h] WHERE {filters}</c>.
-    /// Further conditions can be appended with " AND ...".
+    /// <c>[WITH ...] SELECT {select} FROM [m CROSS JOIN] LibraryItems i [LEFT JOIN h] WHERE {filters}</c>.
+    /// Further conditions can be appended with " AND ...". <paramref name="forCount"/> selects the shapes that are cheapest
+    /// when every match is visited (no rank, membership-driven filters); the rows are the same.
     /// </summary>
-    public StringBuilder Build(string select)
+    public StringBuilder Build(string select, bool forCount = false)
     {
         var sql = new StringBuilder();
         var scoped = _query.CollectionId is not null && _query.IncludeSubcollections;
+        var trash = _query.Trashed ? "trashed_utc IS NOT NULL" : "trashed_utc IS NULL";
+        var ctes = new List<string>(3);
         if (scoped)
         {
-            sql.Append("""
-                WITH RECURSIVE scope(id) AS (
+            ctes.Add("""
+                scope(id) AS (
                     SELECT $col
                     UNION
                     SELECT c.id FROM Collections c JOIN scope s ON c.parent_id = s.id
                 )
-
                 """);
         }
-
-        sql.Append("SELECT ").Append(select).Append(" FROM LibraryItems i");
-        if (_match is not null)
-        {
-            sql.Append(CultureInfo.InvariantCulture, $"""
-                 LEFT JOIN (
-                    SELECT d.item_id AS item_id, {RankExpression} AS rank
-                    FROM ItemSearch JOIN IndexDocuments d ON d.doc_id = ItemSearch.rowid
-                    WHERE ItemSearch MATCH $q
-                ) h ON h.item_id = i.id
-                """);
-            _parameters.Add(("$q", _match));
-        }
-        else if (EffectiveSort == ItemSortField.Relevance)
-        {
-            // Name-only text match: every hit ranks equally (0), so order falls back to the id.
-            sql.Append(" LEFT JOIN (SELECT NULL AS item_id, NULL AS rank) h ON 0");
-        }
-
-        sql.Append(" WHERE ").Append(_query.Trashed ? "i.trashed_utc IS NOT NULL" : "i.trashed_utc IS NULL");
 
         if (HasText)
         {
-            var conditions = new List<string>(2);
+            // Phase 8: text search starts from the matching items instead of testing every catalog row.
+            //   h = full-text hits with their bm25 rank (materialized once);
+            //   m = h ∪ names containing the text, found by scanning the covering name index only (no table rows).
+            // The catalog rows are then read by primary key for the matches alone. Results are identical to the earlier
+            // "every item LEFT JOIN hits WHERE hit OR instr(name)" form (QueryEquivalenceTests compare both on every build).
             if (_match is not null)
             {
-                conditions.Add("h.item_id IS NOT NULL");
+                // bm25 is computed only when the page is ordered by it (not for counts or other sort orders).
+                var rank = !forCount && EffectiveSort == ItemSortField.Relevance ? RankExpression : "0.0";
+                ctes.Add(string.Create(CultureInfo.InvariantCulture, $"""
+                    h(item_id, rank) AS MATERIALIZED (
+                        SELECT d.item_id, {rank}
+                        FROM ItemSearch JOIN IndexDocuments d ON d.doc_id = ItemSearch.rowid
+                        WHERE ItemSearch MATCH $q
+                    )
+                    """));
+                _parameters.Add(("$q", _match));
             }
 
-            if (_needle is not null)
+            ctes.Add(string.Create(CultureInfo.InvariantCulture, $"""
+                m(id) AS MATERIALIZED (
+                    {(_match is not null ? "SELECT item_id FROM h UNION " : string.Empty)}SELECT id FROM LibraryItems INDEXED BY IX_LibraryItems_Name
+                    WHERE {trash} AND instr(sort_name, $needle) > 0
+                )
+                """));
+            _parameters.Add(("$needle", _needle));
+        }
+
+        // A count without text visits every match, so it starts from the membership rows of one membership filter (tag,
+        // else collection, else folder) and looks each item up, instead of testing every catalog row (Phase 8: a
+        // collection count at 500,000 items took 1.3 s that way). A page keeps walking its sort index (it stops after one
+        // page). The driving filter's condition is then implied by m; the others stay EXISTS tests. Same rows either way.
+        var driver = Driver.None;
+        if (forCount && !HasText)
+        {
+            if (_query.TagId is not null)
             {
-                conditions.Add("instr(i.sort_name, $needle) > 0");
-                _parameters.Add(("$needle", _needle));
+                driver = Driver.Tag;
+                ctes.Add("m(id) AS MATERIALIZED (SELECT item_id FROM ItemTags INDEXED BY IX_ItemTags_Tag WHERE tag_id = $tag)");
+            }
+            else if (_query.CollectionId is not null)
+            {
+                driver = Driver.Collection;
+                ctes.Add(scoped
+                    ? "m(id) AS MATERIALIZED (SELECT DISTINCT item_id FROM CollectionItems WHERE collection_id IN (SELECT id FROM scope))"
+                    : "m(id) AS MATERIALIZED (SELECT item_id FROM CollectionItems WHERE collection_id = $col)");
+            }
+            else if (_query.SourceId is not null)
+            {
+                driver = Driver.Source;
+                ctes.Add("m(id) AS MATERIALIZED (SELECT DISTINCT item_id FROM FileLocations WHERE source_id = $src AND kind = 2)");
+            }
+        }
+
+        if (ctes.Count > 0)
+        {
+            sql.Append(scoped ? "WITH RECURSIVE " : "WITH ").AppendJoin(",\n", ctes).Append('\n');
+        }
+
+        sql.Append("SELECT ").Append(select);
+        if (HasText)
+        {
+            // CROSS JOIN keeps m as the outer loop (SQLite never reorders a CROSS JOIN).
+            sql.Append(" FROM m CROSS JOIN LibraryItems i");
+            // Only a relevance-ordered page needs the rank; otherwise m alone already holds exactly the matching items.
+            if (!forCount && EffectiveSort == ItemSortField.Relevance)
+            {
+                // Name-only text match: every hit ranks equally (0), so order falls back to the id.
+                sql.Append(_match is not null
+                    ? " LEFT JOIN h ON h.item_id = i.id"
+                    : " LEFT JOIN (SELECT NULL AS item_id, NULL AS rank) h ON 0");
             }
 
-            sql.Append(" AND (").Append(string.Join(" OR ", conditions)).Append(')');
+            sql.Append(" WHERE i.id = m.id AND i.").Append(trash);
+        }
+        else if (driver != Driver.None)
+        {
+            sql.Append(" FROM m CROSS JOIN LibraryItems i WHERE i.id = m.id AND i.").Append(trash);
+        }
+        else
+        {
+            sql.Append(" FROM LibraryItems i WHERE i.").Append(trash);
         }
 
         if (_query.Storage != StoragePresence.None)
         {
-            sql.Append(" AND (i.storage_presence & $sp) = $sp");
-            _parameters.Add(("$sp", (int)_query.Storage));
+            // Same rows as "(storage_presence & $sp) = $sp" (values are 0-3, CHECK constraint), written as a value list so
+            // IX_LibraryItems_Presence (migration 0005) can serve it. Both = 3 has a single value.
+            if (_query.Storage == StoragePresence.Both)
+            {
+                sql.Append(" AND i.storage_presence = 3");
+            }
+            else
+            {
+                sql.Append(" AND i.storage_presence IN ($sp, 3)");
+                _parameters.Add(("$sp", (int)_query.Storage));
+            }
         }
 
         if (_query.FavoritesOnly)
@@ -163,23 +223,38 @@ internal sealed class ItemQuerySql
             sql.Append(" AND i.is_favorite = 1");
         }
 
+        // Membership filters (the one driving m, if any, is already applied).
         if (_query.CollectionId is { } collectionId)
         {
-            sql.Append(scoped
-                ? " AND EXISTS (SELECT 1 FROM CollectionItems ci WHERE ci.item_id = i.id AND ci.collection_id IN (SELECT id FROM scope))"
-                : " AND EXISTS (SELECT 1 FROM CollectionItems ci WHERE ci.item_id = i.id AND ci.collection_id = $col)");
+            if (driver != Driver.Collection)
+            {
+                sql.Append(scoped
+                    ? " AND EXISTS (SELECT 1 FROM CollectionItems ci WHERE ci.item_id = i.id AND ci.collection_id IN (SELECT id FROM scope))"
+                    : " AND EXISTS (SELECT 1 FROM CollectionItems ci WHERE ci.item_id = i.id AND ci.collection_id = $col)");
+            }
+
             _parameters.Add(("$col", collectionId.ToDb()));
         }
 
         if (_query.TagId is { } tagId)
         {
-            sql.Append(" AND EXISTS (SELECT 1 FROM ItemTags it WHERE it.item_id = i.id AND it.tag_id = $tag)");
+            if (driver != Driver.Tag)
+            {
+                sql.Append(" AND EXISTS (SELECT 1 FROM ItemTags it WHERE it.item_id = i.id AND it.tag_id = $tag)");
+            }
+
             _parameters.Add(("$tag", tagId.ToDb()));
         }
 
         if (_query.SourceId is { } sourceId)
         {
-            sql.Append(" AND EXISTS (SELECT 1 FROM FileLocations fl WHERE fl.item_id = i.id AND fl.kind = 2 AND fl.source_id = $src)");
+            if (driver != Driver.Source)
+            {
+                // "+fl.source_id" keeps SQLite from probing by source (every location of the folder, once per item —
+                // quadratic, measured 11 s for 10,000 items in Phase 8); the item's own locations come from IX_FileLocations_Item.
+                sql.Append(" AND EXISTS (SELECT 1 FROM FileLocations fl WHERE fl.item_id = i.id AND fl.kind = 2 AND +fl.source_id = $src)");
+            }
+
             _parameters.Add(("$src", sourceId.ToDb()));
         }
 
@@ -244,6 +319,14 @@ internal sealed class ItemQuerySql
         }
 
         return CatalogWriter.SortKey(trimmed);
+    }
+
+    private enum Driver
+    {
+        None,
+        Tag,
+        Collection,
+        Source,
     }
 
     private static string ExtensionList(IEnumerable<string> extensions) =>

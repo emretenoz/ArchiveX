@@ -108,29 +108,7 @@ public sealed class SqliteLibraryCatalog : ILibraryCatalog
             throw new ArgumentOutOfRangeException(nameof(query), $"Page size must be 1-{ItemQuery.MaxPageSize}.");
         }
 
-        var builder = ItemQuerySql.Create(query, _clock.UtcNow);
-        var sort = builder.EffectiveSort;
-        var cursor = query.Cursor is null ? null : ItemCursor.Decode(query.Cursor, query, sort);
-
-        // Relevance is always best match first (lowest bm25); Descending applies to the other fields only.
-        var descending = sort != ItemSortField.Relevance && query.Descending;
-        var column = builder.SortExpression;
-        var direction = descending ? "DESC" : "ASC";
-        var comparison = descending ? "<" : ">";
-        var withRank = sort == ItemSortField.Relevance;
-
-        var sql = builder.Build(withRank ? ItemRows.Columns + ", " + column : ItemRows.Columns);
-        if (cursor is not null)
-        {
-            sql.Append(CultureInfo.InvariantCulture, $" AND ({column} {comparison} $cv OR ({column} = $cv AND i.id {comparison} $cid))");
-            builder.AddParameter("$cv", cursor.SqlValue);
-            builder.AddParameter("$cid", cursor.Id.ToDb());
-        }
-
-        sql.Append(CultureInfo.InvariantCulture, $" ORDER BY {column} {direction}, i.id {direction} LIMIT $limit");
-        builder.AddParameter("$limit", query.PageSize + 1);
-        var text = sql.ToString();
-        var parameters = builder.Parameters.ToArray();
+        var (text, parameters, sort, withRank) = BuildPageSql(query, _clock.UtcNow);
 
         return _db.ReadAsync(
             c =>
@@ -168,10 +146,42 @@ public sealed class SqliteLibraryCatalog : ILibraryCatalog
 
     public Task<long> CountItemsAsync(ItemQuery query, CancellationToken cancellationToken = default)
     {
-        var builder = ItemQuerySql.Create(query, _clock.UtcNow);
-        var text = builder.Build("count(*)").ToString();
-        var parameters = builder.Parameters.ToArray();
+        var (text, parameters) = BuildCountSql(query, _clock.UtcNow);
         return _db.ReadAsync(c => c.Scalar<long>(null, text, parameters), cancellationToken);
+    }
+
+    /// <summary>The exact statement <see cref="QueryItemsAsync"/> runs (also used by query-plan tests).</summary>
+    internal static (string Sql, (string, object?)[] Parameters, ItemSortField Sort, bool WithRank) BuildPageSql(ItemQuery query, DateTimeOffset now)
+    {
+        var builder = ItemQuerySql.Create(query, now);
+        var sort = builder.EffectiveSort;
+        var cursor = query.Cursor is null ? null : ItemCursor.Decode(query.Cursor, query, sort);
+
+        // Relevance is always best match first (lowest bm25); Descending applies to the other fields only.
+        var descending = sort != ItemSortField.Relevance && query.Descending;
+        var column = builder.SortExpression;
+        var direction = descending ? "DESC" : "ASC";
+        var comparison = descending ? "<" : ">";
+        var withRank = sort == ItemSortField.Relevance;
+
+        var sql = builder.Build(withRank ? ItemRows.Columns + ", " + column : ItemRows.Columns);
+        if (cursor is not null)
+        {
+            sql.Append(CultureInfo.InvariantCulture, $" AND ({column} {comparison} $cv OR ({column} = $cv AND i.id {comparison} $cid))");
+            builder.AddParameter("$cv", cursor.SqlValue);
+            builder.AddParameter("$cid", cursor.Id.ToDb());
+        }
+
+        sql.Append(CultureInfo.InvariantCulture, $" ORDER BY {column} {direction}, i.id {direction} LIMIT $limit");
+        builder.AddParameter("$limit", query.PageSize + 1);
+        return (sql.ToString(), builder.Parameters.ToArray(), sort, withRank);
+    }
+
+    /// <summary>The exact statement <see cref="CountItemsAsync"/> runs.</summary>
+    internal static (string Sql, (string, object?)[] Parameters) BuildCountSql(ItemQuery query, DateTimeOffset now)
+    {
+        var builder = ItemQuerySql.Create(query, now);
+        return (builder.Build("count(*)", forCount: true).ToString(), builder.Parameters.ToArray());
     }
 
     public Task RenameAsync(Guid itemId, string displayName, CancellationToken cancellationToken = default)

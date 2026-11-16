@@ -113,17 +113,28 @@ public sealed class SqliteCollectionService : ICollectionService
             c => Read(c, null, $"SELECT {Columns} FROM Collections c ORDER BY upper(c.name), c.id"),
             cancellationToken);
 
+    /// <summary>
+    /// Members per collection, trash excluded, empty collections omitted. Phase 8: counted from the primary key
+    /// (collection_id, item_id) minus the members that are in the trash (see <see cref="SqliteTagService.CountSql"/>).
+    /// </summary>
+    internal const string CountSql = """
+        SELECT a.collection_id, a.n - coalesce(t.n, 0)
+        FROM (SELECT collection_id, count(*) AS n FROM CollectionItems GROUP BY collection_id) a
+        LEFT JOIN (
+            SELECT ci.collection_id AS collection_id, count(*) AS n
+            FROM LibraryItems i CROSS JOIN CollectionItems ci ON ci.item_id = i.id
+            WHERE i.trashed_utc IS NOT NULL
+            GROUP BY ci.collection_id
+        ) t ON t.collection_id = a.collection_id
+        WHERE a.n - coalesce(t.n, 0) > 0
+        """;
+
     public Task<IReadOnlyDictionary<Guid, long>> CountMembersAsync(CancellationToken cancellationToken = default) =>
         _db.ReadAsync<IReadOnlyDictionary<Guid, long>>(
             c =>
             {
                 var counts = new Dictionary<Guid, long>();
-                using var command = c.Command(null, """
-                    SELECT ci.collection_id, count(*)
-                    FROM CollectionItems ci JOIN LibraryItems i ON i.id = ci.item_id
-                    WHERE i.trashed_utc IS NULL
-                    GROUP BY ci.collection_id
-                    """);
+                using var command = c.Command(null, CountSql);
                 using var reader = command.ExecuteReader();
                 while (reader.Read())
                 {

@@ -44,17 +44,29 @@ public sealed class SqliteTagService : ITagService
     public Task<IReadOnlyList<Tag>> ListAsync(CancellationToken cancellationToken = default) =>
         _db.ReadAsync<IReadOnlyList<Tag>>(c => Read(c, null, "SELECT id, name, color FROM Tags ORDER BY name_key"), cancellationToken);
 
+    /// <summary>
+    /// Items per tag, trash excluded, tags without items omitted. Phase 8: all assignments are counted from the
+    /// covering tag index and the (few) assignments of trashed items are subtracted, instead of joining every
+    /// assignment to its item (measurements: docs/PERFORMANCE.md).
+    /// </summary>
+    internal const string CountSql = """
+        SELECT a.tag_id, a.n - coalesce(t.n, 0)
+        FROM (SELECT tag_id, count(*) AS n FROM ItemTags INDEXED BY IX_ItemTags_Tag GROUP BY tag_id) a
+        LEFT JOIN (
+            SELECT it.tag_id AS tag_id, count(*) AS n
+            FROM LibraryItems i CROSS JOIN ItemTags it ON it.item_id = i.id
+            WHERE i.trashed_utc IS NOT NULL
+            GROUP BY it.tag_id
+        ) t ON t.tag_id = a.tag_id
+        WHERE a.n - coalesce(t.n, 0) > 0
+        """;
+
     public Task<IReadOnlyDictionary<Guid, long>> CountItemsAsync(CancellationToken cancellationToken = default) =>
         _db.ReadAsync<IReadOnlyDictionary<Guid, long>>(
             c =>
             {
                 var counts = new Dictionary<Guid, long>();
-                using var command = c.Command(null, """
-                    SELECT it.tag_id, count(*)
-                    FROM ItemTags it JOIN LibraryItems i ON i.id = it.item_id
-                    WHERE i.trashed_utc IS NULL
-                    GROUP BY it.tag_id
-                    """);
+                using var command = c.Command(null, CountSql);
                 using var reader = command.ExecuteReader();
                 while (reader.Read())
                 {
