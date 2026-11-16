@@ -36,5 +36,5 @@ powershell -ExecutionPolicy Bypass -File scripts\capture-window.ps1 -Output %TEM
 ## Notes
 - When built through `ArchiveX.sln`, the app output goes to `bin\x64\Debug\...` (the solution maps the app to x64).
 - Default data location: `%LOCALAPPDATA%\ArchiveX` (settings, logs). Override with `ARCHIVEX_DATA_DIR`.
-- The repository currently lives under OneDrive. OneDrive sync of `bin/` and `obj/` can lock files during builds;
-  moving the repository outside OneDrive (for example `C:\dev\ArchiveX`) is recommended.
+- Keep the repository outside cloud-synced folders (OneDrive, Dropbox): sync clients can lock `bin/` and `obj/`
+  files during builds. The canonical development location is `C:\dev\ArchiveX`.

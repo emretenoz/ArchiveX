@@ -45,9 +45,13 @@
 - No automated UI tests; visual checks are manual screenshots. Keyboard-only walkthrough, high-contrast theme,
   narrow-window layout and screen-reader output not yet verified.
 - Windows 10 not tested.
-- Repository is inside OneDrive; sync may interfere with builds (see BUILD.md).
-- Git repository not initialized yet (no git identity configured on this machine).
 
 ### Next recommended milestone
 Phase 2 — SQLite connection factory (WAL), migration runner with tests, initial schema incl. FTS5, catalog
 repository with paginated queries, database integrity check.
+
+## 2026-11-16 — Repository housekeeping
+- Git repository initialized on `main`; initial commit `0d6b0ae` (repo-local git identity).
+- Repository moved out of OneDrive to `C:\dev\ArchiveX` (robocopy, all 1435 files SHA-256 verified identical,
+  `git fsck` clean). Clean build: 0 warnings, 0 errors; tests 62/62 passed at the new location.
+  After verification the old OneDrive folder was deleted (it is in the Recycle Bin).
