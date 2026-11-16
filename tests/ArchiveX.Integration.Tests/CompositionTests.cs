@@ -1,9 +1,12 @@
 using ArchiveX.Application;
 using ArchiveX.Application.Abstractions;
 using ArchiveX.Application.Integrity;
+using ArchiveX.Application.Preview;
 using ArchiveX.Application.Settings;
+using ArchiveX.Indexing;
 using ArchiveX.Infrastructure;
 using ArchiveX.Infrastructure.Paths;
+using ArchiveX.Preview;
 using ArchiveX.Storage;
 using ArchiveX.Tests.Support;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,7 +24,9 @@ public class CompositionTests
         services
             .AddArchiveXInfrastructure(new AppPaths(root))
             .AddArchiveXApplication()
-            .AddArchiveXStorage();
+            .AddArchiveXStorage()
+            .AddArchiveXIndexing()
+            .AddArchiveXPreview();
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
     }
 
@@ -35,6 +40,30 @@ public class CompositionTests
         Assert.NotNull(provider.GetRequiredService<IClock>());
         Assert.NotNull(provider.GetRequiredService<ISettingsService>());
         Assert.NotNull(provider.GetRequiredService<IContentHasher>());
+        Assert.NotNull(provider.GetRequiredService<IPreviewService>());
+        Assert.NotNull(provider.GetRequiredService<IThumbnailService>());
+        Assert.NotNull(provider.GetRequiredService<IThumbnailCache>());
+        Assert.NotNull(provider.GetRequiredService<IItemMetadataStore>());
+
+        // Every format family has exactly one provider, in the documented selection order.
+        var providers = provider.GetServices<IPreviewProvider>().Select(p => p.Kind).ToArray();
+        Assert.Equal([PreviewKind.Image, PreviewKind.Pdf, PreviewKind.Media, PreviewKind.Text], providers);
+        var formats = provider.GetServices<IPreviewProvider>().SelectMany(p => p.SupportedFormats).ToArray();
+        Assert.Equal(formats.Length, formats.Distinct().Count());
+    }
+
+    [Fact]
+    public async Task Thumbnail_cache_lives_under_the_cache_folder_not_the_vault()
+    {
+        using var dir = new TestDirectory();
+        using var provider = Build(dir.Path);
+        var paths = provider.GetRequiredService<IAppPaths>();
+
+        var usage = await provider.GetRequiredService<IThumbnailCache>().GetUsageAsync(TestContext.Current.CancellationToken);
+
+        Assert.StartsWith(paths.CacheDirectory + Path.DirectorySeparatorChar, usage.Directory, StringComparison.OrdinalIgnoreCase);
+        Assert.False(usage.Directory.StartsWith(paths.DefaultVaultDirectory, StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(AppSettings.DefaultThumbnailCacheMegabytes * 1024L * 1024, usage.LimitBytes);
     }
 
     [Fact]

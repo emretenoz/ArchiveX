@@ -2,6 +2,7 @@ using ArchiveX.Application.Abstractions;
 using ArchiveX.Application.Catalog;
 using ArchiveX.Application.Organization;
 using ArchiveX.Application.Persistence;
+using ArchiveX.Application.Preview;
 using ArchiveX.Application.Settings;
 using ArchiveX.Application.Sources;
 using ArchiveX.Application.Storage;
@@ -37,6 +38,7 @@ public static class DependencyInjection
         services.AddSingleton<ICatalogStatistics, SqliteCatalogStatistics>();
         services.AddSingleton<ICollectionService, SqliteCollectionService>();
         services.AddSingleton<ITagService, SqliteTagService>();
+        services.AddSingleton<IItemMetadataStore, SqliteItemMetadataStore>();
 
         // Hybrid storage persistence
         services.AddSingleton<SqliteSourceService>();

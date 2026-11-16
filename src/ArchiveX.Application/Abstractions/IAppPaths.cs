@@ -21,6 +21,9 @@ public interface IAppPaths
     /// <summary>Default managed vault location, used until the user chooses another one.</summary>
     string DefaultVaultDirectory { get; }
 
+    /// <summary>Directory for disposable derived data (thumbnail cache, temporary copies). Never holds originals.</summary>
+    string CacheDirectory { get; }
+
     /// <summary>Creates the application directories if they do not exist.</summary>
     void EnsureDirectories();
 }

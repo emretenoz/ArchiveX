@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Same Windows TFM as ArchiveX.Preview: the tests exercise the real Windows decoders. -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ArchiveX.Preview\ArchiveX.Preview.csproj" />
+    <ProjectReference Include="..\..\src\ArchiveX.Infrastructure\ArchiveX.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\ArchiveX.Storage\ArchiveX.Storage.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\SupportDatabase\**\*.cs" Link="SupportDatabase\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

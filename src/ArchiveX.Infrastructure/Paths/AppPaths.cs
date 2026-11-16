@@ -20,7 +20,10 @@ public sealed class AppPaths : IAppPaths
         DatabaseFile = Path.Combine(Root, "library", "archivex.db");
         DatabaseBackupsDirectory = Path.Combine(Root, "library", "backups");
         DefaultVaultDirectory = Path.Combine(Root, "vault");
+        CacheDirectory = Path.Combine(Root, "cache");
     }
+
+    public string CacheDirectory { get; }
 
     public string DefaultVaultDirectory { get; }
 

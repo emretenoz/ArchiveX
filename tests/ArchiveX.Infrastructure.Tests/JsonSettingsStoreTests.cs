@@ -124,6 +124,35 @@ public sealed class JsonSettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task Phase_4_settings_files_load_with_the_default_thumbnail_cache_size()
+    {
+        await File.WriteAllTextAsync(_paths.SettingsFile, """{ "SchemaVersion": 1, "Theme": "Dark", "Language": "Turkish" }""", TestContext.Current.CancellationToken);
+
+        var loaded = _store.Load();
+
+        Assert.Equal(ThemePreference.Dark, loaded.Theme);
+        Assert.Equal(AppSettings.DefaultThumbnailCacheMegabytes, loaded.ThumbnailCacheMegabytes);
+    }
+
+    [Fact]
+    public async Task Thumbnail_cache_size_round_trips_and_only_the_setting_is_stored()
+    {
+        await _store.SaveAsync(new AppSettings { ThumbnailCacheMegabytes = 2048 }, TestContext.Current.CancellationToken);
+
+        Assert.Equal(2048, _store.Load().ThumbnailCacheMegabytes);
+        var json = await File.ReadAllTextAsync(_paths.SettingsFile, TestContext.Current.CancellationToken);
+        Assert.DoesNotContain("LimitBytes", json, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(-5, AppSettings.MinThumbnailCacheMegabytes)]
+    [InlineData(0, AppSettings.MinThumbnailCacheMegabytes)]
+    [InlineData(1024, 1024)]
+    [InlineData(int.MaxValue, AppSettings.MaxThumbnailCacheMegabytes)]
+    public void Hand_edited_cache_sizes_are_clamped(int stored, int effectiveMegabytes) =>
+        Assert.Equal(effectiveMegabytes * 1024L * 1024, new AppSettings { ThumbnailCacheMegabytes = stored }.ThumbnailCacheLimitBytes());
+
+    [Fact]
     public async Task Save_creates_missing_directory()
     {
         var nested = new AppPaths(_dir.Combine("a", "b"));

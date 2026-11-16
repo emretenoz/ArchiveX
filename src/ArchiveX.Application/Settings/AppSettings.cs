@@ -27,4 +27,15 @@ public sealed record AppSettings
     public ThemePreference Theme { get; init; } = ThemePreference.System;
 
     public LanguagePreference Language { get; init; } = LanguagePreference.System;
+
+    public const int DefaultThumbnailCacheMegabytes = 512;
+    public const int MinThumbnailCacheMegabytes = 64;
+    public const int MaxThumbnailCacheMegabytes = 16384;
+
+    /// <summary>Size limit of the thumbnail cache (derived data; least recently used entries are removed first).</summary>
+    public int ThumbnailCacheMegabytes { get; init; } = DefaultThumbnailCacheMegabytes;
+
+    /// <summary><see cref="ThumbnailCacheMegabytes"/> clamped to the supported range (a hand-edited file may hold anything).</summary>
+    public long ThumbnailCacheLimitBytes() =>
+        Math.Clamp(ThumbnailCacheMegabytes, MinThumbnailCacheMegabytes, MaxThumbnailCacheMegabytes) * 1024L * 1024;
 }
