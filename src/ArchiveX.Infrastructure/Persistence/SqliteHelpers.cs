@@ -26,14 +26,28 @@ internal static class SqliteHelpers
 
     public static int Execute(this SqliteConnection connection, SqliteTransaction? transaction, string sql, params (string Name, object? Value)[] parameters)
     {
+        if (StatementCache.Rent(connection, transaction, sql, parameters) is { } cached)
+        {
+            return cached.ExecuteNonQuery();
+        }
+
         using var command = connection.Command(transaction, sql, parameters);
         return command.ExecuteNonQuery();
     }
 
     public static T? Scalar<T>(this SqliteConnection connection, SqliteTransaction? transaction, string sql, params (string Name, object? Value)[] parameters)
     {
-        using var command = connection.Command(transaction, sql, parameters);
-        var value = command.ExecuteScalar();
+        object? value;
+        if (StatementCache.Rent(connection, transaction, sql, parameters) is { } cached)
+        {
+            value = cached.ExecuteScalar();
+        }
+        else
+        {
+            using var command = connection.Command(transaction, sql, parameters);
+            value = command.ExecuteScalar();
+        }
+
         return value is null or DBNull ? default : (T)Convert.ChangeType(value, Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T), CultureInfo.InvariantCulture);
     }
 

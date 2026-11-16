@@ -11,6 +11,7 @@ namespace ArchiveX.Infrastructure.Persistence;
 public sealed class SqliteConnectionFactory
 {
     private readonly string _connectionString;
+    private volatile bool _directoryReady;
 
     public SqliteConnectionFactory(IAppPaths paths)
         : this(paths?.DatabaseFile ?? throw new ArgumentNullException(nameof(paths)))
@@ -35,7 +36,14 @@ public sealed class SqliteConnectionFactory
 
     public SqliteConnection Open()
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(DatabasePath)!);
+        // Created once per factory instead of a file-system call on every pooled open; a folder removed while ArchiveX
+        // runs makes the open fail with an error instead of silently creating an empty database.
+        if (!_directoryReady)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(DatabasePath)!);
+            _directoryReady = true;
+        }
+
         var connection = new SqliteConnection(_connectionString);
         try
         {

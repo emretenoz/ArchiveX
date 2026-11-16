@@ -29,10 +29,33 @@ public sealed class SqliteExecutor
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 using var connection = _factory.Open();
-                return work(connection);
+                if (!cancellationToken.CanBeCanceled)
+                {
+                    return work(connection);
+                }
+
+                // Phase 8: a cancelled read stops inside SQLite (sqlite3_interrupt) instead of running to the end, so an
+                // obsolete search or count on a large catalog does not keep a thread and the disk busy. The registration
+                // is disposed (waiting for a running callback) before the connection returns to the pool, so an
+                // interrupt can never reach a statement of a later user of the same connection.
+                var handle = connection.Handle;
+                try
+                {
+                    using (cancellationToken.Register(static h => SQLitePCL.raw.sqlite3_interrupt((SQLitePCL.sqlite3)h!), handle))
+                    {
+                        return work(connection);
+                    }
+                }
+                catch (SqliteException ex) when (ex.SqliteErrorCode == Interrupted && cancellationToken.IsCancellationRequested)
+                {
+                    throw new OperationCanceledException("The query was cancelled.", ex, cancellationToken);
+                }
             },
             cancellationToken);
     }
+
+    /// <summary>SQLITE_INTERRUPT.</summary>
+    private const int Interrupted = 9;
 
     public Task<T> WriteAsync<T>(Func<SqliteConnection, SqliteTransaction, T> work, CancellationToken cancellationToken)
     {
@@ -44,7 +67,12 @@ public sealed class SqliteExecutor
                 cancellationToken.ThrowIfCancellationRequested();
                 using var connection = _factory.Open();
                 using var transaction = connection.BeginTransaction(deferred: false);
-                var result = work(connection, transaction);
+                T result;
+                using (StatementCache.Begin(connection))
+                {
+                    result = work(connection, transaction);
+                }
+
                 cancellationToken.ThrowIfCancellationRequested();
                 transaction.Commit();
                 return result;
