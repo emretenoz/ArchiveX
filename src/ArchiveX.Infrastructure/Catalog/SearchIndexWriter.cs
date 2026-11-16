@@ -67,6 +67,29 @@ internal static class SearchIndexWriter
             ("$content", SearchText.Normalize(content)));
     }
 
+    /// <summary>
+    /// Search document of an item created in this transaction with one location and nothing else (no tags, collections,
+    /// metadata): the same row <see cref="Reindex"/> would write, without reading it back. <paramref name="referencedPath"/>
+    /// is the path of a referenced location, or empty for a managed one.
+    /// </summary>
+    public static void IndexNewItem(SqliteConnection connection, SqliteTransaction transaction, Guid itemId, string name, string extension, string? description, string referencedPath, IClock clock)
+    {
+        var docId = connection.Scalar<long>(transaction,
+            "INSERT INTO IndexDocuments (item_id, indexed_utc) VALUES ($id, $t) RETURNING doc_id",
+            ("$id", itemId.ToDb()), ("$t", clock.UtcNow.ToDb()));
+        connection.Execute(transaction,
+            "INSERT INTO ItemSearch (rowid, name, extension, path, description, tags, collections, content) " +
+            "VALUES ($d, $name, $ext, $path, $desc, $tags, $cols, $content)",
+            ("$d", docId),
+            ("$name", SearchText.Normalize(name)),
+            ("$ext", SearchText.Normalize(extension)),
+            ("$path", SearchText.Normalize(referencedPath)),
+            ("$desc", SearchText.Normalize(description)),
+            ("$tags", SearchText.Normalize(string.Empty)),
+            ("$cols", SearchText.Normalize(string.Empty)),
+            ("$content", SearchText.Normalize((string?)null)));
+    }
+
     public static void ReindexMany(SqliteConnection connection, SqliteTransaction transaction, IEnumerable<Guid> itemIds, IClock clock)
     {
         foreach (var id in itemIds.Distinct())

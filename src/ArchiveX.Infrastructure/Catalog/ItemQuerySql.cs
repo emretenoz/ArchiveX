@@ -163,7 +163,8 @@ internal sealed class ItemQuerySql
             {
                 driver = Driver.Collection;
                 ctes.Add(scoped
-                    ? "m(id) AS MATERIALIZED (SELECT DISTINCT item_id FROM CollectionItems WHERE collection_id IN (SELECT id FROM scope))"
+                    // scope as the outer loop: one primary-key range per collection (an IN list made SQLite scan every membership).
+                    ? "m(id) AS MATERIALIZED (SELECT DISTINCT ci.item_id FROM scope s CROSS JOIN CollectionItems ci WHERE ci.collection_id = s.id)"
                     : "m(id) AS MATERIALIZED (SELECT item_id FROM CollectionItems WHERE collection_id = $col)");
             }
             else if (_query.SourceId is not null)

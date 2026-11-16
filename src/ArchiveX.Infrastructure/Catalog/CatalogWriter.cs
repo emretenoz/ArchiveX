@@ -23,17 +23,28 @@ internal static class CatalogWriter
 
         var id = Guid.CreateVersion7();
         var now = clock.UtcNow.ToDb();
+
+        // Phase 8: a new item has exactly this one location, no tags, collections or metadata, so its derived state and
+        // its search document are computed here instead of read back (RefreshDerivedState + Reindex: ~10 statements per
+        // file during a scan). The values are the ones those methods produce for a one-location item.
+        var (presence, status, referencedPath) = location switch
+        {
+            NewReferencedLocation r => (StoragePresence.Referenced, r.Availability, r.Path.Trim()),
+            NewManagedLocation => (StoragePresence.Managed, AvailabilityStatus.Available, string.Empty),
+            _ => throw new ArgumentException($"Unsupported location type {location.GetType().Name}.", nameof(location)),
+        };
+        var extension = LibraryItem.ExtensionOf(name);
         c.Execute(tx, """
-            INSERT INTO LibraryItems (id, display_name, sort_name, extension, description, size_bytes, content_hash, added_utc, modified_utc)
-            VALUES ($id, $name, $sort, $ext, $desc, $size, $hash, $now, $now)
+            INSERT INTO LibraryItems (id, display_name, sort_name, extension, description, size_bytes, content_hash, storage_presence, availability, added_utc, modified_utc)
+            VALUES ($id, $name, $sort, $ext, $desc, $size, $hash, $sp, $av, $now, $now)
             """,
-            ("$id", id.ToDb()), ("$name", name), ("$sort", SortKey(name)), ("$ext", LibraryItem.ExtensionOf(name)),
+            ("$id", id.ToDb()), ("$name", name), ("$sort", SortKey(name)), ("$ext", extension),
             ("$desc", description), ("$size", item.SizeBytes),
-            ("$hash", item.ContentHash.IsEmpty ? null : item.ContentHash.Value), ("$now", now));
+            ("$hash", item.ContentHash.IsEmpty ? null : item.ContentHash.Value),
+            ("$sp", (int)presence), ("$av", (int)Availability.Combine([status])), ("$now", now));
 
         InsertLocation(c, tx, clock, id, location, seenScan);
-        RefreshDerivedState(c, tx, id);
-        SearchIndexWriter.Reindex(c, tx, id, clock);
+        SearchIndexWriter.IndexNewItem(c, tx, id, name, extension, description, referencedPath, clock);
         return id;
     }
 
