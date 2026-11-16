@@ -2,6 +2,7 @@ using System.Diagnostics;
 using ArchiveX.Application.Abstractions;
 using ArchiveX.Application.Catalog;
 using ArchiveX.Application.Persistence;
+using ArchiveX.Application.Preview;
 using ArchiveX.Application.Settings;
 using ArchiveX.Application.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -19,16 +20,27 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly ILogger<SettingsViewModel> _logger;
     private readonly bool _initialized;
 
-    public SettingsViewModel(ISettingsService settings, IAppPaths paths, IManagedStorageLocation vault, ILibraryDatabase database, ILogger<SettingsViewModel> logger)
+    /// <summary>Thumbnail cache size choices in megabytes (combo box order).</summary>
+    public static readonly int[] CacheSizes = [128, 256, 512, 1024, 2048, 4096, 8192];
+
+    private readonly IThumbnailCache _thumbnailCache;
+    private readonly Services.ILocalizer _l;
+
+    public SettingsViewModel(ISettingsService settings, IAppPaths paths, IManagedStorageLocation vault, ILibraryDatabase database,
+        IThumbnailCache thumbnailCache, Services.ILocalizer localizer, ILogger<SettingsViewModel> logger)
     {
         _settings = settings;
         _paths = paths;
         _vault = vault;
         _database = database;
+        _thumbnailCache = thumbnailCache;
+        _l = localizer;
         _logger = logger;
 
         ThemeIndex = (int)settings.Current.Theme;
         LanguageIndex = (int)settings.Current.Language;
+        var size = Array.IndexOf(CacheSizes, settings.Current.ThumbnailCacheMegabytes);
+        CacheSizeIndex = size >= 0 ? size : Array.IndexOf(CacheSizes, AppSettings.DefaultThumbnailCacheMegabytes);
         IsRestartRequired = settings.Current.Language != App.StartupLanguage;
         _initialized = true;
     }
@@ -123,6 +135,76 @@ public sealed partial class SettingsViewModel : ObservableObject
             _logger.LogError(ex, "Saving settings failed");
             HasSaveError = true;
         }
+    }
+
+    // ------------------------------------------------------------------ thumbnail cache
+
+    [ObservableProperty]
+    public partial int CacheSizeIndex { get; set; }
+
+    [ObservableProperty]
+    public partial string CacheUsage { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool IsClearingCache { get; set; }
+
+    public async Task LoadCacheUsageAsync()
+    {
+        try
+        {
+            var usage = await _thumbnailCache.GetUsageAsync();
+            var c = System.Globalization.CultureInfo.CurrentCulture;
+            CacheUsage = _l.Format("Settings_CacheUsage", usage.EntryCount.ToString("N0", c),
+                Services.ByteSizeFormatter.Format(usage.TotalBytes, c), Services.ByteSizeFormatter.Format(usage.LimitBytes, c));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CacheUsage = ex.Message;
+        }
+    }
+
+    partial void OnCacheSizeIndexChanged(int value)
+    {
+        if (_initialized && value >= 0 && value < CacheSizes.Length)
+        {
+            var megabytes = CacheSizes[value];
+            _ = ApplyCacheSizeAsync(megabytes);
+        }
+    }
+
+    private async Task ApplyCacheSizeAsync(int megabytes)
+    {
+        await SaveAsync(s => s with { ThumbnailCacheMegabytes = megabytes });
+        try
+        {
+            await _thumbnailCache.TrimAsync(); // a smaller limit takes effect immediately
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(ex, "Thumbnail cache trim failed");
+        }
+
+        await LoadCacheUsageAsync();
+    }
+
+    /// <summary>Deletes cached thumbnails only (derived data). Files, the vault and the catalog are not touched.</summary>
+    public async Task ClearCacheAsync()
+    {
+        IsClearingCache = true;
+        try
+        {
+            await _thumbnailCache.ClearAsync();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(ex, "Clearing the thumbnail cache failed");
+        }
+        finally
+        {
+            IsClearingCache = false;
+        }
+
+        await LoadCacheUsageAsync();
     }
 
     [RelayCommand]

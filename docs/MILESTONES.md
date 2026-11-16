@@ -58,6 +58,20 @@ Legend: `[x]` done and verified · `[~]` partially done · `[ ]` not started.
 - [ ] Drag and drop of files onto collections; editing item name/description in the UI
 
 ## Phase 5 — Preview and media
+- [x] Preview engine: ports, content-based type detection, provider selection, source resolution (managed first, live checks, links refused, cloud placeholders never read implicitly)
+- [x] Thumbnails: lazy, disk cache (self-validating, atomic, LRU, configurable size, clear), dedupe, bounded workers, cancellation of off-screen rows, negative entries, cached-but-unverified state
+- [x] Image preview: downsampled decode, EXIF orientation, fit / 100 % / zoom / pan, previous/next, animated GIF, facts
+- [x] PDF preview: pages, page box, zoom (re-rendered), password prompt, protected/corrupt states, no active content
+- [x] Text/code preview: encodings (BOM, UTF-16 sniffing, UTF-8, explicit fallback), chunked loading with a memory cap, long-line splitting, coloring, find, word wrap
+- [x] Audio/video: facts via Media Foundation (vault blobs too) + shell tags/poster (referenced), explicit playback
+- [x] Unsupported/corrupt/offline/missing/permission/online-only fallbacks with explanations; "open with" (read-only copy for vault items; programs never run)
+- [x] Details pane: thumbnail, format, dates, SHA-256, recorded vs. current facts, capability
+- [x] Settings: cache size and clear; en-US and tr-TR strings
+- [x] Tests (152 new) and real-app verification (isolated data dir, synthetic files, screenshots)
+- [ ] Decoder isolation in a separate restricted process (ADR-037)
+- [ ] Video frames / cover art for vault items (shell needs a real file name)
+- [ ] Full-text extraction into `content.text` (Phase 6 job engine)
+- [ ] Password-protected PDF thumbnails (by design: never bypassed)
 ## Phase 6 — Reliability and diagnostics (job engine, integrity center, activity)
 ## Phase 7 — Distribution (MSIX)
 

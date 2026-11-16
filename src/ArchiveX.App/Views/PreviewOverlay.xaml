@@ -1,0 +1,259 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="ArchiveX.App.Views.PreviewOverlay"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:ArchiveX.App.ViewModels"
+    xmlns:pv="using:ArchiveX.Application.Preview">
+
+  <Grid x:Name="Root" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" PreviewKeyDown="OnRootPreviewKeyDown"
+        TabFocusNavigation="Cycle">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <!-- Toolbar -->
+    <Grid Padding="12,8,12,8" ColumnSpacing="8" Background="{ThemeResource LayerFillColorDefaultBrush}"
+          BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="0,0,0,1">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <Button x:Name="CloseButton" x:Uid="Preview_Close" Click="OnCloseClick" Style="{StaticResource SubtleButtonStyle}">
+        <FontIcon Glyph="&#xE72B;" FontSize="16" />
+      </Button>
+      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="0">
+        <TextBlock Text="{x:Bind ViewModel.Title, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+        <TextBlock Style="{StaticResource CardLabelStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap">
+          <Run Text="{x:Bind ViewModel.Subtitle, Mode=OneWay}" /><Run Text="{x:Bind ViewModel.SourceNote, Mode=OneWay, Converter={StaticResource SeparatorPrefix}}" />
+        </TextBlock>
+      </StackPanel>
+
+      <!-- Zoom (images and PDF) -->
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" Visibility="{x:Bind ViewModel.HasZoom, Mode=OneWay}">
+        <Button x:Uid="Preview_ZoomOut" Click="OnZoomOutClick" Style="{StaticResource SubtleButtonStyle}">
+          <FontIcon Glyph="&#xE71F;" FontSize="14" />
+        </Button>
+        <TextBlock Text="{x:Bind ViewModel.ZoomText, Mode=OneWay}" MinWidth="52" TextAlignment="Center" VerticalAlignment="Center" />
+        <Button x:Uid="Preview_ZoomIn" Click="OnZoomInClick" Style="{StaticResource SubtleButtonStyle}">
+          <FontIcon Glyph="&#xE8A3;" FontSize="14" />
+        </Button>
+        <Button x:Uid="Preview_Fit" Click="OnFitClick" Style="{StaticResource SubtleButtonStyle}">
+          <FontIcon Glyph="&#xE9A6;" FontSize="14" />
+        </Button>
+        <Button x:Uid="Preview_ActualSize" Click="OnActualSizeClick" Style="{StaticResource SubtleButtonStyle}">
+          <TextBlock Text="1:1" />
+        </Button>
+        <AppBarSeparator />
+      </StackPanel>
+
+      <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="2">
+        <Button x:Uid="Preview_OpenExternally" Click="OnOpenExternallyClick" Style="{StaticResource SubtleButtonStyle}"
+                IsEnabled="{x:Bind ViewModel.CanOpenExternally, Mode=OneWay}">
+          <FontIcon Glyph="&#xE8A7;" FontSize="14" />
+        </Button>
+        <Button x:Uid="Preview_ShowInFolder" Click="OnShowInFolderClick" Style="{StaticResource SubtleButtonStyle}"
+                Visibility="{x:Bind ViewModel.CanShowInFolder, Mode=OneWay}">
+          <FontIcon Glyph="&#xE838;" FontSize="14" />
+        </Button>
+        <ToggleButton x:Name="InfoToggle" x:Uid="Preview_InfoToggle" IsChecked="True" Style="{StaticResource DefaultToggleButtonStyle}">
+          <FontIcon Glyph="&#xE946;" FontSize="14" />
+        </ToggleButton>
+        <AppBarSeparator />
+      </StackPanel>
+
+      <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="2">
+        <Button x:Uid="Preview_Previous" Click="OnPreviousClick" Style="{StaticResource SubtleButtonStyle}" IsEnabled="{x:Bind ViewModel.CanGoPrevious, Mode=OneWay}">
+          <FontIcon Glyph="&#xE76B;" FontSize="14" />
+        </Button>
+        <TextBlock Text="{x:Bind ViewModel.PositionText, Mode=OneWay}" MinWidth="64" TextAlignment="Center" VerticalAlignment="Center" Style="{StaticResource CardLabelStyle}" />
+        <Button x:Uid="Preview_Next" Click="OnNextClick" Style="{StaticResource SubtleButtonStyle}" IsEnabled="{x:Bind ViewModel.CanGoNext, Mode=OneWay}">
+          <FontIcon Glyph="&#xE76C;" FontSize="14" />
+        </Button>
+      </StackPanel>
+    </Grid>
+
+    <InfoBar Grid.Row="1" x:Name="ActionInfo" Severity="Warning" IsClosable="True" Margin="12,8,12,0" />
+
+    <Grid Grid.Row="2">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+
+      <Grid Background="{ThemeResource PreviewCanvasBrush}">
+        <ProgressRing IsActive="{x:Bind ViewModel.IsLoading, Mode=OneWay}" Width="48" Height="48" x:Uid="Preview_Loading" />
+
+        <!-- Image: ScrollViewer zoom (Ctrl + wheel, pinch), drag to pan -->
+        <ScrollViewer x:Name="ImageScroller" Visibility="{x:Bind ViewModel.IsImage, Mode=OneWay}"
+                      ZoomMode="Enabled" MinZoomFactor="0.1" MaxZoomFactor="64"
+                      HorizontalScrollMode="Auto" VerticalScrollMode="Auto"
+                      HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                      ViewChanged="OnImageViewChanged" SizeChanged="OnImageScrollerSizeChanged">
+          <Image x:Name="ImageView" Source="{x:Bind ViewModel.Image, Mode=OneWay}" Stretch="Fill"
+                 HorizontalAlignment="Center" VerticalAlignment="Center" x:Uid="Preview_ImageView" />
+        </ScrollViewer>
+
+        <!-- PDF: rendered page by page at the current zoom -->
+        <Grid Visibility="{x:Bind ViewModel.IsPdf, Mode=OneWay}">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+          <ScrollViewer x:Name="PdfScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                        HorizontalScrollMode="Auto" ZoomMode="Disabled" PointerWheelChanged="OnPdfPointerWheelChanged">
+            <Grid Padding="24">
+              <Border HorizontalAlignment="Center" VerticalAlignment="Top" Background="White"
+                      BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1"
+                      Width="{x:Bind ViewModel.PageDisplayWidth, Mode=OneWay}" Height="{x:Bind ViewModel.PageDisplayHeight, Mode=OneWay}">
+                <Image Source="{x:Bind ViewModel.PageImage, Mode=OneWay}" Stretch="Uniform" x:Uid="Preview_PageView" />
+              </Border>
+            </Grid>
+          </ScrollViewer>
+          <ProgressBar IsIndeterminate="True" VerticalAlignment="Top" Visibility="{x:Bind ViewModel.IsRendering, Mode=OneWay}" />
+          <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8" Padding="8"
+                      Background="{ThemeResource LayerFillColorDefaultBrush}">
+            <Button x:Uid="Preview_PreviousPage" Click="OnPreviousPageClick" Style="{StaticResource SubtleButtonStyle}">
+              <FontIcon Glyph="&#xE70E;" FontSize="14" />
+            </Button>
+            <NumberBox x:Name="PageBox" x:Uid="Preview_PageBox" Minimum="1" Maximum="{x:Bind ViewModel.PageCount, Mode=OneWay}"
+                       SpinButtonPlacementMode="Hidden" MinWidth="72" ValueChanged="OnPageBoxValueChanged" />
+            <TextBlock Text="{x:Bind ViewModel.PageText, Mode=OneWay}" VerticalAlignment="Center" />
+            <Button x:Uid="Preview_NextPage" Click="OnNextPageClick" Style="{StaticResource SubtleButtonStyle}">
+              <FontIcon Glyph="&#xE70D;" FontSize="14" />
+            </Button>
+          </StackPanel>
+        </Grid>
+
+        <!-- Text and source code: read-only, virtualized per line -->
+        <Grid Visibility="{x:Bind ViewModel.IsText, Mode=OneWay}" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+          <Grid Padding="12,8" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="320" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="FindBox" x:Uid="Preview_FindBox" Text="{x:Bind ViewModel.FindText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                     KeyDown="OnFindBoxKeyDown" />
+            <Button Grid.Column="1" x:Uid="Preview_FindPrevious" Click="OnFindPreviousClick" Style="{StaticResource SubtleButtonStyle}">
+              <FontIcon Glyph="&#xE70E;" FontSize="12" />
+            </Button>
+            <Button Grid.Column="2" x:Uid="Preview_FindNext" Click="OnFindNextClick" Style="{StaticResource SubtleButtonStyle}">
+              <FontIcon Glyph="&#xE70D;" FontSize="12" />
+            </Button>
+            <TextBlock Grid.Column="3" Text="{x:Bind ViewModel.FindStatus, Mode=OneWay}" VerticalAlignment="Center" Style="{StaticResource CardLabelStyle}" />
+            <ToggleSwitch Grid.Column="5" x:Uid="Preview_WordWrap" IsOn="{x:Bind ViewModel.WordWrap, Mode=TwoWay}" Toggled="OnWordWrapToggled" MinWidth="0" />
+          </Grid>
+          <ListView Grid.Row="1" x:Name="TextList" x:Uid="Preview_TextList" ItemsSource="{x:Bind ViewModel.TextLines}"
+                    SelectionMode="Single" IsItemClickEnabled="False" ContainerContentChanging="OnTextContainerContentChanging"
+                    ScrollViewer.HorizontalScrollMode="Auto" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                    FontFamily="Cascadia Mono, Consolas" FontSize="13">
+            <ListView.ItemContainerStyle>
+              <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                <Setter Property="MinHeight" Value="0" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+              </Style>
+            </ListView.ItemContainerStyle>
+            <ListView.ItemsPanel>
+              <ItemsPanelTemplate>
+                <ItemsStackPanel />
+              </ItemsPanelTemplate>
+            </ListView.ItemsPanel>
+            <ListView.ItemTemplate>
+              <DataTemplate x:DataType="pv:TextLine">
+                <Grid ColumnSpacing="12" Padding="8,0">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="64" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock TextAlignment="Right" Foreground="{ThemeResource TextFillColorTertiaryBrush}" IsTextScaleFactorEnabled="False" />
+                  <TextBlock Grid.Column="1" IsTextSelectionEnabled="True" />
+                </Grid>
+              </DataTemplate>
+            </ListView.ItemTemplate>
+          </ListView>
+          <Grid Grid.Row="2" Padding="12,6" ColumnSpacing="12" Background="{ThemeResource LayerFillColorDefaultBrush}">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="{x:Bind ViewModel.TextStatus, Mode=OneWay}" VerticalAlignment="Center" Style="{StaticResource CardLabelStyle}" />
+            <Button Grid.Column="1" x:Uid="Preview_LoadMore" Click="OnLoadMoreClick" Visibility="{x:Bind ViewModel.CanLoadMore, Mode=OneWay}" />
+          </Grid>
+        </Grid>
+
+        <!-- Audio and video: facts, poster, explicit playback -->
+        <Grid Visibility="{x:Bind ViewModel.IsMedia, Mode=OneWay}" Padding="24" RowSpacing="12">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+          <Image Source="{x:Bind ViewModel.Poster, Mode=OneWay}" Stretch="Uniform" MaxWidth="720" x:Uid="Preview_PosterView" />
+          <FontIcon Glyph="&#xE8D6;" FontSize="72" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                    Visibility="{x:Bind ViewModel.Poster, Mode=OneWay, Converter={StaticResource NullToVisible}}" />
+          <MediaPlayerElement x:Name="Player" AreTransportControlsEnabled="True" AutoPlay="True" Visibility="Collapsed" />
+          <StackPanel Grid.Row="1" HorizontalAlignment="Center" Spacing="8">
+            <Button x:Name="PlayButton" x:Uid="Preview_Play" Style="{StaticResource AccentButtonStyle}" Click="OnPlayClick"
+                    Visibility="{x:Bind ViewModel.CanPlay, Mode=OneWay}" HorizontalAlignment="Center" />
+            <TextBlock x:Uid="Preview_PlayNote" Style="{StaticResource CardLabelStyle}" TextAlignment="Center" MaxWidth="520" />
+          </StackPanel>
+        </Grid>
+
+        <!-- Unsupported, unavailable, failed, password, online-only -->
+        <ScrollViewer Visibility="{x:Bind ViewModel.IsMessage, Mode=OneWay}">
+          <StackPanel MaxWidth="520" Margin="24,48" Spacing="12" HorizontalAlignment="Center">
+            <FontIcon Glyph="{x:Bind ViewModel.MessageGlyph, Mode=OneWay}" FontSize="48" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+            <TextBlock Text="{x:Bind ViewModel.MessageTitle, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" TextAlignment="Center" TextWrapping="Wrap" />
+            <TextBlock Text="{x:Bind ViewModel.MessageText, Mode=OneWay}" Style="{StaticResource MutedBodyStyle}" TextAlignment="Center" />
+            <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.NeedsPassword, Mode=OneWay}">
+              <PasswordBox x:Name="PasswordInput" x:Uid="Preview_PasswordBox" KeyDown="OnPasswordKeyDown" />
+              <TextBlock Text="{x:Bind ViewModel.PasswordError, Mode=OneWay}" Foreground="{ThemeResource SystemFillColorCriticalBrush}" TextWrapping="Wrap" />
+              <Button x:Uid="Preview_PasswordOpen" Style="{StaticResource AccentButtonStyle}" Click="OnPasswordSubmitClick" HorizontalAlignment="Center" />
+              <TextBlock x:Uid="Preview_PasswordNote" Style="{StaticResource CardLabelStyle}" TextAlignment="Center" />
+            </StackPanel>
+            <Button x:Uid="Preview_Download" Style="{StaticResource AccentButtonStyle}" HorizontalAlignment="Center"
+                    Visibility="{x:Bind ViewModel.NeedsDownloadConsent, Mode=OneWay}" Click="OnDownloadClick" />
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+
+      <!-- Facts -->
+      <Border Grid.Column="1" Width="300" Padding="16" Background="{ThemeResource LayerFillColorDefaultBrush}"
+              BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1,0,0,0"
+              Visibility="{x:Bind InfoToggle.IsChecked, Mode=OneWay, Converter={StaticResource NullableBoolToVisibility}}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel Spacing="10">
+            <TextBlock x:Uid="Preview_FactsHeader" Style="{StaticResource BodyStrongTextBlockStyle}" />
+            <TextBlock Text="{x:Bind ViewModel.ImageNote, Mode=OneWay}" Style="{StaticResource CardLabelStyle}"
+                       Visibility="{x:Bind ViewModel.ImageNote, Mode=OneWay, Converter={StaticResource EmptyToCollapsed}}" />
+            <ItemsControl ItemsSource="{x:Bind ViewModel.Facts}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:FactRow">
+                  <StackPanel Spacing="1" Margin="0,0,0,8">
+                    <TextBlock Text="{x:Bind Label}" Style="{StaticResource CardLabelStyle}" />
+                    <TextBlock Text="{x:Bind Value}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock x:Uid="Preview_ReadOnlyNote" Style="{StaticResource CardLabelStyle}" />
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

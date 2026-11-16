@@ -4,6 +4,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="using:ArchiveX.App.ViewModels"
+    xmlns:views="using:ArchiveX.App.Views"
     KeyboardAcceleratorPlacementMode="Hidden">
   <Page.KeyboardAccelerators>
     <KeyboardAccelerator Key="F5" Invoked="OnRefreshInvoked" />
@@ -11,7 +12,8 @@
     <KeyboardAccelerator Key="F" Modifiers="Control" Invoked="OnFindInvoked" />
   </Page.KeyboardAccelerators>
 
-  <Grid Padding="{StaticResource PagePadding}" RowSpacing="12">
+  <Grid>
+  <Grid x:Name="LibraryContent" Padding="{StaticResource PagePadding}" RowSpacing="12">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
@@ -175,7 +177,9 @@
         </Grid>
         <ListView Grid.Row="1" x:Name="ItemsList" x:Uid="Library_ItemsList" ItemsSource="{x:Bind ViewModel.Items, Mode=OneWay}"
                   SelectionMode="Extended" SelectionChanged="OnSelectionChanged"
-                  IncrementalLoadingTrigger="Edge" DataFetchSize="2">
+                  IncrementalLoadingTrigger="Edge" DataFetchSize="2"
+                  ContainerContentChanging="OnItemContainerContentChanging"
+                  DoubleTapped="OnItemsDoubleTapped">
           <ListView.ItemContainerStyle>
             <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
               <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -191,13 +195,24 @@
                   <ColumnDefinition Width="90" />
                   <ColumnDefinition Width="130" />
                 </Grid.ColumnDefinitions>
-                <FontIcon Glyph="{x:Bind StorageGlyph}" FontSize="18" VerticalAlignment="Center"
-                          Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                <Grid Width="44" Height="44" CornerRadius="6" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                  <FontIcon Glyph="{x:Bind KindGlyph}" FontSize="20" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                            Visibility="{x:Bind ShowKindGlyph, Mode=OneWay}" />
+                  <Image Source="{x:Bind Thumbnail, Mode=OneWay}" Stretch="UniformToFill" />
+                  <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="2" Padding="2" CornerRadius="3"
+                          Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
+                          Visibility="{x:Bind ThumbnailIsStale, Mode=OneWay}" x:Uid="Library_ThumbnailStale">
+                    <FontIcon Glyph="&#xE823;" FontSize="10" Foreground="{ThemeResource SystemFillColorCautionBrush}" />
+                  </Border>
+                </Grid>
                 <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
                   <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Style="{StaticResource CardLabelStyle}" TextTrimming="CharacterEllipsis">
-                    <Run Text="{x:Bind StorageText}" /><Run Text=" · " /><Run Text="{x:Bind AvailabilityText}" />
-                  </TextBlock>
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon Glyph="{x:Bind StorageGlyph}" FontSize="12" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                    <TextBlock Style="{StaticResource CardLabelStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap">
+                      <Run Text="{x:Bind StorageText}" /><Run Text=" · " /><Run Text="{x:Bind AvailabilityText}" />
+                    </TextBlock>
+                  </StackPanel>
                 </StackPanel>
                 <FontIcon Grid.Column="2" Glyph="&#xE735;" FontSize="14" VerticalAlignment="Center"
                           Foreground="{ThemeResource SystemFillColorCautionBrush}"
@@ -257,8 +272,67 @@
                 </ToggleButton>
               </Grid>
               <TextBlock Text="{x:Bind ViewModel.SelectedSummary, Mode=OneWay}" Style="{StaticResource MutedBodyStyle}" />
+
+              <!-- Thumbnail: double-click (or Enter, or the Preview button) opens the full preview -->
+              <Button x:Uid="Library_ThumbnailButton" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                      Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderThickness="0" CornerRadius="8" Click="OnPreviewClick">
+                <Grid Height="220">
+                  <FontIcon Glyph="{x:Bind ViewModel.Details.KindGlyph, Mode=OneWay}" FontSize="56" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                            Visibility="{x:Bind ViewModel.Details.ShowGlyph, Mode=OneWay}" />
+                  <Image Source="{x:Bind ViewModel.Details.Image, Mode=OneWay}" Stretch="Uniform" />
+                  <ProgressRing IsActive="{x:Bind ViewModel.Details.IsLoading, Mode=OneWay}" Width="24" Height="24"
+                                HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="8" />
+                </Grid>
+              </Button>
+              <TextBlock Text="{x:Bind ViewModel.Details.ImageNote, Mode=OneWay}" Style="{StaticResource CardLabelStyle}"
+                         Visibility="{x:Bind ViewModel.Details.HasImageNote, Mode=OneWay}" />
+              <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Button x:Uid="Library_PreviewButton" HorizontalAlignment="Stretch" Style="{StaticResource AccentButtonStyle}" Click="OnPreviewClick">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE8FF;" FontSize="14" />
+                    <TextBlock x:Uid="Library_PreviewText" />
+                  </StackPanel>
+                </Button>
+                <Button Grid.Column="1" x:Uid="Library_OpenExternally" HorizontalAlignment="Stretch" Click="OnOpenExternallyClick"
+                        IsEnabled="{x:Bind ViewModel.Details.CanOpenExternally, Mode=OneWay}">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE8A7;" FontSize="14" />
+                    <TextBlock x:Uid="Library_OpenExternallyText" />
+                  </StackPanel>
+                </Button>
+              </Grid>
+
               <TextBlock Text="{x:Bind ViewModel.SelectedDescription, Mode=OneWay}" TextWrapping="Wrap"
                          Visibility="{x:Bind ViewModel.SelectedHasDescription, Mode=OneWay}" />
+
+              <TextBlock x:Uid="Library_ContentHeader" Style="{StaticResource SectionHeaderStyle}" />
+              <TextBlock Text="{x:Bind ViewModel.Details.FactsNote, Mode=OneWay}" Style="{StaticResource CardLabelStyle}" />
+              <ItemsControl ItemsSource="{x:Bind ViewModel.Details.Facts}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:FactRow">
+                    <Grid ColumnSpacing="8" Margin="0,0,0,6">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="110" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Text="{x:Bind Label}" Style="{StaticResource CardLabelStyle}" />
+                      <TextBlock Grid.Column="1" Text="{x:Bind Value}" TextWrapping="Wrap" IsTextSelectionEnabled="True" Style="{StaticResource CaptionTextBlockStyle}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="110" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Uid="Library_PreviewCapability" Style="{StaticResource CardLabelStyle}" />
+                <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.Details.CapabilityText, Mode=OneWay}" TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}" />
+              </Grid>
 
               <TextBlock x:Uid="Library_TagsHeader" Style="{StaticResource SectionHeaderStyle}" />
               <TextBlock x:Uid="Library_NoTags" Style="{StaticResource CardLabelStyle}"
@@ -338,5 +412,9 @@
         </Border>
       </ScrollViewer>
     </Grid>
+  </Grid>
+
+  <!-- Full preview over the library (not a dialog): Esc closes, the list keeps its selection. -->
+  <views:PreviewOverlay x:Name="Overlay" Visibility="Collapsed" />
   </Grid>
 </Page>

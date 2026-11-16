@@ -9,6 +9,7 @@ using ArchiveX.Indexing;
 using ArchiveX.Infrastructure;
 using ArchiveX.Infrastructure.Logging;
 using ArchiveX.Infrastructure.Paths;
+using ArchiveX.Preview;
 using ArchiveX.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -65,13 +66,16 @@ public partial class App : Microsoft.UI.Xaml.Application
             .AddArchiveXInfrastructure(paths)
             .AddArchiveXApplication()
             .AddArchiveXStorage()
-            .AddArchiveXIndexing();
+            .AddArchiveXIndexing()
+            .AddArchiveXPreview();
 
         builder.Services.AddSingleton<ILocalizer, ResourceLocalizer>();
         builder.Services.AddSingleton<ThemeService>();
         builder.Services.AddSingleton<WindowContext>();
         builder.Services.AddSingleton<StartupState>();
         builder.Services.AddSingleton<MainWindow>();
+        builder.Services.AddSingleton<ExternalOpen>();
+        builder.Services.AddTransient<PreviewViewModel>();
         builder.Services.AddTransient<DashboardViewModel>();
         builder.Services.AddTransient<SettingsViewModel>();
         builder.Services.AddTransient<LibraryViewModel>();
@@ -100,6 +104,7 @@ public partial class App : Microsoft.UI.Xaml.Application
             if (database.State == DatabaseState.Ready)
             {
                 await RecoverInterruptedImportsAsync();
+                StartPreviewHousekeeping();
             }
 
             _window = _host.Services.GetRequiredService<MainWindow>();
@@ -112,6 +117,29 @@ public partial class App : Microsoft.UI.Xaml.Application
             await Log.CloseAndFlushAsync();
             throw;
         }
+    }
+
+    /// <summary>
+    /// Background, non-blocking: removes "open with" copies older than a day and trims the thumbnail cache to its limit.
+    /// Both only ever touch ArchiveX's cache folder.
+    /// </summary>
+    private void StartPreviewHousekeeping()
+    {
+        var copies = _host.Services.GetRequiredService<TemporaryCopies>();
+        var cache = _host.Services.GetRequiredService<ArchiveX.Application.Preview.IThumbnailCache>();
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                var removed = copies.Cleanup(TimeSpan.FromDays(1));
+                var trimmed = await cache.TrimAsync();
+                Log.Information("Preview housekeeping: {Copies} temporary copies removed, {Thumbnails} thumbnails trimmed", removed, trimmed);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Log.Warning(ex, "Preview housekeeping failed; it is retried at the next start");
+            }
+        });
     }
 
     /// <summary>Cleans up imports interrupted by a previous crash before any new import can start.</summary>

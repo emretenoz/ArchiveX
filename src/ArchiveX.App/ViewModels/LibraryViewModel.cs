@@ -5,6 +5,7 @@ using ArchiveX.App.Navigation;
 using ArchiveX.App.Services;
 using ArchiveX.Application.Catalog;
 using ArchiveX.Application.Organization;
+using ArchiveX.Application.Preview;
 using ArchiveX.Application.Sources;
 using ArchiveX.Application.Storage;
 using ArchiveX.Domain.Library;
@@ -42,6 +43,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     private readonly IManagedStorageLocation _vault;
     private readonly ILocalizer _l;
     private readonly ILogger<LibraryViewModel> _logger;
+    private readonly IThumbnailService _thumbnails;
     private CancellationTokenSource? _importCts;
     private CancellationTokenSource? _searchDelayCts;
     private LibraryScope _scope = new(LibraryScopeKind.Section, NavigationCatalog.AllFiles);
@@ -59,7 +61,10 @@ public sealed partial class LibraryViewModel : ObservableObject
         IManagedImporter importer,
         IManagedStorageLocation vault,
         ILocalizer localizer,
-        ILogger<LibraryViewModel> logger)
+        ILogger<LibraryViewModel> logger,
+        IPreviewService preview,
+        IThumbnailService thumbnails,
+        PreviewViewModel previewViewModel)
     {
         _catalog = catalog;
         _collections = collections;
@@ -69,6 +74,9 @@ public sealed partial class LibraryViewModel : ObservableObject
         _vault = vault;
         _l = localizer;
         _logger = logger;
+        _thumbnails = thumbnails;
+        Preview = previewViewModel;
+        Details = new ItemDetailsPreview(preview, thumbnails, localizer, logger);
         Items = CreateCollection(new ItemQuery { PageSize = PageSize });
 
         Sizes =
@@ -204,6 +212,12 @@ public sealed partial class LibraryViewModel : ObservableObject
     public IReadOnlyList<FilterOption> ManualCollections { get; private set; } = [];
 
     // ------------------------------------------------------------------ selection and details
+
+    /// <summary>Thumbnail, content facts and preview capability of the single selected item.</summary>
+    public ItemDetailsPreview Details { get; }
+
+    /// <summary>The full preview shown over the page.</summary>
+    public PreviewViewModel Preview { get; }
 
     [ObservableProperty]
     public partial bool HasSelection { get; set; }
@@ -646,6 +660,8 @@ public sealed partial class LibraryViewModel : ObservableObject
                 return; // a newer refresh superseded this one
             }
 
+            TotalCount = (int)Math.Min(count, int.MaxValue);
+
             var searching = query.Text is not null || HasActiveFilters;
             var filtered = searching || _scope.Kind != LibraryScopeKind.Section || _scopeDefaults.FavoritesOnly;
             var countText = count.ToString("N0", CultureInfo.CurrentCulture);
@@ -734,6 +750,8 @@ public sealed partial class LibraryViewModel : ObservableObject
             var referenced = locations.FirstOrDefault(l => l.Kind == StorageKind.Referenced && l.Availability == AvailabilityStatus.Available);
             SelectedReferencedPath = referenced?.Path;
             CanCopyToVault = !item.Storage.HasFlag(StoragePresence.Managed) && referenced is not null;
+            SelectedExtension = item.Extension;
+            await Details.LoadAsync(item, locations);
         }
         catch (Exception ex) when (IsExpected(ex))
         {
@@ -752,7 +770,47 @@ public sealed partial class LibraryViewModel : ObservableObject
         Locations.Clear();
         SelectedTags.Clear();
         SelectedCollections.Clear();
+        Details.Clear();
     }
+
+    /// <summary>Lowercase extension of the single selected item.</summary>
+    public string SelectedExtension { get; private set; } = string.Empty;
+
+    /// <summary>Loads a list row's thumbnail. Cancelled when the row is recycled (scrolled off screen).</summary>
+    public async Task LoadRowThumbnailAsync(ItemRow row, int decodePixelWidth)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        var ct = row.BeginThumbnail();
+        try
+        {
+            var result = await Task.Run(() => _thumbnails.GetAsync(row.Id, ThumbnailSize.Small, ct), ct);
+            if (result.Status != ThumbnailStatus.Ready || ct.IsCancellationRequested)
+            {
+                return;
+            }
+
+            var image = await PreviewImages.FromEncodedAsync(result.EncodedImage, decodePixelWidth);
+            if (!ct.IsCancellationRequested)
+            {
+                row.Thumbnail = image;
+                row.ThumbnailIsStale = result.Freshness == ThumbnailFreshness.CachedUnverified;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // the row left the screen
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.Runtime.InteropServices.COMException or DbException)
+        {
+            _logger.LogDebug(ex, "Row thumbnail failed for item {ItemId}", row.Id);
+        }
+    }
+
+    /// <summary>Position of <paramref name="row"/> in the loaded list and the total count, for the preview indicator.</summary>
+    public (int Position, int Count) PositionOf(ItemRow row) => (Items.IndexOf(row), Math.Max(TotalCount, Items.Count));
+
+    /// <summary>Items matching the current view (the list loads them page by page).</summary>
+    public int TotalCount { get; private set; }
 
     // ================================================================== organization actions
 

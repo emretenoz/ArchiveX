@@ -305,4 +305,159 @@
   <data name="Tags_OpenButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Bu etiketli dosyaları göster</value></data>
   <data name="Tags_EditButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Etiketi düzenle</value></data>
   <data name="Tags_DeleteButtonUi.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Etiketi sil</value></data>
+  <data name="Preview_Close.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Önizlemeyi kapat</value></data>
+  <data name="Preview_Close.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Kapat (Esc)</value></data>
+  <data name="Preview_ZoomOut.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Uzaklaştır</value></data>
+  <data name="Preview_ZoomOut.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Uzaklaştır (Ctrl+−)</value></data>
+  <data name="Preview_ZoomIn.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Yakınlaştır</value></data>
+  <data name="Preview_ZoomIn.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Yakınlaştır (Ctrl++)</value></data>
+  <data name="Preview_Fit.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Pencereye sığdır</value></data>
+  <data name="Preview_Fit.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Pencereye sığdır (Ctrl+0)</value></data>
+  <data name="Preview_ActualSize.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Gerçek boyut</value></data>
+  <data name="Preview_ActualSize.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Gerçek boyut (%100)</value></data>
+  <data name="Preview_OpenExternally.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Varsayılan uygulamayla aç</value></data>
+  <data name="Preview_OpenExternally.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Varsayılan Windows uygulamasıyla aç</value></data>
+  <data name="Preview_ShowInFolder.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Klasörde göster</value></data>
+  <data name="Preview_ShowInFolder.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Dosya Gezgini'nde göster</value></data>
+  <data name="Preview_InfoToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Ayrıntıları göster</value></data>
+  <data name="Preview_InfoToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Ayrıntıları göster veya gizle</value></data>
+  <data name="Preview_Previous.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Önceki dosya</value></data>
+  <data name="Preview_Previous.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Önceki dosya (Sol ok)</value></data>
+  <data name="Preview_Next.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Sonraki dosya</value></data>
+  <data name="Preview_Next.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Sonraki dosya (Sağ ok)</value></data>
+  <data name="Preview_Loading.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Önizleme yükleniyor</value></data>
+  <data name="Preview_ImageView.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Görsel önizlemesi</value></data>
+  <data name="Preview_PageView.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>PDF sayfası</value></data>
+  <data name="Preview_PosterView.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Kapak görüntüsü</value></data>
+  <data name="Preview_PreviousPage.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Önceki sayfa</value></data>
+  <data name="Preview_PreviousPage.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Önceki sayfa (Page Up)</value></data>
+  <data name="Preview_NextPage.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Sonraki sayfa</value></data>
+  <data name="Preview_NextPage.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Sonraki sayfa (Page Down)</value></data>
+  <data name="Preview_PageBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Sayfa numarası</value></data>
+  <data name="Preview_FindBox.PlaceholderText" xml:space="preserve"><value>Metinde bul (Ctrl+F)</value></data>
+  <data name="Preview_FindBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Metinde bul</value></data>
+  <data name="Preview_FindPrevious.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Önceki eşleşme</value></data>
+  <data name="Preview_FindPrevious.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Önceki eşleşme (Shift+Enter)</value></data>
+  <data name="Preview_FindNext.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Sonraki eşleşme</value></data>
+  <data name="Preview_FindNext.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Sonraki eşleşme (Enter)</value></data>
+  <data name="Preview_WordWrap.OnContent" xml:space="preserve"><value>Satır kaydırma</value></data>
+  <data name="Preview_WordWrap.OffContent" xml:space="preserve"><value>Satır kaydırma</value></data>
+  <data name="Preview_WordWrap.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Satır kaydırma</value></data>
+  <data name="Preview_TextList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Metin satırları</value></data>
+  <data name="Preview_LoadMore.Content" xml:space="preserve"><value>Daha fazla göster</value></data>
+  <data name="Preview_Play.Content" xml:space="preserve"><value>Oynat</value></data>
+  <data name="Preview_PlayNote.Text" xml:space="preserve"><value>Oynatma Windows'ta yüklü codec'leri kullanır ve yalnızca Oynat'a bastığınızda başlar.</value></data>
+  <data name="Preview_PasswordBox.PlaceholderText" xml:space="preserve"><value>Parola</value></data>
+  <data name="Preview_PasswordBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Belge parolası</value></data>
+  <data name="Preview_PasswordOpen.Content" xml:space="preserve"><value>Aç</value></data>
+  <data name="Preview_PasswordNote.Text" xml:space="preserve"><value>Parola yalnızca bu önizlemeyi açmak için kullanılır. ArchiveX parolayı saklamaz ve günlüğe yazmaz.</value></data>
+  <data name="Preview_Download.Content" xml:space="preserve"><value>İndir ve önizle</value></data>
+  <data name="Preview_FactsHeader.Text" xml:space="preserve"><value>Ayrıntılar</value></data>
+  <data name="Preview_ReadOnlyNote.Text" xml:space="preserve"><value>Salt okunur önizleme: dosya hiçbir zaman değiştirilmez. Betikler, makrolar ve etkin içerik çalıştırılmaz.</value></data>
+  <data name="Library_ThumbnailStale.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Önbellekteki önizleme: dosya şu an doğrulanamıyor</value></data>
+  <data name="Library_ThumbnailStale.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Önbellekteki önizleme, doğrulanmadı</value></data>
+  <data name="Library_ThumbnailButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Önizlemeyi aç</value></data>
+  <data name="Library_ThumbnailButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Önizlemeyi aç (Enter veya çift tıklama)</value></data>
+  <data name="Library_PreviewButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Önizle</value></data>
+  <data name="Library_PreviewButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Tam önizlemeyi aç (Enter)</value></data>
+  <data name="Library_PreviewText.Text" xml:space="preserve"><value>Önizle</value></data>
+  <data name="Library_OpenExternally.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Varsayılan uygulamayla aç</value></data>
+  <data name="Library_OpenExternally.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Varsayılan Windows uygulamasıyla aç. Kasa öğeleri salt okunur bir kopya olarak açılır.</value></data>
+  <data name="Library_OpenExternallyText.Text" xml:space="preserve"><value>Aç</value></data>
+  <data name="Library_ContentHeader.Text" xml:space="preserve"><value>İçerik</value></data>
+  <data name="Library_PreviewCapability.Text" xml:space="preserve"><value>Önizleme</value></data>
+  <data name="Settings_PreviewHeader.Text" xml:space="preserve"><value>Önizlemeler ve küçük resimler</value></data>
+  <data name="Settings_CacheNote.Text" xml:space="preserve"><value>Küçük resimler ArchiveX veri klasöründe, dosyalarınızdan ve kasadan ayrı olarak önbelleğe alınır. Önbelleği temizlemek yalnızca küçük resimleri siler; gerektiğinde yeniden oluşturulurlar.</value></data>
+  <data name="Settings_CacheSize.Header" xml:space="preserve"><value>Küçük resim önbelleği boyutu</value></data>
+  <data name="Settings_CacheClear.Content" xml:space="preserve"><value>Küçük resim önbelleğini temizle</value></data>
+  <data name="Settings_CacheUsage" xml:space="preserve"><value>{0} küçük resim, {1} / {2}</value></data>
+  <data name="PreviewFailure_Unreadable" xml:space="preserve"><value>Dosya okunamadı (izinler, kilit veya disk hatası).</value></data>
+  <data name="PreviewFailure_Corrupt" xml:space="preserve"><value>İçerik bozuk ya da Windows'un çözemediği bir türde.</value></data>
+  <data name="PreviewFailure_TooLarge" xml:space="preserve"><value>Dosya önizleme sınırlarını aşıyor.</value></data>
+  <data name="PreviewFailure_PasswordRequired" xml:space="preserve"><value>Belge parola korumalı.</value></data>
+  <data name="PreviewFailure_PasswordIncorrect" xml:space="preserve"><value>Parola doğru değil.</value></data>
+  <data name="PreviewFailure_ChangedDuringRead" xml:space="preserve"><value>Dosya okunurken değişti. Önizlemeyi yeniden açın.</value></data>
+  <data name="PreviewFailure_TimedOut" xml:space="preserve"><value>Dosyayı okumak çok uzun sürdü.</value></data>
+  <data name="PreviewFailure_NotSupported" xml:space="preserve"><value>Windows'ta bu içeriği çözebilecek bir bileşen yüklü değil.</value></data>
+  <data name="SourceStatus_Available" xml:space="preserve"><value>erişilebilir</value></data>
+  <data name="SourceStatus_ItemNotFound" xml:space="preserve"><value>öğe bulunamadı</value></data>
+  <data name="SourceStatus_NoLocation" xml:space="preserve"><value>kayıtlı kopya yok</value></data>
+  <data name="SourceStatus_Offline" xml:space="preserve"><value>sürücü bağlı değil</value></data>
+  <data name="SourceStatus_Missing" xml:space="preserve"><value>dosya eksik</value></data>
+  <data name="SourceStatus_Inaccessible" xml:space="preserve"><value>dosyaya erişilemiyor</value></data>
+  <data name="SourceStatus_OnlineOnly" xml:space="preserve"><value>yalnızca çevrimiçi bulut dosyası</value></data>
+  <data name="SourceStatus_Link" xml:space="preserve"><value>sembolik bağlantı (izlenmez)</value></data>
+  <data name="SourceStatusDetail_Available" xml:space="preserve"><value>Dosya erişilebilir.</value></data>
+  <data name="SourceStatusDetail_ItemNotFound" xml:space="preserve"><value>Bu öğe artık kitaplıkta değil.</value></data>
+  <data name="SourceStatusDetail_NoLocation" xml:space="preserve"><value>Kitaplıkta bu öğenin kayıtlı bir kopyası yok.</value></data>
+  <data name="SourceStatusDetail_Offline" xml:space="preserve"><value>Bu dosyayı içeren sürücü veya ağ paylaşımı bağlı değil. Bağlayıp yeniden deneyin.</value></data>
+  <data name="SourceStatusDetail_Missing" xml:space="preserve"><value>Dosya artık kayıtlı konumunda değil. Klasörü yeniden taramak kitaplığı günceller.</value></data>
+  <data name="SourceStatusDetail_Inaccessible" xml:space="preserve"><value>Dosya mevcut ancak Windows erişimi reddetti.</value></data>
+  <data name="SourceStatusDetail_OnlineOnly" xml:space="preserve"><value>Bu dosya yalnızca bulutta depolanıyor.</value></data>
+  <data name="SourceStatusDetail_Link" xml:space="preserve"><value>Bu yol bir sembolik bağlantı veya bağlantı noktası. ArchiveX bağlantıları izlemez.</value></data>
+  <data name="PreviewKind_None" xml:space="preserve"><value>Yalnızca ayrıntılar; varsayılan uygulamasıyla açın</value></data>
+  <data name="PreviewKind_Image" xml:space="preserve"><value>Görsel önizlemesi</value></data>
+  <data name="PreviewKind_Pdf" xml:space="preserve"><value>PDF önizlemesi</value></data>
+  <data name="PreviewKind_Text" xml:space="preserve"><value>Metin önizlemesi (salt okunur)</value></data>
+  <data name="PreviewKind_Media" xml:space="preserve"><value>Medya bilgisi ve oynatma</value></data>
+  <data name="PreviewKind_AfterDownload" xml:space="preserve"><value>Dosya indirildikten sonra kullanılabilir</value></data>
+  <data name="PreviewKind_Unavailable" xml:space="preserve"><value>Dosyaya ulaşılamadığı sürece kullanılamaz</value></data>
+  <data name="Fact_Format" xml:space="preserve"><value>Biçim</value></data>
+  <data name="Fact_FormatEmpty" xml:space="preserve"><value>Boş dosya</value></data>
+  <data name="Fact_FormatText" xml:space="preserve"><value>Metin</value></data>
+  <data name="Fact_FormatUnknown" xml:space="preserve"><value>Tanınmadı</value></data>
+  <data name="Fact_Warning" xml:space="preserve"><value>Not</value></data>
+  <data name="Fact_ExtensionMismatch" xml:space="preserve"><value>Adı .{0} ile bitiyor ama içerik {1}.</value></data>
+  <data name="Fact_Dimensions" xml:space="preserve"><value>Boyutlar</value></data>
+  <data name="Fact_Orientation" xml:space="preserve"><value>Yönlendirme</value></data>
+  <data name="Fact_OrientationValue" xml:space="preserve"><value>Döndürülmüş veya yansıtılmış (EXIF {0})</value></data>
+  <data name="Fact_Frames" xml:space="preserve"><value>Kare sayısı</value></data>
+  <data name="Fact_Pages" xml:space="preserve"><value>Sayfa sayısı</value></data>
+  <data name="Fact_Duration" xml:space="preserve"><value>Süre</value></data>
+  <data name="Fact_FrameRate" xml:space="preserve"><value>Kare hızı</value></data>
+  <data name="Fact_VideoCodec" xml:space="preserve"><value>Video codec'i</value></data>
+  <data name="Fact_Channels" xml:space="preserve"><value>{0} kanal</value></data>
+  <data name="Fact_Audio" xml:space="preserve"><value>Ses</value></data>
+  <data name="Fact_Bitrate" xml:space="preserve"><value>Bit hızı</value></data>
+  <data name="Fact_Title" xml:space="preserve"><value>Başlık</value></data>
+  <data name="Fact_Artist" xml:space="preserve"><value>Sanatçı</value></data>
+  <data name="Fact_Album" xml:space="preserve"><value>Albüm</value></data>
+  <data name="Fact_Encoding" xml:space="preserve"><value>Kodlama</value></data>
+  <data name="Fact_Created" xml:space="preserve"><value>Oluşturulma</value></data>
+  <data name="Fact_Modified" xml:space="preserve"><value>Değiştirilme</value></data>
+  <data name="Fact_StoredInVault" xml:space="preserve"><value>Kasaya alınma</value></data>
+  <data name="Fact_ModifiedRecorded" xml:space="preserve"><value>Değiştirilme (son tarama)</value></data>
+  <data name="Fact_Added" xml:space="preserve"><value>Kitaplığa eklenme</value></data>
+  <data name="Fact_HashNotComputed" xml:space="preserve"><value>Henüz hesaplanmadı (başvurulan dosyalar sonraki bir aşamada özetlenecek)</value></data>
+  <data name="Details_LoadFailed" xml:space="preserve"><value>İçerik ayrıntıları yüklenemedi: {0}</value></data>
+  <data name="Details_ThumbnailCached" xml:space="preserve"><value>Önbellekteki önizleme: dosya şu an doğrulanamıyor, bu nedenle güncel olmayabilir.</value></data>
+  <data name="Details_ThumbnailFailed" xml:space="preserve"><value>Küçük resim yok: {0}</value></data>
+  <data name="Details_ThumbnailOnlineOnly" xml:space="preserve"><value>Küçük resim yok: dosya yalnızca çevrimiçi ve küçük resim için indirilmiyor.</value></data>
+  <data name="Details_CheckedNow" xml:space="preserve"><value>Dosyadan az önce okundu.</value></data>
+  <data name="Details_CheckedNowChanged" xml:space="preserve"><value>Dosyadan az önce okundu. Son taramadan beri değişmiş; kitaplığı güncellemek için klasörü yeniden tarayın.</value></data>
+  <data name="Details_RecordedEarlierVersion" xml:space="preserve"><value>{0} tarihinde dosyanın önceki bir sürümü için kaydedildi.</value></data>
+  <data name="Details_RecordedOffline" xml:space="preserve"><value>Şu an ulaşılamıyor ({0}). {1} tarihinde kaydedilen ayrıntılar gösteriliyor; güncel olmayabilir.</value></data>
+  <data name="Details_FactsFailed" xml:space="preserve"><value>İçerik okunamadı: {0}</value></data>
+  <data name="Details_OnlineOnly" xml:space="preserve"><value>Yalnızca çevrimiçi dosya: içerik ayrıntıları yalnızca önizlemeyi açtığınızda okunur (bu, dosyayı indirir).</value></data>
+  <data name="Details_NotReachable" xml:space="preserve"><value>Şu an ulaşılamıyor ({0}). Henüz içerik ayrıntısı kaydedilmedi.</value></data>
+  <data name="Preview_FailedTitle" xml:space="preserve"><value>Önizleme gösterilemedi</value></data>
+  <data name="Preview_ChangedSinceScan" xml:space="preserve"><value>son taramadan beri değişti</value></data>
+  <data name="Preview_OnlineOnlyTitle" xml:space="preserve"><value>Yalnızca çevrimiçi dosya</value></data>
+  <data name="Preview_OnlineOnlyText" xml:space="preserve"><value>Bu dosya yalnızca bulutta depolanıyor. Önizlemek, dosyayı bulut sağlayıcınız üzerinden bu bilgisayara indirir.</value></data>
+  <data name="Preview_UnavailableTitle" xml:space="preserve"><value>Dosyaya ulaşılamıyor</value></data>
+  <data name="Preview_NotSupportedTitle" xml:space="preserve"><value>Bu tür için önizleme yok</value></data>
+  <data name="Preview_NotSupportedText" xml:space="preserve"><value>ArchiveX güvenle okuyabildiği ayrıntıları gösterir. Dosyayı varsayılan Windows uygulamasıyla açabilirsiniz.</value></data>
+  <data name="Preview_ExecutableText" xml:space="preserve"><value>Bu bir program veya betik. ArchiveX programları asla çalıştırmaz; bunun yerine klasöründe gösterebilirsiniz.</value></data>
+  <data name="Preview_Downsampled" xml:space="preserve"><value>Bellek tasarrufu için {0} × {1} px olarak gösteriliyor; "Gerçek boyut" bu sürümü büyütür.</value></data>
+  <data name="Preview_PageCount" xml:space="preserve"><value>{0} sayfa</value></data>
+  <data name="Preview_PasswordTitle" xml:space="preserve"><value>Parola korumalı belge</value></data>
+  <data name="Preview_PasswordText" xml:space="preserve"><value>Önizlemek için belgenin parolasını girin.</value></data>
+  <data name="Preview_PasswordWrong" xml:space="preserve"><value>Bu parola doğru değil.</value></data>
+  <data name="Preview_OpenExternallyFailed" xml:space="preserve"><value>Dosya açılamadı: {0}</value></data>
+  <data name="Preview_PageOf" xml:space="preserve"><value>Sayfa {0} / {1}</value></data>
+  <data name="Preview_TextStatus" xml:space="preserve"><value>{0} satır · {1}</value></data>
+  <data name="Preview_TextPartial" xml:space="preserve"><value>{1} içinden {0} yüklendi</value></data>
+  <data name="Preview_TextLimit" xml:space="preserve"><value>önizleme sınırına ulaşıldı; kalanı görmek için dosyayı açın</value></data>
+  <data name="Preview_TextEmpty" xml:space="preserve"><value>Dosya boş.</value></data>
+  <data name="Preview_FindNone" xml:space="preserve"><value>Eşleşme yok</value></data>
 </root>

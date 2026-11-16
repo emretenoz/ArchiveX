@@ -20,3 +20,8 @@ Licenses were read from nuget.org package metadata on 2026-11-16.
 Toolchain: .NET SDK 10.0.400 (pinned in `global.json`, `rollForward: latestFeature`), .NET runtime 10.0.11.
 
 No cloud services, paid APIs, or telemetry SDKs are used.
+
+Phase 5 added **no NuGet packages**. Previews use components that ship with Windows (ADR-036), reached through the
+Windows SDK projection of the `net10.0-windows10.0.19041.0` target framework: Windows Imaging Component
+(`Windows.Graphics.Imaging`), `Windows.Data.Pdf`, Media Foundation (`Windows.Media.Core`, `Windows.Media.Playback`)
+and the shell property system (`Windows.Storage`). They are part of the operating system; nothing is redistributed.

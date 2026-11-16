@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace ArchiveX.App.ViewModels;
 
 /// <summary>Display model for one library item in a list. Favorite state updates in place so selection is kept.</summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "The thumbnail CancellationTokenSource is disposed by CancelThumbnail whenever the row is recycled or reloads; rows are not owned by DI.")]
 public sealed partial class ItemRow : ObservableObject
 {
     public required Guid Id { get; init; }
@@ -32,6 +33,39 @@ public sealed partial class ItemRow : ObservableObject
     [ObservableProperty]
     public partial bool IsFavorite { get; set; }
 
+    /// <summary>Generic icon for the item's kind, shown until (or instead of) a thumbnail.</summary>
+    public required string KindGlyph { get; init; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowKindGlyph))]
+    public partial Microsoft.UI.Xaml.Media.ImageSource? Thumbnail { get; set; }
+
+    /// <summary>The thumbnail was cached earlier and the file cannot be checked now (it may be outdated).</summary>
+    [ObservableProperty]
+    public partial bool ThumbnailIsStale { get; set; }
+
+    public bool ShowKindGlyph => Thumbnail is null;
+
+    private CancellationTokenSource? _thumbnailCts;
+
+    /// <summary>Starts a thumbnail request for this row, cancelling any earlier one.</summary>
+    public CancellationToken BeginThumbnail()
+    {
+        CancelThumbnail();
+        _thumbnailCts = new CancellationTokenSource();
+        return _thumbnailCts.Token;
+    }
+
+    /// <summary>The row left the screen: stop its request and release its bitmap (it is reloaded from the cache on return).</summary>
+    public void CancelThumbnail()
+    {
+        _thumbnailCts?.Cancel();
+        _thumbnailCts?.Dispose();
+        _thumbnailCts = null;
+        Thumbnail = null;
+        ThumbnailIsStale = false;
+    }
+
     public static ItemRow From(LibraryItem item, ILocalizer l)
     {
         ArgumentNullException.ThrowIfNull(item);
@@ -40,6 +74,7 @@ public sealed partial class ItemRow : ObservableObject
         {
             Id = item.Id,
             Name = item.DisplayName,
+            KindGlyph = Labels.KindGlyph(item.Extension),
             StorageGlyph = Labels.StorageGlyph(item.Storage),
             StorageText = Labels.Storage(item.Storage, l),
             AvailabilityText = Labels.Availability(item.Availability, l),
@@ -99,8 +134,22 @@ public sealed record SourceRow(Guid Id, string Name, string RootPath, string Ava
 /// <summary>A short text line on the Dashboard.</summary>
 public sealed record InfoLine(string Primary, string Secondary);
 
+/// <summary>One labelled fact in the details pane or the preview (for example "Dimensions: 4000 × 3000").</summary>
+public sealed record FactRow(string Label, string Value);
+
 internal static class Labels
 {
+    /// <summary>Segoe Fluent Icons glyph for the item's kind (by name only: a placeholder until content is inspected).</summary>
+    public static string KindGlyph(string? extension) => ArchiveX.Domain.Search.FileKinds.Of(extension) switch
+    {
+        ArchiveX.Domain.Search.FileKind.Image => "",
+        ArchiveX.Domain.Search.FileKind.Video => "",
+        ArchiveX.Domain.Search.FileKind.Audio => "",
+        ArchiveX.Domain.Search.FileKind.Document => "",
+        ArchiveX.Domain.Search.FileKind.Archive => "",
+        _ => "",
+    };
+
     public static string StorageGlyph(StoragePresence storage) => storage switch
     {
         StoragePresence.Managed => "",

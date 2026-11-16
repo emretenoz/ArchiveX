@@ -38,3 +38,19 @@ powershell -ExecutionPolicy Bypass -File scripts\capture-window.ps1 -Output %TEM
 - Default data location: `%LOCALAPPDATA%\ArchiveX` (settings, logs). Override with `ARCHIVEX_DATA_DIR`.
 - Keep the repository outside cloud-synced folders (OneDrive, Dropbox): sync clients can lock `bin/` and `obj/`
   files during builds. The canonical development location is `C:\dev\ArchiveX`.
+- `ArchiveX.Preview`, `ArchiveX.Preview.Tests` and `ArchiveX.Integration.Tests` target `net10.0-windows10.0.19041.0`:
+  they use the image, PDF and media components built into Windows, so these tests run on Windows only.
+- Optional codecs (WebP, HEIF/AVIF, HEVC) come from the Microsoft Store extensions; tests that need one skip
+  themselves when it is missing.
+
+## Preview checks (Phase 5)
+
+Generate synthetic sample files (never use personal files for checks):
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\new-preview-samples.ps1 -Root $env:TEMP\ArchiveX.Phase5.Samples
+```
+
+Run only the performance measurements and save the numbers:
+```powershell
+$env:ARCHIVEX_PERF_OUT = "$env:TEMP\archivex-perf.txt"; dotnet test --project tests\ArchiveX.Preview.Tests\ArchiveX.Preview.Tests.csproj -- --filter-class "*PerformanceMeasurements"
+```

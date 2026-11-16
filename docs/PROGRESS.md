@@ -241,3 +241,116 @@ pinned values.
 
 ### Next recommended milestone
 Phase 5 — preview and media (thumbnails, previews, metadata extraction that can feed `content.text` search).
+
+## 2026-11-16 — Milestone: Phase 5 (Preview and media)
+
+Branch `phase-5-preview-media`, started from `main` @ `bf628e9` (Phase 4 was already merged into `main`).
+
+### Implemented
+- **Application (ports, `Application/Preview`):** `IFileTypeDetector`, `IPreviewSourceResolver`, `IPreviewProvider` /
+  `IThumbnailProvider` with declared formats and capabilities, sessions (`IImagePreviewSession`, `IPdfPreviewSession`,
+  `ITextPreviewSession`, `IMediaPreviewSession`), `IPreviewService`, `IThumbnailService`, `IThumbnailCache`,
+  `IItemMetadataStore`, `MediaFacts`, `RasterImage`, `PreviewLimits`, `PreviewException`. `IAppPaths.CacheDirectory`;
+  `AppSettings.ThumbnailCacheMegabytes` (clamped 64 MB–16 GB).
+- **Preview (now `net10.0-windows`):** content-signature detector; resolver (managed first, live checks, links refused,
+  cloud placeholders not read without consent); WIC image provider (header limits, downsampled decode, EXIF
+  orientation, animated GIF); Windows.Data.Pdf provider (page rendering within a pixel budget, password prompt);
+  chunked text provider (BOM / UTF-16 / UTF-8 / reported code-page fallback, 16 MiB cap, long-line splitting) with a
+  small syntax tokenizer; media provider (Media Foundation facts for any copy, shell tags and poster frames for
+  referenced files); disk `ThumbnailCache` and `ThumbnailService`; `PreviewService`; `TemporaryCopies` for "open with".
+- **Infrastructure:** `SqliteItemMetadataStore` (`media.*` keys in the existing `Metadata` table). **No migration.**
+- **App:** list thumbnails (lazy, cancelled when recycled, stale badge); details pane content section (thumbnail,
+  Preview / Open, facts with their source, dates, SHA-256, capability); full-preview overlay for images, PDF, text,
+  media and every fallback state; keyboard (Enter, Esc, ←/→, Ctrl ±/0, Page Up/Down, Ctrl+F); Settings card for the
+  thumbnail cache; 149 new strings in en-US and tr-TR; syntax colors for light, dark and high contrast.
+- **Scripts:** `scripts/new-preview-samples.ps1` generates synthetic sample files for manual checks.
+
+### Build result
+`dotnet build ArchiveX.sln --no-incremental` → **0 warnings, 0 errors**.
+
+### Test results
+`dotnet test --solution ArchiveX.sln` → **438 total, 437 passed, 0 failed, 1 skipped** (286 existing + 152 new).
+The skipped test (`Symbolic_links_are_not_followed`) skips itself when Windows refuses to create a symbolic link
+(no Developer Mode or elevation on this machine); the resolver's link check is otherwise covered by code review only.
+No existing test was weakened. `CompositionTests.Build` now also registers Indexing and Preview, like the app.
+
+New coverage: signature detection (21 formats, misleading extensions, executables named .txt, "BM" text, PDF with a
+junk prefix); encodings (UTF-8 ± BOM, UTF-16 LE/BE ± BOM, UTF-32, Windows-1254 fallback flagged), line endings,
+long-line splitting without breaking surrogate pairs, a 64 MiB file loaded only up to its 2 MiB cap, handle sharing
+and release, change between chunks detected; tokenizer for each language family; images (dimensions, EXIF
+orientation applied to size and pixels, downsampling, 100 000×100 000 header bomb refused, corrupt/truncated JPEGs,
+animated GIF, BMP/TIFF/alpha PNG, WebP when the codec exists, cancellation, change during decode, sources unchanged);
+PDF (render size and content, pixel budget, thumbnail, RC4-encrypted documents: password required / wrong / right,
+corrupt, 1500 pages, cancellation, disposal releases the file, file unchanged); media (WAV facts, extension-less
+vault blob, read-only playback stream, corrupt MP4/MKV/MP3/WAV never crash); cache (round trip and restart, five kinds
+of damage, key path traversal, LRU eviction to the limit, clear deletes only cache files, crash-left temp files,
+folder deleted by hand); thumbnail service (cache hit, changed file → new thumbnail, missing file → cached and
+unverified, never-seen missing → unavailable, remembered failures, unsupported, 12 concurrent requests → 1
+generation, rapid-scroll cancellation, one cancelled requester does not cancel the others, managed items,
+offline-attribute files never read, restart, sources and vault unchanged); service (content-based selection,
+fallbacks, missing/offline/online-only, ACL-denied file, managed preferred, facts recorded and shown offline after a
+restart, `Metadata` keys other than `media.*` untouched + integrity check, read-only named copy for "open with", safe
+names, rapid selection changes leave no handle open); settings (Phase 4 file loads with defaults, round trip, clamping).
+
+### Measured (`PerformanceMeasurements`; i9-14900KF, 32 logical CPUs, NVMe SSD, Debug build, synthetic files in the OS cache — indicative, not guarantees)
+- 96 px thumbnails for 200 referenced JPEG 1600×1067, all requested at once, 4 workers: **424 ms cold (2.1 ms/item)**,
+  **20 ms warm**; one warm request (resolve + stat + cache read): median 0.28 ms. Cache: 1.2 KiB per entry.
+- 512 px thumbnail of a 6000×4000 PNG: 26 ms. Opening it: 70 ms, decoded to 4096×2731 (42.7 MiB instead of 92 MiB).
+- Opening a 1600×1067 JPEG: 8 ms.
+- PDF with 1500 pages: open 251 ms; page 1 at 150 % 230 ms (first render); page 1500 33 ms.
+- 40 MiB log: first 1 MiB chunk (17 189 lines) in 50 ms.
+- Cancelling a 6000×4000 decode 20 ms after it started: the call returned after a median of 75 ms (max 84 ms);
+  WIC finishes the current decode step before cancellation is observed.
+- App process after the manual session below (many previews, 40 MiB log, 6000×4000 image): 410 MB private bytes.
+  Not profiled further; no long-session growth test was run.
+- Not measured: slow HDDs, network shares, large real-world photo libraries.
+
+### Verified manually (isolated data dir `%TEMP%\ArchiveX.Phase5`, 20 files from `new-preview-samples.ps1`, UI Automation, window-only screenshots)
+- Registered the generated folder (18 files) through the real folder picker; imported 2 files into the vault through
+  the file picker. Thumbnails appear for referenced and managed items (PDF first page, JPEG, PNG with alpha, BMP, GIF,
+  the PNG named `.txt`); the corrupt JPEG, zip, log and text files keep generic icons.
+- Details pane for a JPEG: thumbnail, Preview/Open, format, dimensions, created/modified, added, "SHA-256 not computed
+  yet", "Image preview".
+- Image preview: opens fitted (58 %), zoom in keeps the centre, ←/→ move through the list, the 6000×4000 PNG fits at
+  15 % with the "shown at 4096 × 2731" note; Esc closes and the list row keeps focus and selection.
+- PDF: 12 pages, next page twice, zoom 125 % re-rendered sharply. Text: C# coloring incl. a multi-line comment; the
+  40 MB log shows "2.0 MB of 40.0 MB loaded", Show more, find "ışık" → 2 / 28 339 with highlights; Windows-1254 file
+  shown as "windows-1254 (assumed)"; text named `.jpg` opens as text. WAV: duration 0:03.0, PCM 2 ch 44 100 Hz, Play
+  button (playback itself was not started). Zip: "No preview for this type". Corrupt JPEG: "The content is damaged…".
+- 23 rapid ←/→ presses: the preview ends on a consistent item; after closing, every sample file can be opened
+  exclusively (no handle left open).
+- Restarted the app: catalog, thumbnails (served from the cache) and recorded facts were still there.
+- Turkish UI in light theme; dark theme in English. Settings: cache usage "35 thumbnails, 108 KB / 512 MB";
+  Clear → 0 entries, vault still 2 blobs; browsing regenerated 20 thumbnails.
+- Missing file (sample renamed, then restored): row badge "cached, not verified", details "not reachable now —
+  recorded on …", preview "The file cannot be reached".
+- All 20 sample files: SHA-256, size, modified/created times and attributes identical before and after.
+- Not exercised in the running app: "Open with the default app" (would launch another program; the read-only copy is
+  covered by tests), media playback, the PDF password prompt (covered by tests), online-only files.
+
+### Bugs found and fixed during this milestone
+- **Library page failed to load (XAML parse error):** `ScrollViewer.MinZoomFactor="0.02"` is below the allowed 0.1.
+- **Enter did not open the preview:** ListView marks Enter as handled; the handler now uses `handledEventsToo`.
+- **Fit not applied to the next image:** the zoom request ran before the new image's layout; layout is now updated
+  first and a rejected request is retried (bounded).
+- **Zoom anchored at the top-left:** zoom now keeps the centre of the view.
+- **Duplicate thumbnail generation:** a request that missed the cache just before another generation stored the
+  result started a second one; generations now re-check the cache.
+- Text and PDF previews showed no facts (encoding, pages, name/content mismatch); added.
+- Tests: a non-Latin-1 PDF password in a fixture (not representable in revision-2 PDFs); process-wide allocation
+  counters made two memory assertions flaky under parallel tests — replaced with deterministic bounds on what is held.
+
+### Known problems / not done
+- Decoders run in-process; no sandbox process (ADR-037).
+- Vault items get no video frame/cover thumbnail (the shell needs a real file name); their media facts work.
+- Password-protected PDFs have no thumbnail; encrypted PDFs open only with the password.
+- Text preview: ←/→ always navigate items (no horizontal scrolling with arrows); Markdown/HTML are shown as source;
+  coloring is lexical and approximate.
+- Animated WebP shows as a still image; HEIC/AVIF/WebP depend on the Windows Store codecs.
+- Previews do not update the catalog's availability (a rescan does); they always check the file live.
+- Sources page buttons still lack automation names (Phase 3 issue, unchanged).
+- A keyboard-only walkthrough of the whole app and high-contrast screenshots were not done (brushes are defined).
+
+### Next recommended milestone
+Phase 6 — reliability and diagnostics: job engine (hashing referenced files, text extraction into `content.text`,
+thumbnail pre-generation), integrity center, activity log, and a decoder worker process.

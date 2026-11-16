@@ -21,7 +21,10 @@ public sealed partial class SettingsPage : Page
     {
         base.OnNavigatedTo(e);
         await ViewModel.LoadVaultAsync();
+        await ViewModel.LoadCacheUsageAsync();
     }
+
+    private async void OnClearCacheClick(object sender, RoutedEventArgs e) => await ViewModel.ClearCacheAsync();
 
     private async void OnChangeVaultClick(object sender, RoutedEventArgs e)
     {

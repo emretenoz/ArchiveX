@@ -305,4 +305,159 @@
   <data name="Tags_OpenButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Show files with this tag</value></data>
   <data name="Tags_EditButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Edit tag</value></data>
   <data name="Tags_DeleteButtonUi.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Delete tag</value></data>
+  <data name="Preview_Close.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Close preview</value></data>
+  <data name="Preview_Close.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Close (Esc)</value></data>
+  <data name="Preview_ZoomOut.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Zoom out</value></data>
+  <data name="Preview_ZoomOut.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Zoom out (Ctrl+−)</value></data>
+  <data name="Preview_ZoomIn.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Zoom in</value></data>
+  <data name="Preview_ZoomIn.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Zoom in (Ctrl++)</value></data>
+  <data name="Preview_Fit.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Fit to window</value></data>
+  <data name="Preview_Fit.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Fit to window (Ctrl+0)</value></data>
+  <data name="Preview_ActualSize.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Actual size</value></data>
+  <data name="Preview_ActualSize.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Actual size (100 %)</value></data>
+  <data name="Preview_OpenExternally.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Open with the default app</value></data>
+  <data name="Preview_OpenExternally.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Open with the default Windows app</value></data>
+  <data name="Preview_ShowInFolder.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Show in folder</value></data>
+  <data name="Preview_ShowInFolder.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Show in File Explorer</value></data>
+  <data name="Preview_InfoToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Show details</value></data>
+  <data name="Preview_InfoToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Show or hide details</value></data>
+  <data name="Preview_Previous.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Previous file</value></data>
+  <data name="Preview_Previous.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Previous file (Left arrow)</value></data>
+  <data name="Preview_Next.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Next file</value></data>
+  <data name="Preview_Next.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Next file (Right arrow)</value></data>
+  <data name="Preview_Loading.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Loading preview</value></data>
+  <data name="Preview_ImageView.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Image preview</value></data>
+  <data name="Preview_PageView.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>PDF page</value></data>
+  <data name="Preview_PosterView.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Poster frame</value></data>
+  <data name="Preview_PreviousPage.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Previous page</value></data>
+  <data name="Preview_PreviousPage.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Previous page (Page Up)</value></data>
+  <data name="Preview_NextPage.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Next page</value></data>
+  <data name="Preview_NextPage.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Next page (Page Down)</value></data>
+  <data name="Preview_PageBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Page number</value></data>
+  <data name="Preview_FindBox.PlaceholderText" xml:space="preserve"><value>Find in text (Ctrl+F)</value></data>
+  <data name="Preview_FindBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Find in text</value></data>
+  <data name="Preview_FindPrevious.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Previous match</value></data>
+  <data name="Preview_FindPrevious.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Previous match (Shift+Enter)</value></data>
+  <data name="Preview_FindNext.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Next match</value></data>
+  <data name="Preview_FindNext.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Next match (Enter)</value></data>
+  <data name="Preview_WordWrap.OnContent" xml:space="preserve"><value>Word wrap</value></data>
+  <data name="Preview_WordWrap.OffContent" xml:space="preserve"><value>Word wrap</value></data>
+  <data name="Preview_WordWrap.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Word wrap</value></data>
+  <data name="Preview_TextList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Text lines</value></data>
+  <data name="Preview_LoadMore.Content" xml:space="preserve"><value>Show more</value></data>
+  <data name="Preview_Play.Content" xml:space="preserve"><value>Play</value></data>
+  <data name="Preview_PlayNote.Text" xml:space="preserve"><value>Playback uses the codecs installed in Windows and starts only when you press Play.</value></data>
+  <data name="Preview_PasswordBox.PlaceholderText" xml:space="preserve"><value>Password</value></data>
+  <data name="Preview_PasswordBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Document password</value></data>
+  <data name="Preview_PasswordOpen.Content" xml:space="preserve"><value>Open</value></data>
+  <data name="Preview_PasswordNote.Text" xml:space="preserve"><value>The password is used only to open this preview. ArchiveX does not store or log it.</value></data>
+  <data name="Preview_Download.Content" xml:space="preserve"><value>Download and preview</value></data>
+  <data name="Preview_FactsHeader.Text" xml:space="preserve"><value>Details</value></data>
+  <data name="Preview_ReadOnlyNote.Text" xml:space="preserve"><value>Read-only preview: the file is never changed. Scripts, macros and active content are not run.</value></data>
+  <data name="Library_ThumbnailStale.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Cached preview: the file cannot be checked right now</value></data>
+  <data name="Library_ThumbnailStale.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Cached preview, not verified</value></data>
+  <data name="Library_ThumbnailButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Open preview</value></data>
+  <data name="Library_ThumbnailButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Open preview (Enter or double-click)</value></data>
+  <data name="Library_PreviewButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Preview</value></data>
+  <data name="Library_PreviewButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Open the full preview (Enter)</value></data>
+  <data name="Library_PreviewText.Text" xml:space="preserve"><value>Preview</value></data>
+  <data name="Library_OpenExternally.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Open with the default app</value></data>
+  <data name="Library_OpenExternally.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Open with the default Windows app. Vault items open as a read-only copy.</value></data>
+  <data name="Library_OpenExternallyText.Text" xml:space="preserve"><value>Open</value></data>
+  <data name="Library_ContentHeader.Text" xml:space="preserve"><value>Content</value></data>
+  <data name="Library_PreviewCapability.Text" xml:space="preserve"><value>Preview</value></data>
+  <data name="Settings_PreviewHeader.Text" xml:space="preserve"><value>Previews and thumbnails</value></data>
+  <data name="Settings_CacheNote.Text" xml:space="preserve"><value>Thumbnails are cached in ArchiveX's data folder, separate from your files and the vault. Clearing the cache only removes thumbnails; they are made again when needed.</value></data>
+  <data name="Settings_CacheSize.Header" xml:space="preserve"><value>Thumbnail cache size</value></data>
+  <data name="Settings_CacheClear.Content" xml:space="preserve"><value>Clear thumbnail cache</value></data>
+  <data name="Settings_CacheUsage" xml:space="preserve"><value>{0} thumbnails, {1} of {2}</value></data>
+  <data name="PreviewFailure_Unreadable" xml:space="preserve"><value>The file could not be read (permissions, a lock or a disk error).</value></data>
+  <data name="PreviewFailure_Corrupt" xml:space="preserve"><value>The content is damaged or uses a variant Windows cannot decode.</value></data>
+  <data name="PreviewFailure_TooLarge" xml:space="preserve"><value>The file exceeds the preview limits.</value></data>
+  <data name="PreviewFailure_PasswordRequired" xml:space="preserve"><value>The document is password protected.</value></data>
+  <data name="PreviewFailure_PasswordIncorrect" xml:space="preserve"><value>The password is not correct.</value></data>
+  <data name="PreviewFailure_ChangedDuringRead" xml:space="preserve"><value>The file changed while it was being read. Open the preview again.</value></data>
+  <data name="PreviewFailure_TimedOut" xml:space="preserve"><value>Reading the file took too long.</value></data>
+  <data name="PreviewFailure_NotSupported" xml:space="preserve"><value>Windows has no component installed that can decode this content.</value></data>
+  <data name="SourceStatus_Available" xml:space="preserve"><value>available</value></data>
+  <data name="SourceStatus_ItemNotFound" xml:space="preserve"><value>item not found</value></data>
+  <data name="SourceStatus_NoLocation" xml:space="preserve"><value>no stored copy</value></data>
+  <data name="SourceStatus_Offline" xml:space="preserve"><value>drive not connected</value></data>
+  <data name="SourceStatus_Missing" xml:space="preserve"><value>file missing</value></data>
+  <data name="SourceStatus_Inaccessible" xml:space="preserve"><value>file not accessible</value></data>
+  <data name="SourceStatus_OnlineOnly" xml:space="preserve"><value>online-only cloud file</value></data>
+  <data name="SourceStatus_Link" xml:space="preserve"><value>symbolic link (not followed)</value></data>
+  <data name="SourceStatusDetail_Available" xml:space="preserve"><value>The file is available.</value></data>
+  <data name="SourceStatusDetail_ItemNotFound" xml:space="preserve"><value>This item is no longer in the library.</value></data>
+  <data name="SourceStatusDetail_NoLocation" xml:space="preserve"><value>The library has no stored copy of this item.</value></data>
+  <data name="SourceStatusDetail_Offline" xml:space="preserve"><value>The drive or network share that holds this file is not connected. Connect it and try again.</value></data>
+  <data name="SourceStatusDetail_Missing" xml:space="preserve"><value>The file is no longer at its recorded location. A rescan of the folder updates the library.</value></data>
+  <data name="SourceStatusDetail_Inaccessible" xml:space="preserve"><value>The file exists but Windows denied access to it.</value></data>
+  <data name="SourceStatusDetail_OnlineOnly" xml:space="preserve"><value>This file is stored only in the cloud.</value></data>
+  <data name="SourceStatusDetail_Link" xml:space="preserve"><value>This path is a symbolic link or junction. ArchiveX does not follow links.</value></data>
+  <data name="PreviewKind_None" xml:space="preserve"><value>Details only; open it with its default app</value></data>
+  <data name="PreviewKind_Image" xml:space="preserve"><value>Image preview</value></data>
+  <data name="PreviewKind_Pdf" xml:space="preserve"><value>PDF preview</value></data>
+  <data name="PreviewKind_Text" xml:space="preserve"><value>Text preview (read-only)</value></data>
+  <data name="PreviewKind_Media" xml:space="preserve"><value>Media information and playback</value></data>
+  <data name="PreviewKind_AfterDownload" xml:space="preserve"><value>Available after the file is downloaded</value></data>
+  <data name="PreviewKind_Unavailable" xml:space="preserve"><value>Not available while the file cannot be reached</value></data>
+  <data name="Fact_Format" xml:space="preserve"><value>Format</value></data>
+  <data name="Fact_FormatEmpty" xml:space="preserve"><value>Empty file</value></data>
+  <data name="Fact_FormatText" xml:space="preserve"><value>Text</value></data>
+  <data name="Fact_FormatUnknown" xml:space="preserve"><value>Not recognized</value></data>
+  <data name="Fact_Warning" xml:space="preserve"><value>Note</value></data>
+  <data name="Fact_ExtensionMismatch" xml:space="preserve"><value>The name ends in .{0}, but the content is {1}.</value></data>
+  <data name="Fact_Dimensions" xml:space="preserve"><value>Dimensions</value></data>
+  <data name="Fact_Orientation" xml:space="preserve"><value>Orientation</value></data>
+  <data name="Fact_OrientationValue" xml:space="preserve"><value>Rotated or mirrored (EXIF {0})</value></data>
+  <data name="Fact_Frames" xml:space="preserve"><value>Frames</value></data>
+  <data name="Fact_Pages" xml:space="preserve"><value>Pages</value></data>
+  <data name="Fact_Duration" xml:space="preserve"><value>Duration</value></data>
+  <data name="Fact_FrameRate" xml:space="preserve"><value>Frame rate</value></data>
+  <data name="Fact_VideoCodec" xml:space="preserve"><value>Video codec</value></data>
+  <data name="Fact_Channels" xml:space="preserve"><value>{0} ch</value></data>
+  <data name="Fact_Audio" xml:space="preserve"><value>Audio</value></data>
+  <data name="Fact_Bitrate" xml:space="preserve"><value>Bit rate</value></data>
+  <data name="Fact_Title" xml:space="preserve"><value>Title</value></data>
+  <data name="Fact_Artist" xml:space="preserve"><value>Artist</value></data>
+  <data name="Fact_Album" xml:space="preserve"><value>Album</value></data>
+  <data name="Fact_Encoding" xml:space="preserve"><value>Encoding</value></data>
+  <data name="Fact_Created" xml:space="preserve"><value>Created</value></data>
+  <data name="Fact_Modified" xml:space="preserve"><value>Modified</value></data>
+  <data name="Fact_StoredInVault" xml:space="preserve"><value>Stored in vault</value></data>
+  <data name="Fact_ModifiedRecorded" xml:space="preserve"><value>Modified (last scan)</value></data>
+  <data name="Fact_Added" xml:space="preserve"><value>Added to library</value></data>
+  <data name="Fact_HashNotComputed" xml:space="preserve"><value>Not computed yet (referenced files are hashed by a later phase)</value></data>
+  <data name="Details_LoadFailed" xml:space="preserve"><value>Content details could not be loaded: {0}</value></data>
+  <data name="Details_ThumbnailCached" xml:space="preserve"><value>Cached preview: the file cannot be checked right now, so this may be outdated.</value></data>
+  <data name="Details_ThumbnailFailed" xml:space="preserve"><value>No thumbnail: {0}</value></data>
+  <data name="Details_ThumbnailOnlineOnly" xml:space="preserve"><value>No thumbnail: the file is online-only and is not downloaded for a thumbnail.</value></data>
+  <data name="Details_CheckedNow" xml:space="preserve"><value>Read from the file just now.</value></data>
+  <data name="Details_CheckedNowChanged" xml:space="preserve"><value>Read from the file just now. It changed since the last scan; rescan the folder to update the library.</value></data>
+  <data name="Details_RecordedEarlierVersion" xml:space="preserve"><value>Recorded on {0} for an earlier version of the file.</value></data>
+  <data name="Details_RecordedOffline" xml:space="preserve"><value>Not reachable now ({0}). Showing details recorded on {1}; they may be outdated.</value></data>
+  <data name="Details_FactsFailed" xml:space="preserve"><value>The content could not be read: {0}</value></data>
+  <data name="Details_OnlineOnly" xml:space="preserve"><value>Online-only file: content details are read only when you open the preview (which downloads it).</value></data>
+  <data name="Details_NotReachable" xml:space="preserve"><value>Not reachable now ({0}). No content details were recorded yet.</value></data>
+  <data name="Preview_FailedTitle" xml:space="preserve"><value>The preview could not be shown</value></data>
+  <data name="Preview_ChangedSinceScan" xml:space="preserve"><value>changed since the last scan</value></data>
+  <data name="Preview_OnlineOnlyTitle" xml:space="preserve"><value>Online-only file</value></data>
+  <data name="Preview_OnlineOnlyText" xml:space="preserve"><value>This file is stored only in the cloud. Previewing it downloads it to this PC through your cloud provider.</value></data>
+  <data name="Preview_UnavailableTitle" xml:space="preserve"><value>The file cannot be reached</value></data>
+  <data name="Preview_NotSupportedTitle" xml:space="preserve"><value>No preview for this type</value></data>
+  <data name="Preview_NotSupportedText" xml:space="preserve"><value>ArchiveX shows the details it can read safely. You can open the file with its default Windows app.</value></data>
+  <data name="Preview_ExecutableText" xml:space="preserve"><value>This is a program or script. ArchiveX never runs programs; you can show it in its folder instead.</value></data>
+  <data name="Preview_Downsampled" xml:space="preserve"><value>Shown at {0} × {1} px to save memory; "Actual size" enlarges this version.</value></data>
+  <data name="Preview_PageCount" xml:space="preserve"><value>{0} page(s)</value></data>
+  <data name="Preview_PasswordTitle" xml:space="preserve"><value>Password protected document</value></data>
+  <data name="Preview_PasswordText" xml:space="preserve"><value>Enter the document's password to preview it.</value></data>
+  <data name="Preview_PasswordWrong" xml:space="preserve"><value>That password is not correct.</value></data>
+  <data name="Preview_OpenExternallyFailed" xml:space="preserve"><value>The file could not be opened: {0}</value></data>
+  <data name="Preview_PageOf" xml:space="preserve"><value>Page {0} of {1}</value></data>
+  <data name="Preview_TextStatus" xml:space="preserve"><value>{0} line(s) · {1}</value></data>
+  <data name="Preview_TextPartial" xml:space="preserve"><value>{0} of {1} loaded</value></data>
+  <data name="Preview_TextLimit" xml:space="preserve"><value>preview limit reached; open the file to see the rest</value></data>
+  <data name="Preview_TextEmpty" xml:space="preserve"><value>The file is empty.</value></data>
+  <data name="Preview_FindNone" xml:space="preserve"><value>No matches</value></data>
 </root>

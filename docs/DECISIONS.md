@@ -209,3 +209,63 @@ Content sniffing can be added in Phase 5 (preview) without changing stored filte
 **Context:** The Duplicates placeholder pointed at Phase 4, but referenced files are not hashed yet, so a duplicate
 view would only see managed items, which are already deduplicated by content.
 **Decision:** The placeholder now names Phase 6, when the job engine hashes referenced files.
+
+### ADR-036 — Previews use the decoders that ship with Windows
+**Date:** 2026-11-16 · **Status:** Accepted
+**Context:** Phase 5 needs image, PDF and media decoding. Third-party options (PDFium/Pdfium bindings, ImageSharp,
+FFmpeg) add size, native binaries to patch and license review; ImageSharp's license is not permissive for all uses.
+**Decision:** `ArchiveX.Preview` targets `net10.0-windows10.0.19041.0` and uses WIC (`Windows.Graphics.Imaging`),
+`Windows.Data.Pdf`, Media Foundation (`Windows.Media.Core.MediaSource`) and the shell property system
+(`Windows.Storage`). No new NuGet package. Application ports remain platform-neutral.
+**Consequences:** codecs are maintained and patched by Windows Update; WebP/HEIF/AV1/HEVC depend on the optional
+Store codecs (reported as "not supported" when missing). The Integration test project moved to the Windows TFM
+because it references Preview.
+
+### ADR-037 — No separate decoder process in Phase 5
+**Date:** 2026-11-16 · **Status:** Accepted (revisit)
+**Context:** Isolating decoders in a restricted worker process (job object, memory limit, AppContainer) is the
+strongest defence against malicious files, but needs an IPC protocol, process lifetime management and packaging work.
+**Decision:** Decoders run in-process. Mitigations: content-signature detection, refusal of oversized files and of
+declared pixel counts above the limit before decoding, downsampled decoding, per-operation timeouts, cancellation,
+read-only shared opens, changed-during-read detection. Documentation does not call previews sandboxed.
+**Consequences:** a crash inside a Windows codec can still terminate ArchiveX (the catalog is unaffected: previews
+never write to it except the small facts record). A worker-process sandbox is a candidate for Phase 6/7.
+
+### ADR-038 — File type from content; extension only for mismatch warnings and dialects
+**Date:** 2026-11-16 · **Status:** Accepted
+**Decision:** Previews select providers by `FileTypeDetector` (signatures, BOMs, text sniffing on 8 KiB). The
+filter kind of ADR-034 stays extension-based (fast, no I/O). A name that contradicts the content is shown as a note.
+
+### ADR-039 — Thumbnail cache on disk only, keyed by content identity
+**Date:** 2026-11-16 · **Status:** Accepted
+**Context:** Thumbnails are disposable derived data; SQLite rows per thumbnail would add write load and a second
+source of truth that can disagree with the files on disk.
+**Decision:** Self-validating entry files under `<root>\cache\thumbnails`, keyed by SHA-256 of generator version,
+size variant and content identity (blob hash, or path + size + mtime). LRU eviction by file time; negative entries for
+permanent failures; deletions gated by path containment and name pattern.
+**Consequences:** a changed file automatically gets a new key; an unreachable file can still show its last thumbnail,
+explicitly marked unverified. The cache can be deleted at any time.
+
+### ADR-040 — Online-only cloud files are never read implicitly
+**Date:** 2026-11-16 · **Status:** Accepted
+**Decision:** Thumbnails and the details pane skip files with `RECALL_ON_DATA_ACCESS`/`RECALL_ON_OPEN`/`OFFLINE`;
+the full preview asks before reading (which downloads through the cloud provider), consistent with the scanner
+(ARCHITECTURE §5.3), which never hydrates placeholders.
+
+### ADR-041 — Media facts recorded in the existing Metadata table (no migration)
+**Date:** 2026-11-16 · **Status:** Accepted
+**Decision:** `SqliteItemMetadataStore` replaces an item's `media.*` keys in one transaction, including the content
+identity and time they were read. No schema change was needed; `content.text` (search) is untouched, so the FTS index
+needs no update. Full-text extraction of document contents is left to the Phase 6 job engine.
+
+### ADR-042 — "Open with" never exposes vault blobs and never runs programs
+**Date:** 2026-11-16 · **Status:** Accepted
+**Decision:** Referenced items open in place; managed items open as a read-only copy named like the item under
+`<root>\cache\open\<guid>\` (removed after a day). Executable and script types — by extension or by detected content —
+are refused; only "Show in folder" is offered for referenced files.
+
+### ADR-043 — Preview UI is an in-page overlay, not a window or dialog
+**Date:** 2026-11-16 · **Status:** Accepted
+**Decision:** `PreviewOverlay` covers the library page and shares its list: navigation moves the list selection, Esc
+returns focus to the same row, tags/collections/favorites and filters are untouched. One session at a time; opening
+another item, closing or leaving the page disposes it.

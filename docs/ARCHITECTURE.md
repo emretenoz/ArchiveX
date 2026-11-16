@@ -1,6 +1,6 @@
 # ArchiveX Architecture
 
-Status: living document. Last updated: 2026-11-16 (Phase 3).
+Status: living document. Last updated: 2026-11-16 (Phase 5).
 
 ArchiveX is a local-first digital asset management and archival application for Windows.
 It manages two kinds of content in one library:
@@ -22,13 +22,14 @@ ArchiveX/
 │   ├── ArchiveX.Infrastructure/  SQLite, settings file, logging, paths, clock, OS integration.
 │   ├── ArchiveX.Storage/         Managed blob store, hashing, staged import, recovery journal.
 │   ├── ArchiveX.Indexing/        Discovery, metadata extraction, reconciliation, FTS documents.
-│   ├── ArchiveX.Preview/         Thumbnails and previews (sandboxed, read-only).
+│   ├── ArchiveX.Preview/         Type detection, thumbnails, previews (read-only; in-process, see §10).
 │   └── ArchiveX.App/             WinUI 3 desktop app; composition root; views + view models.
 ├── tests/
 │   ├── ArchiveX.Domain.Tests/
 │   ├── ArchiveX.Application.Tests/
 │   ├── ArchiveX.Infrastructure.Tests/
 │   ├── ArchiveX.Integration.Tests/   Filesystem, DI composition, architecture and localization rules.
+│   ├── ArchiveX.Preview.Tests/       Preview engine with synthetic fixtures (Windows TFM: real Windows decoders).
 │   └── Support/                      Shared test helpers (isolated temp dirs, fakes), linked into each test project.
 ├── docs/  scripts/  assets/
 ├── Directory.Build.props      Shared compiler/analyzer settings (warnings are errors in libraries).
@@ -79,6 +80,8 @@ ArchiveX/
 | Library database | `<root>\library\archivex.db` (SQLite, WAL) |
 | Automatic DB backups | `<root>\library\backups\` (written before every migration of an existing database) |
 | Managed vault | `<root>\vault` by default (`blobs/`, `staging/`, `quarantine/`); user-configurable while empty |
+| Thumbnail cache | `<root>\cache\thumbnails\ab\<key>.axt` — derived data, size-limited (setting), safe to delete |
+| "Open with" copies of vault items | `<root>\cache\open\<guid>\<item name>` — read-only, removed after one day |
 
 `ARCHIVEX_DATA_DIR` exists so that tests, smoke checks and experiments never touch the real user profile.
 
@@ -250,6 +253,18 @@ Enum numeric values that are persisted are pinned by `EnumContractTests`.
 - File and folder dialogs use the Windows App SDK pickers (`Microsoft.Windows.Storage.Pickers`); picker failures are
   reported in the page instead of escaping an `async void` handler.
 - Language change takes effect after restart (MRT resolves resources at startup).
+- Library rows show a 44 px thumbnail (generic kind icon until/unless one exists; a clock badge marks a cached,
+  unverified thumbnail). Rows request thumbnails in container phase 1 and cancel + drop the bitmap when recycled.
+- Details pane (single selection): large thumbnail, Preview / Open buttons, content facts with their source
+  ("read just now", "recorded on …"), created/modified (from the file now, or "last scan"), added, SHA-256 (or
+  "not computed yet"), preview capability.
+- Full preview (`PreviewOverlay`, not a dialog) covers the library page: Enter, double-click or the Preview button
+  opens it; Esc closes and returns focus to the row; ←/→ move through the list (the list selection follows);
+  Ctrl +/−/0 zoom; Page Up/Down change PDF pages; Ctrl+F finds in text. Images: fit, 100 %, zoom around the centre,
+  drag to pan, Ctrl+wheel. PDF: page box, zoom re-renders sharply. Text: line numbers, coloring, find with highlights,
+  word wrap, "Show more". Media: facts, poster, Play (playback never starts by itself). Unsupported/failed/offline/
+  online-only/password states explain what happened and what can be done.
+- Settings: thumbnail cache size (128 MB–8 GB), usage, "Clear thumbnail cache".
 
 ## 8. Logging and privacy
 
@@ -264,3 +279,87 @@ Enum numeric values that are persisted are pinned by `EnumContractTests`.
 - Filesystem tests use `TestDirectory` (isolated under `%TEMP%\ArchiveX.Tests\<guid>`, refuses to delete outside it).
 - Destructive pathways are only ever tested inside disposable directories.
 - UI: no automated UI test suite yet; smoke checks via `scripts/capture-window.ps1` (isolated data dir).
+- Preview tests (`ArchiveX.Preview.Tests`, Windows TFM) generate every fixture in code: images through WIC, PDFs byte
+  by byte (including RC4-encrypted ones), WAV, text in several encodings, corrupt and mislabelled files. No personal or
+  downloaded files are used. `scripts/new-preview-samples.ps1` creates the same kinds of files for manual checks.
+- `PerformanceMeasurements` writes measured timings to the file named by `ARCHIVEX_PERF_OUT`.
+
+## 10. Preview and media (Phase 5)
+
+### 10.1 Components
+
+```
+App (LibraryPage, PreviewOverlay, ItemDetailsPreview)
+        │  IPreviewService · IThumbnailService · IThumbnailCache          (ports in Application/Preview)
+        ▼
+PreviewService ── IPreviewSourceResolver ── ILibraryCatalog + IManagedStorageLocation
+      │      └─── IFileTypeDetector (content signatures)
+      ├── IPreviewProvider[] (first match wins):  Image (WIC) · PDF (Windows.Data.Pdf) · Media (Media Foundation + shell) · Text
+      └── IItemMetadataStore (Metadata table, media.* keys)
+ThumbnailService ── same resolver/detector, IThumbnailProvider (Image, PDF, Media) ── ThumbnailCache (disk)
+```
+
+- `ArchiveX.Preview` targets `net10.0-windows10.0.19041.0` and uses only decoders that ship with Windows (ADR-036).
+  The ports stay platform-neutral (`RasterImage` = BGRA pixels; sessions; facts).
+- Managed and referenced items go through exactly the same path; only source resolution differs.
+
+### 10.2 Source resolution (`PreviewSourceResolver`)
+Managed copies first (verified, immutable), then referenced copies the catalog believes available, then the rest.
+Each candidate is checked on disk *now* (metadata only): volume present → else **Offline**; file present → else
+**Missing**; access errors → **Inaccessible**; symbolic links/junctions → **Link** (never followed); cloud
+placeholders (`RECALL_ON_DATA_ACCESS`, `RECALL_ON_OPEN`, `OFFLINE`) → **OnlineOnly** (never read without consent,
+ADR-040). The result carries the live size/time, `ChangedSinceScan`, and a **content identity**: `blob:<sha256>` for
+managed copies, `ref:<path key>|<size>|<mtime ms>` for referenced ones. When nothing is readable, the identity the
+catalog last recorded is returned so a previously cached thumbnail can be shown, marked as unverified.
+
+### 10.3 Type detection (`FileTypeDetector`)
+Reads the first 8 KiB (read-only, sharing read/write/delete). Binary signatures decide (JPEG, PNG, GIF, BMP with a
+valid DIB header, RIFF WebP/WAV/AVI, TIFF, ISO-BMFF brands → HEIF/AVIF, M4A, MOV, MP4/3GP; Matroska, ASF, FLAC, Ogg,
+ID3, PDF within the first KiB, ZIP, RAR, 7z, gzip, PE executables with a valid `PE\0\0` header, ICO). Then
+byte-order marks, then a weak MPEG audio frame-sync test, then text sniffing (UTF-16 by zero-byte parity, no NULs,
+≤ 2 % control characters, strict UTF-8 or "legacy"). The extension is used only to flag mismatches (shown to the
+user) and to tell audio from video in containers that hold either. Unknown content is never treated as text.
+
+### 10.4 Providers and limits
+
+| Provider | Formats | Full preview | Thumbnail |
+|---|---|---|---|
+| Image (WIC) | JPEG, PNG, GIF, BMP, TIFF, ICO; WebP and HEIF/AVIF when the Windows codec is installed | decoded once, downsampled to ≤ 4096 px and ≤ 16.7 MP, EXIF orientation applied, sRGB; animated GIFs ≤ 32 MiB play | 96 / 512 px |
+| PDF (`Windows.Data.Pdf`) | PDF | page by page at the current zoom (≤ 16.7 MP per page), password prompt | first page |
+| Media | MP3, WAV, FLAC, Ogg, MP4/MOV/M4A, MKV/WebM, AVI, WMV/WMA | facts (duration, size, frame rate, codecs, channels, sample rate, bit rate; tags for referenced files) + explicit playback | shell frame/cover (referenced files only) |
+| Text | any content that decodes as text (incl. empty files) | read-only, chunked (1 MiB, ≤ 16 MiB in memory), long lines split at 8000 chars, syntax coloring for C-like, JS/TS, JSON, XML/HTML, CSS, Python, Markdown, INI/TOML, YAML, PowerShell, shell, SQL, CSV | — |
+
+Resource limits (`PreviewLimits`): image files > 512 MiB and images declaring > 300 MP are refused before decoding;
+30 s per decode/render/metadata read, 15 s per thumbnail; 1–4 thumbnail workers (half the logical CPUs). Every file
+open is read-only with `FileShare.ReadWrite | Delete` (`SafeFile`), so ArchiveX never stops another program from
+saving or deleting a previewed file. Image and media sessions release the handle before returning; PDF and text
+sessions hold one shared handle until disposed (or, for text, until the end/limit is reached). After decoding, the
+file's size and time are compared with the resolved source; a change yields `ChangedDuringRead` and nothing is shown
+or cached.
+
+### 10.5 Thumbnails and cache
+`ThumbnailService` resolves → looks up the cache by `SHA-256("v{generator}|{size}|{identity}")` → on a miss joins
+(or starts) the single generation for that key. Generations run on a bounded semaphore and re-check the cache before
+decoding; a generation is cancelled only when every requester has cancelled (list rows cancel when recycled).
+Failures are cached as small negative entries for that identity (transient failures — unreadable, changed, timed
+out — are not). `ThumbnailCache` stores self-validating entries (`AXTC` header, kind, size, SHA-256 prefix of the
+payload) written via temp file + atomic rename; damaged entries are misses and are deleted; LRU by last-use time
+(file write time, refreshed at most once a minute) with eviction to 90 % of the limit; stray temp files are removed
+at start. All deletions pass one gate: the full path must be inside the cache folder and the name must be a valid
+entry/temp name. Clearing the cache never touches the vault or user files. No thumbnail data is stored in SQLite.
+
+### 10.6 Recorded facts
+`IItemMetadataStore` keeps the last facts read for an item (`media.*` keys in the existing `Metadata` table, plus the
+content identity and time they were read). The details pane labels facts as "read just now", "recorded for an earlier
+version" or "recorded on … — not reachable now". `content.text` (search) is never written by previews.
+
+### 10.7 Security boundaries (what is and is not promised)
+- Every file is treated as untrusted. Previews decode, they never execute: no scripts, macros, HTML rendering,
+  PDF JavaScript/forms, or shell verbs. HTML and Markdown are shown as source.
+- **Decoders run inside the ArchiveX process** (WIC, Windows.Data.Pdf, Media Foundation, shell property handlers).
+  There is no separate sandbox process in Phase 5 (ADR-037); mitigations are signature checks, header-based size
+  limits, downsampled decoding, timeouts and cancellation. A decoder bug in Windows could still crash ArchiveX.
+- Shell thumbnails (video frames, album art) may populate Windows' own thumbnail cache; nothing else is written.
+- "Open with the default app" needs a click. Programs and scripts (by extension or by content) are never launched.
+  Vault blobs are never handed out: a read-only, named temporary copy is opened instead.
+- PDF passwords are passed to the renderer for one attempt and are not stored, logged or kept in the control.

@@ -44,6 +44,25 @@
         </StackPanel>
       </Border>
 
+      <TextBlock x:Uid="Settings_PreviewHeader" Style="{StaticResource SectionHeaderStyle}" />
+      <Border Style="{StaticResource CardStyle}">
+        <StackPanel Spacing="12">
+          <TextBlock x:Uid="Settings_CacheNote" Style="{StaticResource MutedBodyStyle}" />
+          <ComboBox x:Uid="Settings_CacheSize" MinWidth="260" SelectedIndex="{x:Bind ViewModel.CacheSizeIndex, Mode=TwoWay}">
+            <ComboBoxItem Content="128 MB" />
+            <ComboBoxItem Content="256 MB" />
+            <ComboBoxItem Content="512 MB" />
+            <ComboBoxItem Content="1 GB" />
+            <ComboBoxItem Content="2 GB" />
+            <ComboBoxItem Content="4 GB" />
+            <ComboBoxItem Content="8 GB" />
+          </ComboBox>
+          <TextBlock Text="{x:Bind ViewModel.CacheUsage, Mode=OneWay}" Style="{StaticResource CardLabelStyle}" />
+          <Button x:Uid="Settings_CacheClear" Click="OnClearCacheClick"
+                  IsEnabled="{x:Bind ViewModel.IsClearingCache, Mode=OneWay, Converter={StaticResource InverseBool}}" />
+        </StackPanel>
+      </Border>
+
       <TextBlock x:Uid="Settings_DataHeader" Style="{StaticResource SectionHeaderStyle}" />
       <Border Style="{StaticResource CardStyle}">
         <StackPanel Spacing="12">

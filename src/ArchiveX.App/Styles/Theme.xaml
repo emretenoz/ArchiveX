@@ -9,6 +9,9 @@
   <svc:HexColorToBrushConverter x:Key="HexColorToBrush" />
   <svc:IdentityConverter x:Key="Identity" />
   <svc:SeparatorPrefixConverter x:Key="SeparatorPrefix" />
+  <svc:NullToVisibleConverter x:Key="NullToVisible" />
+  <svc:NullableBoolToVisibilityConverter x:Key="NullableBoolToVisibility" />
+  <svc:EmptyToCollapsedConverter x:Key="EmptyToCollapsed" />
 
   <!-- Restrained teal accent. Light/Dark variants feed WinUI's accent brushes in both themes. -->
   <Color x:Key="SystemAccentColor">#0E8C96</Color>
@@ -43,4 +46,42 @@
     <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
+
+  <!-- Read-only syntax coloring in the text preview (muted, readable in both themes; system colors in high contrast). -->
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="SyntaxKeywordBrush" Color="#0B5CAD" />
+      <SolidColorBrush x:Key="SyntaxStringBrush" Color="#A3412A" />
+      <SolidColorBrush x:Key="SyntaxCommentBrush" Color="#5F7A61" />
+      <SolidColorBrush x:Key="SyntaxNumberBrush" Color="#0E7C72" />
+      <SolidColorBrush x:Key="SyntaxTagBrush" Color="#7A2E8C" />
+      <SolidColorBrush x:Key="SyntaxKeyBrush" Color="#8A5A00" />
+      <SolidColorBrush x:Key="SyntaxHeadingBrush" Color="#085C63" />
+      <SolidColorBrush x:Key="FindHighlightBrush" Color="#66F2C94C" />
+      <SolidColorBrush x:Key="PreviewCanvasBrush" Color="#F3F3F3" />
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="SyntaxKeywordBrush" Color="#79B8FF" />
+      <SolidColorBrush x:Key="SyntaxStringBrush" Color="#F0A787" />
+      <SolidColorBrush x:Key="SyntaxCommentBrush" Color="#8FAF91" />
+      <SolidColorBrush x:Key="SyntaxNumberBrush" Color="#5FD3C8" />
+      <SolidColorBrush x:Key="SyntaxTagBrush" Color="#D7A6E8" />
+      <SolidColorBrush x:Key="SyntaxKeyBrush" Color="#E8C277" />
+      <SolidColorBrush x:Key="SyntaxHeadingBrush" Color="#4DBDC4" />
+      <SolidColorBrush x:Key="FindHighlightBrush" Color="#80B8860B" />
+      <SolidColorBrush x:Key="PreviewCanvasBrush" Color="#1C1C1C" />
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="HighContrast">
+      <SolidColorBrush x:Key="SyntaxKeywordBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+      <SolidColorBrush x:Key="SyntaxStringBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+      <SolidColorBrush x:Key="SyntaxCommentBrush" Color="{ThemeResource SystemColorGrayTextColor}" />
+      <SolidColorBrush x:Key="SyntaxNumberBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+      <SolidColorBrush x:Key="SyntaxTagBrush" Color="{ThemeResource SystemColorHotlightColor}" />
+      <SolidColorBrush x:Key="SyntaxKeyBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+      <SolidColorBrush x:Key="SyntaxHeadingBrush" Color="{ThemeResource SystemColorHotlightColor}" />
+      <SolidColorBrush x:Key="FindHighlightBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+      <SolidColorBrush x:Key="PreviewCanvasBrush" Color="{ThemeResource SystemColorWindowColor}" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+
 </ResourceDictionary>
