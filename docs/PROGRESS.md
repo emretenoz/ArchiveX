@@ -557,3 +557,19 @@ Synthetic data only, in `%TEMP%\ArchiveX.Phase7\…` and `%LOCALAPPDATA%\Archive
 ### Next recommended milestone
 Production signing and an App Installer/winget channel (after a certificate exists), clean-VM/Windows 10 installation runs,
 then the deferred items from Phase 6 (extraction jobs, background hashing, decoder isolation).
+
+### 2026-11-17 — First CI run (GitHub Actions run 43965952939) failed; fixed
+The first run on `windows-2025` built cleanly but failed at the test stage: 653 total, 647 passed, 2 failed, 4 skipped.
+- `ImagePreviewTests.Webp_decodes_when_the_windows_codec_is_installed`: on the runner the WebP decoder is registered but
+  cannot start (`0x88982F8B`, `WINCODEC_ERR_COMPONENTINITIALIZEFAILURE`). `Guard.Map` reported that as **Corrupt**, which
+  would also tell a user that an intact file is damaged. Now mapped to **NotSupported** (codec unavailable), like
+  `WINCODEC_ERR_COMPONENTNOTFOUND`; the test skips itself again where the codec cannot be used. New `GuardTests`.
+- `ReliabilityPerformanceMeasurements.Verification_throughput_cancellation_and_queue_latency`: timed out after 10 s in the
+  queue-latency loop. Race in the test: the job could raise its Running event before `EnqueueAsync` returned the id, so the
+  event was ignored. The loop now records every Running transition by id with its time and matches afterwards.
+- Release script: the test summary in `release-manifest.json` only captured "total" (ANSI colour codes on CI, Turkish labels
+  locally). The test step now runs with `DOTNET_CLI_UI_LANGUAGE=en` and strips colour codes.
+- Local reproduction of the CI command (`Build-ArchiveXRelease.ps1`, unsigned): exit 0, tests total=658, failed=0,
+  succeeded=653, skipped=5; package and artifact verification passed. CI itself not re-run yet (needs a push).
+- Runner annotation (not an error): `actions/checkout@v4` and `actions/setup-dotnet@v4` target Node.js 20, which GitHub now
+  forces onto Node.js 24; move to newer major versions after verifying them (RELEASE_CHECKLIST hardening item).

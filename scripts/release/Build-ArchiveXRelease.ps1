@@ -100,12 +100,18 @@ try {
         $stage = 'tests'
         Write-Step 'Full test suite'
         $testLog = Join-Path ([System.IO.Path]::GetTempPath()) ("ArchiveX.ReleaseTests." + [guid]::NewGuid().ToString('N') + '.log')
-        & dotnet test --solution ArchiveX.sln -c Release --no-build 2>&1 | Tee-Object -FilePath $testLog | Out-Host
-        $testExit = $LASTEXITCODE
-        $text = Get-Content -LiteralPath $testLog -Raw
+        # English, uncoloured runner output so the summary can be parsed the same way on every machine.
+        $previousLanguage = $env:DOTNET_CLI_UI_LANGUAGE
+        $env:DOTNET_CLI_UI_LANGUAGE = 'en'
+        try {
+            & dotnet test --solution ArchiveX.sln -c Release --no-build 2>&1 | Tee-Object -FilePath $testLog | Out-Host
+            $testExit = $LASTEXITCODE
+        }
+        finally { $env:DOTNET_CLI_UI_LANGUAGE = $previousLanguage }
+        $text = (Get-Content -LiteralPath $testLog -Raw) -replace "\x1B\[[0-9;]*m", ''
         Remove-Item -LiteralPath $testLog -Force -ErrorAction SilentlyContinue
         if ($testExit -ne 0) { throw "Tests failed (exit code $testExit)." }
-        $numbers = [regex]::Matches($text, '(?m)^\s*(total|toplam|failed|başarısız oldu|succeeded|başarılı|skipped|atlandı):\s*(\d+)')
+        $numbers = [regex]::Matches($text, '(?m)^\s*(total|failed|succeeded|skipped):\s*(\d+)')
         $testSummary = ($numbers | ForEach-Object { "$($_.Groups[1].Value)=$($_.Groups[2].Value)" }) -join ', '
         Write-Ok "tests passed ($testSummary)"
     }

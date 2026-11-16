@@ -119,23 +119,34 @@ public class ReliabilityPerformanceMeasurements
         var latencies = new List<double>();
         for (var i = 0; i < 30; i++)
         {
-            var started = new TaskCompletionSource();
-            Guid? id = null;
+            // Every Running transition is recorded with its time, keyed by job id: on a slow machine the job can start
+            // (and raise the event) before EnqueueAsync returns its id, so the event must not be matched against an id
+            // that is not known yet (found on the GitHub Actions runner in Phase 7).
+            var running = new System.Collections.Concurrent.ConcurrentDictionary<Guid, double>();
+            var changed = new SemaphoreSlim(0);
+            var w = Stopwatch.StartNew();
             void OnStart(object? s, JobChangedEventArgs e)
             {
-                if (e.Job.Id == id && e.Job.State == JobState.Running)
+                if (e.Job.State == JobState.Running && running.TryAdd(e.Job.Id, w.Elapsed.TotalMilliseconds))
                 {
-                    started.TrySetResult();
+                    changed.Release();
                 }
             }
 
             scheduler.JobChanged += OnStart;
-            var w = Stopwatch.StartNew();
-            id = (await scheduler.EnqueueAsync(JobRequests.CacheMaintenance(JobPriority.User), Ct)).Job.Id;
-            await started.Task.WaitAsync(TimeSpan.FromSeconds(10), Ct);
-            latencies.Add(w.Elapsed.TotalMilliseconds);
+            var id = (await scheduler.EnqueueAsync(JobRequests.CacheMaintenance(JobPriority.User), Ct)).Job.Id;
+            var deadline = Stopwatch.StartNew();
+            double startedAt;
+            while (!running.TryGetValue(id, out startedAt))
+            {
+                Assert.True(deadline.Elapsed < TimeSpan.FromSeconds(10), "The cheap job did not start within 10 s.");
+                await changed.WaitAsync(TimeSpan.FromMilliseconds(250), Ct);
+            }
+
+            latencies.Add(startedAt);
             scheduler.JobChanged -= OnStart;
-            await scheduler.WaitAsync(id.Value);
+            await scheduler.WaitAsync(id);
+            changed.Dispose();
         }
 
         Line($"Queue latency (enqueue → running), 30 cheap jobs: median {Median(latencies):0.0} ms, max {latencies.Max():0.0} ms");

@@ -11,6 +11,12 @@ internal static class Guard
 {
     public const int ErrorWrongPassword = unchecked((int)0x8007052B);
     private const int WincodecComponentNotFound = unchecked((int)0x88982F50);
+
+    /// <summary>
+    /// WINCODEC_ERR_COMPONENTINITIALIZEFAILURE: the codec is registered but cannot start (seen for WebP on Windows Server
+    /// 2025 CI runners). A missing/unusable decoder, not a damaged file.
+    /// </summary>
+    private const int WincodecComponentInitializeFailure = unchecked((int)0x88982F8B);
     private const int OutOfMemory = unchecked((int)0x8007000E);
 
     public static async Task<T> RunAsync<T>(Func<CancellationToken, Task<T>> work, TimeSpan timeout, CancellationToken cancellationToken)
@@ -47,7 +53,7 @@ internal static class Guard
 
         var reason = ex.HResult switch
         {
-            WincodecComponentNotFound => PreviewFailure.NotSupported,
+            WincodecComponentNotFound or WincodecComponentInitializeFailure => PreviewFailure.NotSupported,
             OutOfMemory => PreviewFailure.TooLarge,
             ErrorWrongPassword => PreviewFailure.PasswordRequired,
             var h when (h & 0xFFFF0000) == unchecked((int)0xC00D0000) => PreviewFailure.NotSupported, // Media Foundation
