@@ -17,7 +17,13 @@ public sealed class AppPaths : IAppPaths
         Root = Path.GetFullPath(root);
         LogsDirectory = Path.Combine(Root, "logs");
         SettingsFile = Path.Combine(Root, "settings.json");
+        DatabaseFile = Path.Combine(Root, "library", "archivex.db");
+        DatabaseBackupsDirectory = Path.Combine(Root, "library", "backups");
     }
+
+    public string DatabaseFile { get; }
+
+    public string DatabaseBackupsDirectory { get; }
 
     public string Root { get; }
 
@@ -41,5 +47,7 @@ public sealed class AppPaths : IAppPaths
     {
         Directory.CreateDirectory(Root);
         Directory.CreateDirectory(LogsDirectory);
+        Directory.CreateDirectory(Path.GetDirectoryName(DatabaseFile)!);
+        Directory.CreateDirectory(DatabaseBackupsDirectory);
     }
 }

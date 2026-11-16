@@ -26,14 +26,11 @@
   <data name="Section_PlannedPhase" xml:space="preserve"><value>Planned for Phase {0}. This section is not implemented yet.</value></data>
   <data name="Dashboard_Title.Text" xml:space="preserve"><value>Dashboard</value></data>
   <data name="Dashboard_Subtitle.Text" xml:space="preserve"><value>Overview of your library</value></data>
-  <data name="Dashboard_NoDataInfo.Title" xml:space="preserve"><value>No library yet</value></data>
-  <data name="Dashboard_NoDataInfo.Message" xml:space="preserve"><value>The catalog database arrives in Phase 2. Statistics are never estimated, so tiles stay empty until real data exists.</value></data>
   <data name="Dashboard_StatItems.Text" xml:space="preserve"><value>Indexed items</value></data>
   <data name="Dashboard_StatManaged.Text" xml:space="preserve"><value>Managed storage used</value></data>
   <data name="Dashboard_StatReferenced.Text" xml:space="preserve"><value>Referenced data size</value></data>
   <data name="Dashboard_StatReferencedHint.Text" xml:space="preserve"><value>Not stored by ArchiveX</value></data>
   <data name="Dashboard_StatCollections.Text" xml:space="preserve"><value>Collections</value></data>
-  <data name="Dashboard_NoData.Text" xml:space="preserve"><value>Not available yet</value></data>
   <data name="Dashboard_RecentHeader.Text" xml:space="preserve"><value>Recent imports</value></data>
   <data name="Dashboard_RecentEmpty.Text" xml:space="preserve"><value>Managed import is not implemented yet (Phase 3).</value></data>
   <data name="Dashboard_SourcesHeader.Text" xml:space="preserve"><value>Indexed sources</value></data>
@@ -65,4 +62,14 @@
   <data name="Settings_PrivacyNote.Text" xml:space="preserve"><value>ArchiveX is local-first: no account, no cloud upload and no telemetry. Application data is stored here:</value></data>
   <data name="Settings_OpenDataFolder.Content" xml:space="preserve"><value>Open data folder</value></data>
   <data name="Settings_OpenLogsFolder.Content" xml:space="preserve"><value>Open log folder</value></data>
+  <data name="Dashboard_ReadyInfo.Title" xml:space="preserve"><value>Library database ready</value></data>
+  <data name="Dashboard_ReadyInfo.Message" xml:space="preserve"><value>Numbers below come directly from the catalog. Adding files arrives in Phase 3.</value></data>
+  <data name="Dashboard_ErrorInfo.Title" xml:space="preserve"><value>Library unavailable</value></data>
+  <data name="Dashboard_DatabaseUnavailable" xml:space="preserve"><value>The library database could not be opened: {0} Your files were not changed. Details are in the log.</value></data>
+  <data name="Dashboard_StatisticsFailed" xml:space="preserve"><value>Statistics could not be loaded: {0}</value></data>
+  <data name="Dashboard_StatItemsHint.Text" xml:space="preserve"><value>Active items, trash excluded</value></data>
+  <data name="Dashboard_StatManagedHint.Text" xml:space="preserve"><value>Stored by ArchiveX, duplicates counted once</value></data>
+  <data name="Dashboard_StatCollectionsHint.Text" xml:space="preserve"><value>Virtual groups, no file copies</value></data>
+  <data name="Dashboard_DatabaseLabel.Text" xml:space="preserve"><value>Library database</value></data>
+  <data name="Dashboard_SchemaLabel.Text" xml:space="preserve"><value>Schema version</value></data>
 </root>

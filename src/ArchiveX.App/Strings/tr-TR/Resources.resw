@@ -26,14 +26,11 @@
   <data name="Section_PlannedPhase" xml:space="preserve"><value>Faz {0} için planlandı. Bu bölüm henüz uygulanmadı.</value></data>
   <data name="Dashboard_Title.Text" xml:space="preserve"><value>Pano</value></data>
   <data name="Dashboard_Subtitle.Text" xml:space="preserve"><value>Kitaplığınıza genel bakış</value></data>
-  <data name="Dashboard_NoDataInfo.Title" xml:space="preserve"><value>Henüz kitaplık yok</value></data>
-  <data name="Dashboard_NoDataInfo.Message" xml:space="preserve"><value>Katalog veritabanı Faz 2&apos;de gelecek. İstatistikler asla tahmin edilmez; gerçek veri olana kadar kutular boş kalır.</value></data>
   <data name="Dashboard_StatItems.Text" xml:space="preserve"><value>Dizinlenen öğeler</value></data>
   <data name="Dashboard_StatManaged.Text" xml:space="preserve"><value>Kullanılan yönetilen depolama</value></data>
   <data name="Dashboard_StatReferenced.Text" xml:space="preserve"><value>Başvurulan veri boyutu</value></data>
   <data name="Dashboard_StatReferencedHint.Text" xml:space="preserve"><value>ArchiveX tarafından depolanmaz</value></data>
   <data name="Dashboard_StatCollections.Text" xml:space="preserve"><value>Koleksiyonlar</value></data>
-  <data name="Dashboard_NoData.Text" xml:space="preserve"><value>Henüz mevcut değil</value></data>
   <data name="Dashboard_RecentHeader.Text" xml:space="preserve"><value>Son içe aktarmalar</value></data>
   <data name="Dashboard_RecentEmpty.Text" xml:space="preserve"><value>Yönetilen içe aktarma henüz uygulanmadı (Faz 3).</value></data>
   <data name="Dashboard_SourcesHeader.Text" xml:space="preserve"><value>Dizinlenen kaynaklar</value></data>
@@ -65,4 +62,14 @@
   <data name="Settings_PrivacyNote.Text" xml:space="preserve"><value>ArchiveX yerel önceliklidir: hesap, bulut yüklemesi veya telemetri yoktur. Uygulama verileri burada saklanır:</value></data>
   <data name="Settings_OpenDataFolder.Content" xml:space="preserve"><value>Veri klasörünü aç</value></data>
   <data name="Settings_OpenLogsFolder.Content" xml:space="preserve"><value>Günlük klasörünü aç</value></data>
+  <data name="Dashboard_ReadyInfo.Title" xml:space="preserve"><value>Kitaplık veritabanı hazır</value></data>
+  <data name="Dashboard_ReadyInfo.Message" xml:space="preserve"><value>Aşağıdaki sayılar doğrudan katalogdan gelir. Dosya ekleme Faz 3'te gelecek.</value></data>
+  <data name="Dashboard_ErrorInfo.Title" xml:space="preserve"><value>Kitaplık kullanılamıyor</value></data>
+  <data name="Dashboard_DatabaseUnavailable" xml:space="preserve"><value>Kitaplık veritabanı açılamadı: {0} Dosyalarınız değiştirilmedi. Ayrıntılar günlükte.</value></data>
+  <data name="Dashboard_StatisticsFailed" xml:space="preserve"><value>İstatistikler yüklenemedi: {0}</value></data>
+  <data name="Dashboard_StatItemsHint.Text" xml:space="preserve"><value>Etkin öğeler, çöp hariç</value></data>
+  <data name="Dashboard_StatManagedHint.Text" xml:space="preserve"><value>ArchiveX'te saklanan, yinelenenler bir kez sayılır</value></data>
+  <data name="Dashboard_StatCollectionsHint.Text" xml:space="preserve"><value>Sanal gruplar, dosya kopyası yok</value></data>
+  <data name="Dashboard_DatabaseLabel.Text" xml:space="preserve"><value>Kitaplık veritabanı</value></data>
+  <data name="Dashboard_SchemaLabel.Text" xml:space="preserve"><value>Şema sürümü</value></data>
 </root>

@@ -2,4 +2,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\ArchiveX.Infrastructure\ArchiveX.Infrastructure.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\SupportDatabase\**\*.cs" Link="SupportDatabase\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

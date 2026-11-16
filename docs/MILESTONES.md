@@ -24,13 +24,15 @@ Legend: `[x]` done and verified · `[~]` partially done · `[ ]` not started.
 - [ ] Narrow-window layout (dashboard tiles currently fixed 4 columns)
 
 ## Phase 2 — Database and library model
-- [ ] SQLite connection factory (WAL, foreign keys, busy timeout)
-- [ ] Migration runner + `schema_version` + pre-migration backup
-- [ ] Initial schema (all core tables) + FTS5 table
-- [ ] Domain models: LibraryItem, FileLocation, ManagedBlob, Source, Collection, Tag
-- [ ] Catalog repository with paginated queries
-- [ ] Database integrity check (`PRAGMA integrity_check`) service
-- [ ] Metadata backup/restore
+- [x] SQLite connection factory (WAL, foreign keys, busy timeout, synchronous=FULL)
+- [x] Migration runner + `schema_migrations` (checksums) + pre-migration online backup
+- [x] Initial schema (all core tables, STRICT) + FTS5 table
+- [x] Domain models: LibraryItem, FileLocation, ManagedBlob, Source, LibraryCollection, Tag
+- [x] Catalog services with keyset-paginated queries, search, collections, tags, statistics
+- [x] Database integrity check (`integrity_check`, `foreign_key_check`, FTS integrity, unindexed items)
+- [~] Metadata backup (online backup, never overwrites) — restore UI/flow not implemented (Phase 6)
+- [x] Dashboard shows real catalog statistics and database failures
+- [ ] Sources CRUD service (schema exists; registration arrives with Phase 3 scanning)
 
 ## Phase 3 — Hybrid storage MVP
 - [ ] Referenced folder registration + non-destructive scan
@@ -61,6 +63,6 @@ Legend: `[x]` done and verified · `[~]` partially done · `[ ]` not started.
 | 7 | Search by filename and metadata | ❌ Phase 4 |
 | 8 | Create a collection | ❌ Phase 4 |
 | 9 | Add files to collections without duplication | ❌ Phase 4 |
-| 10 | Restart without losing the catalog | ❌ Phase 2 (settings already survive restart) |
+| 10 | Restart without losing the catalog | ✅ verified by tests (catalog + collections survive restart); not yet reachable from the UI since items cannot be added until Phase 3 |
 | 11 | Inspect failures in a diagnostics interface | ❌ Phase 6 (logs exist, folder openable from Settings) |
 | 12 | Cancel or recover an interrupted import | ❌ Phase 3 |

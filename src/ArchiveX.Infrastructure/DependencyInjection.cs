@@ -1,5 +1,11 @@
 using ArchiveX.Application.Abstractions;
+using ArchiveX.Application.Catalog;
+using ArchiveX.Application.Organization;
+using ArchiveX.Application.Persistence;
 using ArchiveX.Application.Settings;
+using ArchiveX.Infrastructure.Catalog;
+using ArchiveX.Infrastructure.Persistence;
+using ArchiveX.Infrastructure.Persistence.Migrations;
 using ArchiveX.Infrastructure.Settings;
 using ArchiveX.Infrastructure.Time;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,6 +21,20 @@ public static class DependencyInjection
         services.AddSingleton(paths);
         services.AddSingleton<IClock, SystemClock>();
         services.AddSingleton<ISettingsStore, JsonSettingsStore>();
+
+        // Library database
+        services.AddSingleton<SqliteConnectionFactory>();
+        services.AddSingleton<MigrationRunner>();
+        services.AddSingleton<LibraryDatabase>();
+        services.AddSingleton<ILibraryDatabase>(sp => sp.GetRequiredService<LibraryDatabase>());
+        services.AddSingleton<SqliteExecutor>();
+
+        // Catalog services
+        services.AddSingleton<ILibraryCatalog, SqliteLibraryCatalog>();
+        services.AddSingleton<ICatalogSearch, SqliteCatalogSearch>();
+        services.AddSingleton<ICatalogStatistics, SqliteCatalogStatistics>();
+        services.AddSingleton<ICollectionService, SqliteCollectionService>();
+        services.AddSingleton<ITagService, SqliteTagService>();
         return services;
     }
 }

@@ -14,7 +14,7 @@ Licenses were read from nuget.org package metadata on 2026-11-16.
 | Serilog | 4.4.0 | Apache-2.0 | Infrastructure | Structured logging |
 | Serilog.Sinks.File | 7.0.0 | Apache-2.0 | Infrastructure | Rolling log files |
 | Serilog.Extensions.Hosting | 10.0.0 | Apache-2.0 | Infrastructure, App | `AddSerilog` integration |
-| Microsoft.Data.Sqlite | 10.0.14 | MIT | — (reserved for Phase 2) | SQLite + FTS5 (bundled e_sqlite3) |
+| Microsoft.Data.Sqlite | 10.0.14 | MIT | Infrastructure | SQLite access; brings SQLitePCLRaw.bundle_e_sqlite3 2.1.13 (Apache-2.0) with SQLite 3.53.3 + FTS5 |
 | xunit.v3 | 4.0.2 | Apache-2.0 | tests | Test framework on Microsoft.Testing.Platform |
 
 Toolchain: .NET SDK 10.0.400 (pinned in `global.json`, `rollForward: latestFeature`), .NET runtime 10.0.11.

@@ -55,3 +55,53 @@ repository with paginated queries, database integrity check.
 - Repository moved out of OneDrive to `C:\dev\ArchiveX` (robocopy, all 1435 files SHA-256 verified identical,
   `git fsck` clean). Clean build: 0 warnings, 0 errors; tests 62/62 passed at the new location.
   After verification the old OneDrive folder was deleted (it is in the Recycle Bin).
+
+## 2026-11-16 — Milestone: Phase 2 (Database and library model)
+
+### Implemented
+- **Domain:** `LibraryItem`, `FileLocation` (invariants), `ManagedBlob` (fan-out path), `Source`, `LibraryCollection`,
+  `Tag` (color validation), `StoragePresence`, `Availability.Combine`, `PathKey`, `SearchText` (Turkish ı/İ folding).
+- **Application:** `ILibraryCatalog`, `ICatalogSearch`, `ICatalogStatistics`, `ICollectionService`, `ITagService`,
+  `ILibraryDatabase`, catalog models (`ItemQuery`, `Page<T>`, `CatalogStatistics`) and exceptions.
+- **Infrastructure:** `SqliteConnectionFactory` (FK on, busy timeout, synchronous FULL), `SqliteExecutor`
+  (thread-pool execution, IMMEDIATE transactions, refuses until DB ready), `MigrationRunner` (checksums, backup,
+  refuses newer/edited/foreign databases), migration `0001_initial_schema.sql` (16 core tables + FTS5, STRICT),
+  `LibraryDatabase` (init, integrity check, online backup), `SqliteLibraryCatalog` (keyset paging),
+  `SqliteCatalogSearch` (safe FTS expressions, bm25), `SqliteCollectionService` (cycle prevention),
+  `SqliteTagService`, `SqliteCatalogStatistics`, `SearchIndexWriter` (explicit FTS sync).
+- **App:** database initialized at startup before the window; Dashboard shows real statistics (items, deduplicated
+  managed bytes, referenced bytes, collections), database path and schema version, or an error banner on failure.
+
+### Build result
+`dotnet build ArchiveX.sln --no-incremental` → **0 warnings, 0 errors**.
+
+### Test results
+`dotnet test --solution ArchiveX.sln` → **194 total, 194 passed, 0 failed, 0 skipped** (62 existing + 132 new).
+New coverage: migrations (fresh, idempotent, WAL, backup-before-migrate, rollback on failure, newer DB untouched by
+hash, edited script, foreign SQLite file untouched, gaps), schema constraints (FK, location shape, blob retention by
+locations and versions, STRICT types, self-parent), catalog (derived fields, duplicate path case-insensitive, managed
+blob required, shared blob with independent metadata and single-counted bytes, both copies, offline ≠ deleted, trash
+never touches files, atomic bulk failure, Unicode + >260-char paths, activity log), keyset paging (all sorts, both
+directions, ties, invalid cursors, bounds), search (prefix, extension, description, path, tags, collections,
+Turkish folding, sync after renames/removals, trash, injection inputs, ranking, rebuild), collections, tags,
+statistics, integrity, backup, restart persistence, startup composition.
+
+### Verified manually (isolated data dir, screenshots)
+- Fresh start creates `library\archivex.db` (WAL), applies migration 1, Dashboard shows 0 / 0 B / 0 B / 0 and schema 1.
+- A non-SQLite file at the database path: app starts, Dashboard shows "Library unavailable" with the reason,
+  file hash unchanged.
+
+### Bugs found during this milestone
+- Two test expectations were wrong (not product bugs): backup directory is legitimately absent when nothing is
+  migrated; a renamed item is still found by its unchanged file path. Tests corrected.
+
+### Known problems / not done
+- No UI yet to add items, browse, search, or manage collections/tags (Phases 3–4). Services are tested only.
+- Name sort is ordinal on invariant upper case: Ç, Ğ, Ö, Ş, Ü sort after Z (ADR-017).
+- Database restore flow not implemented; backups accumulate and are never pruned automatically.
+- Sources CRUD service not implemented (table exists).
+- No performance benchmark yet at 100k/1M items; indexes and keyset paging are designed for it but unmeasured.
+
+### Next recommended milestone
+Phase 3 — referenced folder registration and non-destructive scanning, virtualized library list, managed import
+with staging, streaming hash verification, atomic finalize, dedupe and recovery journal.

@@ -1,6 +1,6 @@
 # ArchiveX Architecture
 
-Status: living document. Last updated: 2026-11-16 (Phase 0/1).
+Status: living document. Last updated: 2026-11-16 (Phase 2).
 
 ArchiveX is a local-first digital asset management and archival application for Windows.
 It manages two kinds of content in one library:
@@ -76,7 +76,8 @@ ArchiveX/
 | Root | `%LOCALAPPDATA%\ArchiveX` (override: `ARCHIVEX_DATA_DIR` env var) |
 | UI preferences | `<root>\settings.json` (+ `.bak` previous version, `.corrupt-<UTC stamp>` quarantined files) |
 | Logs | `<root>\logs\archivex-YYYYMMDD.log` (14 files retained, 20 MB roll) |
-| Library database (Phase 2) | planned: `<root>\library\archivex.db` (SQLite, WAL) |
+| Library database | `<root>\library\archivex.db` (SQLite, WAL) |
+| Automatic DB backups | `<root>\library\backups\` (written before every migration of an existing database) |
 | Managed blob store (Phase 3) | user-configurable storage root; never inside the app data root by default without user confirmation |
 
 `ARCHIVEX_DATA_DIR` exists so that tests, smoke checks and experiments never touch the real user profile.
@@ -120,16 +121,62 @@ SQLite and the filesystem cannot share one transaction, so every step is designe
 - Managed blobs are deleted only when no item/version references them, via a trash with retention,
   and never when it would destroy the final surviving copy without explicit confirmation.
 
-## 6. Database (Phase 2)
+## 6. Database (implemented in Phase 2)
 
-SQLite (`Microsoft.Data.Sqlite`, bundled `e_sqlite3` with FTS5) in WAL mode with `foreign_keys=ON`.
-Versioned migrations from day one (`schema_version` table, forward-only scripts, each in one transaction,
-pre-migration backup copy). Planned tables: `LibraryItems, FileLocations, ManagedBlobs, Sources, Collections,
-CollectionItems, Tags, ItemTags, FileVersions, Metadata, IndexDocuments (FTS5), ImportJobs, BackgroundJobs,
-IntegrityChecks, ActivityLog, Settings`. FTS sync uses explicit writes in the same transaction as source rows
-(not triggers hidden from tests), plus a rebuild command.
+**Engine:** SQLite 3.53 via `Microsoft.Data.Sqlite` (bundled `e_sqlite3`, FTS5 included).
+File: `<root>\library\archivex.db`. Every connection sets `foreign_keys=ON`, `busy_timeout=5000`,
+`synchronous=FULL` (durability over speed). WAL journal mode is persistent and enabled by the migration runner.
 
-Enum numeric values that will be persisted are pinned by `EnumContractTests`.
+**Schema (migration 0001, `STRICT` tables):**
+
+| Table | Purpose |
+|---|---|
+| `LibraryItems` | Logical items (UUIDv7 id, name, sort key, extension, description, favorite, size, hash, denormalized `storage_presence` + `availability`, `trashed_utc`) |
+| `FileLocations` | Physical copies. `kind=1` managed → `blob_hash`; `kind=2` referenced → `path` + case-insensitive `path_key` (unique). A CHECK constraint enforces the shape. File identity columns for rename detection (Phase 3). |
+| `ManagedBlobs` | Content-addressed blobs (`hash` PK, size, relative path). `ON DELETE RESTRICT` from locations and versions prevents removing a referenced blob. |
+| `Sources` | Registered referenced folders (Phase 3 fills it). |
+| `Collections`, `CollectionItems` | Nested virtual groups; memberships cascade, items never do. |
+| `Tags`, `ItemTags` | Tags with case-insensitive unique `name_key` and `#RRGGBB` color. |
+| `FileVersions`, `Metadata` | Retained versions (future) and key/value metadata (`content.text` feeds search). |
+| `IndexDocuments`, `ItemSearch` | `doc_id` ↔ item map and the FTS5 table (`unicode61 remove_diacritics 2`, prefix 2/3). |
+| `ImportJobs`, `BackgroundJobs`, `IntegrityChecks`, `ActivityLog`, `Settings` | Recovery journal, job engine, integrity history, activity, library-scoped settings. |
+| `schema_migrations` | Applied migrations with SHA-256 checksums. |
+
+Conventions: ids are UUID text, times are Unix milliseconds (UTC), enums store pinned numeric values.
+Rows describing user content use `ON DELETE RESTRICT`; only join rows cascade.
+
+**Migration runner** (`MigrationRunner`): forward-only embedded scripts `NNNN_name.sql`, numbered without gaps.
+Each migration + its bookkeeping row + `PRAGMA user_version` commit in one transaction. Before migrating an
+existing database it writes an online backup to `<root>\library\backups\`. It refuses — without writing anything —
+when the database is newer than the app, when an applied script's checksum changed, or when the file is a
+non-ArchiveX SQLite database. `LibraryDatabase.InitializeAsync` never throws: it reports `State = Failed` with a reason,
+and every catalog service refuses to run until the state is `Ready`.
+
+**Catalog services** (Infrastructure, behind Application interfaces):
+- `ILibraryCatalog` — add items with their first location in one transaction, add further copies (an item can be
+  both managed and referenced), keyset-paginated queries (sort by name/added/size, filters for storage kind,
+  favorites, trash, collection, tag), rename/description/favorites, trash/restore (database only, files never touched,
+  recorded in `ActivityLog`), location availability, blob registration and reference counts.
+- `ICatalogSearch` — FTS5 search over name, extension, path, description, tags, collections and extracted content;
+  bm25 ranking with name weighted highest; `RebuildIndexAsync` for recovery.
+- `ICollectionService` — nested collections with cycle prevention (recursive CTE), delete refuses while children exist.
+- `ITagService`, `ICatalogStatistics` (managed bytes = sum of distinct blobs; referenced bytes reported separately).
+- `ILibraryDatabase` — initialize/migrate, `integrity_check` + `foreign_key_check` + FTS integrity + unindexed items,
+  online backup that never overwrites.
+
+**Full-text index synchronization:** explicit, not trigger-based. Every write that changes an item's searchable
+text (item add/rename/description, location add, tag assign/rename/delete, collection membership/rename/delete)
+calls `SearchIndexWriter.Reindex` for the affected items inside the same transaction, so index and source rows
+commit together. Text is normalized by `SearchText` (Turkish ı/İ folded to i/I) for both indexing and queries.
+
+**Query safety:** all SQL is constant text with parameters. User search text is split into letter/digit terms, each
+emitted as a quoted prefix phrase (`"term"*`), so FTS operators typed by users are plain text. Limits: 256 chars,
+16 terms, 500 results, page size 1–500.
+
+**Threading:** `SqliteExecutor` runs every query on the thread pool (Microsoft.Data.Sqlite's async API is synchronous)
+and wraps writes in `BEGIN IMMEDIATE` transactions.
+
+Enum numeric values that are persisted are pinned by `EnumContractTests`.
 
 ## 7. UI
 

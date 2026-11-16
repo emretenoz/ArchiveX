@@ -12,6 +12,12 @@ public interface IAppPaths
     /// <summary>Path of the user preferences file.</summary>
     string SettingsFile { get; }
 
+    /// <summary>Path of the library catalog database (SQLite).</summary>
+    string DatabaseFile { get; }
+
+    /// <summary>Directory for automatic database backups (for example before migrations).</summary>
+    string DatabaseBackupsDirectory { get; }
+
     /// <summary>Creates the application directories if they do not exist.</summary>
     void EnsureDirectories();
 }

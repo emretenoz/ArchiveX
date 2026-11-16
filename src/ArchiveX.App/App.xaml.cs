@@ -2,7 +2,7 @@ using System.Globalization;
 using ArchiveX.App.Services;
 using ArchiveX.App.ViewModels;
 using ArchiveX.Application;
-using ArchiveX.Application.Abstractions;
+using ArchiveX.Application.Persistence;
 using ArchiveX.Application.Settings;
 using ArchiveX.Infrastructure;
 using ArchiveX.Infrastructure.Logging;
@@ -83,6 +83,11 @@ public partial class App : Microsoft.UI.Xaml.Application
         try
         {
             await _host.StartAsync();
+
+            // Create/migrate the library database before any page queries it. Failures do not throw:
+            // the database reports State = Failed and the UI explains it instead of crashing.
+            await _host.Services.GetRequiredService<ILibraryDatabase>().InitializeAsync();
+
             _window = _host.Services.GetRequiredService<MainWindow>();
             _window.Closed += OnMainWindowClosed;
             _window.Activate();

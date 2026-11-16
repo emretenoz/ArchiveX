@@ -1,0 +1,95 @@
+using ArchiveX.Application;
+using ArchiveX.Application.Abstractions;
+using ArchiveX.Application.Catalog;
+using ArchiveX.Application.Organization;
+using ArchiveX.Application.Persistence;
+using ArchiveX.Infrastructure;
+using ArchiveX.Infrastructure.Paths;
+using ArchiveX.Infrastructure.Persistence;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace ArchiveX.Tests.Support;
+
+/// <summary>
+/// A fully initialized library (real SQLite file, real migrations) inside an isolated temp directory.
+/// </summary>
+public sealed class TestLibrary : IDisposable
+{
+    public static readonly DateTimeOffset Start = new(2026, 11, 16, 9, 0, 0, TimeSpan.Zero);
+
+    private readonly ServiceProvider _provider;
+
+    private TestLibrary(TestDirectory directory)
+    {
+        Directory = directory;
+        Paths = new AppPaths(directory.Combine("appdata"));
+        Clock = new FakeClock(Start);
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddArchiveXInfrastructure(Paths).AddArchiveXApplication();
+        services.Replace(ServiceDescriptor.Singleton<IClock>(Clock));
+        _provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
+    }
+
+    public TestDirectory Directory { get; }
+
+    public AppPaths Paths { get; }
+
+    public FakeClock Clock { get; }
+
+    public ILibraryDatabase Database => _provider.GetRequiredService<ILibraryDatabase>();
+
+    public ILibraryCatalog Catalog => _provider.GetRequiredService<ILibraryCatalog>();
+
+    public ICatalogSearch Search => _provider.GetRequiredService<ICatalogSearch>();
+
+    public ICatalogStatistics Statistics => _provider.GetRequiredService<ICatalogStatistics>();
+
+    public ICollectionService Collections => _provider.GetRequiredService<ICollectionService>();
+
+    public ITagService Tags => _provider.GetRequiredService<ITagService>();
+
+    public SqliteConnectionFactory Connections => _provider.GetRequiredService<SqliteConnectionFactory>();
+
+    public static Task<TestLibrary> CreateAsync() => CreateAsync(new TestDirectory());
+
+    /// <summary>Opens (or reopens) a library rooted in <paramref name="directory"/>, simulating an app restart.</summary>
+    public static async Task<TestLibrary> CreateAsync(TestDirectory directory)
+    {
+        var library = new TestLibrary(directory);
+        await library.Database.InitializeAsync();
+        if (library.Database.State != DatabaseState.Ready)
+        {
+            throw new InvalidOperationException("Test database failed to initialize: " + library.Database.FailureReason);
+        }
+
+        return library;
+    }
+
+    /// <summary>A referenced file path inside the test directory (the file itself is not created).</summary>
+    public string PathFor(string name) => Directory.Combine("files", name);
+
+    /// <summary>Adds a referenced item; <paramref name="fileName"/> defaults to the display name.</summary>
+    public Task<Domain.Library.LibraryItem> AddReferencedAsync(string name, long size = 100, string? description = null, string? fileName = null)
+    {
+        Clock.UtcNow = Clock.UtcNow.AddSeconds(1);
+        return Catalog.AddItemAsync(
+            new NewLibraryItem(name, size) { Description = description },
+            new NewReferencedLocation(PathFor(fileName ?? name), size));
+    }
+
+    /// <summary>Releases the database without deleting the directory (for restart simulations).</summary>
+    public void CloseKeepingFiles()
+    {
+        _provider.Dispose();
+        SqliteConnection.ClearAllPools();
+    }
+
+    public void Dispose()
+    {
+        CloseKeepingFiles();
+        Directory.Dispose();
+    }
+}

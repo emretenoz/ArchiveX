@@ -70,3 +70,52 @@ Referenced indexing will treat such files as "busy, retry later" rather than fai
 **Date:** 2026-11-16 · **Status:** Accepted
 **Decision:** Enums that will be stored as integers (`StorageKind`, `AvailabilityStatus`, `JobState`) have explicit
 values covered by `EnumContractTests`. Settings enums are stored as names in JSON.
+
+### ADR-013 — `synchronous=FULL` with WAL
+**Date:** 2026-11-16 · **Status:** Accepted
+**Decision:** Durability over write throughput: every commit is fsynced. Bulk imports in Phase 3 will batch
+many rows per transaction rather than relax this setting.
+
+### ADR-014 — Explicit full-text index synchronization (no triggers)
+**Date:** 2026-11-16 · **Status:** Accepted
+**Decision:** `SearchIndexWriter.Reindex` is called for affected items inside the same transaction as every
+change to searchable text. Visible, testable, and covers derived text (tags, collections, paths) that row
+triggers on one table cannot see. `RebuildIndexAsync` and the integrity check detect/repair drift.
+
+### ADR-015 — Turkish dotless/dotted I folding for search
+**Date:** 2026-11-16 · **Status:** Accepted
+**Context:** Verified with SQLite 3.53.3: `unicode61 remove_diacritics 2` folds ş/ü/ö/ç/ğ but not ı/İ.
+**Decision:** `SearchText.Normalize` maps ı→i and İ→I for both indexed text and queries.
+
+### ADR-016 — Denormalized storage presence and availability on items
+**Date:** 2026-11-16 · **Status:** Accepted
+**Decision:** `LibraryItems.storage_presence` / `availability` are recomputed from `FileLocations` in the same
+transaction as any location change, so filters stay indexable on large libraries. `Availability.Combine` ensures
+an offline copy never makes an item look deleted.
+
+### ADR-017 — Keyset pagination with opaque cursors
+**Date:** 2026-11-16 · **Status:** Accepted
+**Decision:** `(sort value, id)` keyset paging; cost does not grow with page depth (target: 1M items).
+Name sorting uses an invariant upper-case key with ordinal comparison — Turkish letters (Ç, Ğ, Ö, Ş, Ü) sort after Z.
+**Revisit:** culture-aware collation (needs a registered SQLite collation on every connection).
+
+### ADR-018 — Identifiers and time
+**Date:** 2026-11-16 · **Status:** Accepted
+**Decision:** UUIDv7 (`Guid.CreateVersion7`) stored as text for index locality and readability; UTC Unix
+milliseconds as INTEGER. Tables are `STRICT` so wrong types are rejected.
+
+### ADR-019 — Migration safety rules
+**Date:** 2026-11-16 · **Status:** Accepted
+**Decision:** Forward-only embedded scripts with SHA-256 checksums; online backup before migrating an existing
+database; refuse (without writing) newer, edited or foreign databases. Backups are never deleted automatically.
+
+### ADR-020 — Catalog services require an initialized database
+**Date:** 2026-11-16 · **Status:** Accepted
+**Decision:** `SqliteExecutor` throws unless `ILibraryDatabase.State == Ready`, so a failed or skipped
+initialization can never lead to writes into an unmigrated file. Startup awaits initialization before the window opens;
+failures are shown on the Dashboard instead of crashing.
+
+### ADR-021 — Domain type named `LibraryCollection`
+**Date:** 2026-11-16 · **Status:** Accepted
+**Decision:** The "Collection" entity is `LibraryCollection` in code to avoid confusion with .NET collection types;
+CA1711 is suppressed on that single type with a justification. The table remains `Collections`.

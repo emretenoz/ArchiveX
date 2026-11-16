@@ -8,9 +8,14 @@
       <TextBlock x:Uid="Dashboard_Title" Style="{StaticResource TitleTextBlockStyle}" />
       <TextBlock x:Uid="Dashboard_Subtitle" Style="{StaticResource MutedBodyStyle}" Margin="0,0,0,12" />
 
-      <InfoBar x:Uid="Dashboard_NoDataInfo" IsOpen="True" IsClosable="False" Severity="Informational" />
+      <InfoBar x:Uid="Dashboard_ReadyInfo" IsClosable="False" Severity="Informational"
+               IsOpen="{x:Bind ViewModel.IsLibraryReady, Mode=OneWay}" />
+      <InfoBar x:Uid="Dashboard_ErrorInfo" IsClosable="False" Severity="Error"
+               IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
+               Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}" />
+      <ProgressBar IsIndeterminate="True" Visibility="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
 
-      <!-- Statistic tiles: values stay empty until the catalog database exists. -->
+      <!-- Statistic tiles: real catalog numbers, or an em dash when unavailable. -->
       <Grid ColumnSpacing="12" RowSpacing="12" Margin="0,12,0,0">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" />
@@ -21,29 +26,29 @@
         <Border Grid.Column="0" Style="{StaticResource CardStyle}">
           <StackPanel Spacing="6">
             <TextBlock x:Uid="Dashboard_StatItems" Style="{StaticResource CardLabelStyle}" />
-            <TextBlock Text="—" Style="{StaticResource SubtitleTextBlockStyle}" />
-            <TextBlock x:Uid="Dashboard_NoData" Style="{StaticResource CardLabelStyle}" />
+            <TextBlock Text="{x:Bind ViewModel.ItemCount, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <TextBlock x:Uid="Dashboard_StatItemsHint" Style="{StaticResource CardLabelStyle}" />
           </StackPanel>
         </Border>
         <Border Grid.Column="1" Style="{StaticResource CardStyle}">
           <StackPanel Spacing="6">
             <TextBlock x:Uid="Dashboard_StatManaged" Style="{StaticResource CardLabelStyle}" />
-            <TextBlock Text="—" Style="{StaticResource SubtitleTextBlockStyle}" />
-            <TextBlock x:Uid="Dashboard_NoData" Style="{StaticResource CardLabelStyle}" />
+            <TextBlock Text="{x:Bind ViewModel.ManagedStorage, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <TextBlock x:Uid="Dashboard_StatManagedHint" Style="{StaticResource CardLabelStyle}" />
           </StackPanel>
         </Border>
         <Border Grid.Column="2" Style="{StaticResource CardStyle}">
           <StackPanel Spacing="6">
             <TextBlock x:Uid="Dashboard_StatReferenced" Style="{StaticResource CardLabelStyle}" />
-            <TextBlock Text="—" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <TextBlock Text="{x:Bind ViewModel.ReferencedSize, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" />
             <TextBlock x:Uid="Dashboard_StatReferencedHint" Style="{StaticResource CardLabelStyle}" />
           </StackPanel>
         </Border>
         <Border Grid.Column="3" Style="{StaticResource CardStyle}">
           <StackPanel Spacing="6">
             <TextBlock x:Uid="Dashboard_StatCollections" Style="{StaticResource CardLabelStyle}" />
-            <TextBlock Text="—" Style="{StaticResource SubtitleTextBlockStyle}" />
-            <TextBlock x:Uid="Dashboard_NoData" Style="{StaticResource CardLabelStyle}" />
+            <TextBlock Text="{x:Bind ViewModel.CollectionCount, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <TextBlock x:Uid="Dashboard_StatCollectionsHint" Style="{StaticResource CardLabelStyle}" />
           </StackPanel>
         </Border>
       </Grid>
@@ -86,6 +91,8 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
           </Grid.RowDefinitions>
           <TextBlock x:Uid="Dashboard_DataFolderLabel" Style="{StaticResource CardLabelStyle}" VerticalAlignment="Center" />
           <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.DataDirectory}" IsTextSelectionEnabled="True" TextWrapping="Wrap" />
@@ -93,6 +100,10 @@
           <TextBlock Grid.Row="1" Grid.Column="1" Text="{x:Bind ViewModel.LogsDirectory}" IsTextSelectionEnabled="True" TextWrapping="Wrap" />
           <TextBlock Grid.Row="2" x:Uid="Dashboard_VersionLabel" Style="{StaticResource CardLabelStyle}" VerticalAlignment="Center" />
           <TextBlock Grid.Row="2" Grid.Column="1" Text="{x:Bind ViewModel.Version}" IsTextSelectionEnabled="True" />
+          <TextBlock Grid.Row="3" x:Uid="Dashboard_DatabaseLabel" Style="{StaticResource CardLabelStyle}" VerticalAlignment="Center" />
+          <TextBlock Grid.Row="3" Grid.Column="1" Text="{x:Bind ViewModel.DatabaseFile}" IsTextSelectionEnabled="True" TextWrapping="Wrap" />
+          <TextBlock Grid.Row="4" x:Uid="Dashboard_SchemaLabel" Style="{StaticResource CardLabelStyle}" VerticalAlignment="Center" />
+          <TextBlock Grid.Row="4" Grid.Column="1" Text="{x:Bind ViewModel.SchemaVersion, Mode=OneWay}" IsTextSelectionEnabled="True" />
         </Grid>
       </Border>
     </StackPanel>

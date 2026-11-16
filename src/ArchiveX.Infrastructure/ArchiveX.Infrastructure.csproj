@@ -12,8 +12,14 @@
     <PackageReference Include="Serilog.Sinks.File" />
     <PackageReference Include="Serilog.Extensions.Hosting" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Migration scripts ship inside the assembly; the runner verifies their checksums. -->
+    <EmbeddedResource Include="Persistence\Migrations\Scripts\*.sql" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="ArchiveX.Infrastructure.Tests" />
+    <InternalsVisibleTo Include="ArchiveX.Integration.Tests" />
   </ItemGroup>
 </Project>

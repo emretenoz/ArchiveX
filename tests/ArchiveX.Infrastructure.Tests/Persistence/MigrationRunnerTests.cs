@@ -1,0 +1,200 @@
+using System.Security.Cryptography;
+using ArchiveX.Application.Persistence;
+using ArchiveX.Infrastructure.Paths;
+using ArchiveX.Infrastructure.Persistence;
+using ArchiveX.Infrastructure.Persistence.Migrations;
+using ArchiveX.Tests.Support;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace ArchiveX.Infrastructure.Tests.Persistence;
+
+public sealed class MigrationRunnerTests : IDisposable
+{
+    private static readonly Migration V1 = new(1, "create_a", "CREATE TABLE a (x INTEGER);");
+    private static readonly Migration V2 = new(2, "create_b", "CREATE TABLE b (y INTEGER);");
+
+    private readonly TestDirectory _dir = new();
+    private readonly AppPaths _paths;
+    private readonly SqliteConnectionFactory _factory;
+    private readonly FakeClock _clock = new(new DateTimeOffset(2026, 11, 16, 10, 0, 0, TimeSpan.Zero));
+
+    public MigrationRunnerTests()
+    {
+        _paths = new AppPaths(_dir.Path);
+        _factory = new SqliteConnectionFactory(_paths);
+    }
+
+    public void Dispose()
+    {
+        SqliteConnection.ClearAllPools();
+        _dir.Dispose();
+    }
+
+    private MigrationRunner Runner() => new(_factory, _paths, _clock, NullLogger<MigrationRunner>.Instance);
+
+    private long Scalar(string sql)
+    {
+        using var c = _factory.Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = sql;
+        return Convert.ToInt64(cmd.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    private bool TableExists(string name) =>
+        Scalar($"SELECT count(*) FROM sqlite_master WHERE type='table' AND name='{name}'") == 1;
+
+    private string FileHash()
+    {
+        SqliteConnection.ClearAllPools();
+        return Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(_paths.DatabaseFile)));
+    }
+
+    [Fact]
+    public void Fresh_database_gets_all_migrations_without_backup()
+    {
+        var result = Runner().Run([V1, V2]);
+
+        Assert.Equal(0, result.FromVersion);
+        Assert.Equal(2, result.ToVersion);
+        Assert.Null(result.BackupPath);
+        Assert.True(TableExists("a"));
+        Assert.True(TableExists("b"));
+        Assert.Equal(2, Scalar("PRAGMA user_version"));
+        Assert.Equal(2, Scalar("SELECT count(*) FROM schema_migrations"));
+    }
+
+    [Fact]
+    public void Running_again_is_a_no_op()
+    {
+        Runner().Run([V1, V2]);
+
+        var second = Runner().Run([V1, V2]);
+
+        Assert.False(second.Applied);
+        Assert.Equal(2, Scalar("SELECT count(*) FROM schema_migrations"));
+    }
+
+    [Fact]
+    public void Wal_journal_mode_is_enabled()
+    {
+        Runner().Run([V1]);
+
+        using var c = _factory.Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "PRAGMA journal_mode";
+        Assert.Equal("wal", (string)cmd.ExecuteScalar()!);
+    }
+
+    [Fact]
+    public void Existing_database_is_backed_up_before_new_migrations()
+    {
+        Runner().Run([V1]);
+        using (var c = _factory.Open())
+        using (var cmd = c.CreateCommand())
+        {
+            cmd.CommandText = "INSERT INTO a VALUES (42)";
+            cmd.ExecuteNonQuery();
+        }
+
+        var result = Runner().Run([V1, V2]);
+
+        Assert.NotNull(result.BackupPath);
+        Assert.True(File.Exists(result.BackupPath));
+        Assert.StartsWith(_paths.DatabaseBackupsDirectory, result.BackupPath, StringComparison.OrdinalIgnoreCase);
+        using var backup = new SqliteConnection($"Data Source={result.BackupPath};Mode=ReadOnly;Pooling=False");
+        backup.Open();
+        using var query = backup.CreateCommand();
+        query.CommandText = "SELECT x FROM a";
+        Assert.Equal(42L, query.ExecuteScalar());
+        query.CommandText = "SELECT count(*) FROM sqlite_master WHERE name = 'b'";
+        Assert.Equal(0L, query.ExecuteScalar());
+    }
+
+    [Fact]
+    public void Failing_migration_rolls_back_completely()
+    {
+        Runner().Run([V1]);
+        var broken = new Migration(2, "broken", "CREATE TABLE c (z INTEGER); INSERT INTO does_not_exist VALUES (1);");
+
+        var ex = Assert.Throws<DatabaseSchemaException>(() => Runner().Run([V1, broken]));
+
+        Assert.Contains("rolled back", ex.Message, StringComparison.Ordinal);
+        Assert.False(TableExists("c"));
+        Assert.Equal(1, Scalar("PRAGMA user_version"));
+        Assert.Equal(1, Scalar("SELECT max(version) FROM schema_migrations"));
+    }
+
+    [Fact]
+    public void Database_from_newer_version_is_refused_and_left_untouched()
+    {
+        Runner().Run([V1, V2]);
+        var before = FileHash();
+
+        var ex = Assert.Throws<DatabaseSchemaException>(() => Runner().Run([V1]));
+
+        Assert.Contains("Update ArchiveX", ex.Message, StringComparison.Ordinal);
+        Assert.Equal(before, FileHash());
+        Assert.False(Directory.Exists(_paths.DatabaseBackupsDirectory) && Directory.GetFiles(_paths.DatabaseBackupsDirectory).Length > 0);
+    }
+
+    [Fact]
+    public void Edited_migration_script_is_detected()
+    {
+        Runner().Run([V1]);
+        var edited = new Migration(1, "create_a", "CREATE TABLE a (x INTEGER, extra TEXT);");
+
+        var ex = Assert.Throws<DatabaseSchemaException>(() => Runner().Run([edited, V2]));
+
+        Assert.Contains("does not match", ex.Message, StringComparison.Ordinal);
+        Assert.False(TableExists("b"));
+    }
+
+    [Fact]
+    public void Foreign_sqlite_file_is_not_modified()
+    {
+        using (var c = _factory.Open())
+        using (var cmd = c.CreateCommand())
+        {
+            cmd.CommandText = "CREATE TABLE someone_elses (id INTEGER)";
+            cmd.ExecuteNonQuery();
+        }
+
+        var before = FileHash();
+
+        Assert.Throws<DatabaseSchemaException>(() => Runner().Run([V1]));
+
+        Assert.Equal(before, FileHash());
+        Assert.False(TableExists("schema_migrations"));
+    }
+
+    [Fact]
+    public void Gaps_in_migration_numbering_are_rejected() =>
+        Assert.Throws<InvalidOperationException>(() => Runner().Run([V1, new Migration(3, "gap", "SELECT 1;")]));
+
+    [Fact]
+    public void Checksum_ignores_line_ending_style() =>
+        Assert.Equal(new Migration(1, "x", "A;\r\nB;").Checksum, new Migration(1, "x", "A;\nB;").Checksum);
+
+    [Fact]
+    public void Embedded_migrations_are_discovered_in_order()
+    {
+        var all = EmbeddedMigrations.All;
+
+        Assert.NotEmpty(all);
+        Assert.Equal(Enumerable.Range(1, all.Count), all.Select(m => m.Version));
+        Assert.Equal("initial_schema", all[0].Name);
+    }
+
+    [Fact]
+    public void UniquePath_never_returns_an_existing_file()
+    {
+        var path = _dir.Combine("backup.db");
+        File.WriteAllText(path, "x");
+
+        var unique = MigrationRunner.UniquePath(path);
+
+        Assert.NotEqual(path, unique);
+        Assert.False(File.Exists(unique));
+    }
+}
