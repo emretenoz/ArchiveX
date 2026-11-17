@@ -181,7 +181,7 @@
   <data name="Library_SmartSubtitle" xml:space="preserve"><value>Smart collection: contents follow the saved filter</value></data>
   <data name="Library_CollectionSubtitle" xml:space="preserve"><value>Collection: files are linked, never copied</value></data>
   <data name="Library_TagSubtitle" xml:space="preserve"><value>Tag</value></data>
-  <data name="Library_SelectedCount" xml:space="preserve"><value>{0} items selected</value></data>
+  <data name="Library_SelectedCount" xml:space="preserve"><value>Selected: {0}</value></data>
   <data name="Library_BulkHint.Text" xml:space="preserve"><value>Changes apply to every selected item. Files on disk are never changed.</value></data>
   <data name="Library_BulkFavorite.Content" xml:space="preserve"><value>Add to favorites</value></data>
   <data name="Library_BulkUnfavorite.Content" xml:space="preserve"><value>Remove from favorites</value></data>
@@ -1085,4 +1085,67 @@
   <data name="Error_NotFound" xml:space="preserve"><value>The item no longer exists. The list may be out of date; refresh it.</value></data>
   <data name="Error_Cancelled" xml:space="preserve"><value>The operation was cancelled.</value></data>
   <data name="Error_UnexpectedDetail" xml:space="preserve"><value>The operation could not be completed: {0}</value></data>
+  <data name="Batch_FavoriteTitle" xml:space="preserve"><value>Mark {0} items as favorites?</value></data>
+  <data name="Batch_UnfavoriteTitle" xml:space="preserve"><value>Remove {0} items from favorites?</value></data>
+  <data name="Batch_FavoriteText" xml:space="preserve"><value>Favorites only change how ArchiveX lists these items; your files are not changed. You can undo this at any time.</value></data>
+  <data name="Batch_FavoritePrimary" xml:space="preserve"><value>Mark as favorites</value></data>
+  <data name="Batch_UnfavoritePrimary" xml:space="preserve"><value>Remove from favorites</value></data>
+  <data name="Batch_TagTitle" xml:space="preserve"><value>Add the tag “{1}” to {0} items?</value></data>
+  <data name="Batch_TagText" xml:space="preserve"><value>Tags are stored in the ArchiveX catalog only; your files are not changed. You can remove the tag later.</value></data>
+  <data name="Batch_TagPrimary" xml:space="preserve"><value>Add tag</value></data>
+  <data name="Batch_CollectionTitle" xml:space="preserve"><value>Add {0} items to “{1}”?</value></data>
+  <data name="Batch_CollectionText" xml:space="preserve"><value>Collections are lists inside ArchiveX: files are not moved or copied. You can remove the items from the collection later.</value></data>
+  <data name="Batch_CollectionPrimary" xml:space="preserve"><value>Add to collection</value></data>
+  <data name="Batch_RemoveFromCollectionTitle" xml:space="preserve"><value>Remove {0} items from “{1}”?</value></data>
+  <data name="Batch_RemoveFromCollectionText" xml:space="preserve"><value>Only the collection changes: the items stay in your library and the files are not touched.</value></data>
+  <data name="Batch_RemoveFromCollectionPrimary" xml:space="preserve"><value>Remove from collection</value></data>
+  <data name="EditDetails_NameInvalid" xml:space="preserve"><value>Enter a name of 1 to {0} characters.</value></data>
+  <data name="EditDetails_DescriptionTooLong" xml:space="preserve"><value>The description can have at most {0} characters.</value></data>
+  <data name="EditDetails_Saved" xml:space="preserve"><value>Details saved. The file on disk was not renamed.</value></data>
+  <data name="EditDetails_Title" xml:space="preserve"><value>Edit details</value></data>
+  <data name="EditDetails_NameHeader" xml:space="preserve"><value>Name in ArchiveX</value></data>
+  <data name="EditDetails_NameHint" xml:space="preserve"><value>This changes how the item is listed and found in ArchiveX. The file keeps its name on disk.</value></data>
+  <data name="EditDetails_DescriptionHeader" xml:space="preserve"><value>Description (searchable)</value></data>
+  <data name="Library_Copied" xml:space="preserve"><value>{0} line(s) copied to the clipboard.</value></data>
+  <data name="Drop_ImportTitle" xml:space="preserve"><value>Import {0} files into the managed archive?</value></data>
+  <data name="Drop_ImportText" xml:space="preserve"><value>ArchiveX copies each file into its managed archive and verifies the copy. The originals stay where they are and are not changed.</value></data>
+  <data name="Drop_ImportPrimary" xml:space="preserve"><value>Import copies</value></data>
+  <data name="Drop_FoldersTitle" xml:space="preserve"><value>Register {0} folder(s) as referenced folders?</value></data>
+  <data name="Drop_FoldersText" xml:space="preserve"><value>Referenced folders stay where they are: ArchiveX lists and searches their files but never moves, changes or deletes them. A scan starts in the background.</value></data>
+  <data name="Drop_FoldersPrimary" xml:space="preserve"><value>Register</value></data>
+  <data name="Drop_FoldersRegistered" xml:space="preserve"><value>Registered: {0}. Their files appear when the scan finishes (Background Tasks).</value></data>
+  <data name="Drop_Nothing" xml:space="preserve"><value>Nothing that ArchiveX can use was dropped.</value></data>
+  <data name="Drop_TooMany" xml:space="preserve"><value>Drop at most {0} items at a time.</value></data>
+  <data name="Drop_SkippedIntro" xml:space="preserve"><value>Some dropped items were skipped:</value></data>
+  <data name="DropRejection_NotAPath" xml:space="preserve"><value>{0} not an ordinary file or folder path.</value></data>
+  <data name="DropRejection_Missing" xml:space="preserve"><value>{0} no longer available.</value></data>
+  <data name="DropRejection_Link" xml:space="preserve"><value>{0} links (ArchiveX does not follow links).</value></data>
+  <data name="DropRejection_AccessDenied" xml:space="preserve"><value>{0} access denied.</value></data>
+  <data name="DropRejection_Duplicate" xml:space="preserve"><value>{0} duplicates.</value></data>
+  <data name="DropRejection_TooMany" xml:space="preserve"><value>{0} over the limit.</value></data>
+  <data name="Library_GridToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Grid view</value></data>
+  <data name="Library_GridToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Show thumbnails in a grid instead of a list (remembered)</value></data>
+  <data name="Library_SelectAllLoaded.Content" xml:space="preserve"><value>Select all loaded (Ctrl+A)</value></data>
+  <data name="Library_ClearSelection.Content" xml:space="preserve"><value>Clear selection (Esc)</value></data>
+  <data name="Library_ItemsGrid.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Files</value></data>
+  <data name="Library_EmptyClear.Content" xml:space="preserve"><value>Clear search and filters</value></data>
+  <data name="Library_EmptyImport.Content" xml:space="preserve"><value>Import files</value></data>
+  <data name="Library_EditDetails.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Edit name and description</value></data>
+  <data name="Library_EditDetails.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Rename in ArchiveX and add a description (F2). The file on disk is not renamed.</value></data>
+  <data name="Library_EditDetailsText.Text" xml:space="preserve"><value>Edit details</value></data>
+  <data name="Drop_HintTitle.Text" xml:space="preserve"><value>Drop to add to ArchiveX</value></data>
+  <data name="Drop_HintText.Text" xml:space="preserve"><value>Files are copied into the managed archive; folders can be registered as referenced folders. You confirm before anything happens, and the originals are never changed.</value></data>
+  <data name="Drop_Caption" xml:space="preserve"><value>Add to ArchiveX</value></data>
+  <data name="Menu_Preview" xml:space="preserve"><value>Preview</value></data>
+  <data name="Menu_OpenExternally" xml:space="preserve"><value>Open with the default app</value></data>
+  <data name="Menu_ShowInFolder" xml:space="preserve"><value>Show in File Explorer</value></data>
+  <data name="Menu_CopyPath" xml:space="preserve"><value>Copy path</value></data>
+  <data name="Menu_EditDetails" xml:space="preserve"><value>Edit details</value></data>
+  <data name="Menu_Favorite" xml:space="preserve"><value>Add to favorites</value></data>
+  <data name="Menu_Unfavorite" xml:space="preserve"><value>Remove from favorites</value></data>
+  <data name="Menu_AddTag" xml:space="preserve"><value>Add tag</value></data>
+  <data name="Menu_AddToCollection" xml:space="preserve"><value>Add to collection</value></data>
+  <data name="Menu_RemoveFromCollection" xml:space="preserve"><value>Remove from this collection</value></data>
+  <data name="Menu_CopyToVault" xml:space="preserve"><value>Copy into the managed archive</value></data>
+  <data name="Batch_RemoveOneTitle" xml:space="preserve"><value>Remove “{0}” from “{1}”?</value></data>
 </root>

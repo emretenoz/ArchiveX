@@ -72,7 +72,7 @@ public class RecoveryViewModelTests
         var uiThread = await SingleThreadContext.RunAsync(vm.LoadAsync);
 
         Assert.NotEmpty(callers);
-        Assert.DoesNotContain(uiThread, callers);
+        Assert.DoesNotContain(uiThread.ThreadId, callers);
     }
 
     [Fact]

@@ -15,7 +15,9 @@ public sealed partial class ItemRow : ObservableObject
 {
     public required Guid Id { get; init; }
 
-    public required string Name { get; init; }
+    /// <summary>Display name (Phase 11: editable in place, so a rename keeps the row and its selection).</summary>
+    [ObservableProperty]
+    public partial string Name { get; set; } = string.Empty;
 
     public required string StorageGlyph { get; init; }
 

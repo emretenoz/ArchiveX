@@ -133,6 +133,7 @@ public sealed class JsonSettingsStore : ISettingsStore
     private static AppSettings Normalize(AppSettings loaded) => loaded with
     {
         Theme = Enum.IsDefined(loaded.Theme) ? loaded.Theme : ThemePreference.System,
+        LibraryLayout = Enum.IsDefined(loaded.LibraryLayout) ? loaded.LibraryLayout : LibraryLayout.List,
         Language = Enum.IsDefined(loaded.Language) ? loaded.Language : LanguagePreference.System,
     };
 

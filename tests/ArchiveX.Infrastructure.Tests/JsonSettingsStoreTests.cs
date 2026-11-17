@@ -40,6 +40,35 @@ public sealed class JsonSettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task A_settings_file_written_before_Phase_11_keeps_its_values_and_gets_the_new_defaults()
+    {
+        // Exactly what 0.1.0 (Phases 1-10) writes: no layout or onboarding preference.
+        Directory.CreateDirectory(Path.GetDirectoryName(_paths.SettingsFile)!);
+        await File.WriteAllTextAsync(_paths.SettingsFile,
+            """{ "SchemaVersion": 1, "Theme": "Dark", "Language": "Turkish", "ThumbnailCacheMegabytes": 1024 }""",
+            TestContext.Current.CancellationToken);
+
+        var loaded = _store.Load();
+
+        Assert.Equal(ThemePreference.Dark, loaded.Theme);
+        Assert.Equal(LanguagePreference.Turkish, loaded.Language);
+        Assert.Equal(1024, loaded.ThumbnailCacheMegabytes);
+        Assert.Equal(LibraryLayout.List, loaded.LibraryLayout);
+        Assert.True(loaded.ShowGettingStarted);
+        Assert.True(File.Exists(_paths.SettingsFile)); // not treated as corrupt
+    }
+
+    [Fact]
+    public async Task Layout_and_onboarding_preferences_round_trip()
+    {
+        var settings = new AppSettings { LibraryLayout = LibraryLayout.Grid, ShowGettingStarted = false, Language = LanguagePreference.Turkish };
+
+        await _store.SaveAsync(settings, TestContext.Current.CancellationToken);
+
+        Assert.Equal(settings, _store.Load());
+    }
+
+    [Fact]
     public async Task Second_save_keeps_previous_version_as_backup()
     {
         await _store.SaveAsync(new AppSettings { Theme = ThemePreference.Light }, TestContext.Current.CancellationToken);

@@ -18,6 +18,13 @@ public enum LanguagePreference
 /// User interface preferences stored per Windows user.
 /// Library data (items, sources, storage roots) lives in the library database, not here.
 /// </summary>
+/// <summary>How the library shows its items (Phase 11).</summary>
+public enum LibraryLayout
+{
+    List = 0,
+    Grid = 1,
+}
+
 public sealed record AppSettings
 {
     public const int CurrentSchemaVersion = 1;
@@ -36,6 +43,12 @@ public sealed record AppSettings
     public int ThumbnailCacheMegabytes { get; init; } = DefaultThumbnailCacheMegabytes;
 
     /// <summary><see cref="ThumbnailCacheMegabytes"/> clamped to the supported range (a hand-edited file may hold anything).</summary>
+    /// <summary>Phase 11: list or grid in library views. Added without a schema change: older files load with the default.</summary>
+    public LibraryLayout LibraryLayout { get; init; } = LibraryLayout.List;
+
+    /// <summary>Phase 11: the Dashboard "Get started" card; the user can hide it. Older files load with the default (shown).</summary>
+    public bool ShowGettingStarted { get; init; } = true;
+
     public long ThumbnailCacheLimitBytes() =>
         Math.Clamp(ThumbnailCacheMegabytes, MinThumbnailCacheMegabytes, MaxThumbnailCacheMegabytes) * 1024L * 1024;
 }

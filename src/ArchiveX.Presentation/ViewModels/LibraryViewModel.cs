@@ -7,6 +7,7 @@ using ArchiveX.Application.Catalog;
 using ArchiveX.Application.Jobs;
 using ArchiveX.Application.Organization;
 using ArchiveX.Application.Preview;
+using ArchiveX.Application.Settings;
 using ArchiveX.Application.Sources;
 using ArchiveX.Application.Storage;
 using ArchiveX.Domain.Jobs;
@@ -49,6 +50,8 @@ public sealed partial class LibraryViewModel : ObservableObject
     private readonly IImageFactory _images;
     private readonly IUiDispatcher _dispatcher;
     private readonly IIncrementalCollectionFactory _lists;
+    private readonly ISettingsService _settings;
+    private readonly NavigationStateStore _state;
     private Guid? _importJobId;
     private CancellationTokenSource? _searchDelayCts;
     private CancellationTokenSource? _refreshCts;
@@ -74,7 +77,9 @@ public sealed partial class LibraryViewModel : ObservableObject
         PreviewViewModel previewViewModel,
         IImageFactory images,
         IUiDispatcher dispatcher,
-        IIncrementalCollectionFactory lists)
+        IIncrementalCollectionFactory lists,
+        ISettingsService settings,
+        NavigationStateStore state)
     {
         _catalog = catalog;
         _collections = collections;
@@ -89,6 +94,9 @@ public sealed partial class LibraryViewModel : ObservableObject
         _images = images;
         _dispatcher = dispatcher;
         _lists = lists;
+        _settings = settings;
+        _state = state;
+        IsGridView = settings.Current.LibraryLayout == LibraryLayout.Grid;
         Preview = previewViewModel;
         Details = new ItemDetailsPreview(preview, thumbnails, images, localizer, logger);
         Items = CreateCollection(new ItemQuery { PageSize = PageSize });
@@ -367,6 +375,7 @@ public sealed partial class LibraryViewModel : ObservableObject
             _scopeDefaults = defaults;
             _sortChosenByUser = false;
             ApplyQuery(defaults);
+            RestoreViewState(scope);
         }
         catch (Exception ex) when (IsExpected(ex))
         {
@@ -655,6 +664,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         count += q.FavoritesOnly != d.FavoritesOnly ? 1 : 0;
         ActiveFilterCount = count;
         HasActiveFilters = count > 0;
+        CanClearSearch = count > 0 || !string.IsNullOrWhiteSpace(SearchText);
         FilterButtonText = count > 0 ? _l.Format("Library_FiltersActive", count) : _l.GetString("Library_Filters");
     }
 
@@ -680,7 +690,8 @@ public sealed partial class LibraryViewModel : ObservableObject
         var ct = cts.Token;
 
         var query = BuildQuery();
-        var previousSelection = _selectedIds;
+        var previousSelection = _selectedIds.Length > 0 ? _selectedIds : TakeRestoredSelection();
+        _pendingSelection = [.. previousSelection];
         ClearSelection();
         var items = CreateCollection(query, ct);
         Items = items;
@@ -703,7 +714,6 @@ public sealed partial class LibraryViewModel : ObservableObject
 
             IsEmpty = items.Count == 0 && !items.HasMoreItems;
             IsLoadingList = false;
-            RestoreSelection(items, previousSelection);
 
             var count = await countTask;
             if (generation != _generation)
@@ -743,20 +753,36 @@ public sealed partial class LibraryViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsLoadingList { get; set; }
 
-    private void RestoreSelection(IncrementalCollection<ItemRow> items, Guid[] previous)
+    /// <summary>
+    /// Re-selects rows of the previous selection as their pages arrive (Phase 11: not only the first page). Ids that are not
+    /// listed any more (deleted, filtered out) are simply never matched: an action never targets a row the user cannot see.
+    /// </summary>
+    private void RestoreFromPage(IReadOnlyList<ItemRow> rows)
     {
-        if (previous.Length == 0 || SelectionRestoreRequested is null)
+        if (_pendingSelection.Count == 0 || SelectionRestoreRequested is null)
         {
             return;
         }
 
-        var wanted = previous.ToHashSet();
-        var rows = items.Where(r => wanted.Contains(r.Id)).ToList();
-        if (rows.Count > 0)
+        var matches = rows.Where(r => _pendingSelection.Remove(r.Id)).ToList();
+        if (matches.Count == 0)
         {
-            SelectionRestoreRequested.Invoke(this, rows);
+            return;
+        }
+
+        _restoring = true;
+        try
+        {
+            SelectionRestoreRequested.Invoke(this, matches);
+        }
+        finally
+        {
+            _restoring = false;
         }
     }
+
+    private HashSet<Guid> _pendingSelection = [];
+    private bool _restoring;
 
     private IncrementalCollection<ItemRow> CreateCollection(ItemQuery query, CancellationToken cancellationToken = default)
     {
@@ -766,6 +792,7 @@ public sealed partial class LibraryViewModel : ObservableObject
             return (page.Items.Select(i => ItemRow.From(i, _l)).ToArray(), page.NextCursor);
         }, cancellationToken);
         collection.LoadFailed += (_, ex) => ShowMessage(NoticeSeverity.Error, _l.Format("Library_LoadFailed", ErrorText.Describe(ex, _l)));
+        collection.PageLoaded += (_, rows) => RestoreFromPage(rows);
         return collection;
     }
 
@@ -774,6 +801,11 @@ public sealed partial class LibraryViewModel : ObservableObject
     public async Task SetSelectionAsync(IReadOnlyList<ItemRow> rows)
     {
         ArgumentNullException.ThrowIfNull(rows);
+        if (!_restoring && rows.Count > 0)
+        {
+            _pendingSelection.Clear(); // the user chose a new selection: stop re-selecting the old one
+        }
+
         _selectedIds = rows.Select(r => r.Id).ToArray();
         HasSelection = _selectedIds.Length > 0;
         HasMultiSelection = _selectedIds.Length > 1;

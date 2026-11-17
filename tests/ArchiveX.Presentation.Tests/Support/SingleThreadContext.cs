@@ -14,6 +14,12 @@ public sealed class SingleThreadContext : SynchronizationContext
     [ThreadStatic]
     private static bool _isUiThread;
 
+    [ThreadStatic]
+    private static Guid _token;
+
+    /// <summary>Unique per test UI thread (managed thread ids are reused, tokens are not).</summary>
+    public static Guid CurrentToken => _token;
+
     /// <summary>True on a thread created by <see cref="RunAsync"/> (the predicate given to UiThreadGuard).</summary>
     public static bool IsUiThread => _isUiThread;
 
@@ -22,12 +28,13 @@ public sealed class SingleThreadContext : SynchronizationContext
     public override void Send(SendOrPostCallback d, object? state) => throw new NotSupportedException();
 
     /// <summary>Runs <paramref name="work"/> on a fresh UI-like thread until it completes; returns that thread's id.</summary>
-    public static Task<int> RunAsync(Func<Task> work)
+    public static Task<UiThreadRun> RunAsync(Func<Task> work)
     {
-        var done = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var done = new TaskCompletionSource<UiThreadRun>(TaskCreationOptions.RunContinuationsAsynchronously);
         var thread = new Thread(() =>
         {
             _isUiThread = true;
+            _token = Guid.NewGuid();
             var context = new SingleThreadContext();
             SetSynchronizationContext(context);
             var id = Environment.CurrentManagedThreadId;
@@ -54,7 +61,7 @@ public sealed class SingleThreadContext : SynchronizationContext
             }
             else
             {
-                done.SetResult(id);
+                done.SetResult(new UiThreadRun(id, _token));
             }
         })
         { IsBackground = true, Name = "Test UI thread" };
@@ -62,3 +69,6 @@ public sealed class SingleThreadContext : SynchronizationContext
         return done.Task;
     }
 }
+
+/// <summary>The test UI thread a piece of work ran on.</summary>
+public sealed record UiThreadRun(int ThreadId, Guid Token);

@@ -1085,4 +1085,67 @@
   <data name="Error_NotFound" xml:space="preserve"><value>Öğe artık yok. Liste güncel olmayabilir; yenileyin.</value></data>
   <data name="Error_Cancelled" xml:space="preserve"><value>İşlem iptal edildi.</value></data>
   <data name="Error_UnexpectedDetail" xml:space="preserve"><value>İşlem tamamlanamadı: {0}</value></data>
+  <data name="Batch_FavoriteTitle" xml:space="preserve"><value>{0} öğe sık kullanılanlara eklensin mi?</value></data>
+  <data name="Batch_UnfavoriteTitle" xml:space="preserve"><value>{0} öğe sık kullanılanlardan çıkarılsın mı?</value></data>
+  <data name="Batch_FavoriteText" xml:space="preserve"><value>Sık kullanılanlar yalnızca ArchiveX'in bu öğeleri nasıl listelediğini değiştirir; dosyalarınız değişmez. Bunu istediğiniz zaman geri alabilirsiniz.</value></data>
+  <data name="Batch_FavoritePrimary" xml:space="preserve"><value>Sık kullanılanlara ekle</value></data>
+  <data name="Batch_UnfavoritePrimary" xml:space="preserve"><value>Sık kullanılanlardan çıkar</value></data>
+  <data name="Batch_TagTitle" xml:space="preserve"><value>“{1}” etiketi {0} öğeye eklensin mi?</value></data>
+  <data name="Batch_TagText" xml:space="preserve"><value>Etiketler yalnızca ArchiveX kataloğunda saklanır; dosyalarınız değişmez. Etiketi daha sonra kaldırabilirsiniz.</value></data>
+  <data name="Batch_TagPrimary" xml:space="preserve"><value>Etiketi ekle</value></data>
+  <data name="Batch_CollectionTitle" xml:space="preserve"><value>{0} öğe “{1}” koleksiyonuna eklensin mi?</value></data>
+  <data name="Batch_CollectionText" xml:space="preserve"><value>Koleksiyonlar ArchiveX içindeki listelerdir: dosyalar taşınmaz veya kopyalanmaz. Öğeleri daha sonra koleksiyondan çıkarabilirsiniz.</value></data>
+  <data name="Batch_CollectionPrimary" xml:space="preserve"><value>Koleksiyona ekle</value></data>
+  <data name="Batch_RemoveFromCollectionTitle" xml:space="preserve"><value>{0} öğe “{1}” koleksiyonundan çıkarılsın mı?</value></data>
+  <data name="Batch_RemoveFromCollectionText" xml:space="preserve"><value>Yalnızca koleksiyon değişir: öğeler kitaplığınızda kalır ve dosyalara dokunulmaz.</value></data>
+  <data name="Batch_RemoveFromCollectionPrimary" xml:space="preserve"><value>Koleksiyondan çıkar</value></data>
+  <data name="EditDetails_NameInvalid" xml:space="preserve"><value>1 ile {0} karakter arasında bir ad girin.</value></data>
+  <data name="EditDetails_DescriptionTooLong" xml:space="preserve"><value>Açıklama en fazla {0} karakter olabilir.</value></data>
+  <data name="EditDetails_Saved" xml:space="preserve"><value>Ayrıntılar kaydedildi. Diskteki dosyanın adı değiştirilmedi.</value></data>
+  <data name="EditDetails_Title" xml:space="preserve"><value>Ayrıntıları düzenle</value></data>
+  <data name="EditDetails_NameHeader" xml:space="preserve"><value>ArchiveX'teki ad</value></data>
+  <data name="EditDetails_NameHint" xml:space="preserve"><value>Bu, öğenin ArchiveX'te nasıl listelendiğini ve bulunduğunu değiştirir. Dosya diskteki adını korur.</value></data>
+  <data name="EditDetails_DescriptionHeader" xml:space="preserve"><value>Açıklama (aranabilir)</value></data>
+  <data name="Library_Copied" xml:space="preserve"><value>{0} satır panoya kopyalandı.</value></data>
+  <data name="Drop_ImportTitle" xml:space="preserve"><value>{0} dosya yönetilen arşive aktarılsın mı?</value></data>
+  <data name="Drop_ImportText" xml:space="preserve"><value>ArchiveX her dosyayı yönetilen arşivine kopyalar ve kopyayı doğrular. Asıl dosyalar oldukları yerde kalır ve değiştirilmez.</value></data>
+  <data name="Drop_ImportPrimary" xml:space="preserve"><value>Kopyaları aktar</value></data>
+  <data name="Drop_FoldersTitle" xml:space="preserve"><value>{0} klasör başvurulan klasör olarak kaydedilsin mi?</value></data>
+  <data name="Drop_FoldersText" xml:space="preserve"><value>Başvurulan klasörler oldukları yerde kalır: ArchiveX dosyalarını listeler ve arar ama asla taşımaz, değiştirmez veya silmez. Arka planda bir tarama başlar.</value></data>
+  <data name="Drop_FoldersPrimary" xml:space="preserve"><value>Kaydet</value></data>
+  <data name="Drop_FoldersRegistered" xml:space="preserve"><value>Kaydedildi: {0}. Dosyaları tarama bitince görünür (Arka Plan Görevleri).</value></data>
+  <data name="Drop_Nothing" xml:space="preserve"><value>ArchiveX'in kullanabileceği bir şey bırakılmadı.</value></data>
+  <data name="Drop_TooMany" xml:space="preserve"><value>Tek seferde en fazla {0} öğe bırakın.</value></data>
+  <data name="Drop_SkippedIntro" xml:space="preserve"><value>Bırakılan bazı öğeler atlandı:</value></data>
+  <data name="DropRejection_NotAPath" xml:space="preserve"><value>{0} sıradan bir dosya veya klasör yolu değil.</value></data>
+  <data name="DropRejection_Missing" xml:space="preserve"><value>{0} artık kullanılamıyor.</value></data>
+  <data name="DropRejection_Link" xml:space="preserve"><value>{0} bağlantı (ArchiveX bağlantıları izlemez).</value></data>
+  <data name="DropRejection_AccessDenied" xml:space="preserve"><value>{0} erişim reddedildi.</value></data>
+  <data name="DropRejection_Duplicate" xml:space="preserve"><value>{0} yineleme.</value></data>
+  <data name="DropRejection_TooMany" xml:space="preserve"><value>{0} sınırın üzerinde.</value></data>
+  <data name="Library_GridToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Izgara görünümü</value></data>
+  <data name="Library_GridToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Liste yerine ızgarada küçük resimler göster (hatırlanır)</value></data>
+  <data name="Library_SelectAllLoaded.Content" xml:space="preserve"><value>Yüklenenlerin tümünü seç (Ctrl+A)</value></data>
+  <data name="Library_ClearSelection.Content" xml:space="preserve"><value>Seçimi temizle (Esc)</value></data>
+  <data name="Library_ItemsGrid.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Dosyalar</value></data>
+  <data name="Library_EmptyClear.Content" xml:space="preserve"><value>Aramayı ve filtreleri temizle</value></data>
+  <data name="Library_EmptyImport.Content" xml:space="preserve"><value>Dosyaları içe aktar</value></data>
+  <data name="Library_EditDetails.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Adı ve açıklamayı düzenle</value></data>
+  <data name="Library_EditDetails.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>ArchiveX'te yeniden adlandır ve açıklama ekle (F2). Diskteki dosyanın adı değişmez.</value></data>
+  <data name="Library_EditDetailsText.Text" xml:space="preserve"><value>Ayrıntıları düzenle</value></data>
+  <data name="Drop_HintTitle.Text" xml:space="preserve"><value>ArchiveX'e eklemek için bırakın</value></data>
+  <data name="Drop_HintText.Text" xml:space="preserve"><value>Dosyalar yönetilen arşive kopyalanır; klasörler başvurulan klasör olarak kaydedilebilir. Bir şey yapılmadan önce onay istenir ve asıl dosyalar asla değiştirilmez.</value></data>
+  <data name="Drop_Caption" xml:space="preserve"><value>ArchiveX'e ekle</value></data>
+  <data name="Menu_Preview" xml:space="preserve"><value>Önizle</value></data>
+  <data name="Menu_OpenExternally" xml:space="preserve"><value>Varsayılan uygulamayla aç</value></data>
+  <data name="Menu_ShowInFolder" xml:space="preserve"><value>Dosya Gezgini'nde göster</value></data>
+  <data name="Menu_CopyPath" xml:space="preserve"><value>Yolu kopyala</value></data>
+  <data name="Menu_EditDetails" xml:space="preserve"><value>Ayrıntıları düzenle</value></data>
+  <data name="Menu_Favorite" xml:space="preserve"><value>Sık kullanılanlara ekle</value></data>
+  <data name="Menu_Unfavorite" xml:space="preserve"><value>Sık kullanılanlardan çıkar</value></data>
+  <data name="Menu_AddTag" xml:space="preserve"><value>Etiket ekle</value></data>
+  <data name="Menu_AddToCollection" xml:space="preserve"><value>Koleksiyona ekle</value></data>
+  <data name="Menu_RemoveFromCollection" xml:space="preserve"><value>Bu koleksiyondan çıkar</value></data>
+  <data name="Menu_CopyToVault" xml:space="preserve"><value>Yönetilen arşive kopyala</value></data>
+  <data name="Batch_RemoveOneTitle" xml:space="preserve"><value>“{0}” öğesi “{1}” koleksiyonundan çıkarılsın mı?</value></data>
 </root>

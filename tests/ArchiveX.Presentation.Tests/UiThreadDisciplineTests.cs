@@ -15,7 +15,7 @@ public class UiThreadDisciplineTests
     private static async Task AssertNoDatabaseCallOnUiThreadAsync(Func<Task> work)
     {
         var uiThread = await SingleThreadContext.RunAsync(work);
-        var violations = ModuleSetup.Violations.Where(v => v.ThreadId == uiThread).ToList();
+        var violations = ModuleSetup.Violations.Where(v => v.Token == uiThread.Token).Select(v => v.Violation).ToList();
         Assert.True(violations.Count == 0, "Database opened on the UI thread:" + Environment.NewLine + string.Join(Environment.NewLine + "----" + Environment.NewLine, violations.Select(v => v.StackTrace)));
     }
 
@@ -95,6 +95,6 @@ public class UiThreadDisciplineTests
             return Task.CompletedTask;
         });
 
-        Assert.Contains(ModuleSetup.Violations, v => v.ThreadId == uiThread && v.Operation == "database connection");
+        Assert.Contains(ModuleSetup.Violations, v => v.Token == uiThread.Token && v.Violation.Operation == "database connection");
     }
 }
