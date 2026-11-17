@@ -930,3 +930,105 @@ the report; none blocks Phase 11.
   symbolic links, so the three link tests that skip locally ran and passed); package verification and artifact verification
   passed. No fix was needed.
 - The UI fixes (AUD-006…008, 010…013) remain verified by reading and build only: CI cannot exercise `ArchiveX.App` either.
+## 2026-11-17 — Milestone: Phase 11 (UI/UX overhaul)
+
+Branch `phase-11-ui-ux-overhaul` (from `main` = `origin/main` = `3fb0bd0`). **Not pushed, not merged** (needs approval). Design and
+interaction rules: `docs/UI_UX.md`; architecture: ARCHITECTURE §1, §2, §7.1, §9; decisions: ADR-081 … ADR-085; numbers:
+`docs/PERFORMANCE.md` §14; audit follow-up: `docs/audits/FABLE_5_2_POST_PHASE_10.md` §21. Checklist used during the work:
+`docs/superpowers/plans/2026-11-17-phase-11-ui-ux-overhaul.md`.
+
+### Baseline
+Debug build 0 warnings / 0 errors; **988 tests, 967 passed, 0 failed, 21 skipped** (as recorded by the audit). The other worktree
+(`claude/gifted-knuth-629236`) was not touched. Schema 5, version `0.1.0-preview` (unchanged by this phase).
+
+### Approach (audit #1 first)
+1. Made the UI layer testable before reshaping it: view models moved to the new WinUI-free `ArchiveX.Presentation`, a test project
+   runs them on real libraries and services (ADR-081), and regression tests for AUD-006…008, 010…012 were written before the
+   pages were changed.
+2. Followed up the UI-side audit entries (AUD-011 rest, 018, 019, 026) and made "no database call on the UI thread" checkable
+   (ADR-083).
+3. Then the redesign: library list/grid, selection, batch confirmations, context menu, shortcuts, drag and drop, editing, state
+   across navigation, dashboard and first-run guidance, navigation, errors.
+4. Measured at 1M records through the view models and in the real app (frame times); fixed what the measurement found.
+
+### Found and fixed
+- **AUD-011 (rest)** — a late failure of an obsolete preview request replaced the newer preview, or turned a closed preview into an
+  error state; reproduced by a failing test, then fixed.
+- **Library first page waited 2.5 s at 1M** for per-folder item counts used only as filter names (and the Dashboard waited for the
+  same counts) — found by the new view-model benchmark; fixed with `ISourceService.ListSourcesAsync` (2,493 → 120 ms).
+- **AUD-026** — Recovery read backups, restore markers, retention (a database read) and file presence on the UI thread; moved off it,
+  overlapping loads keep only the newest result. **AUD-018** — thumbnail trim/clear moved to the pool. **AUD-019** — a failed first
+  text load now disposes its session.
+- User-visible errors showed raw OS/SQLite text in English; replaced by localized messages by error kind (ADR-082).
+
+### Implemented
+- `ArchiveX.Presentation` + seams (`ILocalizer`, `IUiDispatcher`, `IImageFactory`, `IIncrementalCollectionFactory`,
+  `INavigationService`, `AppFacts`, `NoticeSeverity`), one composition `AddArchiveXPresentation`; `UiThreadGuard` instrumentation.
+- Library: list and grid (remembered), selection bar, selection restored as pages load, batch confirmations with the count,
+  context menu by capability, shortcuts (Enter, Ctrl+A, Ctrl+C, F2, Delete in a collection, Esc, F5, Ctrl+F, Ctrl+I), edit name and
+  description (catalog only), drag and drop from File Explorer (files → import job, folders → source registration, both confirmed;
+  links, device paths, duplicates and over-limit drops refused), empty states with the next action, narrow-window layout.
+- Navigation: adaptive pane, mouse back button, window title per page, state per destination across navigation (30 min),
+  leave-confirmation while a backup is written, page-to-page links.
+- Dashboard: tasks, integrity (blob counts + last database check), latest verified backup with the database-only note, Get started
+  card (managed vs referenced explained; hide is remembered).
+- `DialogGate` (one dialog at a time), `ErrorText`, reduced-motion respected, frame-time probe (`ARCHIVEX_FRAME_PROBE`).
+- Settings file: `LibraryLayout`, `ShowGettingStarted` (additive; older files load unchanged — tested).
+- Strings: every new text in en-US and tr-TR (parity, placeholders and x:Uid tests pass).
+
+### Verified with the real app (Debug, isolated `ARCHIVEX_DATA_DIR`, synthetic data only)
+Driven by UI Automation scripts with keyboard input; screenshots captured with `PrintWindow`
+(`docs/images/phase-11-before-after.png`).
+- `%TEMP%\ArchiveX.Phase11.walk` (generated sample files): first launch with the Get started card; referenced folder registered
+  through the onboarding link and the folder picker (18 files scanned); All Files list; search "rapor" (1 row); Shift+arrows
+  multi-selection, Shift+F10 context menu, "Add to favorites" → confirmation "Mark 3 items as favorites?" → applied; preview opened
+  with Enter, next item with →, closed with Esc; Ctrl+C put the referenced path on the clipboard; F2 opened Edit details; a file
+  imported into Managed Archive through the file picker; a verified backup created; the restore confirmation reviewed and cancelled
+  (no restore scheduled); language switched to Türkçe; after a restart the UI was Turkish and the 19 items were there. Exit code 0
+  each time; no error and no UI-thread warning in the logs.
+- `%TEMP%\ArchiveX.Phase11.ui100k` (100k synthetic records): list ↔ grid, multi-selection, context menu entries enabled by capability
+  (Preview/Open/Edit disabled for 3 items), Esc cleared the selection, Dashboard → Alt+Left back to All Files.
+- `%TEMP%\ArchiveX.Phase11.ui1m` (1M synthetic records, Release): frame-time probe — list and grid, 900 frames each, p95 6.6 / 7.9 ms,
+  no frame over 33 ms (`docs/PERFORMANCE.md` §14.3). Then the same 1M catalog in **Turkish, light theme and dark theme**
+  (Release after the release run): Pano and Tüm Dosyalar rendered with Turkish labels in both themes, list rows visible about
+  340 ms after the navigation click (UI Automation polling, so including its latency), exit code 0, no error in the log.
+- **Not exercised in the real app:** drag and drop from File Explorer (no reliable way to synthesize an OLE drag here; the planner
+  and the services it calls are tested), the leave-confirmation during a backup (backups of small catalogs finish too fast to
+  navigate away), high contrast, 125/150/200 % scaling and the narrow layout (only reasoned from the XAML),
+  Narrator.
+
+### Build and tests
+- `scripts\release\Build-ArchiveXRelease.ps1 -OutputDirectory %TEMP%\ArchiveX.Phase11.release` (unsigned; no certificate used) at
+  `f98ea97`, clean tree: clean Release build with `-warnaserror` → **0 warnings, 0 errors**; tests **1090 total, 1065 passed,
+  0 failed, 25 skipped**; unsigned MSIX `ArchiveX_0.1.0.0_x64_unsigned.msix` built; package verification passed (capabilities
+  within policy, write virtualization disabled, 447 files — one more than before: `ArchiveX.Presentation.dll` — no forbidden
+  content); checksums and release-artifact verification passed. Nothing was signed, installed or published; the installed
+  preview package was not touched.
+- Baseline 988 / 967 / 0 / 21 → 1090 / 1065 / 0 / 25. New: 102 tests (incl. theory cases): `ArchiveX.Presentation.Tests`
+  (94 run on every build + 4 opt-in benchmarks), 2 settings-file tests, 2 architecture test cases. The 4 new skips are the opt-in
+  `ViewModelBenchmarks` and `ServiceCostBreakdown` (10k/100k each); the other 21 are unchanged (opt-in benchmark/stress/endurance
+  tests, installed-upgrade fixture steps, file-symlink tests without Developer Mode).
+- What the tests exercise: **extracted application logic and view models** on real SQLite libraries and real services (no WinUI);
+  none of them renders XAML or routes input. Real WinUI behaviour was checked only in the real-app runs listed above.
+- Phase 9/10 regression: every security and reliability test in the suite ran and passed in the release run (junction and
+  owned-folder tests, safe launch, managed import integrity, redaction, backup/restore, real process kills, single instance,
+  transient SQLite errors, job scheduler shutdown, corruption detection). Opt-in endurance tests were not run (no reliability
+  code changed).
+- Benchmarks (Release, 1M synthetic records): `docs/PERFORMANCE.md` §14 — Phase 8 catalog suite on `main` and on this branch,
+  view-model timings, frame times.
+
+### Known problems / not done
+- Dropping items onto a collection (milestone scope) is **not implemented**; library items can be added to collections through the
+  menus and the context menu only.
+- The full walkthrough (import, batch, preview…) ran on the small sample library; at 1M the checks were browsing, frame times and
+  en-US/tr-TR × light/dark rendering. The Turkish search placeholder is cut off at the default window width (cosmetic).
+- Search at 1M is about twice the Phase 8 record on this machine today — equally on `main` (§14.1), so not caused by Phase 11; the
+  cause was not investigated (follow-up).
+- Accessibility is a foundation only (automation names, keyboard reachability); full verification stays in Phase 18.
+- Open audit entries outside UI scope remain open (AUD-016, 017, 020–025); see the audit report §21.
+- CI has not run on this branch (not pushed). The schema-5 version bump (Phase 8) is still open.
+- Synthetic folders `%TEMP%\ArchiveX.Phase11.*` and the 1M template in `%TEMP%\ArchiveX.Bench` were left in place.
+
+### Next recommended step
+Review and approve the push/merge of `phase-11-ui-ux-overhaul`; then Phase 12 (advanced search), which can also look at the search
+timings of §14.1.

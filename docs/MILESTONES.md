@@ -398,7 +398,8 @@ checkpoint. The audit's first recommendation is carried into Phase 11 below.
 ---
 
 ## Phase 11 — UI/UX overhaul
-Status: `[ ]` not started.
+Status: `[~]` implemented on branch `phase-11-ui-ux-overhaul` (2026-11-17), not merged; drag and drop onto collections not done and
+the 1M search/statistics comparison with Phase 8 is open (see the criteria below).
 
 **Objective.** Improve everyday usability and navigation while keeping Phase 8 responsiveness at a million records.
 
@@ -439,16 +440,22 @@ but no regressions); power-user workflows (Phase 20).
 **Data safety and compatibility.** Batch and drag-and-drop actions use the existing services and confirmation; nothing that
 was confirmable becomes silent. Persisted settings and layout preferences migrate without loss.
 
-**Acceptance criteria**
-- [ ] View models run under an automated test project in CI, with regression tests for audit findings AUD-006…008 and
-      AUD-010…012 (priority carried in from audit #1; done before the views are redesigned)
-- [ ] First page, search and dashboard timings at 1M records are not slower than the Phase 8 values in
-      `docs/PERFORMANCE.md` (beyond recorded measurement noise)
-- [ ] Frame-time measurements for scrolling list and grid at 1M records recorded in `docs/PERFORMANCE.md`
-- [ ] No database call on the UI thread (enforced by test or instrumentation)
-- [ ] Every batch action affecting more than one item shows a confirmation with the item count
-- [ ] Selection and navigation state survive refresh, search change and back navigation
-- [ ] Every page has an explained empty state and error state
+**Acceptance criteria** (status 2026-11-17, branch `phase-11-ui-ux-overhaul`; details in `docs/PROGRESS.md`)
+- [x] View models run under an automated test project in CI, with regression tests for audit findings AUD-006…008 and
+      AUD-010…012 (priority carried in from audit #1; done before the views are redesigned) — `ArchiveX.Presentation.Tests`
+      (ADR-081); it runs in the release script and therefore in CI, which has not run on this branch yet (not pushed)
+- [~] First page, search and dashboard timings at 1M records are not slower than the Phase 8 values in
+      `docs/PERFORMANCE.md` (beyond recorded measurement noise) — Phase 11 equals `main` within noise for every catalog
+      scenario and the library first page improved (2.5 s → 120 ms); search and statistics are ≈ 2× the Phase 8 record on
+      today's machine **on `main` as well** (cause not investigated; §14.1)
+- [x] Frame-time measurements for scrolling list and grid at 1M records recorded in `docs/PERFORMANCE.md` (§14.3)
+- [x] No database call on the UI thread (enforced by test or instrumentation) — `UiThreadGuard` + `UiThreadDisciplineTests` (ADR-083)
+- [x] Every batch action affecting more than one item shows a confirmation with the item count (ADR-085)
+- [x] Selection and navigation state survive refresh, search change and back navigation (ADR-084; view-model tests)
+- [x] Every page has an explained empty state and error state (list pages: empty text and next action; status pages: "not
+      checked yet" / unavailable states; every page reports errors in an InfoBar)
+- [ ] Not done in this phase: drag and drop **onto collections**. (Real-app checks at 1M covered en-US/tr-TR and light/dark
+      rendering, browsing and frame times; the full task walkthrough ran on a small sample library.)
 
 **Required tests.** ViewModel tests for selection, batch actions and state preservation; frame-time harness; real-app
 walkthrough at 1M synthetic records (en-US/tr-TR, light/dark).
