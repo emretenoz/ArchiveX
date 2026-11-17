@@ -14,5 +14,8 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\SupportDatabase\**\*.cs" Link="SupportDatabase\%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- Phase 8 synthetic catalog and measurement helper, shared with the integration benchmarks (opt-in, ARCHIVEX_BENCH=1). -->
+    <Compile Include="..\ArchiveX.Integration.Tests\Performance\Bench.cs" Link="Performance\Bench.cs" />
+    <Compile Include="..\ArchiveX.Integration.Tests\Performance\SyntheticCatalog.cs" Link="Performance\SyntheticCatalog.cs" />
   </ItemGroup>
 </Project>

@@ -92,7 +92,7 @@ public partial class App : Microsoft.UI.Xaml.Application
         builder.Services.AddSingleton<WindowContext>();
         builder.Services.AddSingleton(new StartupState());
         builder.Services.AddSingleton(AppFactsReader.Read());
-        // Phase 11 seams for ArchiveX.Presentation (ADR-068). The dispatcher is created lazily by the first page, on the UI thread.
+        // Phase 11 seams for ArchiveX.Presentation (ADR-081). The dispatcher is created lazily by the first page, on the UI thread.
         builder.Services.AddSingleton<IUiDispatcher, WinUiDispatcher>();
         builder.Services.AddSingleton<IImageFactory, XamlImageFactory>();
         builder.Services.AddSingleton<IIncrementalCollectionFactory, XamlIncrementalCollectionFactory>();

@@ -23,13 +23,15 @@ ArchiveX/
 │   ├── ArchiveX.Storage/         Managed blob store, hashing, staged import, recovery journal.
 │   ├── ArchiveX.Indexing/        Discovery, metadata extraction, reconciliation, FTS documents.
 │   ├── ArchiveX.Preview/         Type detection, thumbnails, previews (read-only; in-process, see §10).
-│   └── ArchiveX.App/             WinUI 3 desktop app; composition root; views + view models.
+│   ├── ArchiveX.Presentation/    View models and UI interaction logic, no WinUI (Phase 11, ADR-081).
+│   └── ArchiveX.App/             WinUI 3 desktop app; composition root; views (XAML) and WinUI adapters.
 ├── tests/
 │   ├── ArchiveX.Domain.Tests/
 │   ├── ArchiveX.Application.Tests/
 │   ├── ArchiveX.Infrastructure.Tests/
 │   ├── ArchiveX.Integration.Tests/   Filesystem, DI composition, architecture and localization rules.
 │   ├── ArchiveX.Preview.Tests/       Preview engine with synthetic fixtures (Windows TFM: real Windows decoders).
+│   ├── ArchiveX.Presentation.Tests/  View models on real libraries and services, WinUI seams faked (Phase 11).
 │   └── Support/                      Shared test helpers (isolated temp dirs, fakes), linked into each test project.
 ├── docs/  scripts/  assets/
 ├── Directory.Build.props      Shared compiler/analyzer settings (warnings are errors in libraries).
@@ -57,7 +59,8 @@ ArchiveX/
 - `Application` references only `Domain`. It defines the interfaces (ports) that outer layers implement.
 - `Infrastructure`, `Storage`, `Indexing`, `Preview` reference only `Application` and `Domain` — never each other.
   When they must collaborate, they do so through `Application` interfaces wired by the composition root.
-- Only `ArchiveX.App` references everything. No project references `ArchiveX.App`.
+- `ArchiveX.Presentation` (view models) references Domain, Application, Storage, Indexing and Preview — not Infrastructure and
+  no Windows App SDK package (ADR-081). Only `ArchiveX.App` references everything. No project references `ArchiveX.App`.
 - These rules are **enforced by tests** (`ArchitectureTests`), as is central package pinning.
 
 ## 3. Runtime composition
@@ -307,6 +310,22 @@ Enum numeric values that are persisted are pinned by `EnumContractTests`.
   scans are durable jobs: the page observes them and they keep running if the page is left. Consequential confirmations
   (cancel, restore, clear cache) default to "Cancel".
 
+### 7.1 Phase 11 — interaction layer (details: `docs/UI_UX.md`)
+- **Split** (ADR-081): `ArchiveX.Presentation` holds view models, rows, `IncrementalCollection<T>` (framework-free core; the app's
+  factory adds `ISupportIncrementalLoading`), `NavigationKeys`/`LibraryScope`, `ErrorText`, `DialogGate`, `DropImportPlanner`,
+  `NavigationStateStore` and the seams in `Services/UiSeams.cs`. `ArchiveX.App` keeps XAML pages, `XamlAdapters` (dispatcher,
+  bitmaps, incremental loading, `Ui.Severity`/`Ui.Image` x:Bind functions), pickers, dialogs, theme, `ShellNavigator`.
+- **Navigation**: adaptive `NavigationView` (Auto), sidebar selection and window title follow the page, Alt+Left / mouse back,
+  `ILeaveGuard` for pages whose work would be cancelled, `INavigationService` for page-to-page links. View state per
+  destination in `NavigationStateStore` (ADR-084).
+- **Library**: list and grid over one incremental collection and one selection; selection bar; selection restored as pages load;
+  batch confirmations with the count (ADR-085); context menu by capability; shortcuts (`docs/UI_UX.md` §5); edit name and
+  description (catalog only); drag and drop from File Explorer into the import job / source service (ADR-085); narrow layout via
+  `AdaptiveTrigger` (< 1100 px hides the details pane).
+- **Dashboard**: tasks, integrity (blob counts, last database check), latest verified backup, Get started card.
+- **Errors and dialogs**: `ErrorText` (ADR-082), one dialog at a time (`DialogGate`), Recovery and Dashboard read the backup
+  folder off the UI thread, overlapping loads keep only the newest result, `UiThreadGuard` (ADR-083).
+
 ## 8. Logging and privacy
 
 - Serilog, file sink, invariant culture formatting. Logs contain operational metadata only:
@@ -329,7 +348,10 @@ Enum numeric values that are persisted are pinned by `EnumContractTests`.
 - xUnit v3 on Microsoft.Testing.Platform. Run with `dotnet test --solution ArchiveX.sln`.
 - Filesystem tests use `TestDirectory` (isolated under `%TEMP%\ArchiveX.Tests\<guid>`, refuses to delete outside it).
 - Destructive pathways are only ever tested inside disposable directories.
-- UI: no automated UI test suite yet; smoke checks via `scripts/capture-window.ps1` (isolated data dir).
+- UI (Phase 11, ADR-081): `ArchiveX.Presentation.Tests` runs every view model on real libraries and services with the real
+  `.resw` strings; only the WinUI seams are faked. `UiThreadDisciplineTests` enforce "no database call on the UI thread"
+  (ADR-083). XAML, input routing and rendering are checked in the real app (UI Automation, `scripts/capture-window.ps1`,
+  frame-time probe `ARCHIVEX_FRAME_PROBE`); see `docs/UI_UX.md` §9 for exactly what is and is not covered.
 - Preview tests (`ArchiveX.Preview.Tests`, Windows TFM) generate every fixture in code: images through WIC, PDFs byte
   by byte (including RC4-encrypted ones), WAV, text in several encodings, corrupt and mislabelled files. No personal or
   downloaded files are used. `scripts/new-preview-samples.ps1` creates the same kinds of files for manual checks.

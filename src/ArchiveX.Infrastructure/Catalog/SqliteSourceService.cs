@@ -134,6 +134,22 @@ public sealed class SqliteSourceService : ISourceService, ISourceCatalog
             },
             cancellationToken);
 
+    public Task<IReadOnlyList<Source>> ListSourcesAsync(CancellationToken cancellationToken = default) =>
+        _db.ReadAsync<IReadOnlyList<Source>>(
+            c =>
+            {
+                var list = new List<Source>();
+                using var command = c.Command(null, $"SELECT {SourceColumns} FROM Sources s ORDER BY upper(s.display_name), s.id");
+                using var r = command.ExecuteReader();
+                while (r.Read())
+                {
+                    list.Add(ReadSource(r));
+                }
+
+                return list;
+            },
+            cancellationToken);
+
     public Task<IReadOnlyList<string>> GetExclusionsAsync(Guid sourceId, CancellationToken cancellationToken = default) =>
         _db.ReadAsync<IReadOnlyList<string>>(c => ReadExclusions(c, null, sourceId), cancellationToken);
 

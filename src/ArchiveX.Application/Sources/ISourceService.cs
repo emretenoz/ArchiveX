@@ -19,7 +19,12 @@ public interface ISourceService
 
     Task<Source?> GetAsync(Guid sourceId, CancellationToken cancellationToken = default);
 
+    /// <summary>Every source with its item count and total size. Counting reads every location of a source: about 2 s for a source
+    /// holding 900,000 files (Phase 11 measurement); use <see cref="ListSourcesAsync"/> when only names are needed.</summary>
     Task<IReadOnlyList<SourceSummary>> ListAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Every source without counts (filter lists, menus): one indexed read, independent of the catalog size.</summary>
+    Task<IReadOnlyList<Source>> ListSourcesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Exclusion patterns (file or folder names, <c>*</c> and <c>?</c> wildcards) in addition to the defaults.</summary>
     Task<IReadOnlyList<string>> GetExclusionsAsync(Guid sourceId, CancellationToken cancellationToken = default);

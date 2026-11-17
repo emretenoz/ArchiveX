@@ -297,3 +297,24 @@ When the audit work ended, `main` and `origin/main` were unchanged at `af3b298` 
 - The 19 skips are the 18 opt-in tests plus the WebP codec test (codec not installed on the runner). The three file-symlink
   tests that skip on the audit machine ran and passed on the runner.
 - CI does not change the evidence level of the UI fixes: `ArchiveX.App` has no tests, on the runner or anywhere else (§16.0).
+
+## 21. Follow-up in Phase 11 (2026-11-17, branch `phase-11-ui-ux-overhaul`)
+Recorded by the Phase 11 work, not by the auditor. Statuses refer to the register in §7.1; entries not listed are unchanged.
+
+| ID | Phase 11 status | Evidence |
+|---|---|---|
+| §16.0 (no UI tests) | **Addressed**: view models moved to `ArchiveX.Presentation` and tested on real libraries and services (ADR-081) | `tests/ArchiveX.Presentation.Tests` |
+| AUD-006 | Fix kept; now **regression-tested** (disk full during favorite, tag creation, backup; list read failure) | `LibraryViewModelTests`, `RecoveryViewModelTests`, `ErrorTextTests` |
+| AUD-007 | Fix moved into the view model (`TryOpenPlaybackStream`); **regression-tested** | `PlaybackTests` (3) |
+| AUD-008 | Fix generalised (`DialogGate`); **regression-tested** | `DialogAndPumpTests` |
+| AUD-010 | Fix kept (`IncrementalCollection` core rewritten without WinUI); **regression-tested**, including "Next" while a page is in flight | `IncrementalCollectionTests` (8) |
+| AUD-011 | **Fixed** (rest): a late failure of an obsolete request replaced the newer preview or reopened a closed one — reproduced by a failing test before the fix | `PreviewRequestTests` (6) |
+| AUD-012 | Fix kept; **regression-tested** with a real scheduled restore | `RecoveryViewModelTests` |
+| AUD-013 | Unchanged (app lifecycle; verified by reading and by real-app exit codes only) | — |
+| AUD-016 | Open — out of scope (thumbnail negative-cache semantics belong to Phase 13) | — |
+| AUD-017 | Unverified — deferred to Phase 13 (media) | — |
+| AUD-018 | **Fixed**: `ThumbnailCache.TrimAsync/ClearAsync` run on the thread pool | code; existing cache tests |
+| AUD-019 | **Fixed**: a text session whose first load fails or is cancelled is disposed before the error propagates | code (failure path by reading; normal path by the existing text tests) |
+| AUD-020, 021, 022, 023, 024, 025 | Open — out of scope for a UI phase | — |
+| AUD-026 | **Fixed**: Recovery reads backups, restore markers, retention and file presence off the UI thread; overlapping loads keep the newest result; Dashboard reads backups off the UI thread | `RecoveryViewModelTests`, `UiThreadDisciplineTests` |
+| AUD-027, 028, 029 | Records — unchanged | — |

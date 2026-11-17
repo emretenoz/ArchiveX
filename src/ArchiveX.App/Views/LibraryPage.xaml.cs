@@ -67,6 +67,12 @@ public sealed partial class LibraryPage : Page
         {
             ActiveList.ScrollIntoView(anchor, ScrollIntoViewAlignment.Leading);
         }
+
+        // Opt-in measurement tool only (ARCHIVEX_FRAME_PROBE): times frames while the list and the grid scroll.
+        if (FrameTimeProbe.IsEnabled)
+        {
+            await FrameTimeProbe.RunOnceAsync(ItemsList, ItemsGrid, grid => ViewModel.IsGridView = grid, () => ViewModel.Items.Count, ViewModel.CountText);
+        }
     }
 
     protected override async void OnNavigatedFrom(NavigationEventArgs e)

@@ -103,6 +103,29 @@ public sealed partial class DashboardViewModel
         }
     }
 
+    /// <summary>Completes when the per-folder item counts are shown (they load after the rest of the page).</summary>
+    public Task SourceCountsLoaded { get; private set; } = Task.CompletedTask;
+
+    private async Task LoadSourceCountsAsync()
+    {
+        try
+        {
+            var culture = CultureInfo.CurrentCulture;
+            var summaries = await _sources.ListAsync();
+            SourceLines.Clear();
+            foreach (var source in summaries)
+            {
+                SourceLines.Add(new InfoLine(
+                    source.Source.DisplayName,
+                    $"{_localizer.Format("Sources_ItemCount", source.ItemCount.ToString("N0", culture))} · {Labels.Availability(source.Source.Availability, _localizer)}"));
+            }
+        }
+        catch (Exception ex) when (ErrorText.IsOperational(ex))
+        {
+            _logger.LogWarning(ex, "Dashboard: folder counts could not be read");
+        }
+    }
+
     /// <summary>"Don't show again" on the Get started card (stored in the settings file).</summary>
     public async Task HideGettingStartedAsync()
     {

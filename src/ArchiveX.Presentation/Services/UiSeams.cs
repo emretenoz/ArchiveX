@@ -4,7 +4,7 @@ using ArchiveX.Application.Storage;
 
 namespace ArchiveX.App.Services;
 
-// Phase 11 (ADR-068): the few things a view model needs from the UI framework, as small interfaces. ArchiveX.App implements
+// Phase 11 (ADR-081): the few things a view model needs from the UI framework, as small interfaces. ArchiveX.App implements
 // them with WinUI; tests implement them with plain .NET. Nothing here may reference Microsoft.UI.* (ArchitectureTests).
 
 /// <summary>Localized strings for code. XAML uses x:Uid against the same Resources.resw files.</summary>

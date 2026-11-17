@@ -13,7 +13,7 @@ public class ArchitectureTests
         ["ArchiveX.Storage"] = ["ArchiveX.Domain", "ArchiveX.Application"],
         ["ArchiveX.Indexing"] = ["ArchiveX.Domain", "ArchiveX.Application"],
         ["ArchiveX.Preview"] = ["ArchiveX.Domain", "ArchiveX.Application"],
-        // Phase 11 (ADR-068): view models; no Infrastructure (they use Application contracts) and no WinUI package.
+        // Phase 11 (ADR-081): view models; no Infrastructure (they use Application contracts) and no WinUI package.
         ["ArchiveX.Presentation"] = ["ArchiveX.Domain", "ArchiveX.Application", "ArchiveX.Storage", "ArchiveX.Indexing", "ArchiveX.Preview"],
         ["ArchiveX.App"] =
         [

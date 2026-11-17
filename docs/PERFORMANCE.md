@@ -33,7 +33,7 @@ statement with its Phase 7 form on every build). No data format changed except o
 - The OS file cache was warm: catalog templates are copied right before use and generated files were just written. Cold-start
   disk reads, hard disks and network shares were **not** measured. On an HDD, scans and large counts will be slower.
 - Benchmarks ran one at a time on an otherwise idle desktop; background Windows activity was not controlled.
-- UI frame times were not measured automatically (no UI automation benchmark exists); the UI was checked manually (§9).
+- UI frame times were not measured automatically in Phase 8; Phase 11 added a frame-time probe (§14.3).
 - Latencies are wall-clock times of one service call (thread-pool hop + pooled connection + statement), p50/p95/max over
   5 (≥500k) or 15 repetitions after one warm-up. "alloc/op" is process-wide managed allocation per operation
   (`GC.GetTotalAllocatedBytes`), so it includes work on other threads during the call.
@@ -281,3 +281,57 @@ the opt-in `RecoveryEnduranceTests` (`ARCHIVEX_STRESS=1`); the scan check from `
   benchmarks were not re-run.
 - The start-up probe adds about 34 ms per start (one extra non-pooled open); acceptable for its purpose.
 - Backups no longer block: they run page by page (1024 pages per step) and can be cancelled between steps.
+
+## 14. Phase 11 (UI/UX) impact
+
+Measured 2026-11-17 on the same machine, **Release**, 1M-record synthetic catalog (generator version 2), warm OS cache.
+
+### 14.1 Catalog services: Phase 11 against `main` on the same day
+Phase 11 changes no catalog query. To separate Phase 11 from today's machine state, the Phase 8 `CatalogBenchmarks` ran at 1M
+twice, back to back: once on `main` (`3fb0bd0`, a separate worktree) and once on the Phase 11 branch.
+
+| Scenario (p50 ms) | Phase 8 record | `main` today | Phase 11 today |
+|---|---:|---:|---:|
+| count all (library header) | — | 44.9 | 45.8 |
+| first page, name ↑ | 0.2 | 0.4 | 0.4 |
+| search common word: first page | 426 | 920.5 | 911.9 |
+| search common word: count | — | 700.5 | 693.1 |
+| search two words: first page | — | 465.4 | 460.4 |
+| search 20 different words: first page | 364 (varied words) | 852.0 | 841.1 |
+| catalog statistics (Dashboard) | 128 | 294.0 | 284.7 |
+| tag item counts (Tags page) | 90 | 200.3 | 197.7 |
+| filter referenced folder: count | — | 1,842.4 | 1,831.4 |
+
+**Reading:** Phase 11 is equal to `main` within noise for every catalog scenario. Both are about 2× the Phase 8 record for
+search and statistics on this machine today; that difference already exists on `main` and is not caused by Phase 11 (its cause —
+machine state or a Phase 9/10 change — was not investigated in this phase and is recorded as a follow-up).
+
+### 14.2 What a page waits for (view models, `ViewModelBenchmarks`)
+| Scenario at 1M | p50 ms | p95 ms | Note |
+|---|---:|---:|---|
+| All Files: first page shown | **120.5** | 126.8 | before the fix below: 2,493 ms |
+| All Files: first page + total count | 101.8 | 121.2 | Phase 8 real-app record: 296 ms |
+| Dashboard: full load | 265.3 | 1,225.2 | statistics, sources (names), imports, tasks, integrity, backups; p95 includes the previous iteration's background folder count still running |
+| Search (common word): first page shown | 1,215.2 | 1,662.3 | service first page ≈ 900 ms (§14.1) + options and count started together |
+| Select 1,000 loaded rows | < 0.1 | < 0.1 | selection model and count text |
+| Back navigation: restore query and selection, scroll to row 900 | 58.7 | 76.4 | five pages read to find the anchor |
+| Recovery page load | 50.5 | 57.8 | backups and markers read off the UI thread |
+
+**Found and fixed in Phase 11:** the library page and the Dashboard waited for `ISourceService.ListAsync`, which counts every
+location of every source — 2.3 s at 1M when one folder holds 896,000 files — before showing anything (the library needed only
+the names for its filter list). New `ListSourcesAsync` (names only, one indexed read) is used for filter lists; the Dashboard shows
+the folder names at once and fills their counts afterwards (`SourceCountsLoaded`). The Referenced Folders page still counts (that
+is its purpose). Peak working set during the view-model benchmark: 142 MiB.
+
+### 14.3 Frame times (real app, `ARCHIVEX_FRAME_PROBE`)
+The app scrolls the All Files list and then the grid at a quarter of the viewport per frame for 900 frames while every frame is
+timed (`CompositionTarget.Rendering`); incremental page loads, container recycling and thumbnail requests happen as in real use.
+Release build, 1M-record catalog copy in an isolated data folder, default window (1320 × 860 logical px), high-refresh display.
+
+| View | Frames | Distance | p50 ms | p95 ms | p99 ms | max ms | > 33 ms | Rows loaded |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| List | 900 | 128,618 px | 5.6 | 6.6 | 13.6 | 14.8 | 0 | 2,400 |
+| Grid | 900 | 133,123 px | 5.5 | 7.9 | 8.2 | 10.3 | 0 | 2,400 |
+
+Not measured: frame times on a 60 Hz display or a slower GPU, with thumbnails decoding for real image files (the synthetic catalog
+has no files), and at 125–200 % scaling.

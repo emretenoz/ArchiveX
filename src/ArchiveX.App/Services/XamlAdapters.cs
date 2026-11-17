@@ -9,7 +9,7 @@ using Windows.Storage.Streams;
 
 namespace ArchiveX.App.Services;
 
-// WinUI implementations of the ArchiveX.Presentation seams (Phase 11, ADR-068).
+// WinUI implementations of the ArchiveX.Presentation seams (Phase 11, ADR-081).
 
 /// <summary>The main window's <see cref="DispatcherQueue"/>. Created on the UI thread (DI singleton resolved by the first page).</summary>
 public sealed class WinUiDispatcher : IUiDispatcher

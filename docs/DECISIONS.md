@@ -634,3 +634,58 @@ operation on a synthetic library and announces when it reached a point; `Process
 recovery. In-process simulations (an exception no cleanup code catches, as in Phase 6) cover every step deterministically;
 the helper confirms the important ones with the OS closing handles. Opt-in endurance tests repeat kills and restarts.
 **Consequences:** Evidence is for process termination only; power loss is explicitly not claimed (`docs/BACKUP_RECOVERY.md` §10).
+
+### ADR-081 — View models live in a WinUI-free assembly and are tested against the real services
+**Date:** 2026-11-17 · **Status:** Accepted (Phase 11; answers audit #1 §16.0)
+**Decision:** View models, rows and UI-independent interaction logic move from `ArchiveX.App` to `ArchiveX.Presentation`
+(references Domain, Application, Storage, Indexing and Preview; no Infrastructure, no Windows App SDK — enforced by
+`ArchitectureTests`). Namespaces stay `ArchiveX.App.*`, so XAML binds unchanged. The WinUI dependencies are five small seams the
+app implements: `ILocalizer` (MRT), `IUiDispatcher`/`IUiTimer` (DispatcherQueue), `IImageFactory` (bitmaps as opaque objects),
+`IIncrementalCollectionFactory` (adds `ISupportIncrementalLoading`) and `INavigationService`; `NoticeSeverity` replaces
+`InfoBarSeverity`, mapped by an x:Bind function. One composition (`AddArchiveXPresentation`) serves the app and the tests.
+`ArchiveX.Presentation.Tests` runs the view models on real SQLite libraries with the real storage, indexing, preview and job
+services and the real `.resw` strings (a missing key fails a test); only the seams are faked.
+**Alternatives:** a WinUI unit-test app (needs a window and the XAML runtime, hard to run in CI); referencing the WinExe from a
+test project (drags the Windows App SDK bootstrapper into the test host); testing mocks of the services (would not have caught
+AUD-006).
+**Consequences:** XAML bindings, input routing and rendering are still not covered by automated tests; they are checked in the
+real app (UI Automation scripts) and the coverage gap is stated in `docs/UI_UX.md` §9.
+
+### ADR-082 — User-facing error messages are chosen by error kind, not taken from the exception
+**Date:** 2026-11-17 · **Status:** Accepted (Phase 11)
+**Decision:** `ErrorText` classifies exceptions by type and Win32/SQLite code (drive full, access denied, missing, disconnected,
+in use, path too long, unsafe location, database busy/damaged/unavailable, conflict, not found, cancelled) and shows a localized
+sentence. Messages of domain exceptions authored for display (catalog rules, import/preview reasons, `InvalidOperationException`
+with a user message) are kept; anything else is shown as "The operation could not be completed: …". `ErrorText.IsOperational`
+is the single filter for errors a view model reports and survives (it includes `IOException`, so `DatabaseFullException` can
+never again escape a handler as in AUD-006).
+**Consequences:** No raw SQLite/OS text in the UI; full details stay in the local log.
+
+### ADR-083 — "No database call on the UI thread" is enforced by instrumentation
+**Date:** 2026-11-17 · **Status:** Accepted (Phase 11 acceptance criterion)
+**Decision:** `UiThreadGuard` (Application) is told by the host how to recognise its UI thread; `SqliteConnectionFactory.Open`
+reports every connection opened there. The app logs each violation with its stack (first 20); the presentation tests run the
+view models on a single-threaded "UI thread" and fail on any violation. A self-test proves the guard sees a synchronous call.
+The guard reports and never refuses: refusing in production would turn a responsiveness bug into a failure.
+**Consequences:** The rule covers SQLite. Synchronous file-system calls are kept off the UI thread by review and by the Recovery
+and Dashboard changes (AUD-026); they are not instrumented.
+
+### ADR-084 — View state is remembered per destination as a request, not as rows
+**Date:** 2026-11-17 · **Status:** Accepted (Phase 11)
+**Decision:** Pages are not cached by the frame. `NavigationStateStore` (in memory, per session) keeps, per destination, the
+query, sort, filter-panel state, selected ids and the first visible item; entries expire after 30 minutes, at most 32 are kept.
+Coming back re-runs the query, re-selects remembered ids as their pages load and scrolls back only when the anchor is within
+five pages. List or grid is a user preference stored in `settings.json` (`LibraryLayout`), as is hiding the Get started card
+(`ShowGettingStarted`); both are additive with defaults, so the settings schema version stays 1 and older files load unchanged
+(tested).
+**Consequences:** Returning to a page shows current data; a remembered selection never targets an item that is not listed.
+
+### ADR-085 — Batch actions confirm the count; drag and drop uses the existing import and source services
+**Date:** 2026-11-17 · **Status:** Accepted (Phase 11)
+**Decision:** Every change applied to more than one item (favorite, tag, collection membership) is confirmed with the item count
+and whether it can be undone; Delete removes from a manual collection only and is always confirmed. Dropping from File
+Explorer never moves anything (`DataPackageOperation.Copy`): files are imported by the durable import job (copies, verified,
+originals untouched), folders are offered for registration through `ISourceService` (Phase 9 path checks) and never expanded
+into file imports. `DropImportPlanner` only sorts the dropped paths and refuses links, device paths, streams, duplicates,
+missing entries and more than 5,000 entries. Dropping onto a collection is not implemented in Phase 11.
+**Consequences:** No drag-and-drop path bypasses validation; large drops are refused rather than queued.

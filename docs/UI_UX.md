@@ -1,0 +1,127 @@
+# UI and interaction design (Phase 11)
+
+This document describes how the ArchiveX interface is built and how it behaves. Architecture: `docs/ARCHITECTURE.md` §7;
+decisions: ADR-081…085 in `docs/DECISIONS.md`. User-visible text is in `src/ArchiveX.App/Strings/{en-US,tr-TR}/Resources.resw`.
+
+## 1. Principles
+
+1. **Data safety before convenience.** Nothing that was confirmable became silent. Every change that affects more than one
+   item shows the item count first; nothing in the UI modifies, moves or deletes referenced files.
+2. **Native Windows 11.** WinUI 3 controls with their default styles, Mica backdrop, theme brushes (`{ThemeResource …}`) and
+   Segoe Fluent Icons. No custom theming engine; light, dark and high contrast come from the system resources. The only
+   colors defined by ArchiveX are the teal accent ramp and the syntax-coloring brushes (with a high-contrast dictionary).
+3. **Honest information.** Numbers come from the catalog or recorded checks. When something is unknown the page says so
+   ("not checked yet", "no verified backup yet") instead of showing an estimate.
+4. **Responsiveness at a million records.** Lists are virtualized and page through the catalog with keyset paging; no page
+   materializes the catalog; no database call runs on the UI thread (enforced, §6).
+5. **Restrained motion.** Only the filter panel animates (167 ms fade/slide), and not at all when Windows animations are off.
+
+## 2. Visual language
+
+| Element | Convention |
+|---|---|
+| Page header | `TitleTextBlockStyle` title, `MutedBodyStyle` subtitle (count or description), `PagePadding` 36,24,36,36 (16,12,16,16 in narrow windows on the library page) |
+| Section header | `SectionHeaderStyle` (BodyStrong, 20 px above, 8 below) |
+| Surfaces | `CardStyle`: card background and stroke brushes, 8 px corners, 16 px padding; overlay radius for thumbnails |
+| Labels / secondary text | `CardLabelStyle` (caption, secondary text brush, wraps) |
+| Messages | One `InfoBar` per page bound to the view model's message (`NoticeSeverity` → `InfoBarSeverity`) |
+| Progress | Determinate `ProgressBar` only where real progress exists (import bytes, backup pages); otherwise indeterminate |
+| Empty states | Glyph, title, one sentence, and the next action (clear search and filters, or import) |
+| Icon-only buttons | Always `AutomationProperties.Name` and a tooltip; the tooltip names the shortcut when there is one |
+| Long names | `CharacterEllipsis` trimming in lists with the full name as tooltip; full text (selectable) in the details pane |
+
+## 3. Navigation
+
+- `NavigationView` with `PaneDisplayMode="Auto"`: expanded above 1100 px, compact from 640 px, minimal below.
+- The navigation parameter is the destination key (`NavigationKeys`); one `LibraryPage` serves All Files, Managed Archive,
+  Favorites, Recent and the views of one collection or tag (`Collection:{id}`, `Tag:{id}`), which highlight their section.
+- The sidebar selection and the window title follow the page shown, including after back navigation or a declined one.
+- Back: the back button, **Alt+Left** and the mouse back button. Settings: **Ctrl+,**.
+- **Leaving work in progress**: a page that would cancel work by being left (Recovery while a backup is being written)
+  implements `ILeaveGuard`; the window asks first and repeats the navigation only after the user agrees.
+- **State across navigation** (`NavigationStateStore`, in memory): per destination, the search text, filters, sort,
+  filter-panel state, selected item ids and the first visible item. Coming back re-runs the query (the rows are never
+  kept, so they are never stale), re-selects the remembered items as their pages arrive, and scrolls back to the first
+  visible item if it is within the first five pages. Entries expire after 30 minutes; at most 32 destinations are kept.
+
+## 4. Library
+
+- **List or grid** (toggle in the toolbar, remembered in `settings.json` as `LibraryLayout`). Both share one incremental
+  collection and one selection; switching keeps the selection and the position. Grid tiles show a 140 px thumbnail.
+- **Selection**: click, Ctrl+click, Shift+click, Shift+arrows, Ctrl+A (all loaded rows). A selection bar shows the count with
+  "Select all loaded" and "Clear selection" (Esc). After a refresh, a search change or back navigation, the rows that are
+  still listed are selected again — never rows that are no longer listed, so an action cannot target an item the user
+  cannot see.
+- **Batch actions** (favorite, unfavorite, add tag, add to collection, remove from this collection) confirm with the item
+  count when more than one item is selected, and say whether the change can be undone. Partial results are reported as such
+  (for example "added 18, 2 were already in the collection").
+- **Context menu** (right click, Shift+F10, menu key) built from what the selection allows: Preview, Open with the default
+  app, Show in File Explorer, Copy path, Edit details, favorite, Add tag ▸, Add to collection ▸, Remove from this
+  collection, Copy into the managed archive. Unavailable actions are disabled; each action re-checks when it runs (launch
+  policy, path checks).
+- **Edit details** (F2): name and description in the catalog. The file on disk keeps its name.
+- **Drag and drop from File Explorer** onto the library page: the drop target shows what will happen; dropped files become a
+  managed import (copies, verified; originals untouched) and dropped folders can be registered as referenced folders —
+  each after a confirmation. Links (junctions, symbolic links), device paths, alternate data streams, duplicates, missing
+  entries and more than 5,000 entries are refused with a reason. The import and registration services validate again.
+- **Narrow windows** (< 1100 px) hide the details pane; the preview and the context menu still reach every action.
+- **Empty state**: "No matches" offers to clear search and filters; an empty library offers to import.
+
+## 5. Keyboard shortcuts
+
+Shortcuts are listed only where they work. Shortcuts that act on the list do nothing while a text box has focus (the
+standard text editing keys keep working there) and while a dialog is open.
+
+| Keys | Where | Action |
+|---|---|---|
+| Ctrl+F | Library | Focus the search box (in the preview: find in text) |
+| Esc | Search box / list / preview | Clear the search text / clear the selection / close the preview |
+| Enter | List or grid | Open the preview of the selected item |
+| Ctrl+A | List or grid | Select all loaded rows |
+| Ctrl+C | List or grid | Copy the path of each selected item (referenced path; the name for managed-only items) |
+| F2 | List or grid | Edit name and description (one item) |
+| Delete | List or grid in a manual collection | Remove the selection from this collection (confirmed; files untouched). Elsewhere Delete does nothing |
+| F5 | Library | Refresh |
+| Ctrl+I | Library | Import files into the managed archive |
+| Shift+F10, menu key | List or grid | Context menu |
+| ←/→, Ctrl +/−/0, Page Up/Down | Preview | Previous/next item, zoom, PDF pages |
+| Alt+Left, mouse back button | Anywhere | Back |
+| Ctrl+, | Anywhere | Settings |
+
+## 6. Feedback, errors and dialogs
+
+- **Messages** use `ErrorText` (ADR-082): access denied, missing file, disconnected drive, file in use, drive full, database
+  busy/damaged/unavailable, unsafe location, cancelled. Raw OS or SQLite texts ("SQLite Error 13 …") are not shown; the
+  exception with its details is in the local log. Domain messages written for users (catalog rules) are kept.
+- **Severity**: success, informational, warning (partial results), error. A partial success is never shown as success.
+- **One dialog at a time** (`DialogGate`, audit AUD-008): a second request while a dialog is open is answered like Cancel.
+  Consequential confirmations (restore, cancel, clear, leave during a backup) default to Cancel.
+- **Duplicate submissions**: long actions disable their button while running (import, backup) and ignore a second call.
+- **UI thread**: every catalog and file-system call of a view model runs off the UI thread; overlapping loads apply only the
+  newest result (library refresh generations, preview request numbers, Recovery load versions).
+
+## 7. Recovery and safety wording
+
+- Database backups contain the catalog only, never managed file content; the Dashboard, the Recovery page and the restore
+  confirmation say so.
+- Restore: validation, a comparison with the current catalog and the consequences are shown before the restore is scheduled;
+  cancelling a scheduled restore is reported as cancelled only when its marker is really gone (AUD-012).
+
+## 8. Accessibility foundations (full verification is Phase 18)
+
+- Every icon-only button and both item lists have automation names; the selection count is a polite live region.
+- The context menu, the selection bar and all list actions are reachable from the keyboard.
+- Layouts use star sizing and wrapping text; the library hides its details pane rather than clipping it in narrow windows.
+- Not yet verified: Narrator walkthrough of every page, high-contrast review, 200 % scaling on every page (Phase 18).
+
+## 9. Test architecture
+
+| Layer | What runs | Where |
+|---|---|---|
+| View models and interaction logic | Real SQLite library, real storage/indexing/preview/job services, real `.resw` strings; plain .NET fakes only for the WinUI seams (`IUiDispatcher`, `IImageFactory`, `IIncrementalCollectionFactory`) | `tests/ArchiveX.Presentation.Tests` (every build, CI) |
+| UI-thread rule | View models on a single-threaded test "UI thread"; `UiThreadGuard` reports any SQLite connection opened on it | `UiThreadDisciplineTests` |
+| Timings through the view models | Phase 8 synthetic catalogs (opt-in `ARCHIVEX_BENCH=1`) | `ViewModelBenchmarks`, `docs/PERFORMANCE.md` |
+| XAML, input routing, rendering | Real app with an isolated `ARCHIVEX_DATA_DIR`, driven by UI Automation scripts; frame-time probe (`ARCHIVEX_FRAME_PROBE`) | manual/scripted, recorded in `docs/PROGRESS.md` |
+
+What the automated tests do **not** cover: XAML bindings, keyboard accelerator routing, drag data from File Explorer,
+`ContentDialog` rendering. Those were exercised in the real app where stated in `docs/PROGRESS.md`, and nowhere else.

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <!--
-      View models and UI-independent interaction logic (Phase 11, ADR-068). No WinUI / Windows App SDK reference: everything
+      View models and UI-independent interaction logic (Phase 11, ADR-081). No WinUI / Windows App SDK reference: everything
       here runs under a plain test host. XAML, dispatcher, images, pickers and dialogs stay in ArchiveX.App behind the small
       seams in Services/UiSeams.cs. Windows TFM only because ArchiveX.Preview (Windows decoders) is referenced.
       Namespaces stay ArchiveX.App.* so the XAML in ArchiveX.App binds to these types unchanged.

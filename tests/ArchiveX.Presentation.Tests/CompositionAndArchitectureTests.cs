@@ -5,7 +5,7 @@ using ArchiveX.Presentation.Tests.Support;
 
 namespace ArchiveX.Presentation.Tests;
 
-/// <summary>The presentation layer is composed like the app and stays free of WinUI (ADR-068).</summary>
+/// <summary>The presentation layer is composed like the app and stays free of WinUI (ADR-081).</summary>
 public class CompositionAndArchitectureTests
 {
     private static readonly Assembly Presentation = typeof(PresentationServiceCollectionExtensions).Assembly;

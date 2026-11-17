@@ -37,12 +37,16 @@ public sealed class PresentationHost : IDisposable
 
     public T Get<T>() where T : notnull => Library.Get<T>();
 
-    public static async Task<PresentationHost> CreateAsync(Action<IServiceCollection>? configure = null, string language = "en-US")
+    public static Task<PresentationHost> CreateAsync(Action<IServiceCollection>? configure = null, string language = "en-US") =>
+        CreateAsync(new TestDirectory(), configure, language);
+
+    /// <summary>Opens the library in <paramref name="directory"/> (for example a copy of a synthetic benchmark catalog).</summary>
+    public static async Task<PresentationHost> CreateAsync(TestDirectory directory, Action<IServiceCollection>? configure = null, string language = "en-US")
     {
         var localizer = new ResourceFileLocalizer(language);
         var dispatcher = new InlineDispatcher();
         var images = new FakeImageFactory();
-        var library = await TestLibrary.CreateAsync(s =>
+        var library = await TestLibrary.CreateAsync(directory, s =>
         {
             s.AddArchiveXStorage().AddArchiveXIndexing().AddArchiveXPreview().AddArchiveXDiagnostics();
             s.AddSingleton<ILocalizer>(localizer);

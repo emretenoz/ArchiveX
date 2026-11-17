@@ -147,13 +147,18 @@ public sealed partial class DashboardViewModel : ObservableObject
                     $"{Labels.JobState(job.State, _localizer)} · {job.UpdatedUtc.ToLocalTime().ToString("g", culture)}"));
             }
 
+            // Phase 11: names first (one indexed read), counts afterwards. Counting a source that holds most of a large catalog
+            // takes seconds and must not hold back the rest of the page.
             SourceLines.Clear();
-            foreach (var source in await _sources.ListAsync())
+            var sources = await _sources.ListSourcesAsync();
+            foreach (var source in sources)
             {
                 SourceLines.Add(new InfoLine(
-                    source.Source.DisplayName,
-                    $"{_localizer.Format("Sources_ItemCount", source.ItemCount.ToString("N0", culture))} · {Labels.Availability(source.Source.Availability, _localizer)}"));
+                    source.DisplayName,
+                    $"{_localizer.GetString("Library_Counting")} · {Labels.Availability(source.Availability, _localizer)}"));
             }
+
+            SourceCountsLoaded = sources.Count == 0 ? Task.CompletedTask : LoadSourceCountsAsync();
 
             HasNoImports = RecentImports.Count == 0;
             HasNoSources = SourceLines.Count == 0;

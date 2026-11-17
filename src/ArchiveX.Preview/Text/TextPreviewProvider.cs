@@ -60,7 +60,18 @@ public sealed class TextPreviewProvider : IPreviewProvider
 
             var session = new TextSession(source, type, file, encoding, fallback, TextLanguages.FromExtension(source.Extension), _limits);
             file = null;
-            await session.LoadMoreAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                await session.LoadMoreAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch
+            {
+                // Audit AUD-019: a session whose first load fails or is cancelled is never returned, so nobody else would
+                // close its file handle (it stayed open until finalization).
+                await session.DisposeAsync().ConfigureAwait(false);
+                throw;
+            }
+
             return session;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

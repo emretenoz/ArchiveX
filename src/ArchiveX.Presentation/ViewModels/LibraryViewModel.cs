@@ -392,11 +392,11 @@ public sealed partial class LibraryViewModel : ObservableObject
     /// <summary>Reloads the source, tag and collection lists used by the filters and menus.</summary>
     private async Task LoadOptionsAsync()
     {
-        var sources = await _sources.ListAsync();
+        var sources = await _sources.ListSourcesAsync(); // names only: counting a large source takes seconds (Phase 11)
         AllTags = await _tags.ListAsync();
         var collections = await _collections.ListAllAsync();
 
-        Replace(SourceOptions, [new FilterOption(null, _l.GetString("Filter_SourceAny")), .. sources.Select(s => new FilterOption(s.Source.Id, s.Source.DisplayName))]);
+        Replace(SourceOptions, [new FilterOption(null, _l.GetString("Filter_SourceAny")), .. sources.Select(s => new FilterOption(s.Id, s.DisplayName))]);
         Replace(TagOptions, [new FilterOption(null, _l.GetString("Filter_TagAny")), .. AllTags.Select(t => new FilterOption(t.Id, t.Name))]);
 
         ManualCollections = CollectionTree.Flatten(collections.Where(c => !c.IsSmart).ToList())
