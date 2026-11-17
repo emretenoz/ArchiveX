@@ -242,7 +242,8 @@ The checklists above are unchanged; this table only assigns each open item to a 
 ---
 
 ## Phase 9 — Security and privacy
-Status: `[ ]` not started.
+Status: `[x]` implemented on branch `phase-9-security-privacy` (2026-11-17); not pushed or merged yet (needs approval), so CI
+after an approved push is still open. Record: `docs/PROGRESS.md`, `docs/SECURITY.md`, `docs/PRIVACY.md`, ADR-067 … ADR-073.
 
 **Objective.** Harden ArchiveX against accidental data exposure, unsafe filesystem operations and malicious or malformed
 input, with a documented threat model.
@@ -281,15 +282,28 @@ the same user; plugin sandboxing (Phase 17); network security (no network featur
 entries — affected items get an explained state. Existing libraries open unchanged; new state only via additive migrations.
 
 **Acceptance criteria**
-- [ ] `docs/SECURITY.md` threat model covers every trust boundary with a control or an accepted, documented risk
-- [ ] Every filesystem entry point (scan, import, copy into vault, open with, restore, cache clear, temporary-data cleanup,
-      export) uses the validation component — listed in the threat model and covered by tests
-- [ ] Tests prove that traversal sequences, junctions/symlinks pointing outside a root, a reparse point swapped during an
+- [x] `docs/SECURITY.md` threat model covers every trust boundary with a control or an accepted, documented risk (§3, §9)
+- [x] Every filesystem entry point (scan, import, copy into vault, open with, restore, cache clear, temporary-data cleanup,
+      export) uses the validation component — listed in the threat model (§5) and covered by tests. Scans are read-only:
+      the root is validated at registration and links below it are not followed
+- [x] Tests prove that traversal sequences, junctions/symlinks pointing outside a root, a reparse point swapped during an
       operation, alternate data streams, device paths and over-long paths cannot write, move or delete anything outside
-      ArchiveX-owned directories, and that referenced files keep hash, size and timestamps
-- [ ] A synthetic malformed-metadata corpus causes no crash, no unbounded memory use and no catalog corruption
-- [ ] Tests prove logs and redacted diagnostic exports contain no secrets and follow the redaction policy
-- [ ] Encryption feasibility ADR and ADR-037 re-decision accepted
+      ArchiveX-owned directories, and that referenced files keep hash, size and timestamps (`OwnedDirectoryTests`,
+      `OwnedFolderSecurityTests`, `PathPolicyTests`, `ReferenceFolderImmutabilityTests`). Links are tested with junctions
+      (no privilege needed); the three symbolic-link tests skip without Developer Mode (reason in the skip message)
+- [x] A synthetic malformed-metadata corpus causes no crash, no unbounded memory use and no catalog corruption
+      (`MalformedCorpusTests`; bounded = managed heap growth < 128 MiB over two passes, integrity_check ok)
+- [x] Tests prove logs and redacted diagnostic exports contain no secrets and follow the redaction policy (`LogPrivacyTests`,
+      `RedactionTests`, `DiagnosticsPrivacyTests`, `CleanupAndDiagnosticsTests`)
+- [x] Encryption feasibility ADR and ADR-037 re-decision accepted (ADR-072, ADR-073)
+
+**Definition of done (Phase 9)**
+- [x] Clean Release build with `scripts\release\Build-ArchiveXRelease.ps1`: 0 warnings, 0 errors (see PROGRESS for the run)
+- [x] All automated tests pass locally; [ ] CI passes after an approved push (not pushed)
+- [x] Real-app verification with an isolated data directory and synthetic data (scope in PROGRESS)
+- [x] ADRs for new decisions (ADR-067 … ADR-073); ARCHITECTURE §5.2, §8, §10.7, §11.7 updated; limitations stated
+- [x] This checklist and `docs/PROGRESS.md` updated
+- Optional deliverable not done: decoder worker-process prototype (ADR-073 plans it for Phase 13)
 
 **Required tests.** Security regression suite on every build (synthetic, temporary directories); tests needing symlink
 privileges are marked and their skip reason documented; malformed-input corpus tests; redaction tests.

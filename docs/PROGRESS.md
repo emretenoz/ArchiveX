@@ -673,3 +673,84 @@ even right after a start on an empty data folder, although the log ended with "A
   listing the root scope's disposables), so it is not part of the problem.
 - Verified: Debug build, `ARCHIVEX_DATA_DIR=%TEMP%\ArchiveX.CloseProbe`, start → 3 s → `CloseMainWindow()`: 10/10 runs exit
   code 0, each logging "ArchiveX stopped", no warnings/errors, no new Application Error event.
+
+## 2026-11-17 — Milestone: Phase 9 (Security and privacy)
+
+Branch `phase-9-security-privacy` (from `main` at `099ed2c`, which equalled `origin/main`). **Not pushed, not merged** (needs
+approval). Threat model and findings: `docs/SECURITY.md`; data handling: `docs/PRIVACY.md`; decisions: ADR-067 … ADR-073.
+
+### Approach
+Read the Phase 9 milestone, architecture, ADRs and every filesystem, launch, persistence, logging and diagnostics path; listed
+trust boundaries and entry points; reproduced suspected issues with tests (and, for the launch, redaction and recovery issues,
+confirmed that the tests fail on the previous code); fixed the verified ones in severity order; documented the rest as
+reviewed or accepted.
+
+### Findings and fixes (severity: impact × exploitability for the in-scope attackers)
+- **F-01 High** — "Open with" decided from the item's name; Windows launches by the path's extension. A referenced file renamed
+  in place (same size/time → same item) from `report.txt` to `report.bat` was started as a batch file. Now decided at launch
+  time on the launched path, the shown name and the bytes, plus `AssocIsDangerous` (ADR-069).
+- **F-02 Medium** — ArchiveX's own folders were written/deleted by path; a junction planted or swapped in (vault staging,
+  blob buckets, quarantine, "open with" folders, thumbnail buckets, backups) redirected writes, moves and deletes. Cleaning a
+  swapped "open with" folder deleted every top-level file of the target. Now `OwnedDirectory` (ADR-067).
+- **F-03 Medium (privacy)** — redacted diagnostics kept names below known roots and blob hashes (ADR-052 promised otherwise);
+  the existing test missed it because it searched escaped JSON. Fixed (ADR-068); the test now checks decoded strings.
+- **F-04 Medium** — importing dropped Mark-of-the-Web; vault "open with" copies bypassed SmartScreen/Protected View. Zone
+  number recorded and restored; URLs never stored (ADR-070).
+- **F-05…F-10 Low** — unbounded tag text from files; unbounded JSON state reads; loose journal-path and restore-marker checks;
+  lexical-only overlap checks (junction/`subst`/8.3 aliases of the vault or data folder); bidi/control characters in names;
+  device paths, streams and reserved names accepted. All fixed; details in `docs/SECURITY.md` §7.
+- Test helper `TestDirectory` followed junctions when clearing read-only flags; fixed before any link test ran.
+
+### Implemented
+- `ArchiveX.Application.Security`: `PathPolicy`, `SafeFileSystem`, `OwnedDirectory` (pinned folder chain, delete/rename by
+  handle), `LaunchPolicy`, `ZoneIdentifier`, `UnsafePathException`; `ArchiveX.Domain.Search.UntrustedText`.
+- Adopted by: importer (source rules, link refusal, resolved vault containment, pinned staging, finalize/quarantine by handle),
+  import recovery and staging cleanup (exact staging names), temporary "open with" copies, thumbnail cache, database backups,
+  restore (marker validation, moves by handle), folder registration and vault relocation (resolved overlap, no drive root, not
+  among data folders), diagnostics export (destination rules), `ARCHIVEX_DATA_DIR` (fails loudly when unusable).
+- UI: displayed item/tag/collection/source/location names, preview title and media facts go through `UntrustedText.ForDisplay`;
+  tag and collection names refuse control/bidi-override characters. New `ImportFailure.UnsafePath` (en-US, tr-TR strings).
+- Bounds: media text facts ≤ 1024 characters; `settings.json`, `archivex-data.json`, restore markers > 1 MiB not parsed.
+- No schema change (zone number uses the existing `Metadata` table); no dependency change; no certificate, signing or CI change.
+
+### Verified with the real app (isolated `ARCHIVEX_DATA_DIR=%TEMP%\ArchiveX.Phase9`, synthetic files only)
+Scripted start → close, then `vault\staging` replaced by a junction to a separate synthetic "victim" folder holding a
+`<guid>.partial` file, then start → close again:
+- Phase 9 build (Debug): both runs alive after 10 s and exited 0; startup recovery logged "The vault staging folder cannot be
+  used safely; no staging file is removed"; the victim's files were unchanged.
+- Same script on the Phase 8 build (`099ed2c`, Release): exited 0, but the victim's `.partial` file **was deleted** through the
+  junction — the F-02 behaviour this phase removes.
+- Not done in the real app (covered by integration tests instead): UI-driven import, "open with", diagnostics export and
+  tag editing; no screenshots were taken. The installed 0.1.0.0 package was not touched.
+
+### Build and tests
+- `scripts\release\Build-ArchiveXRelease.ps1 -SigningThumbprint <dev cert> -OutputDirectory <scratch>` at `ab51837`: clean Release
+  build with `-warnaserror` → **0 warnings, 0 errors**; tests **898 total, 883 passed, 0 failed, 15 skipped**; MSIX built,
+  dev-signed with the existing local certificate (no store changes), package verification passed (capabilities within policy,
+  write virtualization disabled, no forbidden content) and artifact verification passed. Output kept outside `artifacts\`.
+- Baseline before the phase: 686 total, 673 passed, 13 skipped. New: 212 tests. Skips: the 13 earlier ones (environment/opt-in)
+  plus 2 symbolic-link tests that need Developer Mode or elevation (`OwnedDirectoryTests.A_file_symlink_…`,
+  `OwnedFolderSecurityTests.A_symbolic_link_is_not_imported`); junction-based tests cover links without privileges.
+- New test files: `Application.Tests/Security/{PathPolicyTests, OwnedDirectoryTests, RedactionTests}`,
+  `Domain.Tests/UntrustedTextTests`, `Infrastructure.Tests/Catalog/PersistentInputSecurityTests` (+1 in `JsonSettingsStoreTests`),
+  `Integration.Tests/Security/{ExternalOpenSecurityTests, OwnedFolderSecurityTests, DiagnosticsPrivacyTests,
+  ReferenceFolderImmutabilityTests}`, `Preview.Tests/Security/{MalformedCorpusTests, LogPrivacyTests}`; helper `FileLinks`.
+- Changed expectations (behaviour change by ADR-068): two assertions in `ReliabilityPolicyTests` now expect `<source-1>\<path>`
+  instead of the leaked `<source-1>\2026\tapu.pdf`; `CleanupAndDiagnosticsTests` additionally checks decoded JSON.
+- Static analysis: one-off `latest-all` analyzer pass (findings in `docs/SECURITY.md` §7; CA5392 fixed);
+  `dotnet list package --vulnerable --include-transitive`: none reported. No package upgraded (no advisory applies).
+- Benchmarks (`docs/PERFORMANCE.md` §12): thumbnail store +0.4 ms/entry (0.94 → 1.34 ms); reads, scans and catalog queries
+  unchanged. Pre-existing: `ThumbnailCacheBenchmarks` fails at the default 20k size on `099ed2c` as well (trim clamped by the
+  64 MiB minimum) — not caused by this phase, not fixed here.
+
+### Known problems / not done
+- Residual risks accepted in `docs/SECURITY.md` §9: in-process decoders (isolation planned, ADR-073), block-list launch policy,
+  content swap between check and `ShellExecute`, reads through links inside referenced paths, network-share semantics, logs
+  with full paths, no encryption at rest (ADR-072: BitLocker recommended).
+- Optional decoder worker-process prototype not built.
+- CI has not run on this branch (not pushed). The schema-5 version bump noted in Phase 8 is still open (no version change here).
+- Microsoft Defender on the test machine blocks files named with a right-to-left override and `.exe`; the corpus uses a
+  non-executable disguised name instead.
+
+### Next recommended milestone
+Phase 10 — Reliability and recovery 2.0 (after approval to push/merge Phase 9).
