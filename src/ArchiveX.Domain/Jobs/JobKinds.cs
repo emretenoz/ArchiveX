@@ -16,6 +16,9 @@ public enum JobKind
 
     /// <summary>Phase 10: put missing or damaged vault blobs back from a copy the user designated (SHA-256 verified).</summary>
     BlobRestore = 8,
+
+    /// <summary>Phase 12: opt-in local text extraction into the search index, or clearing the extracted text.</summary>
+    ContentIndex = 9,
 }
 
 /// <summary>Scheduling priority. User-initiated work always runs before maintenance.</summary>

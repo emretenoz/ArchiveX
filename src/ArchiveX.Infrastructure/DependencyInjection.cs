@@ -49,6 +49,9 @@ public static class DependencyInjection
         services.AddSingleton<ICollectionService, SqliteCollectionService>();
         services.AddSingleton<ITagService, SqliteTagService>();
         services.AddSingleton<IItemMetadataStore, SqliteItemMetadataStore>();
+        services.AddSingleton<Application.Search.IContentIndexStore, SqliteContentIndexStore>();
+        services.AddSingleton<Application.Search.ISimilarItemsService, SqliteSimilarItemsService>();
+        services.AddSingleton<Application.Search.IMatchExplainer, SqliteMatchExplainer>();
 
         // Hybrid storage persistence
         services.AddSingleton<SqliteSourceService>();

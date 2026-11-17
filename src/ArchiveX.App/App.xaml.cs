@@ -242,6 +242,10 @@ public partial class App : Microsoft.UI.Xaml.Application
                     });
             }
 
+            // Phase 12: while content indexing is on, scans and imports queue an incremental extraction.
+            var content = _host.Services.GetRequiredService<ArchiveX.Application.Search.ContentIndexCoordinator>();
+            content.QueueFailed += (_, ex) => Log.Warning(ex, "Content indexing could not be queued; it is tried again after the next scan or start");
+            content.Start();
             var queued = await _host.Services.GetRequiredService<ArchiveX.Application.Integrity.MaintenancePlanner>().PlanAsync();
             Log.Information("Maintenance planned: {Queued} job(s) queued", queued);
         }

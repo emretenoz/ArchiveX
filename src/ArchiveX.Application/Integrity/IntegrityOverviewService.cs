@@ -231,9 +231,13 @@ public sealed class MaintenancePlanner
 
     private readonly ISearchIndexMaintenance? _searchIndex;
 
-    public MaintenancePlanner(IJobScheduler scheduler, IJobStore jobs, IIntegrityStore integrity, IDatabaseHealth health, IClock clock, ISearchIndexMaintenance? searchIndex = null)
+    private readonly Search.ContentIndexService? _content;
+
+    public MaintenancePlanner(IJobScheduler scheduler, IJobStore jobs, IIntegrityStore integrity, IDatabaseHealth health, IClock clock,
+        ISearchIndexMaintenance? searchIndex = null, Search.ContentIndexService? content = null)
     {
         _searchIndex = searchIndex;
+        _content = content;
         _scheduler = scheduler ?? throw new ArgumentNullException(nameof(scheduler));
         _jobs = jobs ?? throw new ArgumentNullException(nameof(jobs));
         _integrity = integrity ?? throw new ArgumentNullException(nameof(integrity));
@@ -285,6 +289,13 @@ public sealed class MaintenancePlanner
             {
                 queued += (await _scheduler.EnqueueAsync(request, cancellationToken).ConfigureAwait(false)).Created ? 1 : 0;
             }
+        }
+
+        // Phase 12: when the user turned content indexing on, catch up with files added or changed since the last run
+        // (incremental: unchanged files are recognized by their stamp and not read again).
+        if (_content is not null && await _content.QueueIfEnabledAsync(cancellationToken).ConfigureAwait(false))
+        {
+            queued++;
         }
 
         return queued;

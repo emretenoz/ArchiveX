@@ -20,6 +20,8 @@ public static class DependencyInjection
         services.AddSingleton<JobScheduler>();
         services.AddSingleton<IJobScheduler>(sp => sp.GetRequiredService<JobScheduler>());
         services.AddSingleton<TemporaryArtifactService>();
+        services.AddSingleton<Search.ContentIndexService>();
+        services.AddSingleton<Search.ContentIndexCoordinator>();
         return services;
     }
 
