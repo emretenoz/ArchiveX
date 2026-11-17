@@ -890,3 +890,6 @@ Independent Fable 5.2 audit (quality activity after Phase 10), then Phase 11 —
   errors and sharing violations as transient and retries up to 5 times (≈ 3 s); the message now carries the extended SQLite
   code; new test `StartupIntegrityTests.A_database_held_for_a_moment_after_a_crash_is_opened_after_a_short_retry`. Local run
   after the fix: 962 total, 941 passed, 0 failed, 21 skipped.
+- **CI run 44076161900 on `d39387c` passed**: clean Release build 0 warnings / 0 errors; 962 tests, 943 passed, 0 failed,
+  19 skipped (the runner can create symbolic links, so fewer skips than locally); package and artifact verification passed.
+  Whether the new retry was exercised on the runner is not visible in the test output.

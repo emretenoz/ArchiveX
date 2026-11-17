@@ -314,8 +314,8 @@ privileges are marked and their skip reason documented; malformed-input corpus t
 ---
 
 ## Phase 10 — Reliability and recovery 2.0
-Status: `[x]` implemented on branch `phase-10-reliability-recovery` (2026-11-17); not pushed or merged (needs approval), so CI
-after an approved push is still open. Record: `docs/PROGRESS.md`, `docs/BACKUP_RECOVERY.md`, ARCHITECTURE §11.9, ADR-074 … ADR-080.
+Status: `[x]` implemented on branch `phase-10-reliability-recovery` (2026-11-17); pushed and fast-forward merged into `main`
+(approved); CI passed (run 44076161900). Record: `docs/PROGRESS.md`, `docs/BACKUP_RECOVERY.md`, ARCHITECTURE §11.9, ADR-074 … ADR-080.
 
 **Objective.** Make failures recoverable without compromising archive integrity, and say clearly when something cannot be
 recovered.
@@ -367,7 +367,7 @@ to; the last verified backup is never removed by retention. Existing backups sta
 
 **Definition of done (Phase 10)**
 - [x] Clean Release build with `scripts\release\Build-ArchiveXRelease.ps1`: 0 warnings, 0 errors (see PROGRESS for the run)
-- [x] All automated tests pass locally; [ ] CI passes after an approved push (not pushed)
+- [x] All automated tests pass locally; [x] CI passes after the approved push (run 44076161900, after one fix — PROGRESS)
 - [x] Real-app verification with an isolated data directory and synthetic data (scope in PROGRESS)
 - [x] ADRs for new decisions (ADR-074 … ADR-080); ARCHITECTURE §4, §9, §11.1, §11.3, §11.8, §11.9, §12.3 updated; limitations
       stated (`docs/BACKUP_RECOVERY.md` §10)
