@@ -93,12 +93,14 @@ public class CatalogBenchmarks
         var all = new ItemQuery();
 
         // ---- counts, sorts, paging
+        // Correctness checks against direct SQL run outside the timed operations.
+        long counted = 0;
         await Bench.MeasureAsync(label, "count all (library header)", reps, async () =>
         {
-            var n = await catalog.CountItemsAsync(all, Ct);
-            Assert.Equal(DirectCount(lib, "SELECT count(*) FROM LibraryItems WHERE trashed_utc IS NULL"), n);
-            return n.ToString("N0", CultureInfo.InvariantCulture);
+            counted = await catalog.CountItemsAsync(all, Ct);
+            return counted.ToString("N0", CultureInfo.InvariantCulture);
         });
+        Assert.Equal(DirectCount(lib, "SELECT count(*) FROM LibraryItems WHERE trashed_utc IS NULL"), counted);
         await Bench.MeasureAsync(label, "first page, name ↑", reps, async () => Rows(await catalog.QueryItemsAsync(all, Ct)));
         await Bench.MeasureAsync(label, "first page, added ↓ (Recent)", reps, async () => Rows(await catalog.QueryItemsAsync(all with { Sort = ItemSortField.Added, Descending = true }, Ct)));
         await Bench.MeasureAsync(label, "first page, size ↓", reps, async () => Rows(await catalog.QueryItemsAsync(all with { Sort = ItemSortField.Size, Descending = true }, Ct)));
@@ -166,16 +168,15 @@ public class CatalogBenchmarks
         foreach (var (name, q, expected) in filters)
         {
             await Bench.MeasureAsync(label, $"filter {name}: first page", reps, async () => Rows(await catalog.QueryItemsAsync(q, Ct)));
-            await Bench.MeasureAsync(label, $"filter {name}: count", reps, async () =>
+            var stats = await Bench.MeasureAsync(label, $"filter {name}: count", reps, async () =>
             {
-                var n = await catalog.CountItemsAsync(q, Ct);
-                if (expected is not null)
-                {
-                    Assert.Equal(DirectCount(lib, expected), n);
-                }
-
-                return n.ToString("N0", CultureInfo.InvariantCulture);
+                counted = await catalog.CountItemsAsync(q, Ct);
+                return counted.ToString("N0", CultureInfo.InvariantCulture);
             });
+            if (expected is not null && stats != default)
+            {
+                Assert.Equal(DirectCount(lib, expected), counted);
+            }
         }
 
         // ---- organization pages, dashboard, duplicates

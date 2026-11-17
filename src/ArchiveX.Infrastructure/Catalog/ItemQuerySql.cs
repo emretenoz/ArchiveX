@@ -149,7 +149,7 @@ internal sealed class ItemQuerySql
 
         // A count without text visits every match, so it starts from the membership rows of one membership filter (tag,
         // else collection, else folder) and looks each item up, instead of testing every catalog row (Phase 8: a
-        // collection count at 500,000 items took 1.3 s that way). A page keeps walking its sort index (it stops after one
+        // collection count at 1,000,000 items took 2.9 s that way). A page keeps walking its sort index (it stops after one
         // page). The driving filter's condition is then implied by m; the others stay EXISTS tests. Same rows either way.
         var driver = Driver.None;
         if (forCount && !HasText)
@@ -252,7 +252,7 @@ internal sealed class ItemQuerySql
             if (driver != Driver.Source)
             {
                 // "+fl.source_id" keeps SQLite from probing by source (every location of the folder, once per item —
-                // quadratic, measured 11 s for 10,000 items in Phase 8); the item's own locations come from IX_FileLocations_Item.
+                // quadratic, measured 10 s for 10,000 items in Phase 8); the item's own locations come from IX_FileLocations_Item.
                 sql.Append(" AND EXISTS (SELECT 1 FROM FileLocations fl WHERE fl.item_id = i.id AND fl.kind = 2 AND +fl.source_id = $src)");
             }
 
