@@ -143,3 +143,738 @@ Legend: `[x]` done and verified · `[~]` partially done · `[ ]` not started.
 | 10 | Restart without losing the catalog | ✅ verified by tests (catalog + collections survive restart) |
 | 11 | Inspect failures in a diagnostics interface | ✅ Background Tasks (error history), Integrity Center, Recovery, Activity and Diagnostics pages; verified in the app |
 | 12 | Cancel or recover an interrupted import | ✅ implemented and tested; Phase 6: pause → cancel → retry of an import and a forced kill during verification were exercised in the running app |
+
+---
+
+## Roadmap — Phases 9–20, Check #2 and Phase 21 (planned, not started)
+
+Added 2026-11-17. Everything below is a plan: no item is started or done, and nothing here changes the Phase 0–8 record
+above. The same legend applies. A phase is complete only when its acceptance criteria and the definition of done are met
+and recorded in `docs/PROGRESS.md`.
+
+### Sequence
+| Step | Kind | Starts after |
+|---|---|---|
+| Phase 9 — Security and privacy | Development phase | Phase 8 (merged into `main`) |
+| Phase 10 — Reliability and recovery 2.0 | Development phase | Phase 9 |
+| Independent Fable 5.2 audit | Quality activity — not a phase, not a milestone gate | Phase 10 |
+| Phase 11 — UI/UX overhaul | Development phase | Phase 10 |
+| Phase 12 — Advanced search and discovery | Development phase | Phase 11 |
+| Phase 13 — Media intelligence (non-AI) | Development phase | Phase 12 |
+| Phase 14 — Automation engine | Development phase | Phase 13 |
+| Phase 15 — Multi-storage support | Development phase | Phase 14 |
+| Phase 16 — Device sync and portability | Development phase | Phase 15 |
+| Phase 17 — Plugin architecture and SDK | Development phase | Phase 16 |
+| Phase 18 — Accessibility and localization | Development phase | Phase 17 |
+| Phase 19 — Advanced file operations | Development phase | Phase 18 |
+| Phase 20 — Power tools and advanced workflows | Development phase | Phase 19 |
+| Check #2 — Independent final audit and release readiness | Checkpoint — not a phase | Phase 20 |
+| Phase 21 — Local AI intelligence | First AI development phase | Check #2 concluded |
+
+- Phases 9–20 are feature-development phases, not release checklists. None of them is a release; Phase 20 is **not** the
+  stable-launch phase.
+- A stable public release depends only on a successful Check #2 (go/no-go), never on a phase number or a date.
+- No AI, machine-learning model, model download or inference of any kind is introduced before Phase 21.
+- Phases run in the order above. Reordering needs a recorded reason (ADR) and must respect the listed dependencies.
+
+### Universal engineering rules (every phase from Phase 9 on)
+- Priority order stays: user data safety > correctness > performance > UI polish > feature breadth (ARCHITECTURE).
+- Phase 0–8 behavior is preserved unless an approved change (ADR) explicitly supersedes it. Working functionality is not
+  rewritten to match roadmap wording.
+- Local-first: no telemetry, no account, no mandatory network. The only planned network uses are the user-started LAN
+  transfer (Phase 16) and user-approved model downloads (Phase 21); each needs an ADR and an update of ARCHITECTURE §8.
+- Personal files and metadata are protected: referenced files are never modified, moved or deleted without explicit,
+  per-operation user authorization; irreversible operations always need confirmation.
+- Migrations are additive and follow ADR-056 (a newer schema is refused untouched; downgrades only when compatible). Every
+  new migration is tested on libraries created by every earlier schema. A distributed package that changes the schema bumps
+  the version (ADR-058) — the schema-5 bump left open by Phase 8 must be done before any package is distributed.
+- Destructive tests use synthetic data in isolated temporary directories only; real-app checks use an isolated
+  `ARCHIVEX_DATA_DIR`.
+- Phases touching catalog queries, scanning or thumbnails re-run the Phase 8 benchmarks (ADR-061); a regression is fixed or
+  accepted in an ADR with the numbers.
+- New UI strings are added in en-US and tr-TR (parity tests stay green).
+- Separate feature branch per phase; no push or merge without explicit approval.
+- Never commit secrets, signing certificates, real personal datasets or generated release packages.
+
+### Definition of done (every phase)
+- [ ] Clean Release build with `scripts\release\Build-ArchiveXRelease.ps1`: 0 warnings, 0 errors
+- [ ] All automated tests pass (new tests listed in `docs/PROGRESS.md`); CI passes after an approved push
+- [ ] Real-app verification with an isolated data directory and synthetic data
+- [ ] ADRs for new decisions (numbering continues from ADR-067); ARCHITECTURE updated; limitations stated
+- [ ] This checklist and `docs/PROGRESS.md` updated with what was and was not verified
+
+### Open items from Phases 0–8 and where they are planned
+The checklists above are unchanged; this table only assigns each open item to a future step.
+
+| Open item (origin) | Planned in |
+|---|---|
+| Keyboard focus visuals, keyboard-only walkthrough (1) | Phase 11 (shortcuts), Phase 18 (full verification) |
+| High-contrast check (1) | Phase 18 |
+| Narrow-window layout (1) | Phase 11 |
+| FileSystemWatcher as a change hint (3) | Phase 14 |
+| Pausable scans; file-ID based rename detection; unregistering a source with items (3) | Phase 15 |
+| Drag and drop onto collections; editing name/description in the UI (4) | Phase 11 |
+| Decoder isolation process, ADR-037 (5, 6) | Phase 9 (decision), Phase 13 (implementation if accepted) |
+| Video frames / cover art for vault items (5) | Phase 13 |
+| Full-text extraction into `content.text` (5, 6) | Phase 12 |
+| Background hashing setting for referenced files (6) | Phase 19 |
+| Restore of individual vault files (6) | Phase 10 |
+| Clean-VM and Windows 10 tests, Start-tile launch, production signing, timestamping, Actions pinned to SHAs, final artwork (7) | Check #2 (preparation may start earlier) |
+| Update channel (7) | Check #2 decides; ADR-059 stays in force until then |
+| Arm64 package (7) | Optional; evaluated in Check #2 |
+| Trigram pre-filter, large referenced-folder count (8) | Phase 12 |
+| HDD / network share / cold-cache measurements (8) | Phase 15 |
+| Automated UI frame-time measurements (8) | Phase 11 |
+| Schema-5 version bump (8) | Before any package is distributed; verified in Check #2 |
+| Password-protected PDF thumbnails (5) | Not planned (by design: never bypassed) |
+
+### Conflicts with earlier documents and how they are resolved
+- Phase 8 "Next recommended milestone" (trigram pre-filter, then HDD/cold-cache pass, `docs/PROGRESS.md`) is superseded as
+  the next step by Phase 9; both items are kept and moved to Phases 12 and 15. The progress log is not edited.
+- Saved searches / smart collections exist since Phase 4, verified backups and staged restore since Phase 6 (ADR-050), and
+  duplicate detection since Phase 6 (ADR-049). Phases 10, 12 and 19 extend these; they do not re-implement them.
+- ADR-037 named a decoder sandbox as a candidate for Phase 6/7; it was not done. Phase 9 decides, Phase 13 implements if
+  accepted.
+- ARCHITECTURE §8 states "no network calls". Phases 16 and 21 introduce opt-in, user-started exceptions and must update §8.
+- No "Check #1" is recorded in this repository; the name "Check #2" is kept as given and Check #2 does not depend on one.
+- README "Current status" still describes Phase 0/1; it is left unchanged here (outside this roadmap update).
+
+---
+
+## Phase 9 — Security and privacy
+Status: `[ ]` not started.
+
+**Objective.** Harden ArchiveX against accidental data exposure, unsafe filesystem operations and malicious or malformed
+input, with a documented threat model.
+
+**Scope**
+- Threat model and trust boundaries: user files, file metadata, vault, database, settings, logs and diagnostic exports,
+  Windows components (codecs, shell), future plugins and network features.
+- Filesystem access and path validation; path traversal; junctions, symbolic links and other reparse points.
+- Safe handling of malicious or malformed metadata (names, tags, EXIF, text encodings, control and bidi characters).
+- Secure managed-vault imports (no escape from vault, staging or cache directories).
+- Data access boundaries between modules (which layer may read or write which store).
+- Redaction of sensitive data in logs and diagnostics (review of ADR-052 in practice).
+- Privacy controls and a transparent data-handling statement.
+- Review of local configuration for secrets or credentials.
+- Security regression tests.
+- Feasibility assessment of optional encryption (assessment only).
+
+**Workstreams**
+1. Threat model: assets, attackers (malicious file, hostile folder structure, swapped reparse point; not an administrator
+   or same-user malware), boundaries, each mapped to a control or an accepted risk.
+2. Filesystem safety: one validation component for canonicalization (`\\?\` and device paths, alternate data streams,
+   reserved names, trailing dots/spaces, 8.3 names, long paths), reparse-point policy per operation, and time-of-check /
+   time-of-use defences (open by handle, re-check the final path).
+3. Untrusted input: length and character bounds on every stored or displayed value; bounded parsing.
+4. Privacy and diagnostics: audit of what logs, exports and settings contain; `docs/PRIVACY.md`.
+5. Decisions: encryption feasibility ADR (key management, recovery, migration, UX, performance, relation to BitLocker);
+   ADR-037 decoder isolation re-decision.
+
+**Depends on.** Phases 3 (scan, import), 5 (preview boundaries, §10.7), 6 (diagnostics, restore), 7 (package, data
+locations).
+
+**Non-goals.** Implementing encryption; anti-malware scanning; protection against an administrator or malware running as
+the same user; plugin sandboxing (Phase 17); network security (no network features yet).
+
+**Data safety and compatibility.** Stricter validation may refuse inputs accepted before; refusal must never delete catalog
+entries — affected items get an explained state. Existing libraries open unchanged; new state only via additive migrations.
+
+**Acceptance criteria**
+- [ ] `docs/SECURITY.md` threat model covers every trust boundary with a control or an accepted, documented risk
+- [ ] Every filesystem entry point (scan, import, copy into vault, open with, restore, cache clear, temporary-data cleanup,
+      export) uses the validation component — listed in the threat model and covered by tests
+- [ ] Tests prove that traversal sequences, junctions/symlinks pointing outside a root, a reparse point swapped during an
+      operation, alternate data streams, device paths and over-long paths cannot write, move or delete anything outside
+      ArchiveX-owned directories, and that referenced files keep hash, size and timestamps
+- [ ] A synthetic malformed-metadata corpus causes no crash, no unbounded memory use and no catalog corruption
+- [ ] Tests prove logs and redacted diagnostic exports contain no secrets and follow the redaction policy
+- [ ] Encryption feasibility ADR and ADR-037 re-decision accepted
+
+**Required tests.** Security regression suite on every build (synthetic, temporary directories); tests needing symlink
+privileges are marked and their skip reason documented; malformed-input corpus tests; redaction tests.
+
+**Deliverables.** Required: `docs/SECURITY.md`, `docs/PRIVACY.md`, ADRs, security regression suite, ARCHITECTURE §8 and
+§10.7 updates. Optional: a decoder worker-process prototype.
+
+---
+
+## Phase 10 — Reliability and recovery 2.0
+Status: `[ ]` not started.
+
+**Objective.** Make failures recoverable without compromising archive integrity, and say clearly when something cannot be
+recovered.
+
+**Scope**
+- Verified database backup and restore (restore drills, not only backup verification).
+- Recovery of interrupted imports and background jobs; unexpected process termination.
+- Disk-full handling (staging, database/WAL, backups, thumbnail cache).
+- Corrupted-database detection; consistent recovery checkpoints; transaction boundaries and rollback.
+- Idempotent recovery operations; data-integrity verification.
+- Backup retention and restore policies.
+- Restore of individual vault blobs from a user-designated backup copy, verified by SHA-256.
+- Restore testing with synthetic archives; recovery reporting and user guidance.
+
+**Workstreams**
+1. Commit-point inventory: every multi-step write (import, scan batch, restore, job transitions) documented with its
+   transaction boundary and recovery action.
+2. Fault injection: termination and I/O failure at each commit point; disk-full simulation.
+3. Corruption classification: recoverable (restore from verified backup, rebuild indexes/caches) vs. unrecoverable
+   (missing or physically damaged data) with distinct states and messages.
+4. Backup policy: retention, restore drills on synthetic archives, blob re-linking from a user-provided copy.
+5. Recovery report on the Recovery page: what was recovered, what was not, what the user can do.
+
+**Depends on.** Phase 6 (job engine, verified backups, staged restore ADR-050, Recovery page), Phase 3 (recovery journal),
+Phase 9 (path validation for restore sources).
+
+**Non-goals.** Recovering physically damaged or unavailable files; cloud backup; file version history; promises of
+guaranteed recovery.
+
+**Data safety and compatibility.** Recovery never deletes user data automatically; a corrupted database is never written
+to; the last verified backup is never removed by retention. Existing backups stay restorable.
+
+**Acceptance criteria**
+- [ ] Termination at every inventoried commit point leaves `integrity_check` and `foreign_key_check` clean and the journal
+      resolved; running recovery twice gives the same state as once
+- [ ] Disk-full at each write stage leaves no partial blob, a database that is unchanged or rolled back, and an explained
+      message
+- [ ] A synthetically corrupted database is detected at startup, left untouched, and a restore from a verified backup is
+      offered
+- [ ] Retention never deletes the last verified backup; restore drills on synthetic archives succeed
+- [ ] A blob restored from a user copy is accepted only after SHA-256 verification
+- [ ] Recovery reports distinguish recoverable from unrecoverable outcomes
+
+**Required tests.** Fault-injection suite per commit point; disk-full simulation; corruption detection; idempotency tests;
+restore drills; forced-kill checks in the real app (isolated data directory).
+
+**Deliverables.** Required: commit-point inventory in ARCHITECTURE §11, ADRs, recovery and backup policy documentation,
+updated Recovery page guidance (en-US/tr-TR). Optional: scheduled automatic backups.
+
+---
+
+## Independent Fable 5.2 audit (planned quality activity, after Phase 10)
+Not a phase and not a milestone-completion requirement; it does not replace or renumber any phase.
+- Independent code-quality and correctness audit by Fable 5.2 at normal reasoning effort, after Phase 10 is complete.
+- Inspects the existing codebase and reports evidence-backed issues only (reproduction, test or code reference).
+- Verified problems are fixed on a separate branch with regression tests; no unnecessary architectural rewrites.
+- Relevant regression tests and the Release build are run; findings and fixes are recorded in `docs/PROGRESS.md`.
+- Push and merge follow the normal approval rule.
+
+---
+
+## Phase 11 — UI/UX overhaul
+Status: `[ ]` not started.
+
+**Objective.** Improve everyday usability and navigation while keeping Phase 8 responsiveness at a million records.
+
+**Scope**
+- Consistent WinUI 3 visual language; improved dashboard and navigation.
+- Optimized grid and list views; drag and drop (including onto collections); multi-selection.
+- Batch actions with confirmation; keyboard shortcuts.
+- Loading and progress indicators; clearer error reporting; empty states and onboarding.
+- Editing item name and description in the UI; narrow-window layout.
+- Preservation of selection, scroll and navigation state.
+- UI responsiveness with million-record catalogs, with automated frame-time measurement.
+
+**Workstreams**
+1. Visual language and navigation (styles, spacing, dashboard layout, narrow windows).
+2. Collection views: virtualized grid view next to the list, shared selection model.
+3. Interaction: multi-select, drag and drop, batch actions with confirmation, shortcuts.
+4. Feedback: progress, errors, empty states, first-run onboarding.
+5. Performance: UI frame-time measurement harness; no catalog I/O on the UI thread.
+
+**Depends on.** Phases 4 and 8 (library views, keyset paging, cancellation), Phase 10 (error and recovery states).
+
+**Non-goals.** A new UI framework or architecture; custom theming engines; full accessibility verification (Phase 18,
+but no regressions); power-user workflows (Phase 20).
+
+**Data safety and compatibility.** Batch and drag-and-drop actions use the existing services and confirmation; nothing that
+was confirmable becomes silent. Persisted settings and layout preferences migrate without loss.
+
+**Acceptance criteria**
+- [ ] First page, search and dashboard timings at 1M records are not slower than the Phase 8 values in
+      `docs/PERFORMANCE.md` (beyond recorded measurement noise)
+- [ ] Frame-time measurements for scrolling list and grid at 1M records recorded in `docs/PERFORMANCE.md`
+- [ ] No database call on the UI thread (enforced by test or instrumentation)
+- [ ] Every batch action affecting more than one item shows a confirmation with the item count
+- [ ] Selection and navigation state survive refresh, search change and back navigation
+- [ ] Every page has an explained empty state and error state
+
+**Required tests.** ViewModel tests for selection, batch actions and state preservation; frame-time harness; real-app
+walkthrough at 1M synthetic records (en-US/tr-TR, light/dark).
+
+**Deliverables.** Required: updated ARCHITECTURE §7, shortcut list, ADRs, performance numbers. Optional: customizable
+dashboard tiles.
+
+---
+
+## Phase 12 — Advanced search and discovery
+Status: `[ ]` not started.
+
+**Objective.** Make complex discovery faster and more expressive without losing Phase 8 performance.
+
+**Scope**
+- Saved searches and smart collections extended (Phase 4 delivered the basics).
+- Compound filters (AND / OR / NOT, grouping); advanced sorting; improved metadata search.
+- Safe, bounded content search for supported document types (text extraction into `content.text`).
+- Trigram or equivalent substring pre-filter, only where benchmarks justify it (ADR-063 follow-up).
+- Faster counts for large referenced folders.
+- Similar-file discovery by name, type, size and dates (media similarity is Phase 13).
+- Search result explanations ("matched in name / tag / content").
+- Efficient pagination; cancellation and query limits.
+
+**Workstreams**
+1. Query model: compound filter representation, versioned storage for saved searches.
+2. Index: trigram pre-filter evaluation with index size, write cost, upgrade backfill time (as a job with progress).
+3. Content extraction: bounded job (size, time, memory), supported types listed, online-only placeholders never read.
+4. Discovery: similarity, explanations.
+5. Limits: result caps, timeouts, cancellation end to end.
+
+**Depends on.** Phases 4 and 8 (search, ADR-062/063), Phase 6 (job engine for extraction and backfill), Phase 9 (bounded
+untrusted input), Phase 11 (UI for filters).
+
+**Non-goals.** Semantic or vector search, natural-language queries (Phase 21 or later); OCR; remote search.
+
+**Data safety and compatibility.** Saved searches from Phase 4 load unchanged (stored-filter migration tested). Extraction
+only reads files and writes the catalog. A new index is additive and rebuildable.
+
+**Acceptance criteria**
+- [ ] Phase 8 benchmarks show no unaccepted regression
+- [ ] If a trigram index is adopted: an ADR records index size, write cost and backfill time at 1M, and substring search
+      meets the target set in that ADR; otherwise the rejection is recorded with numbers
+- [ ] Compound-filter results equal a reference evaluation in equivalence tests
+- [ ] Every Phase 4 saved search returns the same results after upgrade
+- [ ] Content extraction respects its limits, is cancellable and resumable, never opens online-only placeholders, and a
+      failed extraction never fails search
+- [ ] Every query can be cancelled; result limits are enforced
+
+**Required tests.** Equivalence tests for new query shapes; saved-search migration tests; extraction limit and failure
+tests; benchmarks at 100k/1M.
+
+**Deliverables.** Required: ADRs (query model, index decision, extraction), `docs/PERFORMANCE.md` update, ARCHITECTURE
+search section. Optional: search history.
+
+---
+
+## Phase 13 — Media intelligence (non-AI)
+Status: `[ ]` not started.
+
+**Objective.** Understand media better with deterministic local processing only. **This phase is explicitly non-AI.**
+
+**Scope**
+- Extended image metadata (EXIF, XMP, IPTC); video and audio technical metadata.
+- Media grouping (for example bursts and date-based groups).
+- Visual similarity with conventional algorithms (perceptual hashes, Hamming distance).
+- Enhanced previews, including video frames and cover art for vault items.
+- Corrupt and unsupported media detection; metadata-extraction failure handling.
+- Cache and resource limits; performance with large media libraries.
+- Decoder isolation, if accepted by the Phase 9 decision.
+
+**Workstreams**
+1. Extraction jobs writing recorded facts (bounded, resumable).
+2. Grouping and perceptual-hash similarity with documented thresholds.
+3. Previews for vault items through read-only named copies (ADR-042 rules kept).
+4. Failure states and limits; optional decoder worker process.
+
+**Depends on.** Phase 5 (preview engine, facts), Phase 6 (jobs), Phase 9 (untrusted input, decoder decision), Phase 12
+(search over new metadata).
+
+**Non-goals.** LLMs, generative AI, neural networks, face or object recognition, OCR, remote inference APIs, model
+downloads; editing media; writing metadata back into files.
+
+**Data safety and compatibility.** Source files are only read. GPS and similar personal metadata are shown locally only and
+excluded from exports unless the user opts in. New facts are additive.
+
+**Acceptance criteria**
+- [ ] Extraction never changes source files (hash, size, timestamps checked in tests)
+- [ ] Perceptual-hash similarity is deterministic; detection rate and false positives on a synthetic transformed-image set
+      (resize, recompress, crop) are measured and documented
+- [ ] A synthetic corrupt-media corpus causes no crash and records an explained state per file
+- [ ] Caches stay within configured limits; extraction throughput at 100k media items documented
+- [ ] No AI component, model file or inference dependency is added (dependency review)
+
+**Required tests.** Extractor tests per format with synthetic files; similarity tests; corrupt-media corpus; limit and
+cancellation tests; benchmark at 100k items.
+
+**Deliverables.** Required: ADRs, ARCHITECTURE §10 update, `docs/DEPENDENCIES.md` update for any new library (license
+reviewed). Optional: map display of GPS data without online tiles.
+
+---
+
+## Phase 14 — Automation engine
+Status: `[ ]` not started.
+
+**Objective.** Safe, user-controlled automation for repetitive archive tasks.
+
+**Scope**
+- Rule-based classification and automatic tagging (conditions reuse the Phase 12 query model).
+- Directory monitoring (FileSystemWatcher as a hint that triggers reconciliation).
+- Scheduled scans while ArchiveX runs; missed schedules handled at next start.
+- Rule execution history; dry-run previews; rule conflict handling.
+- Cancellation and rollback where applicable; resource limits; recovery from interrupted automation.
+- User approval for any destructive operation.
+
+**Workstreams**
+1. Rule model and deterministic evaluation order.
+2. Triggers: manual, on import/scan, schedule, watcher.
+3. Execution on the job engine with history in Activity and reversible metadata actions.
+4. Dry run sharing the execution code path.
+
+**Depends on.** Phase 6 (jobs, activity), Phase 12 (query model), Phase 3 (reconciliation), Phase 10 (interrupted-work
+recovery).
+
+**Non-goals.** A Windows service or running while ArchiveX is closed; scripting languages; file move, rename or delete
+actions — these are added only after Phase 19 and only through its approved operation planner.
+
+**Data safety and compatibility.** Phase 14 actions change catalog metadata only and can be reverted per run. A watcher
+event never marks content missing by itself; reconciliation decides.
+
+**Acceptance criteria**
+- [ ] A dry run lists exactly the changes a real run on the same state makes (test)
+- [ ] Every rule run can be reverted; revert restores the previous metadata (test)
+- [ ] No rule action type can modify, move or delete files (test)
+- [ ] Watcher buffer overflow or lost events fall back to a scan
+- [ ] Conflicting rules resolve deterministically and the conflict is shown
+- [ ] An interrupted run resumes or reports without applying an action twice
+
+**Required tests.** Rule evaluation, dry-run equivalence, revert, conflict, idempotent-resume, watcher-overflow and
+resource-limit tests.
+
+**Deliverables.** Required: ADRs, ARCHITECTURE section, rule documentation for users. Optional: rule templates.
+
+---
+
+## Phase 15 — Multi-storage support
+Status: `[ ]` not started.
+
+**Objective.** Support archives spread over several storage locations without misreading unavailability as deletion.
+
+**Scope**
+- External HDD/SSD, USB and removable storage, NAS and SMB shares.
+- Offline-source states; reconnection detection; stable source identity; drive-letter changes.
+- Inaccessible and disconnected locations; slow storage; retry and timeout policies.
+- Duplicate source detection (same location via drive letter, UNC path or `subst`).
+- Integrity preservation on unexpected disconnect.
+- Carried over: pausable scans, file-ID based rename detection, unregistering a source with items, HDD / network /
+  cold-cache measurements.
+
+**Workstreams**
+1. Source identity (volume GUID/serial, file IDs — reserved columns), without writing marker files to user storage by
+   default.
+2. Availability model and per-storage-class timeouts and retries.
+3. Reconnection and drive-letter remapping; overlap detection across path forms.
+4. Disconnect handling during scan, import and hashing.
+5. Measurements on HDD, network share and cold cache.
+
+**Depends on.** Phase 3 (sources, reconciliation), Phase 6 (ADR-048), Phase 8 (scan pipeline), Phase 10 (recovery).
+
+**Non-goals.** Cloud provider APIs, FTP/WebDAV, credential storage (Windows handles share credentials), mounting volumes.
+
+**Data safety and compatibility.** A disconnected source is never interpreted as deleted content. Existing sources keep
+their identity after upgrade.
+
+**Acceptance criteria**
+- [ ] Disconnecting a source during a scan marks no item missing or deleted (test)
+- [ ] Reconnection returns items to available and reconciles only what changed
+- [ ] A drive-letter change re-associates the source without duplicate items
+- [ ] The same location registered through two path forms is refused as overlapping
+- [ ] Slow or unreachable storage never blocks the UI; timeouts are bounded and reported
+- [ ] HDD, network-share and cold-cache numbers recorded in `docs/PERFORMANCE.md`
+
+**Required tests.** Identity, remapping, overlap and disconnect tests on a filesystem abstraction and `subst`; loopback-share
+tests where available (skip reason documented); manual checks with a real removable drive.
+
+**Deliverables.** Required: ADRs, ARCHITECTURE §5 update, performance numbers. Optional: per-source scan schedules.
+
+---
+
+## Phase 16 — Device sync and portability
+Status: `[ ]` not started.
+
+**Objective.** User-controlled portability and synchronization between Windows devices without any mandatory cloud service.
+
+**Scope**
+- Catalog export and import; portable, versioned archive metadata; schema compatibility.
+- Device identity (random, not a hardware fingerprint).
+- Conflict detection and resolution.
+- Optional LAN-based transfer, off by default.
+- Resumable, verified transfers with SHA-256 validation.
+- Partial synchronization and exclusion rules; transfer previews; cancellation and recovery.
+- Explicit user approval for any file movement.
+
+**Workstreams**
+1. Portable format and export/import (metadata sync).
+2. Conflict model: detection, display, resolution policies.
+3. LAN transport: explicit pairing, authenticated and encrypted channel (ADR), no internet relay.
+4. Physical file transfer: preview, approval, resumable, verified.
+
+**Depends on.** Phase 15 (source identity), Phase 10 (recovery), Phase 9 (threat model update for network), Phase 12
+(filters for partial sync).
+
+**Non-goals.** Cloud sync services, accounts, WAN/internet transfer, automatic background file sync, mobile apps,
+real-time collaboration.
+
+**Data safety and compatibility.** Metadata sync and physical file sync are separate operations with separate approvals.
+Personal files are never uploaded or synchronized to external services. A newer portable format is refused untouched.
+
+**Acceptance criteria**
+- [ ] Export → import round trip on a synthetic catalog preserves all user metadata (compared by test)
+- [ ] Conflicts are never resolved silently; no edit is lost without being shown
+- [ ] An interrupted transfer resumes; the received file's SHA-256 matches the source
+- [ ] No file is copied or moved without a preview and approval
+- [ ] With LAN transfer disabled, ArchiveX opens no listening socket (test)
+- [ ] Threat model and ARCHITECTURE §8 updated for the network feature
+
+**Required tests.** Round-trip, compatibility, conflict, resume/verification and transport-security tests; two-device
+manual test on a LAN.
+
+**Deliverables.** Required: format specification, ADRs, threat-model update, user documentation. Optional: scheduled
+metadata sync between paired devices.
+
+---
+
+## Phase 17 — Plugin architecture and SDK
+Status: `[ ]` not started.
+
+**Objective.** A controlled extension platform with an honest security model.
+
+**Scope**
+- Versioned extension contracts; discovery and loading; capability declarations; permission boundaries.
+- Lifecycle (install, enable, disable, update, remove); compatibility checks.
+- Failure isolation; logging and diagnostics.
+- Example plugins; SDK documentation; explicit security model for third-party code.
+
+**Workstreams**
+1. Contract package with versioning rules.
+2. Loader and manifest (capabilities, permissions, version range); plugins stored in user data (the package is read-only).
+3. Isolation: in-process only for trusted code; an out-of-process host (IPC, restricted token or AppContainer) evaluated for
+   third-party plugins (ADR).
+4. Management UI, diagnostics, examples, SDK docs.
+
+**Depends on.** Phase 9 (threat model), Phases 12–14 (extension points: search, media, automation), Phase 10 (recovery).
+
+**Non-goals.** A marketplace; remote download or auto-update of plugins; a scripting language.
+
+**Data safety and compatibility.** Plugins are disabled until the user enables them. Plugin data is separate and removable.
+In-process plugins are **not** described as sandboxed: interface boundaries are not a security boundary.
+
+**Acceptance criteria**
+- [ ] A failing plugin (exception, hang, crash where out-of-process) cannot corrupt the catalog; behavior per isolation mode
+      is documented and tested
+- [ ] A plugin cannot use an SDK capability it did not declare and the user did not grant (test), with the in-process limit
+      stated
+- [ ] Incompatible contract versions are refused with an explanation
+- [ ] Removal unloads the plugin and, on request, removes its data
+- [ ] Two example plugins build against the SDK and pass their tests
+
+**Required tests.** Contract versioning, loader, permission, failure-isolation and lifecycle tests.
+
+**Deliverables.** Required: SDK documentation, security model, ADRs, example plugins. Optional: plugin template project.
+
+---
+
+## Phase 18 — Accessibility and localization
+Status: `[ ]` not started.
+
+**Objective.** Make ArchiveX accessible and practical for more users and languages.
+
+**Scope**
+- Full keyboard navigation and focus management; screen reader support; accessible labels and control semantics.
+- High-contrast themes; DPI and display scaling; text resizing; reduced motion.
+- Turkish and English translation review; infrastructure for additional languages; localization persistence.
+- Automated and manual accessibility checks; right-to-left feasibility assessment.
+
+**Workstreams**
+1. Keyboard and focus across all pages.
+2. Screen reader semantics (automation names, roles, live regions) checked with Narrator.
+3. Visual adaptation: high contrast, 100–200 % scaling, text scaling, reduced motion.
+4. Localization: en/tr review, pseudo-localization, resource fallback for new languages.
+5. RTL assessment (ADR only).
+
+**Depends on.** Phase 1 (localization infrastructure, parity tests), Phase 11 (UI), Phases 12–17 (new pages).
+
+**Non-goals.** RTL implementation; shipping new languages beyond infrastructure (optional).
+
+**Data safety and compatibility.** Existing language and theme preferences are preserved after upgrade.
+
+**Acceptance criteria**
+- [ ] Every page is operable keyboard-only with visible focus (documented walkthrough)
+- [ ] Automated accessibility scan reports no errors on any page
+- [ ] Narrator walkthrough of the core flows (add source, search, import, collections, recovery) succeeds
+- [ ] High-contrast themes, 200 % display scaling and 200 % text scaling show no clipped or hidden controls on core pages
+- [ ] Pseudo-localization reveals no hard-coded strings; en/tr parity tests pass
+- [ ] A stored language preference survives upgrade (test)
+
+**Required tests.** Automated accessibility checks per page, localization parity and pseudo-localization tests, preference
+migration test, manual Narrator and keyboard checklists.
+
+**Deliverables.** Required: accessibility checklist and results, localization guide, ADRs. Optional: one additional
+language.
+
+---
+
+## Phase 19 — Advanced file operations
+Status: `[ ]` not started.
+
+**Objective.** Robust, safe workflows for relocating, comparing and cleaning up files.
+
+**Scope**
+- Safe file relocation; copy and move planning; source and destination validation.
+- File and metadata comparison; duplicate review tools; conflict resolution.
+- Operation previews; transaction-like operation records where practical.
+- Recovery from partially completed operations; checksum verification; batch progress.
+- Permission and storage error handling.
+- Carried over: background hashing setting for referenced files.
+
+**Workstreams**
+1. Operation planner: plan → preview → approve → execute → verify → record.
+2. Operation journal with per-step state for resume or compensation.
+3. Cross-volume moves as copy → verify SHA-256 → remove source (Recycle Bin where available).
+4. Comparison and duplicate review on top of Phase 6 detection.
+5. Validation: free space, permissions, name collisions, path rules from Phase 9.
+
+**Depends on.** Phases 9, 10 and 15 (path safety, recovery, storage availability), Phase 6 (duplicates, ADR-049).
+
+**Non-goals.** Atomicity across volumes or network shares (not possible; documented instead); secure erase; editing file
+contents; sync (Phase 16).
+
+**Data safety and compatibility.** Original referenced files are never modified silently; every change to them needs an
+approved plan. A source file is removed only after the copy is verified.
+
+**Acceptance criteria**
+- [ ] Termination at any step of a cross-volume move leaves the source intact or a verified destination — never neither
+- [ ] A source is removed only after a matching SHA-256 at the destination (test)
+- [ ] No referenced file changes without an approved plan (test)
+- [ ] An interrupted operation resumes or compensates according to its journal
+- [ ] The preview matches the executed result for synthetic batches of 10k files
+- [ ] Permission, disk-full and offline errors are reported per item without aborting unrelated items
+
+**Required tests.** Fault injection per step, verification, journal-resume, conflict and validation tests on synthetic
+files; manual cross-volume check with removable storage.
+
+**Deliverables.** Required: ADRs, ARCHITECTURE section on operations, user documentation of guarantees and limits.
+Optional: file-move rule actions for Phase 14 automation through the planner.
+
+---
+
+## Phase 20 — Power tools and advanced workflows
+Status: `[ ]` not started. A feature-development phase — **not** the stable-launch phase.
+
+**Objective.** Advanced productivity for experienced users, discoverable without overwhelming casual users.
+
+**Scope**
+- Bulk renaming with previews; configurable naming templates.
+- Advanced batch workflows; reusable operation presets; workflow templates.
+- Customizable workspaces; cross-collection operations.
+- Detailed operation history; undo/redo for supported operations.
+- Advanced file relationship tools (for example RAW + JPEG pairs, sidecar files, versions).
+- Power-user shortcuts; import/export of workflow configurations.
+- Clear warnings for irreversible actions.
+
+**Workstreams**
+1. Rename engine (templates, metadata tokens, collision detection) executing through the Phase 19 planner.
+2. Command model for undo/redo; each command declares whether it is reversible.
+3. Workflows and presets: versioned, validated configuration, no executable content.
+4. Workspaces and progressive disclosure of advanced features.
+
+**Depends on.** Phase 19 (operation planner and journal), Phase 14 (rules), Phase 11 (UI), Phase 18 (accessible
+shortcuts).
+
+**Non-goals.** Scripting or macro languages; release, signing or distribution work (Check #2); AI features.
+
+**Data safety and compatibility.** Undo is offered only where a tested reversal path exists; everything else is labelled
+irreversible and confirmed. Imported configurations of an unknown version are refused.
+
+**Acceptance criteria**
+- [ ] Every undoable operation has a test that performs, undoes and verifies catalog state and file hashes
+- [ ] Operations without a reversal path show "cannot be undone" and need confirmation
+- [ ] Bulk rename of 10k synthetic files matches its preview; collisions are detected before execution
+- [ ] Imported workflow configurations are validated and cannot contain code
+- [ ] With advanced features not enabled, the default UI is unchanged
+
+**Required tests.** Undo/redo round trips, rename preview equivalence, configuration validation, history tests.
+
+**Deliverables.** Required: ADRs, user documentation of advanced features and undo limits. Optional: shareable workflow
+templates.
+
+---
+
+## Check #2 — Independent final audit and release readiness
+Status: `[ ]` not started. A separate checkpoint after Phase 20 — not a phase and not part of Phase 19 or 20. No release
+date is set; completion is not assumed.
+
+**Purpose.** Decide, based on evidence, whether ArchiveX is ready for public distribution.
+
+- [ ] Comprehensive architecture review
+- [ ] Independent code audit
+- [ ] Security and privacy assessment (threat model re-validated)
+- [ ] Data-integrity verification on synthetic archives
+- [ ] Full regression and performance-regression testing (Phase 8 benchmarks and later baselines)
+- [ ] Clean Windows installation testing (clean VM; Windows 10 and 11)
+- [ ] Upgrade (from every earlier distributed version) and uninstall verification; Start-tile launch
+- [ ] Accessibility verification
+- [ ] Dependency and licensing review
+- [ ] Release signing and packaging review (production certificate, timestamping, protected CI signing, Actions pinned to
+      commit SHAs)
+- [ ] Documentation consistency
+- [ ] Final branding and artwork; distribution channel and update decision (ADR-059)
+- [ ] Version bump for any schema change since the last distributed package
+- [ ] Release candidate evaluation
+- [ ] Go/no-go decision recorded with evidence
+
+**Go/no-go.** Any open data-loss, security or data-integrity finding of high severity means no-go. A no-go lists the work
+needed and Check #2 is repeated for the affected areas.
+
+**Deliverables.** Audit report with findings and evidence, release-candidate results, go/no-go record in
+`docs/PROGRESS.md`.
+
+---
+
+## Phase 21 — Local AI intelligence
+Status: `[ ]` not started. Begins a new development stage after the non-AI roadmap and Check #2; not part of the
+Phase 9–20 sequence.
+
+**Objective.** A privacy-preserving, fully local and optional AI foundation inside ArchiveX.
+
+**Scope**
+- Optional local model runtime integration behind interfaces (ARCHITECTURE §8).
+- Local model management; hardware capability detection; CPU/GPU execution strategy.
+- Optional in-app assistant interface.
+- Natural-language interaction with the existing search tools.
+- Model resource and memory limits.
+- No mandatory internet connection during inference; no external inference APIs.
+- Explicit user control over model downloads and over file-content access.
+- No autonomous destructive file operations.
+
+**Workstreams**
+1. Runtime evaluation and selection (ADR: runtime, license, hardware support, memory model).
+2. Model manager: user-approved download (source, size, license, checksum shown), storage in user data, removal.
+3. Assistant: translates requests into the existing query model and shows the query it runs.
+4. Consent and limits: per-scope file-content access, memory and CPU/GPU caps, cancellation.
+
+**Depends on.** Check #2 concluded; Phase 12 (query model), Phase 9 (threat model), Phase 17 (isolation options), Phase 18
+(accessible assistant UI).
+
+**Non-goals.** Semantic retrieval, embedding indexes, document question answering and automated classification — candidates
+for later phases, not silent additions to Phase 21; cloud or remote inference; bundling model files in the base MSIX;
+telemetry.
+
+**Data safety and compatibility.** AI is off by default; with AI off, ArchiveX behaves as before and loads no model. The
+assistant can only propose actions; any change goes through the existing confirmed flows. AI data is stored separately
+and removable.
+
+**Acceptance criteria**
+- [ ] Inference works with the network disabled, and no network call happens during inference (test)
+- [ ] No model is downloaded without explicit approval; a downloaded model is used only after checksum verification
+- [ ] Memory and resource limits are enforced; a model that does not fit is refused with an explanation
+- [ ] The assistant's tool surface contains no destructive operation (test)
+- [ ] File contents are read only within a scope the user granted
+- [ ] The base MSIX package contains no model files
+
+**Required tests.** Offline inference, network-isolation, consent, limit and tool-surface tests; hardware-detection tests
+with fakes.
+
+**Deliverables.** Required: ADRs, threat-model and privacy updates, model-management documentation. Optional: GPU
+acceleration on supported hardware.
+
+**Later AI candidates (not scheduled):** semantic retrieval, document question answering, automated classification.
