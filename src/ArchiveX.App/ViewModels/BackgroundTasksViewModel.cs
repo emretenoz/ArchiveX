@@ -99,7 +99,7 @@ public sealed partial class BackgroundTasksViewModel : ObservableObject
             var c = await _store.CountAsync();
             CountsText = _l.Format("Tasks_Counts", c.Running, c.Pending, c.Paused, c.Interrupted, c.Failed);
         }
-        catch (Exception ex) when (ex is DbException or InvalidOperationException)
+        catch (Exception ex) when (ex is DbException or InvalidOperationException or IOException)
         {
             Show(InfoBarSeverity.Error, ex.Message);
         }
@@ -176,7 +176,7 @@ public sealed partial class BackgroundTasksViewModel : ObservableObject
 
             await LoadAsync();
         }
-        catch (Exception ex) when (ex is DbException or InvalidOperationException)
+        catch (Exception ex) when (ex is DbException or InvalidOperationException or IOException)
         {
             _logger.LogWarning(ex, "Job action failed");
             Show(InfoBarSeverity.Error, ex.Message);

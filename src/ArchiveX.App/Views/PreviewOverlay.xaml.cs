@@ -537,20 +537,22 @@ public sealed partial class PreviewOverlay : UserControl
     private void OnPlayClick(object sender, RoutedEventArgs e)
     {
         StopMedia();
-        var stream = ViewModel.OpenPlaybackStream();
-        if (stream is null)
-        {
-            return;
-        }
-
         try
         {
+            // Opening the file can fail as well (the file or its drive disappeared since the preview was opened).
+            var stream = ViewModel.OpenPlaybackStream();
+            if (stream is null)
+            {
+                return;
+            }
+
             _playbackStream = stream;
             _mediaSource = MediaSource.CreateFromStream(stream.AsRandomAccessStream(), ViewModel.MediaMimeType);
             Player.Source = _mediaSource;
             Player.Visibility = Visibility.Visible;
         }
-        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or ArgumentException or InvalidOperationException)
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or ArgumentException or InvalidOperationException
+            or IOException or UnauthorizedAccessException or ArchiveX.Application.Preview.PreviewException)
         {
             StopMedia();
             ActionInfo.Message = ex.Message;

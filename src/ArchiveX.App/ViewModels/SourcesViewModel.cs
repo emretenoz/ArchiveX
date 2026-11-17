@@ -78,7 +78,7 @@ public sealed partial class SourcesViewModel : ObservableObject
             IsEmpty = Sources.Count == 0;
             Selected = Sources.FirstOrDefault(s => s.Id == selectedId);
         }
-        catch (Exception ex) when (ex is DbException or InvalidOperationException)
+        catch (Exception ex) when (ex is DbException or InvalidOperationException or IOException)
         {
             Show(InfoBarSeverity.Error, ex.Message);
         }
@@ -125,7 +125,7 @@ public sealed partial class SourcesViewModel : ObservableObject
             Selected = null;
             await LoadAsync();
         }
-        catch (CatalogException ex)
+        catch (Exception ex) when (ex is CatalogException or DbException or InvalidOperationException or IOException)
         {
             Show(InfoBarSeverity.Warning, ex.Message);
         }

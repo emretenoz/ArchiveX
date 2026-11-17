@@ -140,7 +140,7 @@ public sealed partial class CollectionsPage : Page
             DefaultButton = ContentDialogButton.Primary,
         };
 
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary && combo.SelectedItem is FilterOption target && target.Id != node.ParentId)
+        if (await Dialogs.ShowAsync(dialog) == ContentDialogResult.Primary && combo.SelectedItem is FilterOption target && target.Id != node.ParentId)
         {
             await ViewModel.MoveSelectedAsync(target.Id);
         }

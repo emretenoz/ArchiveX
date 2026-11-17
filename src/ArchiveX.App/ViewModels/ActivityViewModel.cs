@@ -96,7 +96,7 @@ public sealed partial class ActivityViewModel : ObservableObject
             _before = page.NextBeforeId;
             HasMore = page.NextBeforeId is not null;
         }
-        catch (Exception ex) when (ex is DbException or InvalidOperationException or ArgumentException)
+        catch (Exception ex) when (ex is DbException or InvalidOperationException or ArgumentException or IOException)
         {
             Message = ex.Message;
             HasMessage = true;

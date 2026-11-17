@@ -120,7 +120,7 @@ public sealed partial class RecoveryPage : Page
             CloseButtonText = _localizer.GetString("Common_Cancel"),
             DefaultButton = ContentDialogButton.Close,
         };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+        if (await Dialogs.ShowAsync(dialog) == ContentDialogResult.Primary)
         {
             await ViewModel.DeleteArtifactsAsync(selected);
         }

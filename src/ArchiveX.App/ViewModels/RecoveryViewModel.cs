@@ -420,7 +420,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
             LoadBackups();
             return v;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or DbException or InvalidOperationException)
         {
             Show(InfoBarSeverity.Error, ex.Message);
             return null;
@@ -447,7 +447,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
 
             return preview;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or DbException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or DbException or InvalidOperationException)
         {
             Show(InfoBarSeverity.Error, ex.Message);
             return null;
@@ -487,7 +487,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
                 ? _l.Format("Recovery_RestoreScheduledWithSafety", safety)
                 : _l.GetString("Recovery_RestoreScheduledRestart"));
         }
-        catch (Exception ex) when (ex is InvalidOperationException or IOException)
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or DbException)
         {
             Show(InfoBarSeverity.Error, ex.Message);
         }
@@ -501,8 +501,10 @@ public sealed partial class RecoveryViewModel : ObservableObject
 
     public async Task CancelScheduledRestoreAsync()
     {
-        _health.CancelScheduledRestore();
-        Show(InfoBarSeverity.Informational, _l.GetString("Recovery_RestoreCancelled"));
+        // The restore is only cancelled when its marker is really gone; otherwise it would still run at the next start.
+        var stillScheduled = !_health.CancelScheduledRestore() && _health.GetScheduledRestore() is not null;
+        Show(stillScheduled ? InfoBarSeverity.Error : InfoBarSeverity.Informational,
+            _l.GetString(stillScheduled ? "Recovery_RestoreCancelFailed" : "Recovery_RestoreCancelled"));
         await LoadAsync();
     }
 
@@ -645,7 +647,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
 
             await LoadAsync();
         }
-        catch (Exception ex) when (ex is DbException or InvalidOperationException)
+        catch (Exception ex) when (ex is DbException or InvalidOperationException or IOException)
         {
             Show(InfoBarSeverity.Error, ex.Message);
         }

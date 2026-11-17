@@ -71,7 +71,7 @@ public sealed partial class SourcesPage : Page
             DefaultButton = ContentDialogButton.Close,
         };
 
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+        if (await Dialogs.ShowAsync(dialog) == ContentDialogResult.Primary)
         {
             await ViewModel.RemoveSelectedAsync();
         }

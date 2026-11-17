@@ -160,7 +160,7 @@ public sealed partial class IntegrityViewModel : ObservableObject
 
             await LoadRunningAsync();
         }
-        catch (Exception ex) when (ex is DbException or InvalidOperationException)
+        catch (Exception ex) when (ex is DbException or InvalidOperationException or IOException)
         {
             _logger.LogWarning(ex, "Integrity overview failed");
             Show(InfoBarSeverity.Error, ex.Message);
@@ -185,7 +185,7 @@ public sealed partial class IntegrityViewModel : ObservableObject
             Show(InfoBarSeverity.Informational, _l.Format(result.Created ? "Integrity_Queued" : "Integrity_AlreadyQueued", ReliabilityText.Kind(request.Kind, _l)));
             await LoadRunningAsync();
         }
-        catch (Exception ex) when (ex is DbException or InvalidOperationException)
+        catch (Exception ex) when (ex is DbException or InvalidOperationException or IOException)
         {
             Show(InfoBarSeverity.Error, ex.Message);
         }

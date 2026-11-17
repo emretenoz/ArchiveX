@@ -13,6 +13,36 @@ internal static class Dialogs
     public static readonly string[] TagColors =
         ["#E74856", "#F7630C", "#FFB900", "#16C60C", "#0E8C96", "#0078D4", "#8764B8", "#E3008C", "#7A7574"];
 
+    private static bool _open;
+
+    /// <summary>
+    /// Shows a dialog unless one is already open. A window can show only one <see cref="ContentDialog"/> at a time: a second
+    /// <c>ShowAsync</c> throws, and the click handlers that end up here are <c>async void</c>, so a double click on "Restore"
+    /// (whose validation takes a while before its dialog appears) or a shortcut pressed while a dialog was open ended the
+    /// process. The second request is answered like "Cancel". UI thread only.
+    /// </summary>
+    public static async Task<ContentDialogResult> ShowAsync(ContentDialog dialog)
+    {
+        if (_open)
+        {
+            return ContentDialogResult.None;
+        }
+
+        _open = true;
+        try
+        {
+            return await dialog.ShowAsync();
+        }
+        catch (System.Runtime.InteropServices.COMException)
+        {
+            return ContentDialogResult.None; // the window is closing, or a dialog this helper does not know about is open
+        }
+        finally
+        {
+            _open = false;
+        }
+    }
+
     public static async Task<string?> PromptTextAsync(XamlRoot root, ILocalizer l, string title, string placeholder, string primary, string? initial = null)
     {
         var box = new TextBox { PlaceholderText = placeholder, Text = initial ?? string.Empty, MinWidth = 320, MaxLength = 200 };
@@ -20,7 +50,7 @@ internal static class Dialogs
         var dialog = Create(root, l, title, box, primary);
         box.TextChanged += (_, _) => dialog.IsPrimaryButtonEnabled = !string.IsNullOrWhiteSpace(box.Text);
         dialog.IsPrimaryButtonEnabled = !string.IsNullOrWhiteSpace(box.Text);
-        return await dialog.ShowAsync() == ContentDialogResult.Primary ? box.Text.Trim() : null;
+        return await Dialogs.ShowAsync(dialog) == ContentDialogResult.Primary ? box.Text.Trim() : null;
     }
 
     /// <summary>Name plus color. Returns null when cancelled.</summary>
@@ -49,7 +79,7 @@ internal static class Dialogs
         var dialog = Create(root, l, title, panel, primary);
         box.TextChanged += (_, _) => dialog.IsPrimaryButtonEnabled = !string.IsNullOrWhiteSpace(box.Text);
         dialog.IsPrimaryButtonEnabled = !string.IsNullOrWhiteSpace(box.Text);
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        if (await Dialogs.ShowAsync(dialog) != ContentDialogResult.Primary)
         {
             return null;
         }
@@ -61,7 +91,7 @@ internal static class Dialogs
     public static async Task<bool> ConfirmAsync(XamlRoot root, ILocalizer l, string title, string content, string primary)
     {
         var dialog = Create(root, l, title, new TextBlock { Text = content, TextWrapping = TextWrapping.Wrap, MaxWidth = 460 }, primary);
-        return await dialog.ShowAsync() == ContentDialogResult.Primary;
+        return await Dialogs.ShowAsync(dialog) == ContentDialogResult.Primary;
     }
 
     /// <summary>Confirmation for consequential actions (restore, cancel, clear): Enter and the highlighted button mean "Cancel".</summary>
@@ -69,7 +99,7 @@ internal static class Dialogs
     {
         var dialog = Create(root, l, title, new TextBlock { Text = content, TextWrapping = TextWrapping.Wrap, MaxWidth = 460 }, primary);
         dialog.DefaultButton = ContentDialogButton.Close;
-        return await dialog.ShowAsync() == ContentDialogResult.Primary;
+        return await Dialogs.ShowAsync(dialog) == ContentDialogResult.Primary;
     }
 
     public static Task ShowErrorAsync(XamlRoot root, ILocalizer l, string message)
@@ -82,7 +112,7 @@ internal static class Dialogs
             CloseButtonText = l.GetString("Common_Ok"),
             DefaultButton = ContentDialogButton.Close,
         };
-        return dialog.ShowAsync().AsTask();
+        return ShowAsync(dialog);
     }
 
     private static ContentDialog Create(XamlRoot root, ILocalizer l, string title, object content, string primary) => new()

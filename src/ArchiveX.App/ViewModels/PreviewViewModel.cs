@@ -201,7 +201,15 @@ public sealed partial class PreviewViewModel : ObservableObject
     /// <param name="position">Zero-based position in the current list, for the "3 / 120" indicator.</param>
     public async Task OpenAsync(Guid itemId, string name, string extension, int position, int count, PreviewOptions? options = null)
     {
+        // Releasing the previous session can really wait (a PDF page still rendering). If another open or a close starts
+        // meanwhile, this request is obsolete: it must not go on to overwrite the newer one's state and session.
+        var request = ++_openRequest;
         await ReleaseSessionAsync();
+        if (request != _openRequest)
+        {
+            return;
+        }
+
         _openCts = new CancellationTokenSource();
         var ct = _openCts.Token;
         _itemId = itemId;
@@ -297,8 +305,11 @@ public sealed partial class PreviewViewModel : ObservableObject
         }
     }
 
+    private int _openRequest;
+
     public async Task CloseAsync()
     {
+        _openRequest++;
         await ReleaseSessionAsync();
         ResetContent();
         IsOpen = false;
@@ -350,9 +361,11 @@ public sealed partial class PreviewViewModel : ObservableObject
                 ImagePixelHeight = image.PixelHeight;
                 DecodedWidth = image.Image.Width;
                 DecodedHeight = image.Image.Height;
-                Image = image.CanAnimate
+                var picture = image.CanAnimate
                     ? await PreviewImages.AnimatedAsync(await image.ReadAnimationAsync(ct))
                     : PreviewImages.FromRaster(image.Image);
+                ct.ThrowIfCancellationRequested(); // another item was opened while the animation was read: show nothing of this one
+                Image = picture;
                 Subtitle += string.Format(CultureInfo.CurrentCulture, " · {0:N0} × {1:N0} px", image.PixelWidth, image.PixelHeight);
                 ImageNote = image.IsDownsampled
                     ? _l.Format("Preview_Downsampled", image.Image.Width.ToString("N0", CultureInfo.CurrentCulture), image.Image.Height.ToString("N0", CultureInfo.CurrentCulture))
@@ -556,10 +569,16 @@ public sealed partial class PreviewViewModel : ObservableObject
         {
             var before = text.Lines.Count;
             await Task.Run(() => text.LoadMoreAsync(ct), ct);
+            if (!ReferenceEquals(_session, text))
+            {
+                return; // another item was opened meanwhile: these lines belong to the previous one
+            }
+
             AppendLines(text, before);
         }
         catch (OperationCanceledException)
         {
+            return;
         }
         catch (PreviewException ex)
         {

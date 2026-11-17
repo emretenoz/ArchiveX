@@ -177,7 +177,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
             var result = await _scheduler.EnqueueAsync(JobRequests.CheckDatabase(JobPriority.User, DatabaseCheckLevel.Quick));
             Show(InfoBarSeverity.Informational, _l.Format(result.Created ? "Integrity_Queued" : "Integrity_AlreadyQueued", ReliabilityText.Kind(JobKind.DatabaseCheck, _l)));
         }
-        catch (Exception ex) when (ex is DbException or InvalidOperationException)
+        catch (Exception ex) when (ex is DbException or InvalidOperationException or IOException)
         {
             Show(InfoBarSeverity.Error, ex.Message);
         }

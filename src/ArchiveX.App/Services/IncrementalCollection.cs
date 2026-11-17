@@ -41,7 +41,24 @@ public sealed class IncrementalCollection<T> : ObservableCollection<T>, ISupport
     public IAsyncOperation<LoadMoreItemsResult> LoadMoreItemsAsync(uint count) =>
         AsyncInfo.Run(_ => LoadNextPageAsync());
 
-    public async Task<LoadMoreItemsResult> LoadNextPageAsync()
+    /// <summary>
+    /// Loads the next page. A caller that arrives while a page is already being loaded gets that same request (it used to
+    /// get an already-completed empty result, so a caller looping "until enough rows are loaded" on the UI thread spun
+    /// forever and the page in flight could never be delivered).
+    /// </summary>
+    public Task<LoadMoreItemsResult> LoadNextPageAsync()
+    {
+        if (_inFlight is { IsCompleted: false } running)
+        {
+            return running;
+        }
+
+        return _inFlight = LoadNextPageCoreAsync();
+    }
+
+    private Task<LoadMoreItemsResult>? _inFlight;
+
+    private async Task<LoadMoreItemsResult> LoadNextPageCoreAsync()
     {
         if (_loading || !HasMoreItems)
         {

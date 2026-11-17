@@ -116,6 +116,6 @@ public sealed partial class BackgroundTasksPage : Page
             CloseButtonText = _localizer.GetString("Common_Close"),
             DefaultButton = ContentDialogButton.Close,
         };
-        await dialog.ShowAsync();
+        await Dialogs.ShowAsync(dialog);
     }
 }

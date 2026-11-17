@@ -738,6 +738,7 @@
   <data name="Recovery_RestoreScheduled" xml:space="preserve"><value>ArchiveX bir sonraki başlatıldığında {0} yedeğinden geri yükleme uygulanacak.</value></data>
   <data name="Recovery_RestoreScheduledRestart" xml:space="preserve"><value>Geri yükleme planlandı. Uygulamak için ArchiveX'i kapatıp yeniden açın.</value></data>
   <data name="Recovery_RestoreCancelled" xml:space="preserve"><value>Planlanan geri yükleme iptal edildi. Hiçbir şey değiştirilmedi.</value></data>
+  <data name="Recovery_RestoreCancelFailed" xml:space="preserve"><value>Planlanan geri yükleme iptal edilemedi: kitaplık klasöründeki kaydı kaldırılamadı. Geri yükleme hâlâ planlı ve bir sonraki açılışta uygulanacak. Klasörü kullanıyor olabilecek programları kapatıp yeniden deneyin.</value></data>
   <data name="Recovery_RestoreApplied" xml:space="preserve"><value>Kitaplık veritabanı {0} yedeğinden geri yüklendi. Önceki veritabanı şurada saklandı: {1}</value></data>
   <data name="Recovery_RestoreNotApplied" xml:space="preserve"><value>{0} yedeğinden geri yükleme uygulanmadı: {1}</value></data>
   <data name="DatabaseState_NotInitialized" xml:space="preserve"><value>Açılmadı</value></data>

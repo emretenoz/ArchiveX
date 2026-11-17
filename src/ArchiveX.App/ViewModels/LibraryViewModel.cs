@@ -1112,7 +1112,7 @@ public sealed partial class LibraryViewModel : ObservableObject
                     _l.Format(key, final.Error ?? string.Empty, ReliabilityText.State(final.State, _l)));
             }
         }
-        catch (Exception ex) when (ex is DbException or InvalidOperationException or JobFailedException)
+        catch (Exception ex) when (ex is DbException or InvalidOperationException or JobFailedException or IOException)
         {
             _logger.LogWarning(ex, "Import job could not be queued or observed");
             ShowMessage(InfoBarSeverity.Error, ex.Message);

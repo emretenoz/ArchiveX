@@ -220,7 +220,7 @@ public sealed partial class CollectionsViewModel : ObservableObject
         nodes.SelectMany(n => AllNodes(n.Children).Prepend(n));
 
     private static bool IsExpected(Exception ex) =>
-        ex is DbException or InvalidOperationException or CatalogException or ArgumentException or FormatException;
+        ex is DbException or InvalidOperationException or CatalogException or ArgumentException or FormatException or IOException;
 
     private void Show(InfoBarSeverity severity, string message)
     {
@@ -341,7 +341,7 @@ public sealed partial class TagsViewModel : ObservableObject
     }
 
     private static bool IsExpected(Exception ex) =>
-        ex is DbException or InvalidOperationException or CatalogException or ArgumentException;
+        ex is DbException or InvalidOperationException or CatalogException or ArgumentException or IOException;
 
     private void Show(InfoBarSeverity severity, string message)
     {

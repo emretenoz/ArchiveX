@@ -101,7 +101,7 @@ public sealed partial class DuplicatesViewModel : ObservableObject
             Analysis = active.Count == 0 ? null : new JobRow(active[0], _scheduler.GetTraits(JobKind.DuplicateAnalysis), _scheduler.GetLiveProgress(active[0].Id), _l);
             IsAnalyzing = Analysis is not null;
         }
-        catch (Exception ex) when (ex is DbException or InvalidOperationException)
+        catch (Exception ex) when (ex is DbException or InvalidOperationException or IOException)
         {
             Show(InfoBarSeverity.Error, ex.Message);
         }
@@ -126,7 +126,7 @@ public sealed partial class DuplicatesViewModel : ObservableObject
             await _scheduler.EnqueueAsync(JobRequests.AnalyzeDuplicates());
             await LoadAsync();
         }
-        catch (Exception ex) when (ex is DbException or InvalidOperationException)
+        catch (Exception ex) when (ex is DbException or InvalidOperationException or IOException)
         {
             Show(InfoBarSeverity.Error, ex.Message);
         }
@@ -141,7 +141,7 @@ public sealed partial class DuplicatesViewModel : ObservableObject
             var added = await _collections.AddItemsAsync(collection.Id, group.ItemIds);
             Show(InfoBarSeverity.Success, _l.Format("Duplicates_Collected", ReliabilityText.N(added), collection.Name));
         }
-        catch (Exception ex) when (ex is CatalogException or DbException or ArgumentException)
+        catch (Exception ex) when (ex is CatalogException or DbException or ArgumentException or InvalidOperationException or IOException)
         {
             _logger.LogWarning(ex, "Creating a collection from a duplicate group failed");
             Show(InfoBarSeverity.Error, ex.Message);
