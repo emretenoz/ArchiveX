@@ -1,0 +1,64 @@
+# ArchiveX data handling and privacy statement
+
+Status: Phase 9 (2026-11-17). This describes what the current code does; it is checked against the code, not a promise for
+future features. Security model: [SECURITY.md](SECURITY.md).
+
+## 1. In short
+
+- ArchiveX works **offline**. It has no telemetry, no analytics, no crash upload, no account and no network code. Nothing
+  leaves your computer unless you copy it somewhere yourself (for example by exporting a diagnostic report).
+- Everything ArchiveX stores is under one data folder: `%LOCALAPPDATA%\ArchiveX` (or the folder named by
+  `ARCHIVEX_DATA_DIR`), plus the vault folder you chose. Installing, updating or uninstalling the package does not remove it
+  (ADR-055); deleting the folders removes all ArchiveX data.
+- Your referenced folders are read, never modified. ArchiveX does not add files to them.
+
+## 2. What is stored, where and for how long
+
+| Data | Contents | Location | Kept |
+|---|---|---|---|
+| Catalog database | File and folder **names and paths**, sizes, timestamps, SHA-256 hashes, tags, collections, descriptions, favourites, availability, recorded media facts (dimensions, duration, codecs, **title/artist/album** from file tags, ≤ 1024 characters each), the **Mark-of-the-Web zone number** of imported files (never the download URLs) | `library\archivex.db` (+ `-wal`, `-shm`) | Until you remove items or delete the folder |
+| Activity history | Short messages naming files and folders (imports, scans, moves, restores) | database | Until the folder is deleted |
+| Background jobs | Job kind, state, progress, error text (may contain paths), the files of an import batch | database | Completed jobs 90 days; failed and cancelled jobs are kept |
+| Import journal | Source path and staging path of each import | database | With the catalog |
+| Database backups | A full copy of the catalog | `library\backups\` | Until you delete them (ArchiveX never deletes backups) |
+| Preserved databases | The catalog that a restore replaced | `library\preserved\before-restore-…\` | Until you delete them |
+| Managed vault | Exact copies of imported files | `<vault>\blobs\…`, `quarantine\` | Until the item is removed and its blob reclaimed |
+| Thumbnails | Small images derived from your files (also of referenced files) | `cache\thumbnails\` | Size-limited (setting); clearable from Settings/Recovery |
+| "Open with" copies | A read-only copy of a vault file you opened with another app | `cache\open\<id>\` | Removed after one day |
+| Logs | Operational events with **full paths and file names**; never file contents, passwords or tokens | `logs\archivex-YYYYMMDD.log` | 14 files, at most 20 MB each |
+| Preferences | Theme, language, thumbnail-cache size | `settings.json` (+ `.bak`) | Until changed |
+| Data version record | ArchiveX versions that opened the library | `archivex-data.json` | With the library |
+
+Windows itself may keep thumbnails of media files in its own thumbnail cache when ArchiveX asks the shell for a video frame or
+album art (ARCHITECTURE §10.7). PDF passwords you type are used once and never stored or logged.
+
+## 3. Logs versus diagnostic reports
+
+- **Logs are local operational records.** They name files and folders because that is what you need to understand a
+  failure on your own machine. They are not uploaded and are not included in diagnostic reports. *Open logs folder* in the
+  Diagnostics page shows them; you can delete them at any time.
+- **Diagnostic reports are meant for sharing** and are redacted by default (ADR-052, ADR-068):
+  - included: versions, Windows and runtime description, database state and checks, counts (items, blobs, jobs, sources),
+    sizes, free space, recent failures with their redacted error text;
+  - replaced: known folders by `<data>`, `<vault>`, `<source-N>`, `%USERPROFILE%`; **nothing you named below them is kept**
+    (only standard profile folders such as `Documents` and ArchiveX's own folder names); any other path by `<path>`; the
+    Windows user name by `<user>`; hashes by `<hash>`;
+  - always masked, even in the detailed export: values that look like passwords, tokens, API keys, cookies or authorization
+    headers;
+  - omitted unless you choose the detailed export (a warning is shown): absolute paths, activity messages.
+  - The report is written only to the file you choose. ArchiveX never sends it anywhere.
+
+## 4. Your controls
+
+- Choose redacted (default) or detailed diagnostic exports; inspect the JSON before sharing it.
+- Clear the thumbnail cache or limit its size (Settings); remove temporary data (Recovery).
+- Delete backups and preserved databases from the data folder when you no longer need them.
+- Remove items and then their referenced folders from the library (files on disk are untouched), or delete the whole data folder.
+- Use BitLocker (or another full-disk encryption) to protect all of the above at rest (ADR-072).
+
+## 5. What ArchiveX does not do
+
+No telemetry or usage statistics; no remote crash reporting; no cloud sync; no advertising identifiers; no reading of
+browser history or credentials; no upload of files or metadata; no download of anything at run time. Future features that
+would add any network use (planned LAN transfer in Phase 16, optional model downloads in Phase 21) require an ADR, an
+update of this document and explicit user action.

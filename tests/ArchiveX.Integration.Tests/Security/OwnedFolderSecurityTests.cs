@@ -364,6 +364,23 @@ public class OwnedFolderSecurityTests
     }
 
     [Fact]
+    public async Task Over_long_paths_are_refused_before_anything_is_written()
+    {
+        using var lib = await CreateAsync();
+        var tooLong = lib.Directory.Combine(string.Join('\\', Enumerable.Repeat(new string('a', 250), 140)), "f.txt"); // > 32,767
+        var badComponent = lib.Directory.Combine(new string('b', 300), "f.txt");                                      // > 255
+
+        foreach (var path in new[] { tooLong, badComponent })
+        {
+            var ex = await Assert.ThrowsAsync<ImportException>(() => lib.Get<IManagedImporter>().ImportAsync(new ImportRequest(path), null, Ct));
+            Assert.Equal(ImportFailure.UnsafePath, ex.Reason);
+        }
+
+        Assert.Empty(await lib.Get<IImportJournal>().GetUnfinishedAsync(Ct)); // not even a journal row
+        Assert.False(Directory.Exists(new VaultLayout(lib.Paths.DefaultVaultDirectory).Staging));
+    }
+
+    [Fact]
     public async Task A_symbolic_link_is_not_imported()
     {
         using var lib = await CreateAsync();

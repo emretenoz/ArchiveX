@@ -1,0 +1,191 @@
+# ArchiveX security model and threat analysis
+
+Status: Phase 9 (2026-11-17). Living document — update it with every change to a trust boundary.
+Related: [PRIVACY.md](PRIVACY.md) (what data exists and where), ARCHITECTURE §8 and §10.7, ADR-067 … ADR-073.
+
+ArchiveX is a single-user, local, offline desktop application. It is **not a sandbox**: it runs with the full rights of the
+signed-in Windows user (MSIX `runFullTrust`, `asInvoker`), decodes files with Windows components inside its own process
+(ADR-037, ADR-073), and protects data with ordinary file-system permissions. What it promises is narrower and is listed
+below together with the tests that check it. Nothing here claims ArchiveX is free of vulnerabilities.
+
+---
+
+## 1. Assets
+
+| Asset | Why it matters |
+|---|---|
+| Referenced files (the user's own folders) | Originals. ArchiveX must never change, move or delete them. |
+| Managed vault (`blobs/`, `quarantine/`) | Possibly the only copy after an import. Content-addressed, verified, read-only. |
+| Library database (`library\archivex.db`, backups, preserved databases) | Catalog, tags, collections, history. |
+| Metadata and names | File and folder names, tags, descriptions, paths: personal information. |
+| Diagnostics and logs | Can reveal names and folder structure if they leave the machine. |
+| The user's session | Code execution as the user (for example by launching a disguised script) is the worst outcome. |
+
+## 2. Attackers and failure sources considered (in scope)
+
+1. **A malicious or malformed file** placed in a referenced folder or imported: hostile image/PDF/media/text content, lying
+   size fields, huge metadata, invalid encodings, misleading names (bidi overrides, wrong extensions, device names).
+2. **A hostile folder structure**: junctions, symbolic links and mount points inside referenced folders; names that collide
+   with ArchiveX's own folder names; very deep or very long paths.
+3. **Another party with write access to a folder ArchiveX reads or writes** — a shared/synced folder (OneDrive, Dropbox), a
+   network share, or a secondary NTFS drive (Windows grants *Authenticated Users* "Modify" on new folders there by default) —
+   who can rename files, swap a folder for a junction, or plant files, **including while an operation runs**.
+4. **Crashes, power loss, full disks, locked or read-only files, offline drives** (reliability failures that must not turn
+   into data loss or unsafe recovery).
+5. **The user sharing a diagnostic report** with someone else.
+
+**Out of scope (non-goals, milestone Phase 9):** an administrator; malware already running as the same user (it can do
+anything ArchiveX can); anti-malware scanning; plugin sandboxing (Phase 17); network attackers (ArchiveX has no network
+features); physical theft of an unlocked machine. Encryption at rest is assessed in §8, not implemented.
+
+## 3. Trust boundaries and controls
+
+| # | Boundary | Untrusted input crossing it | Controls (component) | Tests |
+|---|---|---|---|---|
+| B1 | User folders → scanner | names, attributes, links, cloud placeholders | Read-only directory listing; links never followed; placeholders never hydrated; root validated by `PathPolicy`; overlap with vault/data checked **as written and as resolved** (junction, `subst`, 8.3) | `FolderScannerTests`, `OwnedFolderSecurityTests.An_alias_of_the_vault…`, `Unsafe_folder_paths_are_refused_at_registration` |
+| B2 | File → importer → vault | source path, bytes, link status, Mark-of-the-Web | `PathPolicy` on the source; links refused; vault containment as written and as resolved; `OwnedDirectory` for staging/blobs/quarantine; copy → flush → independent SHA-256 re-read → rename **by handle** into a pinned folder; zone number recorded (never URLs) | `ManagedImporterTests`, `OwnedFolderSecurityTests` (junction before/during import, quarantine, device paths, ADS, aliases), `ExternalOpenSecurityTests.Mark_of_the_web…` |
+| B3 | File → decoders (preview, thumbnails, facts) | file contents and metadata | Content-signature detection; size and pixel limits before decoding; downsampling; timeouts; cancellation; read-only shared opens; changed-during-read detection; tag text clipped (1024 chars) | Preview test suite, `MalformedCorpusTests` |
+| B4 | ArchiveX → Windows shell ("Open with") | the path that Windows will launch | Click required; decision **at launch time** on the launched path's extension, the shown name and the bytes (`LaunchPolicy`, PE detection), plus `AssocIsDangerous`; vault blobs never handed out (read-only copy in an owned folder, Mark-of-the-Web restored) | `ExternalOpenSecurityTests` |
+| B5 | Database and state files → ArchiveX | catalog rows, journal rows, restore marker, settings, data-version marker, smart filters | Parameterized SQL only; FTS text reduced to quoted terms; typed `System.Text.Json` (no polymorphic types); journal staging paths deleted only in the exact form ArchiveX creates; restore marker must name a regular `.db` in the backups folder; state files over 1 MiB are not parsed; newer schemas refused untouched (ADR-056) | `SearchTests`, `FilterQueryTests`, `PersistentInputSecurityTests`, `OwnedFolderSecurityTests.Recovery_…`, `…restore_marker…`, `JsonSettingsStoreTests` |
+| B6 | ArchiveX-owned folders ↔ other writers | junctions and files planted in `vault\…`, `cache\…`, `library\backups`, `library\preserved` | `OwnedDirectory`: real folders only below the anchor, folder chain pinned (no rename/replace while in use), delete/rename by handle with a final-path parent check | `OwnedDirectoryTests`, `OwnedFolderSecurityTests` |
+| B7 | Names and metadata → UI | bidi overrides, control characters, malformed UTF-16, huge values | `UntrustedText.ForDisplay` for every displayed item/tag/collection/source/location name and fact; user-entered tag and collection names refuse such characters | `UntrustedTextTests` |
+| B8 | ArchiveX → diagnostic report | paths, names, hashes, secrets in error texts | Redacted by default (ADR-052, ADR-068): known roots → placeholders, nothing user-named below them, other paths → `<path>`, hashes → `<hash>`, user name → `<user>`, secrets always masked; written only where the user picks; never uploaded | `RedactionTests`, `DiagnosticsPrivacyTests`, `CleanupAndDiagnosticsTests` |
+| B9 | Environment → ArchiveX | `ARCHIVEX_DATA_DIR` | Validated by `PathPolicy`; an unusable value fails start-up instead of falling back to the real profile | — (documented; changing process environment in tests is global) |
+| B10 | Package → system | MSIX identity, capabilities | `runFullTrust` + `unvirtualizedResources` only; no protocol or file-type activation, no broad file-system capability, no elevation; development certificate local and non-exportable (ADR-057) | `ReleaseConfigurationTests` |
+
+There is **no** network code, local IPC (pipes, sockets, COM servers), URI handler, command-line parsing, plugin loading or
+dynamic code execution in ArchiveX (verified by search for the relevant APIs in Phase 9).
+
+## 4. STRIDE summary
+
+| Threat | Where | Status |
+|---|---|---|
+| **S**poofing | Misleading file names (bidi overrides, double extensions) | Display neutralized (B7); launch decided on the real path (B4) |
+| **T**ampering | Originals | Never opened for writing; immutability test over every read-side feature |
+| | Vault/cache/backup folders swapped for links | Refused (B6) |
+| | Database/state files edited by another party | Treated as data (B5); restore and journal paths validated |
+| **R**epudiation | — | Activity history is a convenience log, not an audit trail; not a security control |
+| **I**nformation disclosure | Diagnostic exports | Redaction (B8) |
+| | Logs | Local only; contain paths and names (PRIVACY.md §3) |
+| | Mark-of-the-Web URLs | Never stored (zone number only) |
+| **D**enial of service | Malformed/huge files and metadata | Bounds, timeouts, cancellation, clipped text, capped state files (B3, B5) |
+| | Decoder crash | Can still terminate the process (ADR-037/073); the catalog is unaffected |
+| **E**levation of privilege | Launching a disguised program/script | Refused (B4); `AssocIsDangerous` as a second opinion |
+| | ArchiveX itself | Never requests administrator rights |
+
+## 5. Filesystem entry points (acceptance criterion 2)
+
+Every operation that writes, moves or deletes goes through `PathPolicy` (lexical rules) and `OwnedDirectory`
+(handle-based ownership). Read-only operations validate with `PathPolicy` and follow the link policy in §6.
+
+| Entry point | Writes / deletes | Validation | Link policy |
+|---|---|---|---|
+| Folder registration | none (catalog only) | `PathPolicy`; overlap with data, vault and other sources as written and resolved | root may be a link chosen by the user |
+| Scan | none (catalog only) | root from the catalog | links below the root never followed; placeholders not hydrated |
+| Import (source) | none on the source | `PathPolicy`; not a link; outside the vault (written and resolved) | link refused; cloud placeholder read (user-initiated) |
+| Copy into vault | staging file, blob, quarantine move | `OwnedDirectory` (`staging`, `blobs\ab\cd`, `quarantine`) | any reparse point below the vault root refused |
+| Vault relocation | creates the folder | `PathPolicy`; not a drive/share root; not overlapping data folders (except the default vault), sources (resolved) | anchor may be a link |
+| Open with | "open" copy for vault items | `LaunchPolicy` + content + `AssocIsDangerous` at launch; copy via `OwnedDirectory` (`cache\open\<guid>`) | file-level links are never resolved as available (preview `Link` status) |
+| Import recovery | staging files | exact staging name form; pinned `staging` | staging that is a link: nothing deleted, reported |
+| Temporary-data cleanup | staging files, open copies | re-validated per item, by handle | link folders skipped; a GUID folder swapped for a link is not entered |
+| Thumbnail cache store / trim / clear | cache entry files | key format + `OwnedDirectory` bucket | bucket that is a link refused |
+| Database backup | backup file | `PathPolicy`; backups folder pinned | `library\backups` that is a link refused |
+| Restore (start-up) | moves live DB into `preserved\…`, copies backup in | marker path: regular `.db` inside backups (written and resolved), not a link; folders pinned; moves by handle | link refused |
+| Diagnostics export | report file | `PathPolicy`; not a folder; temp file + rename | destination chosen by the user |
+
+## 6. Reparse-point policy (ADR-067)
+
+- **Below an ArchiveX anchor** (data folder, vault folder) every folder ArchiveX writes into must be a real directory. A
+  junction, symbolic link, mount point or other reparse point there is refused with an explained error
+  (`UnsafePathException`, import failure `UnsafePath`), never followed and never "repaired".
+- **The anchor itself** may be a junction: that is the user's decision (for example a vault on another drive).
+- **Deletion** is by handle with `FILE_FLAG_OPEN_REPARSE_POINT`: a link is removed as a link; its target is never touched.
+- **Pinning**: folders of an `OwnedDirectory` are opened with `FILE_LIST_DIRECTORY` and without `FILE_SHARE_DELETE`; while
+  ArchiveX uses them they cannot be renamed, deleted or replaced. (Attribute-only handles do not pin — verified.)
+- **Referenced folders** are read, never written: links are not followed by the scanner; previews report a link as `Link` and
+  do not read it; cloud placeholders are reported as online-only (ADR-040).
+
+Canonicalization is not a defence against races on its own; the guarantees above come from handles. The remaining races
+are listed in §9.
+
+## 7. Findings (Phase 9 review)
+
+Severity: impact × exploitability for the in-scope attackers of §2. *Code-level findings* were reproduced by a test that
+failed before the fix (where marked ✔) or by direct analysis of the code.
+
+| ID | Severity | Finding | Fix | Regression tests |
+|---|---|---|---|---|
+| F-01 | **High** | "Open with" decided from the item's name while Windows launches by the path's extension. A referenced file renamed in place (same size and time → same item) from `report.txt` to `report.bat` was started as a batch file; text-only scripts were not caught by content detection. Needs write access to a referenced folder plus one click. ✔ | Decision at launch time on launched path + shown name + bytes; larger block list; `AssocIsDangerous` | `ExternalOpenSecurityTests` |
+| F-02 | Medium | ArchiveX-owned folders were written and deleted by path. A junction planted (or swapped in during an operation) in `vault\staging`, `vault\blobs\…`, `quarantine`, `cache\open\<guid>`, `cache\thumbnails\xx` or `library\backups` redirected writes, moves and deletes elsewhere; cleaning a swapped "open with" folder deleted every top-level file of the target and cleared its read-only flag. Needs write access to the data or vault folder (secondary drive, share). | `OwnedDirectory` everywhere ArchiveX writes or deletes | `OwnedDirectoryTests`, `OwnedFolderSecurityTests` |
+| F-03 | Medium (privacy) | Redacted diagnostics replaced only the known root: folder and file names below a referenced folder or the profile, and blob hashes, were exported — contrary to ADR-052. The existing test missed it because it compared escaped JSON. ✔ | Collapse below placeholders, hashes, other path spellings (ADR-068) | `RedactionTests`, `DiagnosticsPrivacyTests` |
+| F-04 | Medium | Importing copies only the main stream, dropping Mark-of-the-Web; "open with" copies of downloaded documents opened without SmartScreen / Protected View. | Zone number recorded at import, written back on the copy (ADR-070) | `ExternalOpenSecurityTests.Mark_of_the_web…` |
+| F-05 | Low | Title/artist/album from tags inside files were stored and displayed at any length. | Clipped to 1024 characters; displayed through `UntrustedText` | `MalformedCorpusTests` |
+| F-06 | Low | `settings.json`, `archivex-data.json` and restore markers were read whole into memory. | Files over 1 MiB are quarantined or ignored | `JsonSettingsStoreTests.An_oversized…` |
+| F-07 | Low | Journal staging paths were deleted when they merely ended in `.partial` under `staging` (including stream names); the restore marker's backup path was not re-checked at start-up. | Exact staging-name form; marker must name a regular `.db` in the backups folder (written and resolved) | `OwnedFolderSecurityTests.Recovery_…`, `…restore_marker…` |
+| F-08 | Low | Overlap checks were lexical: a junction/`subst`/8.3 alias of the vault or data folder could be registered as a referenced folder, and a vault blob could be "imported" through an alias. | Resolved overlap and containment | `OwnedFolderSecurityTests` |
+| F-09 | Low | Names with bidi overrides or control characters were displayed as-is (spoofing) and accepted for tags/collections. | Display neutralization; validation of user-entered names (ADR-071) | `UntrustedTextTests` |
+| F-10 | Low | Device paths (`\\.\`, `\\?\GLOBALROOT`), alternate data streams and reserved names were accepted at import, registration, vault relocation and export. | `PathPolicy` | `PathPolicyTests`, `OwnedFolderSecurityTests`, `DiagnosticsPrivacyTests` |
+| T-1 | Info (tests) | `TestDirectory` cleared read-only flags recursively through junctions — a test helper could have touched files outside its folder once link tests existed. | Links skipped | — |
+
+**Reviewed and not vulnerable** (no change needed): SQL is parameterized everywhere; the only spliced fragments are constants
+and allow-listed column names (analyzer CA2100 hits in `SqliteHelpers`/`StatementCache` are the central helpers; every call
+site was reviewed); FTS input is reduced to quoted alphanumeric prefix terms (≤ 16 terms, ≤ 256 characters); JSON uses
+typed `System.Text.Json` contracts without type-name handling; no `BinaryFormatter`, reflection loading or dynamic code; no
+network, IPC, URI or command-line surface; PDF passwords are never stored or logged; logs contain no file contents or secrets;
+shell calls other than "Open with" are `explorer.exe` with a single argument or a constant HTTPS URL.
+
+**Static analysis and dependencies (2026-11-17).** The build enforces `latest-recommended` analyzers with warnings as errors. A
+one-off `latest-all` pass found, in security/reliability categories, only CA2100 (reviewed above), CA2000 (three ownership
+transfers, false positives), CA5392 (fixed in `MainWindow`; the other hit is generated Windows App SDK code) and CA1031
+(intentional catch-alls at UI boundaries). `dotnet list package --vulnerable --include-transitive` reported no known vulnerable
+package. Newer patch versions exist (Windows App SDK 2.6.5, SDK BuildTools, xunit.v3 4.0.3) and major 11.0 versions of the
+Microsoft.Extensions/Data.Sqlite packages; none fixes a published vulnerability, so none was upgraded in this phase (a clean
+scan does not mean the dependencies are free of vulnerabilities).
+
+## 8. Encryption (assessment only — ADR-072)
+
+Not implemented. BitLocker (or another full-volume encryption) is the recommended protection for data at rest; app-level vault
+encryption is deferred with a design sketch and its costs in ADR-072. Incomplete encryption would be worse than none.
+
+## 9. Residual risks and limitations (accepted, documented)
+
+1. **In-process decoders** (WIC, Windows.Data.Pdf, Media Foundation, shell property handlers): a codec bug can crash or, in the
+   worst case, compromise the ArchiveX process. Mitigated by limits and timeouts; isolation is planned (ADR-073, Phase 13).
+2. **Launch block list**: an unusual extension with a code-running handler that neither the list nor `AssocIsDangerous`
+   knows could still be launched after a click. Windows SmartScreen and the handler's own protections remain.
+3. **Swap between check and launch**: someone with write access to a referenced folder can replace a file's *content*
+   between ArchiveX's check and `ShellExecute` (the extension cannot change without a rename, which changes the path).
+4. **Reads through links in referenced paths**: if a folder *inside* a referenced path is later replaced by a junction,
+   previews read through it. Reads only; nothing is written. The next scan reports the change.
+5. **Network shares**: handle-based guarantees depend on the server honouring share modes and rename/delete-by-handle
+   semantics; deletions fall back to `FileDispositionInfo` where the extended form is not supported.
+6. **Thumbnail LRU touch** updates the write time of `<64 hex>.axt` files by path (metadata only).
+7. **Logs** keep full paths and file names for 14 files / 20 MB each (PRIVACY.md); they never leave the machine on their own.
+8. **No encryption at rest** (§8); the database, vault and cache are protected by the user's Windows account permissions.
+9. **Mark-of-the-Web** is recorded only for files imported from Phase 9 on; earlier vault items have no recorded zone.
+10. **`ARCHIVEX_DATA_DIR`** is honoured in Release builds (needed for isolated checks); anyone who can set the user's
+    environment is already the same user.
+11. **Microsoft Defender** blocks reading files named with a right-to-left override and an executable extension; the test
+    corpus therefore uses a non-executable disguised name (environment note, not an ArchiveX control).
+
+## 10. Operational assumptions
+
+- One Windows user per data folder; the data folder lives in `%LOCALAPPDATA%` (private to the user) unless redirected.
+- If the data folder or vault is placed where other users can write (secondary drive root, share), ArchiveX refuses links it
+  finds there but cannot stop other users from deleting or corrupting files they have permission to change; integrity
+  verification will report such damage.
+- The development signing certificate stays in the local certificate store and outside the repository (ADR-057); `.pfx`,
+  `.cer`, `.pvk`, `.snk` and packages are ignored by Git.
+
+## 11. User-visible behaviour changes in Phase 9
+
+- "Open with the default app" may refuse files it opened before (renamed scripts, programs with document names, disk images,
+  Python/Ruby/Perl/shell scripts, Office add-ins).
+- Importing a symbolic link, a device path or a stream path is refused (`UnsafePath`); so is any import while a vault folder is
+  a link.
+- Registering a folder that is an alias of the vault or data folder is refused; the vault cannot be a drive root or be placed
+  among ArchiveX's data folders (except the default location).
+- Tag and collection names with control or text-direction override characters are refused; such characters in file names are
+  shown as "�".
+- Redacted diagnostic reports no longer contain folder/file names below referenced folders or the profile, nor hashes.
+- "Open with" copies of downloaded files carry their Mark-of-the-Web again.

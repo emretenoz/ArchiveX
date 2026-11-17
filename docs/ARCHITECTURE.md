@@ -1,6 +1,6 @@
 # ArchiveX Architecture
 
-Status: living document. Last updated: 2026-11-17 (Phase 8).
+Status: living document. Last updated: 2026-11-17 (Phase 9).
 
 ArchiveX is a local-first digital asset management and archival application for Windows.
 It manages two kinds of content in one library:
@@ -106,8 +106,11 @@ removed by installing, upgrading or uninstalling the package. Distribution archi
 
 ### 5.2 Managed import pipeline (`ManagedImporter`, Storage)
 
-1. Validate the source (absolute path, exists, not inside the vault); check free space (file + 64 MiB margin).
-   Nothing is written if these fail — not even a journal entry.
+1. Validate the source (ordinary absolute path by `PathPolicy`, exists, not a symbolic link, not inside the vault as written
+   or as resolved through junctions/`subst`/8.3 names); check free space (file + 64 MiB margin); read the Mark-of-the-Web
+   zone number (ADR-070). Nothing is written if these fail — not even a journal entry. Phase 9: every vault folder is opened
+   through `OwnedDirectory` (ADR-067); a link below the vault root stops the import (`ImportFailure.UnsafePath`), and the
+   staging folder stays pinned for the whole import; the final rename and quarantine moves go through the file's handle.
 2. Write a **recovery journal** entry (`ImportJobs`, state Running) *before* touching the filesystem.
 3. Open the source read-only (`FileShare.Read`, so no writer can change it mid-copy) and stream it to
    `staging/<guid>.partial` while hashing (pooled 1 MiB buffer; any file size; staging file pre-allocated).
@@ -300,8 +303,18 @@ Enum numeric values that are persisted are pinned by `EnumContractTests`.
 
 - Serilog, file sink, invariant culture formatting. Logs contain operational metadata only:
   never file contents, never secrets. File paths may appear in logs and are treated as sensitive local data.
+  Logs are local operational records; shareable diagnostics are the redacted report (§11.7, ADR-068).
 - No telemetry, no network calls, no account. Any future AI integration is optional and behind interfaces.
-- Runs `asInvoker`; administrator rights are never requested.
+  Planned exceptions (user-started LAN transfer in Phase 16, user-approved model downloads in Phase 21) each need an ADR and
+  an update of this section and of `docs/PRIVACY.md`.
+- Runs `asInvoker`; administrator rights are never requested. MSIX `runFullTrust` is install integrity, not a sandbox.
+- Threat model, trust boundaries, filesystem entry points and residual risks: `docs/SECURITY.md`. What is stored where and
+  for how long: `docs/PRIVACY.md`.
+- One validation component (`ArchiveX.Application.Security`, ADR-067): `PathPolicy` (lexical rules for every externally
+  supplied path), `SafeFileSystem` (inspection and resolved overlap by handle), `OwnedDirectory` (writes and deletes inside
+  ArchiveX's folders: no reparse points below the anchor, pinned folder chain, delete/rename by handle), `LaunchPolicy`
+  ("open with", ADR-069), `ZoneIdentifier` (Mark-of-the-Web, ADR-070). Display of untrusted names: `UntrustedText`
+  (Domain, ADR-071).
 
 ## 9. Testing strategy
 
@@ -399,11 +412,17 @@ version" or "recorded on … — not reachable now". `content.text` (search) is 
 - Every file is treated as untrusted. Previews decode, they never execute: no scripts, macros, HTML rendering,
   PDF JavaScript/forms, or shell verbs. HTML and Markdown are shown as source.
 - **Decoders run inside the ArchiveX process** (WIC, Windows.Data.Pdf, Media Foundation, shell property handlers).
-  There is no separate sandbox process in Phase 5 (ADR-037); mitigations are signature checks, header-based size
-  limits, downsampled decoding, timeouts and cancellation. A decoder bug in Windows could still crash ArchiveX.
+  There is no separate sandbox process (ADR-037; re-decided in ADR-073: background decoding moves to a restricted worker
+  process in Phase 13); mitigations are signature checks, header-based size limits, downsampled decoding, timeouts and
+  cancellation. A decoder bug in Windows could still crash ArchiveX. Phase 9 adds a malformed-input corpus test and clips
+  text facts from file tags to 1024 characters.
 - Shell thumbnails (video frames, album art) may populate Windows' own thumbnail cache; nothing else is written.
-- "Open with the default app" needs a click. Programs and scripts (by extension or by content) are never launched.
-  Vault blobs are never handed out: a read-only, named temporary copy is opened instead.
+- "Open with the default app" needs a click. Programs and scripts (by extension or by content) are never launched; since
+  Phase 9 the decision is made at launch time on the launched path, the shown name and the bytes, plus `AssocIsDangerous`
+  (ADR-069). Vault blobs are never handed out: a read-only, named temporary copy is opened instead, created in an owned
+  folder and marked with the original's Mark-of-the-Web zone when one was recorded (ADR-070).
+- Names, tags and facts are displayed through `UntrustedText.ForDisplay`: bidi overrides and control characters are shown
+  as U+FFFD, never applied (ADR-071).
 - PDF passwords are passed to the renderer for one attempt and are not stored, logged or kept in the control.
 
 ## 11. Reliability, integrity and diagnostics (Phase 6)
@@ -534,7 +553,9 @@ the user chooses (temp file + rename) and never uploaded. **Redaction by default
 `<source-N>`, `%USERPROFILE%`; any other absolute or UNC path becomes `<path>`; the Windows user name becomes `<user>`;
 secret-looking values (password, token, API key, authorization/bearer, cookie) are always masked, even in detailed exports.
 File names, hashes, job payloads/subjects and activity messages are omitted unless the user opts in to the detailed export
-(a warning is shown).
+(a warning is shown). Phase 9 (ADR-068): nothing the user named survives below a placeholder (below `<source-N>` everything
+becomes `<path>`; below `%USERPROFILE%` only standard folder names; below `<data>`/`<vault>` only ArchiveX's own names);
+64-hex values become `<hash>`; forward-slash and `file:` paths are removed. The export destination passes `PathPolicy`.
 
 ### 11.8 Resource limits
 | Resource | Limit |

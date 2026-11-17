@@ -14,7 +14,7 @@ namespace ArchiveX.Preview.Tests.Fixtures;
 /// <summary>A real library (SQLite, vault, preview engine) in an isolated directory, with synthetic files only.</summary>
 internal sealed class PreviewHost : IDisposable
 {
-    private PreviewHost(TestLibrary library) => Library = library;
+    internal PreviewHost(TestLibrary library) => Library = library;
 
     public TestLibrary Library { get; }
 

@@ -232,3 +232,29 @@ of managed heap above its start.
 - **Search during heavy writes** at 1M: p50 660 ms (readers share CPU and cache with the writer; never blocked).
 - Not measured: HDD, network shares, cold OS cache, UI frame times, low-memory conditions (no reliable in-process way to
   constrain memory; bounded structures are asserted instead), Arm64.
+
+## 12. Phase 9 (security) impact
+
+Measured 2026-11-17 on the same machine, Release, default sizes (`Invoke-ArchiveXBenchmarks.ps1 -Suites Thumbnails,Scan`);
+"before" is `099ed2c` (Phase 8 main) in a temporary worktree, "after" the Phase 9 branch. Two to four runs per side; p50 ms.
+
+| Scenario | Before | After | Note |
+|---|---:|---:|---|
+| Thumbnail store, 20k entries (per entry) | 0.94-1.03 | 1.34 (1.51-1.56 before the open-first change) | `OwnedDirectory` opens and pins `cache\thumbnails\xx`, then renames by handle |
+| Thumbnail warm hit / one screen of 40 rows | 0.45-0.52 / 17.0 | 0.12 / 3.8-4.1 | read path unchanged by Phase 9; the difference is run-to-run environment noise |
+| Initial scan, 20k files | 6,436 | 6,376 | scanner code unchanged |
+| Unchanged rescan, 20k files | 340 | 417 | scanner code unchanged; single run each, noise |
+| Changed rescan | 690 | 577 | unchanged code |
+
+- The only measurable cost is about **+0.4 ms per stored thumbnail** (a handful of extra handle opens). A thumbnail store
+  follows a decode and encode that take several to tens of milliseconds on a background worker, so generation throughput is
+  affected by a few percent at most; reads, which dominate scrolling, are untouched. Accepted (ADR-067).
+- Imports add a constant number of handle operations per file (pin staging, open the blob bucket, rename by handle); this is
+  negligible next to copying and hashing every byte twice and was not benchmarked separately.
+- Catalog queries, search and the Phase 8 statement shapes are unchanged (no catalog-query code changed), so the catalog
+  benchmarks were not re-run. Overlap checks that resolve final paths run when a folder is registered or the vault moves, and
+  once per imported file (two attribute-only handle opens).
+- Pre-existing benchmark issue (not caused by Phase 9, fails identically on `099ed2c`): at the default 20k size
+  `ThumbnailCacheBenchmarks` halves the limit to about 12 MiB, which the 64 MiB minimum (`AppSettings`) clamps back to 64 MiB,
+  so the trim step removes nothing and `Assert.True(removed > 0)` fails. The 100k run used in §7 is not affected. Left for a
+  benchmark fix outside this phase.

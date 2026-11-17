@@ -223,7 +223,7 @@ Store codecs (reported as "not supported" when missing). The Integration test pr
 because it references Preview.
 
 ### ADR-037 — No separate decoder process in Phase 5
-**Date:** 2026-11-16 · **Status:** Accepted (revisit)
+**Date:** 2026-11-16 · **Status:** Accepted (re-decided in ADR-073)
 **Context:** Isolating decoders in a restricted worker process (job object, memory limit, AppContainer) is the
 strongest defence against malicious files, but needs an IPC protocol, process lifetime management and packaging work.
 **Decision:** Decoders run in-process. Mitigations: content-signature detection, refusal of oversized files and of
@@ -260,7 +260,7 @@ identity and time they were read. No schema change was needed; `content.text` (s
 needs no update. Full-text extraction of document contents is left to the Phase 6 job engine.
 
 ### ADR-042 — "Open with" never exposes vault blobs and never runs programs
-**Date:** 2026-11-16 · **Status:** Accepted
+**Date:** 2026-11-16 · **Status:** Accepted (extended by ADR-069)
 **Decision:** Referenced items open in place; managed items open as a read-only copy named like the item under
 `<root>\cache\open\<guid>\` (removed after a day). Executable and script types — by extension or by detected content —
 are refused; only "Show in folder" is offered for referenced files.
@@ -336,7 +336,7 @@ details. The UI renders a localized template per `kind` and falls back to the st
 Migration 0004 backfills categories/results of existing rows from their kind.
 
 ### ADR-052 — Diagnostics are redacted by default and never leave the machine on their own
-**Date:** 2026-11-16 · **Status:** Accepted
+**Date:** 2026-11-16 · **Status:** Accepted (refined by ADR-068)
 **Decision:** The export replaces known roots with placeholders, any other path with `<path>`, the user name with `<user>`,
 masks secret-looking values always, and omits file names, hashes, job payloads and activity messages unless the user opts in
 (with a warning). The report is written only to a location the user picks. No upload exists.
@@ -460,3 +460,97 @@ on hard disks (the job engine deliberately has one disk slot) and SQLite has one
 **Decision:** The walk queues a batch and continues while it commits; the next flush waits for it (two batches in memory at most).
 Directory listing stays single-threaded.
 **Consequences:** Bounded memory and machine load; throughput gains come from overlap and cheaper writes, not more threads.
+
+### ADR-067 — One path-validation component; handle-based ownership of ArchiveX folders
+**Date:** 2026-11-17 · **Status:** Accepted
+**Context:** Phase 9 found writes, moves and deletes in ArchiveX's own folders done by path, so a junction placed there (or
+swapped in during an operation) redirected them; overlap checks were lexical; device paths and streams were accepted.
+**Decision:** `ArchiveX.Application.Security` holds the only rules: `PathPolicy` (lexical: absolute Win32 paths only, `\\?\`
+folded, device namespace, alternate data streams, reserved names, trailing dots/spaces, traversal components, invalid
+characters and length refused; component-wise case-insensitive containment), `SafeFileSystem` (inspection and final paths by
+handle; resolved overlap) and `OwnedDirectory` (below an anchor every folder must be a real directory; the chain is opened with
+`FILE_LIST_DIRECTORY` without `FILE_SHARE_DELETE`, which pins it; files are created with `CreateNew`, deleted with
+`FileDispositionInfoEx` and renamed with `NtSetInformationFile` through their own handle after a final-path parent check). The
+anchor (data folder, vault folder) may be a junction chosen by the user. Every writer uses it: importer, recovery, staging and
+"open with" cleanup, temporary copies, thumbnail cache, backups, restore. The code lives in Application (net10.0) because
+Storage, Preview and Infrastructure may not reference each other; it is Windows-only like the rest of ArchiveX.
+**Consequences:** A link inside ArchiveX's folders is refused with an explained error (`ImportFailure.UnsafePath`, additive enum
+value) instead of followed. A few extra handle opens per import, thumbnail store and delete (measured, docs/PERFORMANCE.md §12).
+Read-only paths in referenced folders keep their Phase 3/5 link policy. Threat model and entry-point matrix: docs/SECURITY.md.
+
+### ADR-068 — Redaction removes everything user-named below known roots (refines ADR-052)
+**Date:** 2026-11-17 · **Status:** Accepted
+**Context:** ADR-052 promises that redacted reports omit file names, but only the root of a path was replaced, so names below a
+referenced folder or the profile survived (`<source-1>\2026\tapu.pdf`), as did blob hashes.
+**Decision:** After root substitution, a path tail below `<source-N>` becomes `<path>`; below `%USERPROFILE%` only standard
+profile folder names are kept; below `<data>`/`<vault>` only ArchiveX's layout and generated names (`library`, `blobs`, bucket and
+GUID names, `archivex-*.db`). 64-hex values become `<hash>`; forward-slash drive paths and `file:` URIs are removed; a regex
+timeout withholds the text. The detailed (opt-in) export is unchanged.
+**Consequences:** Redacted reports are less specific about locations inside the data folder; detailed exports remain available.
+
+### ADR-069 — "Open with" is decided at launch time on the launched path (extends ADR-042)
+**Date:** 2026-11-17 · **Status:** Accepted
+**Context:** Windows picks the handler from the launched path's extension; a referenced file renamed in place keeps its item and
+name, so a check based on the item allowed `report.txt` → `report.bat` to run.
+**Decision:** `PrepareExternalOpenAsync` refuses when the launched path or the shown name has a program, script, shortcut,
+installer, Office add-in or disk-image extension (`LaunchPolicy`), when the path is not an ordinary file path, or when the bytes
+are a PE executable; `ExternalOpen` repeats the check on the exact path and asks `AssocIsDangerous` just before
+`ShellExecute`. The UI hint stays but is not the decision.
+**Consequences:** Some files that opened before are refused (shown only in their folder). The list is a block list; residual
+risks are recorded in docs/SECURITY.md §9.
+
+### ADR-070 — Mark-of-the-Web: record the zone number, restore it on "open with" copies
+**Date:** 2026-11-17 · **Status:** Accepted
+**Decision:** At import the `Zone.Identifier` stream of the source is read (≤ 4 KiB, `ZoneId` only). Zones 3–4 are stored as
+`origin.zone_id` in the existing `Metadata` table (no migration; the stricter zone wins when copies are attached). "Open with"
+copies of such items get `[ZoneTransfer] ZoneId=n`. `HostUrl`/`ReferrerUrl` are never read into the catalog, logged or copied.
+**Consequences:** SmartScreen and Office Protected View apply to vault copies of downloaded files again. Items imported earlier
+have no recorded zone. File systems without streams silently skip the marker.
+
+### ADR-071 — Untrusted text: refuse unsafe characters in names users type; neutralize them on display
+**Date:** 2026-11-17 · **Status:** Accepted
+**Decision:** Tag and collection names refuse C0/C1 controls, bidi embedding/override/isolate controls (U+202A–U+202E,
+U+2066–U+2069) and malformed UTF-16. File names and other values ArchiveX did not choose are stored unchanged (refusing them
+would drop files from the catalog) and shown through `UntrustedText.ForDisplay` (such characters become U+FFFD; values are
+capped). Text facts from file tags are clipped to 1024 characters. Test sources build such characters from code points so the
+repository contains no invisible bidi controls.
+**Consequences:** Existing tags/collections with such characters stay readable and are displayed neutralized; renaming them
+requires a clean name.
+
+### ADR-072 — Optional vault encryption: assessed, not implemented; BitLocker recommended
+**Date:** 2026-11-17 · **Status:** Accepted (assessment)
+**Context:** Phase 9 asked for a feasibility assessment only. Relevant threat: someone reading the disk, a backup copy or a
+synced vault without the user's Windows session. Not relevant: malware or administrators in the session (they see decrypted
+data anyway).
+**Assessment.**
+- *Scope:* to be meaningful it must cover vault blobs, the database (names, paths, tags), backups and the thumbnail cache;
+  "open with" copies are necessarily plaintext. Database encryption needs SQLCipher (new native dependency, ADR required).
+- *Keys:* a random 256-bit data key per library, wrapped by a key-encryption key from either DPAPI (user-bound; lost with the
+  profile or an administrator password reset; not portable to another PC) or a password (Argon2id, high cost) — plus a
+  printable recovery key. Lost password and recovery key = permanent loss of the vault; this must be stated before enabling.
+- *Format:* streaming AEAD (AES-256-GCM in 64 KiB segments with per-segment nonces and an authenticated final-segment flag) so
+  multi-gigabyte files stream and truncation is detected. Content addressing by plain SHA-256 would reveal equal files; blobs
+  would be addressed by HMAC-SHA-256(key, content) instead, which changes deduplication and verification code paths.
+- *Migration:* re-encrypting an existing vault rewrites every blob (resumable, verified job; needs free space for the largest
+  blob plus margin); backups and restore must carry the wrapped key and its parameters.
+- *Performance:* AES-GCM with AES-NI runs at several GB/s per core, below SSD hashing cost; the main cost is complexity,
+  recovery UX and a second dependency surface.
+- *Relation to BitLocker:* full-volume encryption already protects all of the above, including logs, temp files and Windows'
+  own caches, with recovery keys managed by Windows/Entra/AD.
+
+**Decision:** No app-level encryption in Phase 9. Recommend BitLocker (documented in PRIVACY.md). If app-level encryption is
+wanted later it gets its own phase with the design above, a threat-model update and data-loss UX reviewed before any code.
+**Consequences:** No partial or vault-only encryption ships (incomplete encryption would give false assurance).
+
+### ADR-073 — Decoder isolation (re-decision of ADR-037): accepted as the Phase 13 direction
+**Date:** 2026-11-17 · **Status:** Accepted (implementation planned in Phase 13)
+**Context:** Decoders (WIC, Windows.Data.Pdf, Media Foundation, shell property handlers) run in the ArchiveX process; Phase 9's
+malformed corpus shows ArchiveX's bounds work, but a codec bug can still crash or compromise the process.
+**Decision:** Move *background* decoding (thumbnails and media facts) to a separate worker process in Phase 13: started by
+ArchiveX, placed in a job object (memory and CPU-time limits, kill on close, no child processes), lowest feasible integrity
+level (AppContainer if packaging allows), given a duplicated read-only file handle rather than a path, speaking a
+length-prefixed, size-bounded message protocol over an anonymous pipe, returning bounded BGRA pixels or facts, and killed on
+timeout. A crashed worker yields "not supported" for that file and is restarted with backoff. Interactive previews stay
+in-process at first (they need UI-thread WinRT objects) and are reconsidered afterwards. No prototype was built in Phase 9.
+**Consequences:** Until Phase 13 the ADR-037 mitigations and the residual risk in docs/SECURITY.md §9 stand. Phase 13 must
+measure the thumbnail throughput impact (ADR-061).

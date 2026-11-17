@@ -61,25 +61,13 @@ public sealed class OwnedDirectory : IDisposable
         var chain = new List<SafeFileHandle>(components.Length + 1);
         try
         {
-            if (create)
-            {
-                Directory.CreateDirectory(anchorPath);
-            }
-
-            chain.Add(OpenDirectory(anchorPath, followLink: true));
+            chain.Add(OpenOrCreate(anchorPath, followLink: true, create));
             var anchorFinal = SafeFileSystem.FinalPath(chain[0]);
             var current = anchorPath;
             foreach (var component in components)
             {
                 current = Path.Combine(current, component);
-                if (create && !Directory.Exists(current) && !File.Exists(current))
-                {
-                    // The parent is pinned, so this creates exactly one real folder (or finds what someone put there,
-                    // which the reparse check below then judges).
-                    Directory.CreateDirectory(current);
-                }
-
-                chain.Add(OpenDirectory(current, followLink: false));
+                chain.Add(OpenOrCreate(current, followLink: false, create));
             }
 
             var final = SafeFileSystem.FinalPath(chain[^1]);
@@ -239,6 +227,24 @@ public sealed class OwnedDirectory : IDisposable
         for (var i = _chain.Count - 1; i >= 0; i--)
         {
             _chain[i].Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Opens the folder; when it is missing and <paramref name="create"/> is set, creates it and opens it again. The parent is
+    /// already pinned, so creation makes exactly one real folder — or finds what someone else put there, which the reparse
+    /// check in <see cref="OpenDirectory"/> then judges. Opening first keeps the common case to one system call.
+    /// </summary>
+    private static SafeFileHandle OpenOrCreate(string path, bool followLink, bool create)
+    {
+        try
+        {
+            return OpenDirectory(path, followLink);
+        }
+        catch (Exception ex) when (create && ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            Directory.CreateDirectory(path);
+            return OpenDirectory(path, followLink);
         }
     }
 
