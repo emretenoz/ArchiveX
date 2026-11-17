@@ -56,7 +56,9 @@ internal static class Guard
             WincodecComponentNotFound or WincodecComponentInitializeFailure => PreviewFailure.NotSupported,
             OutOfMemory => PreviewFailure.TooLarge,
             ErrorWrongPassword => PreviewFailure.PasswordRequired,
-            var h when (h & 0xFFFF0000) == unchecked((int)0xC00D0000) => PreviewFailure.NotSupported, // Media Foundation
+            // Media Foundation (FACILITY_MF, 0xC00Dxxxx). Compared as unsigned: with an int on one side and a uint mask on
+            // the other both were widened to long and the test could never be true (audit AUD-009).
+            var h when ((uint)h & 0xFFFF0000u) == 0xC00D0000u => PreviewFailure.NotSupported,
             _ when ex is OutOfMemoryException or InsufficientMemoryException => PreviewFailure.TooLarge,
             _ => PreviewFailure.Corrupt,
         };

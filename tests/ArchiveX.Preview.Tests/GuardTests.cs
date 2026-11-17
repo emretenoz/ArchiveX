@@ -12,6 +12,8 @@ public sealed class GuardTests
     [InlineData(unchecked((int)0x8007000E), PreviewFailure.TooLarge)]
     [InlineData(unchecked((int)0x8007052B), PreviewFailure.PasswordRequired)]
     [InlineData(unchecked((int)0x88982F61), PreviewFailure.Corrupt)] // WINCODEC_ERR_BADHEADER
+    [InlineData(unchecked((int)0xC00D36C4), PreviewFailure.NotSupported)] // MF_E_UNSUPPORTED_BYTESTREAM_TYPE (audit AUD-009)
+    [InlineData(unchecked((int)0xC00D5212), PreviewFailure.NotSupported)] // MF_E_TOPO_CODEC_NOT_FOUND
     public void Maps_decoder_hresults(int hresult, PreviewFailure expected)
     {
         // Same exception the WinRT projection raises for a failing decoder call.
