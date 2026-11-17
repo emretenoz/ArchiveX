@@ -18,6 +18,46 @@ internal static class ReliabilityFixture
 {
     public static CancellationToken Ct => TestContext.Current.CancellationToken;
 
+    /// <summary>
+    /// Every property name and string value of a JSON report, decoded. The serializer escapes non-ASCII and '&lt;' as
+    /// <c>\uXXXX</c>, so "does not contain" checks on the raw JSON text would pass vacuously for names like "maaş".
+    /// </summary>
+    public static string DecodedJson(string json)
+    {
+        var sb = new System.Text.StringBuilder();
+        void Walk(System.Text.Json.JsonElement e)
+        {
+            switch (e.ValueKind)
+            {
+                case System.Text.Json.JsonValueKind.Object:
+                    foreach (var p in e.EnumerateObject())
+                    {
+                        sb.Append(p.Name).Append('\n');
+                        Walk(p.Value);
+                    }
+
+                    break;
+                case System.Text.Json.JsonValueKind.Array:
+                    foreach (var item in e.EnumerateArray())
+                    {
+                        Walk(item);
+                    }
+
+                    break;
+                case System.Text.Json.JsonValueKind.String:
+                    sb.Append(e.GetString()).Append('\n');
+                    break;
+                default:
+                    sb.Append(e.GetRawText()).Append('\n');
+                    break;
+            }
+        }
+
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+        Walk(doc.RootElement);
+        return sb.ToString();
+    }
+
     public static async Task<TestLibrary> CreateAsync(TestDirectory? directory = null, JobSchedulerOptions? options = null, Action<IServiceCollection>? configure = null, bool start = true)
     {
         var lib = await TestLibrary.CreateAsync(directory ?? new TestDirectory(), s =>

@@ -59,7 +59,8 @@ public class ReliabilityPolicyTests
     {
         var r = Redactor();
         Assert.Equal(@"<data>\library\archivex.db", r.Redact(@"C:\Users\Ayşe\AppData\Local\ArchiveX\library\archivex.db"));
-        Assert.Equal(@"Copy of '<source-1>\2026\tapu.pdf' failed", r.Redact(@"Copy of 'E:\Fotoğraflar\2026\tapu.pdf' failed"));
+        // Phase 9 (ADR-068): nothing the user named below a referenced folder survives redaction.
+        Assert.Equal(@"Copy of '<source-1>\<path>' failed", r.Redact(@"Copy of 'E:\Fotoğraflar\2026\tapu.pdf' failed"));
         Assert.Equal(@"Access to the path '<path>' is denied.", r.Redact(@"Access to the path 'F:\Gizli\maaş bordrosu.xlsx' is denied."));
         Assert.Equal(@"share '<path>'", r.Redact(@"share '\\nas\aile\vergi.pdf'"));
         Assert.Equal(@"%USERPROFILE%\Desktop", r.Redact(@"C:\Users\Ayşe\Desktop"));
@@ -85,6 +86,6 @@ public class ReliabilityPolicyTests
     {
         const string text = @"E:\Fotoğraflar\2026\tapu.pdf";
         Assert.Equal(text, Redactor(absolute: true).Redact(text));
-        Assert.Equal(@"<source-1>\2026\tapu.pdf", Redactor().Redact(text));
+        Assert.Equal(@"<source-1>\<path>", Redactor().Redact(text)); // Phase 9 (ADR-068)
     }
 }

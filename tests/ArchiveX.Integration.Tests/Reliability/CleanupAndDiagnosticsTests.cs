@@ -114,9 +114,11 @@ public class CleanupAndDiagnosticsTests
             Assert.Equal("<data>", doc.RootElement.GetProperty("storage").GetProperty("dataDirectory").GetString());
         }
 
+        var decoded = DecodedJson(redacted); // the raw JSON escapes non-ASCII, so check the decoded strings (Phase 9)
         foreach (var secret in new[] { lib.Directory.Path, "Gizli Belgeler", "maaş-bordrosu", "tapu senedi", "abc123", Environment.UserName })
         {
             Assert.DoesNotContain(secret, redacted, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(secret, decoded, StringComparison.OrdinalIgnoreCase);
         }
 
         Assert.Contains(lib.Directory.Path.Replace("\\", "\\\\", StringComparison.Ordinal), detailed, StringComparison.OrdinalIgnoreCase);
