@@ -30,6 +30,19 @@ public partial class App : Microsoft.UI.Xaml.Application
         var paths = AppPaths.FromEnvironment();
         paths.EnsureDirectories();
 
+        // One process per data folder (audit AUD-003): a second launch shows the first window and exits here, before it
+        // creates a log file, opens the database or "recovers" the session that is still running.
+        try
+        {
+            SingleInstance.EnsureFirstOrExit(paths);
+        }
+        catch (ArchiveX.Application.Security.UnsafePathException ex)
+        {
+            using var fatal = LoggingSetup.CreateLogger(paths);
+            fatal.Fatal(ex, "ArchiveX cannot make sure it is the only copy using this data folder");
+            throw;
+        }
+
         var logger = LoggingSetup.CreateLogger(paths);
         Log.Logger = logger;
         RegisterCrashHandlers();
@@ -133,6 +146,7 @@ public partial class App : Microsoft.UI.Xaml.Application
             _window = _host.Services.GetRequiredService<MainWindow>();
             _window.Closed += OnMainWindowClosed;
             _window.Activate();
+            SingleInstance.ActivationRequested += OnActivationRequested;
         }
         catch (Exception ex)
         {
@@ -140,6 +154,24 @@ public partial class App : Microsoft.UI.Xaml.Application
             await Log.CloseAndFlushAsync();
             throw;
         }
+    }
+
+    /// <summary>Another launch for the same data folder asked this instance to come forward (raised on a pool thread).</summary>
+    private void OnActivationRequested(object? sender, EventArgs e)
+    {
+        var window = _window;
+        window?.DispatcherQueue.TryEnqueue(() =>
+        {
+            try
+            {
+                window.Activate();
+                SingleInstance.BringToFront(WinRT.Interop.WindowNative.GetWindowHandle(window));
+            }
+            catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException or ObjectDisposedException)
+            {
+                Log.Debug(ex, "The window could not be brought forward (it is closing)");
+            }
+        });
     }
 
     /// <summary>Returns false (and keeps the database closed) when the data belongs to a newer ArchiveX.</summary>
@@ -255,16 +287,27 @@ public partial class App : Microsoft.UI.Xaml.Application
 
     private async void OnMainWindowClosed(object sender, WindowEventArgs args)
     {
+        SingleInstance.ActivationRequested -= OnActivationRequested;
         try
         {
             // Graceful stop first: running jobs save a checkpoint and are recorded as interrupted (resumed at next start).
+            var scheduler = _host.Services.GetRequiredService<ArchiveX.Application.Jobs.JobScheduler>();
             using (var jobsTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(5)))
             {
-                await _host.Services.GetRequiredService<ArchiveX.Application.Jobs.JobScheduler>().StopAsync(jobsTimeout.Token);
+                await scheduler.StopAsync(jobsTimeout.Token);
             }
 
             // Phase 10: background work has stopped; record the clean end so the next start skips the deep database check.
-            _host.Services.GetRequiredService<ILibraryDatabase>().MarkSessionClosed();
+            // If a job did not stop in time it may still be writing when the process ends: the session is then left marked
+            // open, and the next start runs the check, exactly as after a crash.
+            if (scheduler.ExecutingCount == 0)
+            {
+                _host.Services.GetRequiredService<ILibraryDatabase>().MarkSessionClosed();
+            }
+            else
+            {
+                Log.Warning("{Count} job(s) were still running at shutdown; the session is not marked as cleanly closed", scheduler.ExecutingCount);
+            }
 
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
             await _host.StopAsync(timeout.Token);
@@ -297,6 +340,16 @@ public partial class App : Microsoft.UI.Xaml.Application
     {
         UnhandledException += (_, e) =>
         {
+            // A failed file or database operation that a page did not catch (most handlers are async void) must not end the
+            // process: the operation itself failed cleanly (catalog writes are transactions), and ending the process would
+            // also interrupt every running job. Anything else is a defect and still terminates, with the details logged.
+            if (e.Exception is IOException or UnauthorizedAccessException or System.Data.Common.DbException or OperationCanceledException)
+            {
+                Log.Error(e.Exception, "An operation failed and the page did not handle the error; ArchiveX keeps running: {Message}", e.Message);
+                e.Handled = true;
+                return;
+            }
+
             Log.Fatal(e.Exception, "Unhandled UI exception: {Message}", e.Message);
             Log.CloseAndFlush();
         };
