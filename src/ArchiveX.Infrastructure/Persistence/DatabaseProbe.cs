@@ -13,6 +13,12 @@ internal sealed record ProbeResult(DatabaseFailureKind Kind, IReadOnlyList<strin
     public static ProbeResult Healthy { get; } = new(DatabaseFailureKind.None, []);
 
     public bool IsHealthy => Kind == DatabaseFailureKind.None;
+
+    /// <summary>
+    /// The file could not be read for a reason that usually passes within moments (busy/locked, an I/O error or a sharing
+    /// violation while another process — antivirus, a process that was just terminated — still holds the files).
+    /// </summary>
+    public bool Transient { get; init; }
 }
 
 /// <summary>
@@ -116,11 +122,18 @@ internal static class DatabaseProbe
         }
         catch (SqliteException ex)
         {
-            return new(DatabaseFailureKind.Storage, [$"The library database could not be read (SQLite error {ex.SqliteErrorCode}): {ex.Message}"]);
+            // SQLITE_BUSY (5), SQLITE_LOCKED (6), SQLITE_IOERR (10), SQLITE_CANTOPEN (14): worth a short retry.
+            return new(DatabaseFailureKind.Storage, [$"The library database could not be read (SQLite error {ex.SqliteErrorCode}, extended {ex.SqliteExtendedErrorCode}): {ex.Message}"])
+            {
+                Transient = ex.SqliteErrorCode is 5 or 6 or 10 or 14,
+            };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return new(DatabaseFailureKind.Storage, ["The library database could not be read: " + ex.Message]);
+            return new(DatabaseFailureKind.Storage, ["The library database could not be read: " + ex.Message])
+            {
+                Transient = ex is IOException && (ex.HResult & 0xFFFF) is 32 or 33, // sharing / lock violation
+            };
         }
         finally
         {

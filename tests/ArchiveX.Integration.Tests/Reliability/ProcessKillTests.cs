@@ -86,7 +86,7 @@ public class ProcessKillTests
 
         using var lib = await TestLibrary.OpenAsync(dir);
 
-        Assert.Equal(DatabaseState.Ready, lib.Database.State);
+        Assert.True(lib.Database.State == DatabaseState.Ready, "not ready: " + lib.Database.FailureReason);
         Assert.True(lib.Database.PreviousSessionEndedUnexpectedly); // the deep start-up check ran
         var count = await lib.Catalog.CountItemsAsync(new ItemQuery(), Ct);
         Assert.InRange(count, announced, announced + 1); // every announced commit survived; at most one more had committed

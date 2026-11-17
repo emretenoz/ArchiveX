@@ -879,3 +879,14 @@ UI. No screenshots. The installed preview package was not touched.
 
 ### Next recommended step
 Independent Fable 5.2 audit (quality activity after Phase 10), then Phase 11 — after approval to push/merge Phase 10.
+
+### 2026-11-17 — Phase 10 push/merge and first CI run
+- Pushed `phase-10-reliability-recovery`; `main` fast-forwarded `7a36976..426c2ce` and pushed (no force).
+- **CI run 44074582009 failed**: 961 tests, 940 passed, 2 failed, 19 skipped. Both failures were `ProcessKillTests` on the
+  Windows runner: opening the library right after `Process.Kill` of the helper returned `SQLITE_IOERR` ("disk I/O error") in the
+  start-up probe, so the library was refused as a storage failure. Not reproducible locally (all kill tests and 25 endurance
+  kills pass). Likely cause: the files (or the WAL index) still held for a moment after the kill on the runner. The same would
+  happen to a user restarting immediately after a crash, so the fix is in the product: the probe classifies busy/locked/I/O
+  errors and sharing violations as transient and retries up to 5 times (≈ 3 s); the message now carries the extended SQLite
+  code; new test `StartupIntegrityTests.A_database_held_for_a_moment_after_a_crash_is_opened_after_a_short_retry`. Local run
+  after the fix: 962 total, 941 passed, 0 failed, 21 skipped.

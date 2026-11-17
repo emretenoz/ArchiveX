@@ -85,6 +85,15 @@ public sealed class LibraryDatabase : ILibraryDatabase, IDisposable
             {
                 DatabaseCheckLevel? deep = damage is not null ? damage.Level : unclean ? DatabaseCheckLevel.Quick : null;
                 var probe = await Task.Run(() => DatabaseProbe.Probe(_factory.DatabasePath, deep, cancellationToken), cancellationToken).ConfigureAwait(false);
+
+                // Right after a crash or kill, Windows or an antivirus may still hold the files for a moment: retry transient
+                // read errors briefly (≈ 3 s in total) instead of refusing the library. Persistent errors stay failures.
+                for (var attempt = 1; probe.Transient && attempt <= 5; attempt++)
+                {
+                    _logger.LogWarning("The library database could not be read yet (attempt {Attempt}): {Finding}; retrying", attempt, probe.Findings.Count > 0 ? probe.Findings[0] : null);
+                    await Task.Delay(TimeSpan.FromMilliseconds(100 * (1 << attempt)), cancellationToken).ConfigureAwait(false);
+                    probe = await Task.Run(() => DatabaseProbe.Probe(_factory.DatabasePath, deep, cancellationToken), cancellationToken).ConfigureAwait(false);
+                }
                 if (probe.Kind == DatabaseFailureKind.Damaged)
                 {
                     TryMark(() => LibraryMarkers.WriteDamage(_paths, new DatabaseDamageRecord(damage?.DetectedUtc ?? _clock.UtcNow, damage?.Source ?? "startup", deep ?? DatabaseCheckLevel.Quick, probe.Findings)));

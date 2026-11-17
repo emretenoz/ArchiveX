@@ -600,7 +600,7 @@ or damaged database use the same write-free connection; damage findings are reco
 deep check does not confirm is cleared. Logical findings (foreign keys, search index) never close the library. No automatic
 repair.
 **Consequences:** No added start-up cost after a clean shutdown; hidden damage after a clean shutdown is found by the daily
-maintenance check and confirmed at the next start. Unreadable or locked files are `Storage` failures, never "damage".
+maintenance check and confirmed at the next start. Unreadable or locked files are `Storage` failures, never "damage"; transient read errors (busy, locked, I/O error, sharing violation — e.g. a process that was just killed or an antivirus still holding the files) are retried up to 5 times (≈ 3 s) before the library is refused.
 
 ### ADR-077 — A full database drive is a classified disk-full error
 **Date:** 2026-11-17 · **Status:** Accepted (refines ADR-047)

@@ -247,6 +247,25 @@ public class StartupIntegrityTests
         Assert.Null(lib.Get<IDatabaseHealth>().GetDamageRecord()); // never recorded as damage
     }
 
+    [Fact]
+    public async Task A_database_held_for_a_moment_after_a_crash_is_opened_after_a_short_retry()
+    {
+        var (dir, paths, _) = await LibraryWithBackupAsync(items: 5);
+        using var _d = dir;
+        var locker = new FileStream(paths.DatabaseFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None); // e.g. antivirus, a dying process
+        var release = Task.Run(async () =>
+        {
+            await Task.Delay(400, Ct);
+            await locker.DisposeAsync();
+        }, Ct);
+
+        using var lib = await TestLibrary.OpenAsync(dir);
+        await release;
+
+        Assert.Equal(DatabaseState.Ready, lib.Database.State);
+        Assert.Equal(5, await lib.Catalog.CountItemsAsync(new ItemQuery(), Ct));
+    }
+
     private static long Count(TestLibrary lib, string sql)
     {
         using var c = lib.Connections.Open();
