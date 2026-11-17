@@ -76,6 +76,18 @@ public sealed class JsonSettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task An_oversized_settings_file_is_quarantined_without_being_parsed()
+    {
+        // Phase 9: a valid-looking but 2 MiB file (whitespace padding) is never read into memory and parsed.
+        await File.WriteAllTextAsync(_paths.SettingsFile, "{\"theme\":2" + new string(' ', 2 * 1024 * 1024) + "}", TestContext.Current.CancellationToken);
+
+        var loaded = _store.Load();
+
+        Assert.Equal(new AppSettings(), loaded);
+        Assert.Single(Directory.GetFiles(_dir.Path, "settings.json.corrupt-*"));
+    }
+
+    [Fact]
     public async Task Corrupt_file_falls_back_to_last_good_backup()
     {
         await _store.SaveAsync(new AppSettings { Theme = ThemePreference.Dark }, TestContext.Current.CancellationToken);

@@ -78,9 +78,25 @@ public sealed record MediaFacts
         {
             if (!string.IsNullOrEmpty(value))
             {
-                values[KeyPrefix + key] = value;
+                values[KeyPrefix + key] = Clip(value);
             }
         }
+    }
+
+    /// <summary>Longest text fact kept (Phase 9): titles and artist names come from tags inside the file.</summary>
+    public const int MaxTextLength = 1024;
+
+    /// <summary>Shortens attacker-controlled tag text to <see cref="MaxTextLength"/> without splitting a surrogate pair.</summary>
+    public static string Clip(string value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        if (value.Length <= MaxTextLength)
+        {
+            return value;
+        }
+
+        var end = char.IsHighSurrogate(value[MaxTextLength - 1]) ? MaxTextLength - 1 : MaxTextLength;
+        return value[..end];
     }
 
     /// <summary>Reads values written by <see cref="ToKeyValues"/>; unknown keys and unparsable values are ignored.</summary>
@@ -108,7 +124,7 @@ public sealed record MediaFacts
             TextEncoding = Get("text_encoding"),
         };
 
-        string? Get(string key) => values.TryGetValue(KeyPrefix + key, out var value) ? value : null;
+        string? Get(string key) => values.TryGetValue(KeyPrefix + key, out var value) ? Clip(value) : null;
 
         int? Int(string key) => Get(key) is { } s && int.TryParse(s, NumberStyles.Integer, c, out var i) ? i : null;
     }

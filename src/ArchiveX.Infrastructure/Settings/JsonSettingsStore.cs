@@ -84,6 +84,9 @@ public sealed class JsonSettingsStore : ISettingsStore
         }
     }
 
+    /// <summary>Upper bound for settings.json (Phase 9): a real file is well under 1 KiB; larger files are quarantined, not parsed.</summary>
+    public const long MaxFileBytes = 1024 * 1024;
+
     private bool TryRead(string path, out AppSettings settings)
     {
         settings = new AppSettings();
@@ -95,6 +98,14 @@ public sealed class JsonSettingsStore : ISettingsStore
         try
         {
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            if (stream.Length > MaxFileBytes)
+            {
+                _logger.LogWarning("Settings file {Path} is larger than {Max} bytes", path, MaxFileBytes);
+                stream.Dispose();
+                Quarantine(path, "file too large");
+                return false;
+            }
+
             var loaded = JsonSerializer.Deserialize<AppSettings>(stream, SerializerOptions);
             if (loaded is null)
             {

@@ -23,6 +23,9 @@ public sealed class JsonDataVersionMarkerStore : IDataVersionMarkerStore
 
     public string Location { get; }
 
+    /// <summary>Upper bound for the marker file (Phase 9): a real one is a few KiB; larger files are not parsed.</summary>
+    public const long MaxFileBytes = 1024 * 1024;
+
     public DataVersionMarkerRead Read()
     {
         if (!File.Exists(Location))
@@ -33,6 +36,11 @@ public sealed class JsonDataVersionMarkerStore : IDataVersionMarkerStore
         try
         {
             using var stream = new FileStream(Location, FileMode.Open, FileAccess.Read, FileShare.Read);
+            if (stream.Length > MaxFileBytes)
+            {
+                return new DataVersionMarkerRead(DataVersionMarkerStatus.Unreadable, Problem: "the file is larger than " + MaxFileBytes + " bytes");
+            }
+
             var marker = JsonSerializer.Deserialize<DataVersionMarker>(stream, Options);
             if (marker is null || string.IsNullOrWhiteSpace(marker.LastAppVersion) || string.IsNullOrWhiteSpace(marker.HighestAppVersion) ||
                 marker.FormatVersion < 1 || marker.SchemaVersion < 0)

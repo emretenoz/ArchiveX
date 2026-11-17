@@ -232,7 +232,8 @@ public static class DatabaseRestorer
 
         try
         {
-            return JsonSerializer.Deserialize<T>(File.ReadAllText(path), JobJson.Options);
+            // Phase 9: markers are tiny; an oversized file is ignored instead of being read into memory.
+            return new FileInfo(path).Length > 1024 * 1024 ? null : JsonSerializer.Deserialize<T>(File.ReadAllText(path), JobJson.Options);
         }
         catch (JsonException)
         {

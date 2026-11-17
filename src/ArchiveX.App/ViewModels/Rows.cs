@@ -145,7 +145,11 @@ public sealed record SourceRow(Guid Id, string Name, string RootPath, string Ava
 public sealed record InfoLine(string Primary, string Secondary);
 
 /// <summary>One labelled fact in the details pane or the preview (for example "Dimensions: 4000 × 3000").</summary>
-public sealed record FactRow(string Label, string Value);
+public sealed record FactRow(string Label, string Value)
+{
+    /// <summary>Facts such as titles come from tags inside the file: shown with bidi/control characters neutralized.</summary>
+    public string Value { get; init; } = UntrustedText.ForDisplay(Value, 512);
+}
 
 internal static class Labels
 {
