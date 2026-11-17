@@ -86,7 +86,7 @@ public sealed class SqliteCollectionService : ICollectionService
                     throw new CatalogConflictException("Only a smart collection has a filter.");
                 }
 
-                RequireManualFilterTarget(c, tx, filter);
+                RequireManualFilterTarget(c, tx, filter, collectionId);
                 c.Execute(tx, "UPDATE Collections SET smart_query_json = $json, modified_utc = $now WHERE id = $id",
                     ("$json", json), ("$now", _clock.UtcNow.ToDb()), ("$id", collectionId.ToDb()));
             },
@@ -290,7 +290,7 @@ public sealed class SqliteCollectionService : ICollectionService
     /// A filter may only narrow to a manual collection: smart collections have no stored members,
     /// and allowing them would let smart collections refer to each other in cycles.
     /// </summary>
-    private static void RequireManualFilterTarget(SqliteConnection c, SqliteTransaction tx, ItemQuery filter)
+    private static void RequireManualFilterTarget(SqliteConnection c, SqliteTransaction tx, ItemQuery filter, Guid? self = null)
     {
         if (filter.CollectionId is { } target)
         {
@@ -298,6 +298,61 @@ public sealed class SqliteCollectionService : ICollectionService
             if (IsSmart(c, tx, target))
             {
                 throw new ArgumentException("A smart collection's filter cannot refer to another smart collection.", nameof(filter));
+            }
+        }
+
+        // Phase 12 (ADR-086): compound conditions may refer to smart collections (their contents are evaluated in place), but
+        // never in a cycle and at most SearchExpressionSql.MaxSmartDepth levels deep. Referenced collections must exist when saved.
+        if (filter.Where is { } where)
+        {
+            foreach (var id in CollectionReferences(where))
+            {
+                RequireCollection(c, tx, id);
+            }
+
+            RequireNoCycle(c, tx, where, self, depth: 1, []);
+        }
+    }
+
+    private static IEnumerable<Guid> CollectionReferences(Domain.Search.SearchExpression where) =>
+        where.Terms().Where(t => t.Field == Domain.Search.SearchField.Collection && t.Id is not null).Select(t => t.Id!.Value).Distinct();
+
+    private static void RequireNoCycle(SqliteConnection c, SqliteTransaction tx, Domain.Search.SearchExpression where, Guid? self, int depth, HashSet<Guid> visiting)
+    {
+        foreach (var id in CollectionReferences(where))
+        {
+            if (self == id || visiting.Contains(id))
+            {
+                throw new CollectionCycleException("A smart collection cannot include itself, directly or through other smart collections.");
+            }
+
+            using var command = c.Command(tx, "SELECT is_smart, smart_query_json FROM Collections WHERE id = $id", ("$id", id.ToDb()));
+            using var reader = command.ExecuteReader();
+            if (!reader.Read() || reader.GetInt64(0) != 1 || reader.IsDBNull(1))
+            {
+                continue;
+            }
+
+            if (depth >= SearchExpressionSql.MaxSmartDepth)
+            {
+                throw new ArgumentException($"Smart collections can refer to each other at most {SearchExpressionSql.MaxSmartDepth} levels deep.", nameof(where));
+            }
+
+            ItemQuery inner;
+            try
+            {
+                inner = SmartFilterJson.Deserialize(reader.GetString(1));
+            }
+            catch (FormatException)
+            {
+                continue; // an unreadable filter matches nothing; it cannot lead back here
+            }
+
+            if (inner.Where is { } next)
+            {
+                visiting.Add(id);
+                RequireNoCycle(c, tx, next, self, depth + 1, visiting);
+                visiting.Remove(id);
             }
         }
     }

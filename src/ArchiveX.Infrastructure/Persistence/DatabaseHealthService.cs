@@ -859,6 +859,22 @@ public sealed class DatabaseHealthService : IDatabaseHealth, IDisposable
             findings.Add(new("search_index", HealthStatus.Warning, $"{unindexed} item(s) are missing from the search index (rebuild it from the Integrity Center)."));
         }
 
+        // Phase 12: the name trigram table must hold one row per search document once it is marked complete, and a rebuild
+        // that started must have finished (otherwise full-text results are incomplete).
+        if (LibrarySettings.Get(connection, null, SearchIndexWriter.RebuildStateKey) is not null)
+        {
+            findings.Add(new("search_index", HealthStatus.Warning, "A search index rebuild did not finish; full-text results are incomplete until it completes."));
+        }
+        else if (SearchIndexWriter.TrigramReady(connection, null))
+        {
+            var documents = connection.Scalar<long>(null, "SELECT count(*) FROM IndexDocuments");
+            var trigrams = connection.Scalar<long>(null, "SELECT count(*) FROM ItemNameTrigram");
+            if (documents != trigrams)
+            {
+                findings.Add(new("search_index", HealthStatus.Warning, $"The name search index has {trigrams} row(s) for {documents} item(s) (rebuild it from the Integrity Center)."));
+            }
+        }
+
         var withoutCopies = connection.Scalar<long>(null,
             "SELECT count(*) FROM LibraryItems i WHERE NOT EXISTS (SELECT 1 FROM FileLocations l WHERE l.item_id = i.id)");
         if (withoutCopies > 0)

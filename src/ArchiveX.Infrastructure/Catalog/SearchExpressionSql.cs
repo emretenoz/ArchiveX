@@ -1,0 +1,294 @@
+using System.Globalization;
+using System.Text;
+using ArchiveX.Application.Catalog;
+using ArchiveX.Domain.Library;
+using ArchiveX.Domain.Search;
+using ArchiveX.Infrastructure.Persistence;
+using Microsoft.Data.Sqlite;
+
+namespace ArchiveX.Infrastructure.Catalog;
+
+/// <summary>What a collection id refers to when a search is compiled.</summary>
+internal sealed record CollectionTarget(bool IsSmart, string? FilterJson);
+
+/// <summary>
+/// Facts the compiler needs from the open connection: whether the trigram table may be used and what a referenced
+/// collection is (manual, smart with its stored filter, or gone).
+/// </summary>
+internal sealed class ItemQueryContext(bool trigramReady, Func<Guid, CollectionTarget?> collections)
+{
+    /// <summary>No database facts: trigram off, every collection treated as manual. Used where no connection exists.</summary>
+    public static ItemQueryContext None { get; } = new(false, _ => new CollectionTarget(false, null));
+
+    public bool TrigramReady { get; } = trigramReady;
+
+    public CollectionTarget? Collection(Guid id) => collections(id);
+
+    public static ItemQueryContext Load(SqliteConnection connection, SqliteTransaction? transaction = null)
+    {
+        var ready = SearchIndexWriter.TrigramReady(connection, transaction);
+        return new ItemQueryContext(ready, id =>
+        {
+            using var command = connection.Command(transaction, "SELECT is_smart, smart_query_json FROM Collections WHERE id = $id", ("$id", id.ToDb()));
+            using var reader = command.ExecuteReader();
+            return reader.Read() ? new CollectionTarget(reader.GetInt64(0) == 1, reader.GetNullableString(1)) : null;
+        });
+    }
+}
+
+/// <summary>
+/// Compiles a <see cref="SearchExpression"/> into one boolean SQL predicate over the catalog row <c>i</c> (ADR-086).
+/// Every value is a bound parameter; the only text spliced into the SQL is fixed column names, operators and the constant
+/// extension lists of <see cref="FileKinds"/>. Full-text conditions use the same sanitized match expression as the search
+/// box (letters and digits only, every term quoted), so no FTS operator can be injected.
+/// <para>
+/// A reference to a smart collection is replaced by that collection's own filter (recursively, at most
+/// <see cref="MaxSmartDepth"/> levels); a cycle, an unreadable filter or a deleted collection matches nothing.
+/// </para>
+/// </summary>
+internal sealed class SearchExpressionSql
+{
+    public const int MaxSmartDepth = 4;
+
+    private readonly ItemQueryContext _context;
+    private readonly DateTimeOffset _now;
+    private readonly Action<string, object?> _addParameter;
+    private int _next;
+
+    private SearchExpressionSql(ItemQueryContext context, DateTimeOffset now, Action<string, object?> addParameter, int firstParameter)
+    {
+        _context = context;
+        _now = now;
+        _addParameter = addParameter;
+        _next = firstParameter;
+    }
+
+    /// <summary>Number of parameters created (so a caller can continue numbering).</summary>
+    public int ParameterCount => _next;
+
+    public static string Compile(SearchExpression expression, ItemQueryContext context, DateTimeOffset now, Action<string, object?> addParameter)
+    {
+        ArgumentNullException.ThrowIfNull(expression);
+        var compiler = new SearchExpressionSql(context, now, addParameter, 0);
+        var sb = new StringBuilder();
+        compiler.Write(sb, expression, []);
+        return sb.ToString();
+    }
+
+    private string Parameter(object? value)
+    {
+        var name = string.Create(CultureInfo.InvariantCulture, $"$w{_next++}");
+        _addParameter(name, value);
+        return name;
+    }
+
+    private void Write(StringBuilder sb, SearchExpression e, HashSet<Guid> smartPath)
+    {
+        switch (e.Kind)
+        {
+            case SearchExpressionKind.Term:
+                WriteTerm(sb, e.Term!, smartPath);
+                return;
+            case SearchExpressionKind.Not:
+                sb.Append("(NOT ");
+                Write(sb, e.Children[0], smartPath);
+                sb.Append(')');
+                return;
+            case SearchExpressionKind.All or SearchExpressionKind.Any:
+                if (e.Children.Count == 0)
+                {
+                    sb.Append(e.Kind == SearchExpressionKind.All ? "1" : "0");
+                    return;
+                }
+
+                sb.Append('(');
+                for (var i = 0; i < e.Children.Count; i++)
+                {
+                    if (i > 0)
+                    {
+                        sb.Append(e.Kind == SearchExpressionKind.All ? " AND " : " OR ");
+                    }
+
+                    Write(sb, e.Children[i], smartPath);
+                }
+
+                sb.Append(')');
+                return;
+            default:
+                throw new ArgumentException("Unknown expression kind.", nameof(e));
+        }
+    }
+
+    private void WriteTerm(StringBuilder sb, SearchTerm t, HashSet<Guid> smartPath)
+    {
+        switch (t.Field)
+        {
+            case SearchField.Text:
+                var match = SqliteCatalogSearch.BuildMatchExpression(t.Text);
+                var needle = ItemQuerySql.NameNeedle(t.Text);
+                if (match is null)
+                {
+                    WriteNameContains(sb, needle);
+                    return;
+                }
+
+                sb.Append("(i.id IN (SELECT d.item_id FROM ItemSearch JOIN IndexDocuments d ON d.doc_id = ItemSearch.rowid WHERE ItemSearch MATCH ")
+                    .Append(Parameter(match)).Append(") OR ");
+                WriteNameContains(sb, needle);
+                sb.Append(')');
+                return;
+            case SearchField.Name:
+                WriteNameContains(sb, ItemQuerySql.NameNeedle(t.Text));
+                return;
+            case SearchField.Content or SearchField.Description:
+                var column = SqliteCatalogSearch.BuildMatchExpression(t.Text) is { } terms
+                    ? (t.Field == SearchField.Content ? "content" : "description") + " : (" + terms + ")"
+                    : null;
+                if (column is null)
+                {
+                    sb.Append('0');
+                    return;
+                }
+
+                sb.Append("i.id IN (SELECT d.item_id FROM ItemSearch JOIN IndexDocuments d ON d.doc_id = ItemSearch.rowid WHERE ItemSearch MATCH ")
+                    .Append(Parameter(column)).Append(')');
+                return;
+            case SearchField.Path:
+                sb.Append("EXISTS (SELECT 1 FROM FileLocations fl WHERE fl.item_id = i.id AND fl.kind = 2 AND instr(fl.path_key, ")
+                    .Append(Parameter(PathNeedle(t.Text))).Append(") > 0)");
+                return;
+            case SearchField.Extension:
+                sb.Append("i.extension = ").Append(Parameter(t.Text));
+                return;
+            case SearchField.Kind:
+                var kind = (FileKind)(t.Number ?? 0);
+                sb.Append(kind == FileKind.Other
+                    ? $"i.extension NOT IN ({ItemQuerySql.ExtensionList(FileKinds.AllKnownExtensions)})"
+                    : $"i.extension IN ({ItemQuerySql.ExtensionList(FileKinds.ExtensionsOf(kind))})");
+                return;
+            case SearchField.Size:
+                sb.Append("i.size_bytes ").Append(Operator(t.Comparison)).Append(' ').Append(Parameter(t.Number));
+                return;
+            case SearchField.Added:
+                if (t.Comparison == SearchComparison.WithinDays)
+                {
+                    sb.Append("i.added_utc >= ").Append(Parameter(_now.AddDays(-(t.Number ?? 0)).ToDb()));
+                    return;
+                }
+
+                sb.Append("i.added_utc ").Append(Operator(t.Comparison)).Append(' ').Append(Parameter(t.Number));
+                return;
+            case SearchField.Tag:
+                sb.Append("EXISTS (SELECT 1 FROM ItemTags it WHERE it.item_id = i.id AND it.tag_id = ").Append(Parameter(t.Id?.ToDb())).Append(')');
+                return;
+            case SearchField.Source:
+                // "+fl.source_id": probe the item's own locations, never every location of the folder (ADR-062).
+                sb.Append("EXISTS (SELECT 1 FROM FileLocations fl WHERE fl.item_id = i.id AND fl.kind = 2 AND +fl.source_id = ").Append(Parameter(t.Id?.ToDb())).Append(')');
+                return;
+            case SearchField.Collection:
+                WriteCollection(sb, t, smartPath);
+                return;
+            case SearchField.Storage:
+                if (t.Number == (long)StoragePresence.Both)
+                {
+                    sb.Append("i.storage_presence = 3");
+                }
+                else
+                {
+                    sb.Append("i.storage_presence IN (").Append(Parameter(t.Number)).Append(", 3)");
+                }
+
+                return;
+            case SearchField.Favorite:
+                sb.Append("i.is_favorite = ").Append(Parameter(t.Number));
+                return;
+            case SearchField.Availability:
+                sb.Append("i.availability = ").Append(Parameter(t.Number));
+                return;
+            default:
+                throw new ArgumentException("Unknown search field.", nameof(t));
+        }
+    }
+
+    private void WriteCollection(StringBuilder sb, SearchTerm t, HashSet<Guid> smartPath)
+    {
+        var id = t.Id ?? Guid.Empty;
+        var target = _context.Collection(id);
+        if (target is { IsSmart: true })
+        {
+            // Its members are whatever its own filter matches (subcollections do not apply: a smart collection has no members).
+            if (smartPath.Count >= MaxSmartDepth || smartPath.Contains(id) || target.FilterJson is null)
+            {
+                sb.Append('0');
+                return;
+            }
+
+            ItemQuery filter;
+            try
+            {
+                filter = SmartFilterJson.Deserialize(target.FilterJson);
+            }
+            catch (FormatException)
+            {
+                sb.Append('0');
+                return;
+            }
+
+            var inner = ItemQueryExpression.FromFilters(filter);
+            if (inner is null)
+            {
+                sb.Append('1');
+                return;
+            }
+
+            smartPath.Add(id);
+            Write(sb, inner, smartPath);
+            smartPath.Remove(id);
+            return;
+        }
+
+        // A manual collection, or a deleted one (no member rows: matches nothing).
+        if (t.IncludeDescendants)
+        {
+            sb.Append("EXISTS (SELECT 1 FROM CollectionItems ci WHERE ci.item_id = i.id AND ci.collection_id IN (")
+                .Append("WITH RECURSIVE sc(id) AS (SELECT ").Append(Parameter(id.ToDb()))
+                .Append(" UNION SELECT c.id FROM Collections c JOIN sc ON c.parent_id = sc.id) SELECT id FROM sc))");
+        }
+        else
+        {
+            sb.Append("EXISTS (SELECT 1 FROM CollectionItems ci WHERE ci.item_id = i.id AND ci.collection_id = ").Append(Parameter(id.ToDb())).Append(')');
+        }
+    }
+
+    /// <summary>"Name contains": the trigram table when it is complete and the needle has 3+ characters, else the name-index scan.</summary>
+    private void WriteNameContains(StringBuilder sb, string? needle)
+    {
+        if (string.IsNullOrEmpty(needle))
+        {
+            sb.Append('0');
+            return;
+        }
+
+        if (_context.TrigramReady && ItemQuerySql.TrigramPhrase(needle) is { } phrase)
+        {
+            sb.Append("i.id IN (SELECT d.item_id FROM ItemNameTrigram JOIN IndexDocuments d ON d.doc_id = ItemNameTrigram.rowid WHERE ItemNameTrigram MATCH ")
+                .Append(Parameter(phrase)).Append(')');
+            return;
+        }
+
+        sb.Append("instr(i.sort_name, ").Append(Parameter(needle)).Append(") > 0");
+    }
+
+    /// <summary>The text as a substring of <c>FileLocations.path_key</c> (upper-invariant, backslashes).</summary>
+    internal static string PathNeedle(string? text) => (text ?? string.Empty).Trim().Replace('/', '\\').ToUpper(CultureInfo.InvariantCulture);
+
+    private static string Operator(SearchComparison c) => c switch
+    {
+        SearchComparison.Less => "<",
+        SearchComparison.LessOrEqual => "<=",
+        SearchComparison.Greater => ">",
+        SearchComparison.GreaterOrEqual => ">=",
+        SearchComparison.Equals => "=",
+        _ => throw new ArgumentOutOfRangeException(nameof(c)),
+    };
+}

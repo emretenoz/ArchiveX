@@ -42,7 +42,9 @@ public static class DependencyInjection
 
         // Catalog services
         services.AddSingleton<ILibraryCatalog, SqliteLibraryCatalog>();
-        services.AddSingleton<ICatalogSearch, SqliteCatalogSearch>();
+        services.AddSingleton<SqliteCatalogSearch>();
+        services.AddSingleton<ICatalogSearch>(sp => sp.GetRequiredService<SqliteCatalogSearch>());
+        services.AddSingleton<ISearchIndexMaintenance>(sp => sp.GetRequiredService<SqliteCatalogSearch>());
         services.AddSingleton<ICatalogStatistics, SqliteCatalogStatistics>();
         services.AddSingleton<ICollectionService, SqliteCollectionService>();
         services.AddSingleton<ITagService, SqliteTagService>();

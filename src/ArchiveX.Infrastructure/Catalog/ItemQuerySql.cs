@@ -19,14 +19,16 @@ internal sealed class ItemQuerySql
 
     private readonly ItemQuery _query;
     private readonly DateTimeOffset _now;
+    private readonly ItemQueryContext _context;
     private readonly List<(string, object?)> _parameters = [];
     private readonly string? _match;
     private readonly string? _needle;
 
-    private ItemQuerySql(ItemQuery query, DateTimeOffset now)
+    private ItemQuerySql(ItemQuery query, DateTimeOffset now, ItemQueryContext context)
     {
         _query = query;
         _now = now;
+        _context = context;
         _match = SqliteCatalogSearch.BuildMatchExpression(query.Text);
         _needle = NameNeedle(query.Text);
         EffectiveSort = query.Sort == ItemSortField.Relevance && !HasText ? ItemSortField.Name : query.Sort;
@@ -39,10 +41,11 @@ internal sealed class ItemQuerySql
 
     public IReadOnlyList<(string, object?)> Parameters => _parameters;
 
-    public static ItemQuerySql Create(ItemQuery query, DateTimeOffset now)
+    /// <param name="context">Database facts (trigram state, smart collection filters); <see cref="ItemQueryContext.None"/> when unknown.</param>
+    public static ItemQuerySql Create(ItemQuery query, DateTimeOffset now, ItemQueryContext? context = null)
     {
         Validate(query);
-        return new ItemQuerySql(query, now);
+        return new ItemQuerySql(query, now, context ?? ItemQueryContext.None);
     }
 
     /// <summary>Throws <see cref="ArgumentException"/> for contradictory or out-of-range filters.</summary>
@@ -83,6 +86,30 @@ internal sealed class ItemQuerySql
         {
             throw new ArgumentException($"Days must be 1-{ItemQuery.MaxAddedWithinDays}.", nameof(query));
         }
+
+        query.Where?.Validate();
+    }
+
+    /// <summary>
+    /// True for a count of the active items of one referenced folder and nothing else (the Library header of a folder view):
+    /// answered from the covering index IX_FileLocations_SourceItem (migration 0006) as "the folder's items minus its trashed
+    /// items" — the same number, without looking up every member row (measured 880 ms → 100 ms at 1M items).
+    /// </summary>
+    public bool IsFolderOnlyCount =>
+        _query.SourceId is not null && !_query.Trashed && !HasText && _query.Where is null && _query.TagId is null
+        && _query.CollectionId is null && _query.Storage == StoragePresence.None && !_query.FavoritesOnly && _query.Kind is null
+        && _query.MinSizeBytes is null && _query.MaxSizeBytes is null && _query.AddedFromUtc is null && _query.AddedBeforeUtc is null
+        && _query.AddedWithinDays is null;
+
+    public string FolderCountSql()
+    {
+        _parameters.Add(("$src", _query.SourceId!.Value.ToDb()));
+        return """
+            SELECT (SELECT count(DISTINCT item_id) FROM FileLocations INDEXED BY IX_FileLocations_SourceItem WHERE source_id = $src AND kind = 2)
+                 - (SELECT count(DISTINCT fl.item_id) FROM LibraryItems i INDEXED BY IX_LibraryItems_Name
+                    CROSS JOIN FileLocations fl ON fl.item_id = i.id
+                    WHERE i.trashed_utc IS NOT NULL AND fl.kind = 2 AND fl.source_id = $src)
+            """;
     }
 
     /// <summary>SQL column (or expression) that the effective sort orders by.</summary>
@@ -138,13 +165,26 @@ internal sealed class ItemQuerySql
                 _parameters.Add(("$q", _match));
             }
 
+            // Phase 12 (ADR-087): when the trigram table is complete and the text has 3+ characters, the names containing it
+            // come from a trigram phrase match (exactly instr(sort_name, needle) > 0, since both are upper-invariant) instead
+            // of scanning the name index. Trashed items are removed by the outer WHERE either way.
+            var phrase = _context.TrigramReady && _needle is not null ? TrigramPhrase(_needle) : null;
+            var names = phrase is not null
+                ? "SELECT d.item_id FROM ItemNameTrigram JOIN IndexDocuments d ON d.doc_id = ItemNameTrigram.rowid WHERE ItemNameTrigram MATCH $tri"
+                : $"SELECT id FROM LibraryItems INDEXED BY IX_LibraryItems_Name WHERE {trash} AND instr(sort_name, $needle) > 0";
             ctes.Add(string.Create(CultureInfo.InvariantCulture, $"""
                 m(id) AS MATERIALIZED (
-                    {(_match is not null ? "SELECT item_id FROM h UNION " : string.Empty)}SELECT id FROM LibraryItems INDEXED BY IX_LibraryItems_Name
-                    WHERE {trash} AND instr(sort_name, $needle) > 0
+                    {(_match is not null ? "SELECT item_id FROM h UNION " : string.Empty)}{names}
                 )
                 """));
-            _parameters.Add(("$needle", _needle));
+            if (phrase is not null)
+            {
+                _parameters.Add(("$tri", phrase));
+            }
+            else
+            {
+                _parameters.Add(("$needle", _needle));
+            }
         }
 
         // A count without text visits every match, so it starts from the membership rows of one membership filter (tag,
@@ -170,7 +210,8 @@ internal sealed class ItemQuerySql
             else if (_query.SourceId is not null)
             {
                 driver = Driver.Source;
-                ctes.Add("m(id) AS MATERIALIZED (SELECT DISTINCT item_id FROM FileLocations WHERE source_id = $src AND kind = 2)");
+                // Covering index (migration 0006): item ids in order, without reading the location rows.
+                ctes.Add("m(id) AS MATERIALIZED (SELECT DISTINCT item_id FROM FileLocations INDEXED BY IX_FileLocations_SourceItem WHERE source_id = $src AND kind = 2)");
             }
         }
 
@@ -297,7 +338,29 @@ internal sealed class ItemQuerySql
             _parameters.Add(("$before", beforeUtc.ToDb()));
         }
 
+        if (_query.Where is { } where)
+        {
+            // Phase 12: compound conditions, one parenthesized predicate (ADR-086). Parameters are named $w0, $w1, ...
+            sql.Append(" AND ").Append(SearchExpressionSql.Compile(where, _context, _now, (n, v) => _parameters.Add((n, v))));
+        }
+
         return sql;
+    }
+
+    /// <summary>
+    /// The needle as an FTS5 trigram phrase ("…", inner quotes doubled), or null when it has fewer than three characters
+    /// (a trigram index cannot answer those; the name-index scan does).
+    /// </summary>
+    internal static string? TrigramPhrase(string needle)
+    {
+        var runes = 0;
+        foreach (var _ in needle.EnumerateRunes())
+        {
+            runes++;
+        }
+
+        // A NUL would end the FTS5 query string early (SQLite reads it as a C string): such text keeps the name-index scan.
+        return runes < 3 || needle.Contains('\0', StringComparison.Ordinal) ? null : "\"" + needle.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
     }
 
     public void AddParameter(string name, object? value) => _parameters.Add((name, value));
@@ -330,6 +393,6 @@ internal sealed class ItemQuerySql
         Source,
     }
 
-    private static string ExtensionList(IEnumerable<string> extensions) =>
+    internal static string ExtensionList(IEnumerable<string> extensions) =>
         string.Join(", ", extensions.Select(e => "'" + e + "'"));
 }

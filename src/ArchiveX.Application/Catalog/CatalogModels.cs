@@ -92,6 +92,13 @@ public sealed record ItemQuery
     /// <summary>Added within the last N days, evaluated when the query runs (stays relative in smart collections).</summary>
     public int? AddedWithinDays { get; init; }
 
+    /// <summary>
+    /// Phase 12: compound conditions (AND / OR / NOT, grouping) combined with AND with every filter above. Its references to
+    /// tags, collections and folders must be resolved to ids (<see cref="SearchReferenceResolver"/>); a reference to a deleted
+    /// row matches nothing. Validated with <see cref="SearchExpression.Validate"/>.
+    /// </summary>
+    public SearchExpression? Where { get; init; }
+
     public ItemSortField Sort { get; init; } = ItemSortField.Name;
 
     public bool Descending { get; init; }

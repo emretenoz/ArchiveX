@@ -108,11 +108,13 @@ public sealed class SqliteLibraryCatalog : ILibraryCatalog
             throw new ArgumentOutOfRangeException(nameof(query), $"Page size must be 1-{ItemQuery.MaxPageSize}.");
         }
 
-        var (text, parameters, sort, withRank) = BuildPageSql(query, _clock.UtcNow);
+        var now = _clock.UtcNow;
+        _ = BuildPageSql(query, now); // validates the query and the cursor before any database work
 
         return _db.ReadAsync(
             c =>
             {
+                var (text, parameters, sort, withRank) = BuildPageSql(query, now, ItemQueryContext.Load(c));
                 var items = new List<LibraryItem>(query.PageSize + 1);
                 var ranks = new List<double>(withRank ? query.PageSize + 1 : 0);
                 using (var command = c.Command(null, text, parameters))
@@ -146,14 +148,21 @@ public sealed class SqliteLibraryCatalog : ILibraryCatalog
 
     public Task<long> CountItemsAsync(ItemQuery query, CancellationToken cancellationToken = default)
     {
-        var (text, parameters) = BuildCountSql(query, _clock.UtcNow);
-        return _db.ReadAsync(c => c.Scalar<long>(null, text, parameters), cancellationToken);
+        var now = _clock.UtcNow;
+        _ = BuildCountSql(query, now); // validates the query before any database work
+        return _db.ReadAsync(
+            c =>
+            {
+                var (text, parameters) = BuildCountSql(query, now, ItemQueryContext.Load(c));
+                return c.Scalar<long>(null, text, parameters);
+            },
+            cancellationToken);
     }
 
     /// <summary>The exact statement <see cref="QueryItemsAsync"/> runs (also used by query-plan tests).</summary>
-    internal static (string Sql, (string, object?)[] Parameters, ItemSortField Sort, bool WithRank) BuildPageSql(ItemQuery query, DateTimeOffset now)
+    internal static (string Sql, (string, object?)[] Parameters, ItemSortField Sort, bool WithRank) BuildPageSql(ItemQuery query, DateTimeOffset now, ItemQueryContext? context = null)
     {
-        var builder = ItemQuerySql.Create(query, now);
+        var builder = ItemQuerySql.Create(query, now, context);
         var sort = builder.EffectiveSort;
         var cursor = query.Cursor is null ? null : ItemCursor.Decode(query.Cursor, query, sort);
 
@@ -178,9 +187,14 @@ public sealed class SqliteLibraryCatalog : ILibraryCatalog
     }
 
     /// <summary>The exact statement <see cref="CountItemsAsync"/> runs.</summary>
-    internal static (string Sql, (string, object?)[] Parameters) BuildCountSql(ItemQuery query, DateTimeOffset now)
+    internal static (string Sql, (string, object?)[] Parameters) BuildCountSql(ItemQuery query, DateTimeOffset now, ItemQueryContext? context = null)
     {
-        var builder = ItemQuerySql.Create(query, now);
+        var builder = ItemQuerySql.Create(query, now, context);
+        if (builder.IsFolderOnlyCount)
+        {
+            return (builder.FolderCountSql(), builder.Parameters.ToArray());
+        }
+
         return (builder.Build("count(*)", forCount: true).ToString(), builder.Parameters.ToArray());
     }
 

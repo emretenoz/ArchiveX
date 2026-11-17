@@ -36,6 +36,19 @@ public sealed record BlobRestoreResult(int Needed, int Restored, int NotFound, i
     public IReadOnlyList<string> NotRestoredSample { get; init; } = [];
 }
 
+/// <summary>What a search-index job (<see cref="JobKind.SearchIndexRebuild"/>) does. Values are persisted in payloads.</summary>
+public enum SearchIndexScope
+{
+    /// <summary>Rebuild both full-text tables from the catalog (user-started repair).</summary>
+    Full = 0,
+
+    /// <summary>Fill only the missing name trigram rows (after the schema 6 upgrade; maintenance).</summary>
+    NameTrigrams = 1,
+}
+
+/// <summary>Phase 12: input of a search-index job. A job without payload is a full rebuild (Phase 6 jobs).</summary>
+public sealed record SearchIndexPayload(SearchIndexScope Scope);
+
 /// <summary>Deduplication keys: at most one active job per key.</summary>
 public static class JobDedupKeys
 {
@@ -87,8 +100,21 @@ public static class JobRequests
     public static JobRequest AnalyzeDuplicates() =>
         new(JobKind.DuplicateAnalysis, JobPriority.User) { DedupKey = JobDedupKeys.Duplicates };
 
-    public static JobRequest RebuildSearchIndex() =>
-        new(JobKind.SearchIndexRebuild, JobPriority.User) { DedupKey = JobDedupKeys.SearchIndex };
+    public static JobRequest RebuildSearchIndex(JobPriority priority = JobPriority.User) =>
+        new(JobKind.SearchIndexRebuild, priority)
+        {
+            PayloadJson = JobJson.Serialize(new SearchIndexPayload(SearchIndexScope.Full)),
+            DedupKey = JobDedupKeys.SearchIndex,
+        };
+
+    /// <summary>Phase 12: fill the name trigram table of a library upgraded to schema 6 (ADR-087).</summary>
+    public static JobRequest BuildNameIndex() =>
+        new(JobKind.SearchIndexRebuild, JobPriority.Maintenance)
+        {
+            PayloadJson = JobJson.Serialize(new SearchIndexPayload(SearchIndexScope.NameTrigrams)),
+            DedupKey = JobDedupKeys.SearchIndex,
+            Subject = "names",
+        };
 
     /// <summary>Phase 10: restore missing/damaged vault blobs from <paramref name="folder"/> (the user's copy).</summary>
     public static JobRequest RestoreBlobs(string folder) =>

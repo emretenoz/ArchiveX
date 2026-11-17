@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using ArchiveX.Application.Abstractions;
+using ArchiveX.Application.Catalog;
 using ArchiveX.Application.Jobs;
 using ArchiveX.Application.Persistence;
 using ArchiveX.Application.Sources;
@@ -228,8 +229,11 @@ public sealed class MaintenancePlanner
     private readonly IDatabaseHealth _health;
     private readonly IClock _clock;
 
-    public MaintenancePlanner(IJobScheduler scheduler, IJobStore jobs, IIntegrityStore integrity, IDatabaseHealth health, IClock clock)
+    private readonly ISearchIndexMaintenance? _searchIndex;
+
+    public MaintenancePlanner(IJobScheduler scheduler, IJobStore jobs, IIntegrityStore integrity, IDatabaseHealth health, IClock clock, ISearchIndexMaintenance? searchIndex = null)
     {
+        _searchIndex = searchIndex;
         _scheduler = scheduler ?? throw new ArgumentNullException(nameof(scheduler));
         _jobs = jobs ?? throw new ArgumentNullException(nameof(jobs));
         _integrity = integrity ?? throw new ArgumentNullException(nameof(integrity));
@@ -266,6 +270,21 @@ public sealed class MaintenancePlanner
         if (lastCache.Count == 0 || lastCache[0].FinishedUtc is not { } finished || now - finished > CacheInterval)
         {
             queued += (await _scheduler.EnqueueAsync(JobRequests.CacheMaintenance(), cancellationToken).ConfigureAwait(false)).Created ? 1 : 0;
+        }
+
+        // Phase 12: a library upgraded to schema 6 fills its name trigram table in the background (ADR-087); a full rebuild
+        // that was cancelled or failed is queued again so full-text results do not stay incomplete. An active job with the
+        // same dedup key (a running rebuild, or one resumed after a restart) is returned instead of a new one.
+        if (_searchIndex is not null)
+        {
+            var state = await _searchIndex.GetStateAsync(cancellationToken).ConfigureAwait(false);
+            var request = state.RebuildInProgress ? JobRequests.RebuildSearchIndex(JobPriority.Maintenance)
+                : !state.TrigramReady ? JobRequests.BuildNameIndex()
+                : null;
+            if (request is not null)
+            {
+                queued += (await _scheduler.EnqueueAsync(request, cancellationToken).ConfigureAwait(false)).Created ? 1 : 0;
+            }
         }
 
         return queued;

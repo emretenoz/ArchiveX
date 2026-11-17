@@ -6,7 +6,7 @@ using ArchiveX.Infrastructure.Persistence;
 
 namespace ArchiveX.Infrastructure.Catalog;
 
-public sealed class SqliteCatalogSearch : ICatalogSearch
+public sealed class SqliteCatalogSearch : ICatalogSearch, ISearchIndexMaintenance
 {
     public const int MaxLimit = 500;
 
@@ -61,8 +61,58 @@ public sealed class SqliteCatalogSearch : ICatalogSearch
             cancellationToken);
     }
 
-    public Task<int> RebuildIndexAsync(CancellationToken cancellationToken = default) =>
-        _db.WriteAsync((c, tx) => SearchIndexWriter.RebuildAll(c, tx, _clock), cancellationToken);
+    /// <summary>Items per rebuild transaction: about 0.1–0.3 s of work, so other writers wait at most that long (AUD-021).</summary>
+    public const int RebuildBatchSize = 1000;
+
+    /// <summary>Search documents per trigram backfill transaction (≈ 0.1 s at 1M items).</summary>
+    public const int BackfillBatchSize = 5000;
+
+    public async Task<int> RebuildIndexAsync(CancellationToken cancellationToken = default)
+    {
+        await BeginRebuildAsync(cancellationToken).ConfigureAwait(false);
+        var indexed = 0;
+        Guid? after = null;
+        while (await IndexBatchAsync(after, RebuildBatchSize, cancellationToken).ConfigureAwait(false) is { } last)
+        {
+            after = last;
+            indexed += RebuildBatchSize;
+        }
+
+        await CompleteAsync(CancellationToken.None).ConfigureAwait(false);
+        return (int)Math.Min(int.MaxValue, (await GetStateAsync(CancellationToken.None).ConfigureAwait(false)).Documents);
+    }
+
+    public Task<SearchIndexState> GetStateAsync(CancellationToken cancellationToken = default) =>
+        _db.ReadAsync(
+            c =>
+            {
+                var after = LibrarySettings.Get(c, null, SearchIndexWriter.RebuildStateKey);
+                return new SearchIndexState(
+                    SearchIndexWriter.TrigramReady(c, null),
+                    after is not null,
+                    string.IsNullOrEmpty(after) ? null : after.ToGuid(),
+                    c.Scalar<long>(null, "SELECT count(*) FROM IndexDocuments"),
+                    c.Scalar<long>(null, "SELECT count(*) FROM LibraryItems"));
+            },
+            cancellationToken);
+
+    public Task BeginRebuildAsync(CancellationToken cancellationToken = default) =>
+        _db.WriteAsync((c, tx) => SearchIndexWriter.BeginRebuild(c, tx), cancellationToken);
+
+    public Task<Guid?> IndexBatchAsync(Guid? after, int limit, CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);
+        return _db.WriteAsync((c, tx) => SearchIndexWriter.IndexBatch(c, tx, after, limit, _clock), cancellationToken);
+    }
+
+    public Task<long?> BackfillTrigramBatchAsync(long afterDoc, int limit, CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);
+        return _db.WriteAsync((c, tx) => SearchIndexWriter.BackfillTrigramBatch(c, tx, afterDoc, limit), cancellationToken);
+    }
+
+    public Task CompleteAsync(CancellationToken cancellationToken = default) =>
+        _db.WriteAsync((c, tx) => SearchIndexWriter.CompleteRebuild(c, tx), cancellationToken);
 
     /// <summary>
     /// Converts free text into a safe FTS5 expression: each term becomes a quoted, prefix-matched
