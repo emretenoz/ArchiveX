@@ -33,16 +33,29 @@ public class RestoreFailureAfterRenameTests
         var current = BackupRestoreTests.Fingerprint(lib.Paths.DatabaseFile); // also closes idle pooled connections (checkpoint)
 
         // Writes after the last checkpoint stay in the WAL. Tags without assignments are not part of the fingerprint.
-        for (var i = 0; i < 40; i++)
-        {
-            await lib.Tags.CreateAsync("wal-only-" + i, null, Ct);
-        }
-
+        // SQLite removes the WAL when the last connection closes, and SqliteConnection.ClearAllPools() is process-wide (other
+        // tests call it while this one runs): an unpooled connection of our own keeps the WAL in place until it is copied.
         var paths = lib.Paths;
         var snapshot = dir.Combine("as-killed");
         Directory.CreateDirectory(snapshot);
-        CopyShared(paths.DatabaseFile, Path.Combine(snapshot, "db"));
-        CopyShared(paths.DatabaseFile + "-wal", Path.Combine(snapshot, "wal"));
+        using (var pin = new SqliteConnection($"Data Source={paths.DatabaseFile};Pooling=False"))
+        {
+            pin.Open();
+            using (var touch = pin.CreateCommand())
+            {
+                touch.CommandText = "SELECT count(*) FROM sqlite_master";
+                touch.ExecuteScalar();
+            }
+
+            for (var i = 0; i < 40; i++)
+            {
+                await lib.Tags.CreateAsync("wal-only-" + i, null, Ct);
+            }
+
+            CopyShared(paths.DatabaseFile, Path.Combine(snapshot, "db"));
+            CopyShared(paths.DatabaseFile + "-wal", Path.Combine(snapshot, "wal"));
+        }
+
         Assert.True(new FileInfo(Path.Combine(snapshot, "wal")).Length > 0, "the scenario needs frames in the WAL");
         lib.CloseKeepingFiles(); // a clean close would checkpoint and delete the WAL; put the killed state back
         File.Copy(Path.Combine(snapshot, "db"), paths.DatabaseFile, overwrite: true);

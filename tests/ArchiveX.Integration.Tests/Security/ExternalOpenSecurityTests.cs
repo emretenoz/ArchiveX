@@ -138,6 +138,12 @@ public class ExternalOpenSecurityTests
     [InlineData(@"C:\docs\a.txt", "a.lnk", true)]
     [InlineData(@"C:\docs\a.py", null, true)]
     [InlineData(@"C:\docs\disk.iso", null, true)]
+    [InlineData(@"C:\docs\server.rdp", null, true)]          // audit AUD-014: connection, query, sandbox and add-in files
+    [InlineData(@"C:\docs\box.WSB", null, true)]
+    [InlineData(@"C:\docs\query.iqy", null, true)]
+    [InlineData(@"C:\docs\a.txt", "addin.xlam", true)]
+    [InlineData(@"C:\docs\slides.ppam", null, true)]
+    [InlineData(@"C:\docs\budget.xlsx", null, false)]         // ordinary documents still open
     [InlineData(@"C:\docs\a.txt:evil.exe", null, true)]
     [InlineData(@"\\.\C:\docs\a.txt", null, true)]
     [InlineData(@"C:\docs\a.txt", "a.txt", false)]

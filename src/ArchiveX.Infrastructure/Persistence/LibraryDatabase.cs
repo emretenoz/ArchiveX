@@ -87,7 +87,9 @@ public sealed class LibraryDatabase : ILibraryDatabase, IDisposable
                 var probe = await Task.Run(() => DatabaseProbe.Probe(_factory.DatabasePath, deep, cancellationToken), cancellationToken).ConfigureAwait(false);
 
                 // Right after a crash or kill, Windows or an antivirus may still hold the files for a moment: retry transient
-                // read errors briefly (≈ 3 s in total) instead of refusing the library. Persistent errors stay failures.
+                // read errors briefly (5 retries with 0.2 + 0.4 + 0.8 + 1.6 + 3.2 s pauses, ≈ 6 s in total) instead of refusing
+                // the library. Persistent errors stay failures: after the last retry the library stays closed (it is never
+                // replaced by a new, empty one), and the message carries SQLite's primary and extended error codes.
                 for (var attempt = 1; probe.Transient && attempt <= 5; attempt++)
                 {
                     _logger.LogWarning("The library database could not be read yet (attempt {Attempt}): {Finding}; retrying", attempt, probe.Findings.Count > 0 ? probe.Findings[0] : null);

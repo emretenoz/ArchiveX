@@ -29,7 +29,10 @@ public static class LaunchPolicy
         "lnk", "url", "website", "inf", "ins", "isp", "reg", "scf", "chm", "settingcontent-ms", "library-ms", "search-ms",
         "searchconnector-ms", "theme", "themepack", "deskthemepack", "diagcab", "diagcfg", "diagpkg", "xnk", "job",
         // Office add-ins and code-bearing Access files
-        "xll", "wll", "mde", "mda", "ade", "adp", "accde",
+        "xll", "wll", "mde", "mda", "ade", "adp", "accde", "xla", "xlam", "ppa", "ppam",
+        // Connection, query and sandbox definitions: opening one connects to, or runs commands chosen by, whoever wrote
+        // the file. Neither this list nor AssocIsDangerous refused them (audit AUD-014, probed on Windows 11).
+        "rdp", "wsb", "iqy", "dqy", "oqy", "rqy",
         // Disk images (mounting bypasses Mark-of-the-Web on the files inside)
         "iso", "img", "vhd", "vhdx",
     };
