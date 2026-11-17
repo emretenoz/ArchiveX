@@ -398,8 +398,8 @@ checkpoint. The audit's first recommendation is carried into Phase 11 below.
 ---
 
 ## Phase 11 — UI/UX overhaul
-Status: `[x]` implemented and verified on branch `phase-11-ui-ux-overhaul` (2026-11-17/18), not merged; Explorer → import drag
-verified by tests and planner only; CI has not run yet (not pushed). See the criteria below.
+Status: `[x]` implemented and verified on branch `phase-11-ui-ux-overhaul` (2026-11-17/18); Explorer → import drag
+verified by tests and planner only (real Explorer drag left open). Merged to `main` 2026-11-18; CI run 44181119110 passed. See the criteria below.
 
 **Objective.** Improve everyday usability and navigation while keeping Phase 8 responsiveness at a million records.
 

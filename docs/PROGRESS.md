@@ -1064,3 +1064,14 @@ Approved scope from the owner's review; still **not pushed, not merged**.
   0 errors; **1099 tests, 1074 passed, 0 failed, 25 skipped** (skips unchanged: 21 earlier opt-in/environment + 4 opt-in Phase 11
   benchmarks); unsigned MSIX built, package verification (447 files, capabilities within policy, no forbidden content) and artifact
   verification passed.
+
+### 2026-11-18 — Phase 11 push/merge and CI run
+- Approved by the owner after reviewing the documented limitations. Before pushing: clean working tree, 9 commits on top of
+  `3fb0bd0`, `origin/main` an ancestor of the branch (0 behind).
+- Pushed `phase-11-ui-ux-overhaul`; `main` fast-forwarded `3fb0bd0..374e4c1` and pushed (no force, no merge commit).
+- **CI run 44181119110 on `374e4c1` passed** (both jobs): clean Release build 0 warnings / 0 errors; **1099 tests, 1076 passed,
+  0 failed, 23 skipped** (the runner can create symbolic links, so two link tests that skip locally ran and passed; the skips are the
+  opt-in benchmark/stress/endurance/fixture tests and the WebP codec test); unsigned MSIX built, package verification (447 files)
+  and the separate artifact-verification job passed. No fix was needed.
+- Still open (by decision of the owner): a completed real File Explorer → managed import drag. It is verified by tests and the drop
+  planner only; real-desktop automation of File Explorer is not to be repeated on the owner's personal desktop.
