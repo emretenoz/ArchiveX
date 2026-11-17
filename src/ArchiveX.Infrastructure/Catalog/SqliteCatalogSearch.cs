@@ -67,6 +67,12 @@ public sealed class SqliteCatalogSearch : ICatalogSearch, ISearchIndexMaintenanc
     /// <summary>Search documents per trigram backfill transaction (≈ 0.1 s at 1M items).</summary>
     public const int BackfillBatchSize = 5000;
 
+    /// <summary>
+    /// Pause after each rebuild or backfill batch. A waiting writer retries its lock at most every 100 ms (SQLite busy handler),
+    /// so a gap of that length lets it in instead of losing the race to the next batch (measured: up to 9.4 s waits without it).
+    /// </summary>
+    public static TimeSpan BatchPause { get; set; } = TimeSpan.FromMilliseconds(100);
+
     public async Task<int> RebuildIndexAsync(CancellationToken cancellationToken = default)
     {
         await BeginRebuildAsync(cancellationToken).ConfigureAwait(false);
@@ -76,6 +82,7 @@ public sealed class SqliteCatalogSearch : ICatalogSearch, ISearchIndexMaintenanc
         {
             after = last;
             indexed += RebuildBatchSize;
+            await Task.Delay(BatchPause, cancellationToken).ConfigureAwait(false);
         }
 
         await CompleteAsync(CancellationToken.None).ConfigureAwait(false);

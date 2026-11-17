@@ -215,6 +215,15 @@ internal sealed class ItemQuerySql
             }
         }
 
+        // Phase 12: conditions without search-box text whose top level requires a full-text or trigram match start from those
+        // matches, exactly like search-box text (Phase 8): a rare content word no longer walks every catalog row. The whole
+        // condition is still applied by the WHERE clause, so the rows are the same (CompoundSearchTests).
+        if (!HasText && driver == Driver.None && _query.Where is { } conditions && DriverSql(conditions) is { } driverSql)
+        {
+            driver = Driver.Expression;
+            ctes.Add("m(id) AS MATERIALIZED (" + driverSql + ")");
+        }
+
         if (ctes.Count > 0)
         {
             sql.Append(scoped ? "WITH RECURSIVE " : "WITH ").AppendJoin(",\n", ctes).Append('\n');
@@ -391,6 +400,48 @@ internal sealed class ItemQuerySql
         Tag,
         Collection,
         Source,
+        Expression,
+    }
+
+    /// <summary>
+    /// The candidate set of a top-level AND part of <paramref name="where"/> that every match must satisfy and that an index answers:
+    /// a content/description term (full-text column match), a text term (full-text ∪ name) or, with a complete trigram table, a name
+    /// term of 3+ characters. Null when there is none (the page then walks its sort index as before).
+    /// </summary>
+    private string? DriverSql(Domain.Search.SearchExpression where)
+    {
+        var parts = where.Kind switch
+        {
+            Domain.Search.SearchExpressionKind.Term => [where],
+            Domain.Search.SearchExpressionKind.All => where.Children,
+            _ => [],
+        };
+        foreach (var part in parts)
+        {
+            if (part.Term is not { } t)
+            {
+                continue;
+            }
+
+            switch (t.Field)
+            {
+                case Domain.Search.SearchField.Content or Domain.Search.SearchField.Description when SqliteCatalogSearch.BuildMatchExpression(t.Text) is { } terms:
+                    var p = "$dm";
+                    _parameters.Add((p, (t.Field == Domain.Search.SearchField.Content ? "content" : "description") + " : (" + terms + ")"));
+                    return $"SELECT d.item_id FROM ItemSearch JOIN IndexDocuments d ON d.doc_id = ItemSearch.rowid WHERE ItemSearch MATCH {p}";
+                case Domain.Search.SearchField.Name when _context.TrigramReady && NameNeedle(t.Text) is { } needle && TrigramPhrase(needle) is { } phrase:
+                    _parameters.Add(("$dn", phrase));
+                    return "SELECT d.item_id FROM ItemNameTrigram JOIN IndexDocuments d ON d.doc_id = ItemNameTrigram.rowid WHERE ItemNameTrigram MATCH $dn";
+                case Domain.Search.SearchField.Text when SqliteCatalogSearch.BuildMatchExpression(t.Text) is { } match && NameNeedle(t.Text) is { } textNeedle
+                    && _context.TrigramReady && TrigramPhrase(textNeedle) is { } textPhrase:
+                    _parameters.Add(("$dt", match));
+                    _parameters.Add(("$dp", textPhrase));
+                    return "SELECT d.item_id FROM ItemSearch JOIN IndexDocuments d ON d.doc_id = ItemSearch.rowid WHERE ItemSearch MATCH $dt " +
+                        "UNION SELECT d.item_id FROM ItemNameTrigram JOIN IndexDocuments d ON d.doc_id = ItemNameTrigram.rowid WHERE ItemNameTrigram MATCH $dp";
+            }
+        }
+
+        return null;
     }
 
     internal static string ExtensionList(IEnumerable<string> extensions) =>

@@ -119,6 +119,7 @@ public sealed class SearchIndexRebuildJobHandler : IJobHandler
         while (await _index.IndexBatchAsync(cp.AfterItem, SqliteCatalogSearch.RebuildBatchSize, ct).ConfigureAwait(false) is { } last)
         {
             cp = cp with { AfterItem = last, Done = cp.Done + SqliteCatalogSearch.RebuildBatchSize };
+            await Task.Delay(SqliteCatalogSearch.BatchPause, ct).ConfigureAwait(false); // lets waiting writers in (ADR-090)
             await context.CheckpointAsync(cp, Progress(cp, "rebuild")).ConfigureAwait(false);
         }
 
@@ -156,6 +157,7 @@ public sealed class SearchIndexRebuildJobHandler : IJobHandler
         while (await _index.BackfillTrigramBatchAsync(cp.AfterDoc, SqliteCatalogSearch.BackfillBatchSize, ct).ConfigureAwait(false) is { } last)
         {
             cp = cp with { AfterDoc = last, Done = Math.Min(cp.Total, cp.Done + SqliteCatalogSearch.BackfillBatchSize) };
+            await Task.Delay(SqliteCatalogSearch.BatchPause, ct).ConfigureAwait(false);
             await context.CheckpointAsync(cp, Progress(cp, "names")).ConfigureAwait(false);
         }
 

@@ -174,6 +174,7 @@ public sealed class ContentIndexJobHandler : IJobHandler
         while (await _store.ClearBatchAsync(cp.After, PageSize, ct).ConfigureAwait(false) is { } last)
         {
             cp = cp with { After = last, Examined = cp.Examined + PageSize };
+            await Task.Delay(TimeSpan.FromMilliseconds(20), ct).ConfigureAwait(false); // lets waiting writers in between batches
             await context.CheckpointAsync(cp, new JobProgress(Math.Min(cp.Examined, cp.Total), Math.Max(cp.Total, 1), 0, null, "clear")).ConfigureAwait(false);
         }
 

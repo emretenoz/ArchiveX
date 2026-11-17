@@ -247,6 +247,9 @@ internal static class SyntheticCatalog
             fts.ExecuteNonQuery();
         }
 
+        // Rows were written without name trigram rows (like a library upgraded from schema 5): mark the trigram table incomplete
+        // so name search scans until the backfill ran (a template generated at schema 6 would otherwise claim "ready").
+        Exec(c, tx, "UPDATE Settings SET value = 'pending' WHERE key = 'search.trigram.state'");
         tx.Commit();
         Exec(c, null, "PRAGMA wal_checkpoint(TRUNCATE)");
     }
