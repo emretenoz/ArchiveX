@@ -919,3 +919,14 @@ Not a development phase. Full report and findings register: `docs/audits/FABLE_5
 ### Next recommended step
 Review and approve the audit branch (push/merge is the owner's decision), then Phase 11. Open audit items are listed in §16 of
 the report; none blocks Phase 11.
+### 2026-11-17 — Audit push/merge and CI run
+- Approved by the owner. Before pushing: 7 audit commits on top of `af3b298`, clean working tree, `origin/main` an ancestor of the
+  branch (0 behind). One more documentation commit (`5f5d40c`) carried the audit's first recommendation into the Phase 11 plan
+  (`docs/MILESTONES.md`: UI test infrastructure first, as task and acceptance criterion) and states that the open, unverified and
+  informational register entries stay open after the merge.
+- Pushed `audit/fable-5.2-post-phase-10`; `main` fast-forwarded `af3b298..5f5d40c` and pushed (no force).
+- **CI run 44085828937 on `5f5d40c` passed** (both jobs): clean Release build 0 warnings / 0 errors; 988 tests, 969 passed,
+  0 failed, 19 skipped (18 opt-in benchmark/stress/endurance/fixture tests and the WebP codec test; the runner can create
+  symbolic links, so the three link tests that skip locally ran and passed); package verification and artifact verification
+  passed. No fix was needed.
+- The UI fixes (AUD-006…008, 010…013) remain verified by reading and build only: CI cannot exercise `ArchiveX.App` either.

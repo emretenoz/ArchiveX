@@ -227,7 +227,7 @@ fixed, disproved by a test, or explicitly accepted. In order of suggested priori
 ## 17. Unreviewed or incompletely reviewed
 - Runtime behaviour of WIC / Windows.Data.Pdf / Media Foundation with hostile input beyond the existing corpus tests.
 - MSIX install, upgrade and uninstall were not executed (the installed preview package was deliberately left alone).
-- GitHub Actions did not run on this branch (nothing was pushed).
+- GitHub Actions had not run when the audit work ended; after the owner's approval the branch was pushed and merged and CI passed (§20.3).
 - Page XAML and about 70 test files were searched, not read.
 - AUD-006…008, 010…013 are verified by reading and by build only.
 - Catalog/SQL conclusions rest on a delegated full read plus spot checks by the audit owner.
@@ -256,6 +256,7 @@ exception type went unnoticed there.
 | 3 Full suite (Debug) | `dotnet test --solution ArchiveX.sln` twice | **988 total, 967 passed, 0 failed, 21 skipped** (baseline 962 / 941 / 0 / 21) |
 | 4 Opt-in | `RecoveryEnduranceTests` with `ARCHIVEX_STRESS=1` | 6 of 6 passed |
 | 5 Release pipeline | `Build-ArchiveXRelease.ps1` into a scratch folder | passed: 0 warnings / 0 errors, 988 / 967 / 0 / 21, MSIX and artifacts verified |
+| CI (GitHub Actions) | run 44085828937 on `5f5d40c` after push and fast-forward merge | success: 988 total, 969 passed, 0 failed, 19 skipped; package and artifacts verified |
 | Real app | two instances, restart after clean exit and after a forced kill, isolated data folders | exit code 0 each time; no error in the logs |
 
 Skips (21, unchanged): 15 opt-in benchmark/stress/endurance tests, 3 installed-upgrade fixture steps, 3 file-symlink tests
@@ -282,6 +283,17 @@ Skips (21, unchanged): 15 opt-in benchmark/stress/endurance tests, 3 installed-u
 | `6519dc5` | Audit AUD-009: Media Foundation failures are reported as "not supported", not "corrupt" |
 | `4199511` | Audit AUD-006..012: UI paths that ended the process or misreported an outcome |
 | `daa758c` | Audit AUD-014: refuse connection, query, sandbox and add-in files in "Open with"; retry window comment |
-| (branch tip) | Audit report, findings register and documentation updates — the commit that contains this file |
+| `7b8dd21` | docs: independent audit #1 after Phase 10 (report, findings register, documentation updates) |
+| `5f5d40c` | docs: carry audit #1 into the Phase 11 plan (UI test infrastructure first); keep open findings as records |
+| (later) | docs: record of the push, merge and CI result (§20.3) |
 
-`main` and `origin/main` are unchanged at `af3b298`. Nothing was pushed or merged.
+When the audit work ended, `main` and `origin/main` were unchanged at `af3b298` and nothing had been pushed or merged.
+
+### 20.3 Push, merge and CI (after the owner's approval, 2026-11-17)
+- `audit/fable-5.2-post-phase-10` pushed; `main` fast-forwarded `af3b298..5f5d40c` and pushed. No force-push, no merge commit.
+- GitHub Actions run 44085828937 on `5f5d40c`: **success**. Clean Release build with warnings as errors (0 warnings, 0 errors);
+  **988 tests: 969 passed, 0 failed, 19 skipped**; unsigned MSIX built; package verification (446 files, capabilities within
+  policy, no forbidden content) and the separate artifact-verification job passed.
+- The 19 skips are the 18 opt-in tests plus the WebP codec test (codec not installed on the runner). The three file-symlink
+  tests that skip on the audit machine ran and passed on the runner.
+- CI does not change the evidence level of the UI fixes: `ArchiveX.App` has no tests, on the runner or anywhere else (§16.0).
