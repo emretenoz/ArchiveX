@@ -60,6 +60,34 @@ public class RedactionTests
         Assert.StartsWith("opening ", redacted, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// Audit AUD-004: a folder name may contain an apostrophe followed by a space ("Kids' party"). The path used to end there
+    /// (the apostrophe was taken for a closing quote), so the rest of the path — folder and file names — was exported.
+    /// </summary>
+    [Theory]
+    [InlineData(@"Access to the path 'E:\Fotoğraflar\Kids' party\img-0412.jpg' is denied.")]
+    [InlineData(@"E:\Fotoğraflar\Kids' party\img-0412.jpg")]
+    [InlineData(@"Could not find file 'F:\Parents' house\deed-scan.pdf'.")]
+    [InlineData(@"C:\Users\Ayşe\Documents\Boss' notes\salary.xlsx could not be read")]
+    [InlineData(@"opening F:/Parents' house/deed-scan.pdf failed")]
+    [InlineData(@"\\nas\aile\Kids' party\img-0412.jpg")]
+    public void An_apostrophe_before_a_space_inside_a_name_does_not_end_the_redacted_path(string text)
+    {
+        var redacted = Redactor().Redact(text);
+
+        foreach (var leak in new[] { "party", "img-0412", "house", "deed-scan", "notes", "salary" })
+        {
+            Assert.DoesNotContain(leak, redacted, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Theory]
+    [InlineData(@"'C:\Users\Ayşe\Gizli Proje\plan.docx' and 'E:\Fotoğraflar\2026\tapu.pdf' differ", @"'%USERPROFILE%\<path>' and '<source-1>\<path>' differ")]
+    [InlineData(@"The file 'F:\x\y.txt' is locked; retry later", @"The file '<path>' is locked; retry later")]
+    [InlineData(@"cannot read 'E:\Fotoğraflar\2026\tapu.pdf' while D:\Kasa\staging is busy", @"cannot read '<source-1>\<path>' while <vault>\staging is busy")]
+    public void A_closing_quote_still_ends_a_quoted_path(string input, string expected) =>
+        Assert.Equal(expected, Redactor().Redact(input));
+
     [Fact]
     public void The_detailed_export_keeps_paths_but_still_masks_secrets()
     {

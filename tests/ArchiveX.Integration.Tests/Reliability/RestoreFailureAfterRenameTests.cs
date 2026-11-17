@@ -16,8 +16,8 @@ namespace ArchiveX.Integration.Tests.Reliability;
 public class RestoreFailureAfterRenameTests
 {
     /// <summary>
-    /// Leaves the library folder as a process that ended without closing its connections leaves it (the normal case for the
-    /// app, which never clears the connection pool at exit): the database file plus a <c>-wal</c> that still holds frames.
+    /// Leaves the library folder as a process that was killed or crashed leaves it: the database file plus a <c>-wal</c> that
+    /// still holds frames. (A clean exit checkpoints and removes the WAL; a restore is typically wanted after an unclean one.)
     /// </summary>
     private static async Task<(TestDirectory Dir, AppPathsSnapshot State)> ArrangeAsync()
     {

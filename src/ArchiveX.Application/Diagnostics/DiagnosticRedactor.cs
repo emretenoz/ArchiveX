@@ -166,7 +166,10 @@ public sealed partial class DiagnosticRedactor
 
     // Path tails end at a double quote, angle bracket, pipe or line end, and at an apostrophe only when it closes a quote
     // (followed by a space, punctuation or the end): "Ayşe'nin notları" is one folder name, 'C:\x\y.txt' is a quoted path.
-    private const string Tail = @"(?:[^""'<>|\r\n\t]|'(?=[^\s.,;:!?)\]'""]))*";
+    // An apostrophe followed by a space can also be part of a name ("Kids' party\img.jpg"): it only closes the quote when no
+    // path separator follows before the next quote, the end of the line or the start of another path (a drive colon or a
+    // %USERPROFILE% placeholder). Where that is ambiguous the tail runs on, which removes too much rather than too little.
+    private const string Tail = @"(?:[^""'<>|\r\n\t]|'(?=[^\s.,;:!?)\]'""])|'(?=[^'""<>|\r\n\t:%]*[\\/]))*";
 
     // A placeholder followed by a path tail.
     [GeneratedRegex(@"(?<ph><data>|<vault>|<source-\d+>|%USERPROFILE%)(?<rest>[\\/]" + Tail + ")", RegexOptions.CultureInvariant, 1000)]

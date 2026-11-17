@@ -95,7 +95,10 @@ public sealed class ImportBatchJobHandler : IJobHandler
                 // Verify the effect before counting it: the blob must be in place.
                 if (!File.Exists(vault.BlobPath(result.Hash)))
                 {
-                    throw new JobFailedException("import.verification", $"The vault copy of '{name}' is missing right after import.", transient: false);
+                    // The file is named in the per-item error (shown in the job's details, never exported); the job's own error
+                    // text goes into redacted diagnostic reports, which promise no file names.
+                    await context.RecordItemErrorAsync("import.verification", "The vault copy is missing right after import.", file.Path).ConfigureAwait(false);
+                    throw new JobFailedException("import.verification", "The vault copy of an imported file is missing right after import.", transient: false);
                 }
 
                 cp = cp with
