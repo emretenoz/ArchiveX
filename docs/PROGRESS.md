@@ -778,3 +778,104 @@ Phase 10 — Reliability and recovery 2.0 (after approval to push/merge Phase 9)
   runner. Locally every test passes in seconds. Fix: those two classes run in a non-parallel collection
   (`SerialDecoderTests`); the timing budget is unchanged. Local Release run after the fix: 898 total, 883 passed, 0 failed,
   15 skipped. CI on the fix is pending a push.
+
+## 2026-11-17 — Milestone: Phase 10 (Reliability and recovery 2.0)
+
+Branch `phase-10-reliability-recovery` (from `main` at `7a36976`, which equalled `origin/main`). **Not pushed, not merged** (needs
+approval). Guide: `docs/BACKUP_RECOVERY.md`; commit-point inventory: ARCHITECTURE §11.9; decisions: ADR-074 … ADR-080.
+
+### Approach
+Read the Phase 10 milestone, architecture, ADRs 044–073, PROGRESS, SECURITY and PRIVACY, and every persistence, backup,
+restore, import, recovery, job and start-up/shutdown path; listed each multi-step write with its durable states (ARCHITECTURE
+§11.9); looked for windows where the file system and the database can diverge or where recovery could act on bad evidence;
+fixed what was found and added fault injection at every commit point, then real process kills, then opt-in endurance runs.
+
+### Findings in the existing recovery (identified by code analysis; the new tests cover the fixed behaviour — they were not
+run against the previous code)
+- **R-01 High** — a restore killed after the current database was moved to `preserved\…` left neither a marker nor a database;
+  the next start would have created an empty library in its place (data preserved but invisible, new work written to the empty
+  one). Now journaled and resolved from evidence; never an empty library over an unresolved restore (ADR-075).
+- **R-02 High** — a database with damaged pages was opened, migrated and written (jobs, activity, even the check's own
+  `IntegrityChecks` row). Now a write-free start-up probe keeps it closed and offers a restore (ADR-076).
+- **R-03 Medium** — backups were written straight to their final name with one blocking call: a killed or failing backup left a
+  `.db` that was listed like a backup; no cancellation, no description. Now staged, validated, then published with a manifest
+  (ADR-074).
+- **R-04 Medium** — `SQLITE_FULL` surfaced as a generic SQLite error (retry class "db.error"); a full database drive at the import
+  commit left an unexplained failure. Now `DatabaseFullException` (disk full, permanent) with explanations per commit point (ADR-077).
+- **R-05 Low** — the restore re-checked only `integrity_check` at apply time; after installing an older build the restored copy
+  would have been refused by the migration runner. The migration history is now checked against the running build first.
+- **R-06 Low** — the Recovery page stopped at its first database query when the library was closed, hiding the backups exactly
+  when they were needed. Backup and damage sections now work with the library closed.
+- **R-07 Low** — a backups folder replaced by a junction was still listed and could be restored from (writes were already
+  refused). Now neither.
+
+### Implemented
+- Backups: page-by-page online backup into `*.db.partial` (1024 pages/step, cancellable, progress), flush, validation
+  (integrity, foreign keys, history/checksums, schema, counts, SHA-256), rename, manifest (format 1, catalog only); inventory with
+  origin/status/schema/protected newest verified backup; stale partials removed; pre-migration backups described.
+- Restore: preview against the current catalog with localized consequences; verified safety backup when scheduling; journal
+  (Preserving → Copying → Committed) and evidence-based completion/rollback at the next start; `KeepDatabaseClosed` when the
+  original cannot be put back; catalog-vs-storage comparison after the restore (missing vault files vs. unreachable folders).
+- Damage: start-up probe (cheap always; `quick_check`/`integrity_check` only after an unexpected end — `session.json` — or a
+  recorded damage — `database-health.json`); damaged libraries stay closed (`DatabaseFailureKind.Damaged`) with a restore offered,
+  or kept by explicit choice after a preserved copy; checks on a closed database cannot write; unconfirmed records are cleared.
+- Storage failures: `DatabaseFullException`; importer messages at journal start, verified mark and catalog commit; failing
+  source reads ("device not ready" transient), failed flush and failed rename leave only explained failures.
+- Retention: opt-in setting, confirmed cleanup of exactly the listed files, newest verified backup re-validated and never
+  removed, user-placed/damaged/newer backups never proposed.
+- Blob restore from a user copy: `JobKind.BlobRestore = 8`, read-only recursive search without links, SHA-256 match plus
+  re-read verification, damaged blobs quarantined, unmatched ones reported.
+- UI (Recovery page; 83 new strings each in en-US and tr-TR, one existing string reworded): damaged-database bar, start-up recovery report, backup progress/cancel,
+  inventory details, retention choice and cleanup dialog, restore preview dialog, storage check, blob restore with folder
+  picker. Dashboard error text points to Recovery. Diagnostics snapshot/export: recovery section (counts and redacted text).
+- No schema change (schema 5), no new package, no version change, no certificate/signing/CI change.
+
+### Verified with the real app (Debug build, isolated `ARCHIVEX_DATA_DIR=%TEMP%\ArchiveX.Tests\phase10-app`, synthetic data,
+UI Automation; script kept outside the repository)
+1. Seeded 50 items with the crash helper and killed it (`Process.Kill`): 51 items committed, `session.json` left behind.
+2. Start: alive; log "did not close the library cleanly; the database passed its start-up check"; Recovery shows the start-up
+   report; **Create backup** through the page → `archivex-v5-manual-…db` + manifest, no partial; clean close → exit code 0 and
+   `session.json` removed.
+3. Start, then `Stop-Process -Force`; damaged 16 KiB in the middle of the closed database (page 1 intact).
+4. Start: alive; log "could not be initialized (Damaged)"; Recovery shows the damaged-database bar; **Restore newest verified
+   backup…** → preview dialog (51 items, consequences, catalog-only scope) → **Restore at next start**; close → the damaged file's
+   SHA-256 was unchanged and the restore was scheduled.
+5. Start: "Database restored from archivex-v5-manual-…db"; Recovery shows the restore result; outcome file holds the storage
+   comparison (healthy, 51 items); the damaged database in `preserved\before-restore-…` has the damaged SHA-256 (kept for
+   forensics). All exits 0.
+Not done in the real app (covered by integration tests): blob restore, retention cleanup, accepting a damaged database, tr-TR
+UI. No screenshots. The installed preview package was not touched.
+
+### Build and tests
+- `scripts\release\Build-ArchiveXRelease.ps1 -OutputDirectory <scratchpad>` (unsigned; no certificate used) at `c3b0b4a`: clean
+  Release build with `-warnaserror` → **0 warnings, 0 errors**; tests **961 total, 940 passed, 0 failed, 21 skipped**; MSIX built,
+  package verification passed (capabilities within policy, write virtualization disabled, no forbidden content), checksums and
+  artifact verification passed. Output kept outside `artifacts\`.
+- Baseline before the phase: 898 total, 883 passed, 15 skipped. New: 63 tests (incl. theory cases). Skips: the 15 earlier ones
+  plus the 6 opt-in `RecoveryEnduranceTests`.
+- New test files: `Integration.Tests/Reliability/{BackupRestoreTests, StartupIntegrityTests, StorageFailureTests,
+  BlobRestoreTests, ProcessKillTests}`, `Integration.Tests/Security/RecoverySecurityTests`,
+  `Integration.Tests/Performance/RecoveryEnduranceTests`; helper process `tests/Helpers/ArchiveX.CrashHelper`.
+- Changed expectations (justified by behaviour changes): `DatabaseHealthTests.A_corrupted_database_file_is_detected…` now expects
+  start-up detection and an untouched file (ADR-076); `UpgradeSafetyTests` counts `*.db` backups (manifests are new files) and
+  checks the manifest; `ReliabilityContractTests` pins the appended `JobKind.BlobRestore = 8`.
+- Opt-in endurance (`ARCHIVEX_STRESS=1`, 25 cycles, Debug): 25 backup→validate→restore cycles (every restore equal to the backed-up
+  fingerprint; backup median 99 ms); 200 interrupted imports (kill after finalize / disk full / cancel) → no leftovers, recovery
+  idempotent, vault verified, originals unchanged; 25 real kills during commits → no announced commit lost, integrity + FK clean
+  after each restart; backups during a 5,000-file scan + 50 cancellations → only verified backups, no partials; 100k-item backup
+  2.6 s with 1 MiB heap growth; start-up probe 34 ms, deep check 433 ms at 100k (`docs/PERFORMANCE.md` §13).
+- Scan benchmark (20k files) after the change: no regression beyond run-to-run noise (§13).
+
+### Known problems / not done
+- Power loss is not tested (process kills only); durability then depends on the drive honouring flushes.
+- No full archive (catalog + vault bytes) backup and no scheduled automatic backups (optional deliverable); a catalog backup
+  holds no file bytes.
+- Hidden page damage after a **clean** shutdown is found by the daily background check (then confirmed at the next start), not
+  at start-up. An untrusted restore journal with a missing database needs the manual fix in `docs/BACKUP_RECOVERY.md` §4.1.
+- Thumbnail-cache write failures are handled in code but have no dedicated fault-injection test; disk full is always injected
+  (the system drive was never filled). Orphan backup manifests (after a kill during retention) are left in place (harmless).
+- CI has not run on this branch (not pushed). The schema-5 version bump noted in Phase 8 is still open.
+- The real-app check folder `%TEMP%\ArchiveX.Tests\phase10-app` (synthetic) was left in place.
+
+### Next recommended step
+Independent Fable 5.2 audit (quality activity after Phase 10), then Phase 11 — after approval to push/merge Phase 10.

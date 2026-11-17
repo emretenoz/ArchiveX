@@ -314,7 +314,8 @@ privileges are marked and their skip reason documented; malformed-input corpus t
 ---
 
 ## Phase 10 — Reliability and recovery 2.0
-Status: `[ ]` not started.
+Status: `[x]` implemented on branch `phase-10-reliability-recovery` (2026-11-17); not pushed or merged (needs approval), so CI
+after an approved push is still open. Record: `docs/PROGRESS.md`, `docs/BACKUP_RECOVERY.md`, ARCHITECTURE §11.9, ADR-074 … ADR-080.
 
 **Objective.** Make failures recoverable without compromising archive integrity, and say clearly when something cannot be
 recovered.
@@ -348,15 +349,30 @@ guaranteed recovery.
 to; the last verified backup is never removed by retention. Existing backups stay restorable.
 
 **Acceptance criteria**
-- [ ] Termination at every inventoried commit point leaves `integrity_check` and `foreign_key_check` clean and the journal
-      resolved; running recovery twice gives the same state as once
-- [ ] Disk-full at each write stage leaves no partial blob, a database that is unchanged or rolled back, and an explained
-      message
-- [ ] A synthetically corrupted database is detected at startup, left untouched, and a restore from a verified backup is
-      offered
-- [ ] Retention never deletes the last verified backup; restore drills on synthetic archives succeed
-- [ ] A blob restored from a user copy is accepted only after SHA-256 verification
-- [ ] Recovery reports distinguish recoverable from unrecoverable outcomes
+- [x] Termination at every inventoried commit point leaves `integrity_check` and `foreign_key_check` clean and the journal
+      resolved; running recovery twice gives the same state as once (inventory: ARCHITECTURE §11.9; in-process kills at every
+      step, real `Process.Kill` at the main ones — `ProcessKillTests`, `BackupRestoreTests`, `StorageFailureTests`; rows marked
+      "analysis" in §11.9 have no kill test)
+- [x] Disk-full at each write stage leaves no partial blob, a database that is unchanged or rolled back, and an explained
+      message (staging copy, journal start, verified mark, catalog commit with a real `SQLITE_FULL`, backup, blob restore;
+      thumbnail-cache writes by analysis only)
+- [x] A synthetically corrupted database is detected at startup, left untouched, and a restore from a verified backup is
+      offered (`StartupIntegrityTests`; after a clean shutdown hidden page damage is found by the routine check and confirmed at
+      the next start — ADR-076)
+- [x] Retention never deletes the last verified backup; restore drills on synthetic archives succeed (retention is opt-in and
+      confirmed, ADR-078)
+- [x] A blob restored from a user copy is accepted only after SHA-256 verification (`BlobRestoreTests`, ADR-079)
+- [x] Recovery reports distinguish recoverable from unrecoverable outcomes (start-up report and restore verification on the
+      Recovery page; missing vault files vs. folders that are only unreachable)
+
+**Definition of done (Phase 10)**
+- [x] Clean Release build with `scripts\release\Build-ArchiveXRelease.ps1`: 0 warnings, 0 errors (see PROGRESS for the run)
+- [x] All automated tests pass locally; [ ] CI passes after an approved push (not pushed)
+- [x] Real-app verification with an isolated data directory and synthetic data (scope in PROGRESS)
+- [x] ADRs for new decisions (ADR-074 … ADR-080); ARCHITECTURE §4, §9, §11.1, §11.3, §11.8, §11.9, §12.3 updated; limitations
+      stated (`docs/BACKUP_RECOVERY.md` §10)
+- [x] This checklist and `docs/PROGRESS.md` updated
+- Optional deliverable not done: scheduled automatic backups
 
 **Required tests.** Fault-injection suite per commit point; disk-full simulation; corruption detection; idempotency tests;
 restore drills; forced-kill checks in the real app (isolated data directory).
