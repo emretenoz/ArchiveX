@@ -156,7 +156,11 @@ encryption is deferred with a design sketch and its costs in ADR-072. Incomplete
 1. **In-process decoders** (WIC, Windows.Data.Pdf, Media Foundation, shell property handlers): a codec bug can crash or, in the
    worst case, compromise the ArchiveX process. Mitigated by limits and timeouts; isolation is planned (ADR-073, Phase 13).
 2. **Launch block list**: an unusual extension with a code-running handler that neither the list nor `AssocIsDangerous`
-   knows could still be launched after a click. Windows SmartScreen and the handler's own protections remain.
+   knows could still be launched after a click. Windows SmartScreen and the handler's own protections remain. The independent
+   audit probed `AssocIsDangerous` on Windows 11 and added the types neither side refused that connect to, or run commands
+   chosen by, the file's author (`.rdp`, `.wsb`, `.iqy`/`.dqy`/`.oqy`/`.rqy`, `.xla`/`.xlam`/`.ppa`/`.ppam`). Macro-enabled
+   documents (`.docm`, `.xlsm`…), HTML/SVG and project files (`.sln`, `.csproj`) are still handed to their applications, which
+   apply their own protections (Protected View and macro blocking depend on the Mark-of-the-Web).
 3. **Swap between check and launch**: someone with write access to a referenced folder can replace a file's *content*
    between ArchiveX's check and `ShellExecute` (the extension cannot change without a rename, which changes the path).
 4. **Reads through links in referenced paths**: if a folder *inside* a referenced path is later replaced by a junction,
@@ -175,6 +179,9 @@ encryption is deferred with a design sketch and its costs in ADR-072. Incomplete
 ## 10. Operational assumptions
 
 - One Windows user per data folder; the data folder lives in `%LOCALAPPDATA%` (private to the user) unless redirected.
+- One ArchiveX process per data folder, enforced by `DataFolderLock` (`archivex.lock` in the data folder, independent audit
+  AUD-003). The lock file is never written to or deleted; a folder or link of that name is refused and ArchiveX does not start.
+  A data folder on a share that does not honour share modes is not protected by it.
 - If the data folder or vault is placed where other users can write (secondary drive root, share), ArchiveX refuses links it
   finds there but cannot stop other users from deleting or corrupting files they have permission to change; integrity
   verification will report such damage.

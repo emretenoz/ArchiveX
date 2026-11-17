@@ -65,6 +65,13 @@ ArchiveX/
 - `App` builds a `Microsoft.Extensions.Hosting` host (`DisableDefaults = true`: no config-file or env scanning).
 - Each layer exposes `AddArchiveX<Layer>()` on `IServiceCollection`.
 - Serilog is created before the host so that startup failures are logged.
+- One process per data folder (independent audit, AUD-003): before the logger, the host or the database exist, `App` takes
+  `DataFolderLock` (`<data root>\archivex.lock`, held without sharing for the life of the process; Windows releases it however
+  the process ends). A second launch for the same folder signals the first window to come forward (`SingleInstance`, a named
+  event keyed by the resolved folder) and exits with code 0. Start-up recovery, job reconciliation and the session marker all
+  assume the previous session has ended; the lock makes that assumption true. Different data folders do not block each other.
+- `Application.UnhandledException` keeps the process alive for I/O, access-denied, database and cancellation errors that a page
+  handler did not catch (logged as errors); any other exception type still terminates after being logged.
 - WinUI pages need parameterless constructors for `Frame.Navigate`; pages resolve their view model
   from `App.Services`. This service-locator use is confined to page code-behind.
 - Long-running work (scans, imports, verification, duplicate analysis, database checks) runs as persistent jobs in the
@@ -608,7 +615,7 @@ kills (or fails) at that point: in-process (I) or real process kill (P).
 | **Catalog backup** | 1. `*.db.partial` pages copied → 2. journal mode → 3. flush → 4. validation | only a partial: never listed, removed by the next backup | P `ProcessKillTests` (backup), I cancel / disk full |
 | | 5. rename to `*.db` → 6. manifest | between 5 and 6: a `.db` without manifest = "not verified yet", validated on demand | analysis |
 | **Schedule restore** | safety backup (as above) → `restore-pending.json` (temp + rename) | no marker: nothing scheduled (the safety backup is just another backup) | analysis |
-| **Apply restore** | journal `Preserving` → current files moved to `preserved\…` → journal `Copying` → `.restoring` copied, flushed, verified → renamed into place → journal `Committed` → outcome → journal removed | resolved from evidence (`docs/BACKUP_RECOVERY.md` §4.1) | P + I at every step (`ProcessKillTests`, `BackupRestoreTests`) |
+| **Apply restore** | journal `Preserving` → current files moved to `preserved\…` → journal `Copying` → `.restoring` copied, flushed, verified → renamed into place → journal `Committed` → outcome → journal removed | resolved from evidence (`docs/BACKUP_RECOVERY.md` §4.1); an I/O error before the rename rolls back and removes `.restoring`, after it the restore stands (audit AUD-001/002) | P + I at every step (`ProcessKillTests`, `BackupRestoreTests`, `RestoreFailureAfterRenameTests`) |
 | **Blob restore** | staging copy → re-read hash → finalize (quarantine damaged) → verification status | stray staging removed at start; blob old or new, never partial; status corrected by the next verification | I `BlobRestoreTests`, `StorageFailureTests` |
 | **Retention** | per backup: `.db` deleted by handle, then its manifest | an orphan manifest is ignored (it no longer names an existing file) | analysis |
 | **Damage acceptance** | copy of `.db/-wal/-shm` to `preserved\damaged-<UTC>` → record accepted | record not accepted: the library stays closed; the copy is kept | analysis |

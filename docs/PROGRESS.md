@@ -893,3 +893,29 @@ Independent Fable 5.2 audit (quality activity after Phase 10), then Phase 11 —
 - **CI run 44076161900 on `d39387c` passed**: clean Release build 0 warnings / 0 errors; 962 tests, 943 passed, 0 failed,
   19 skipped (the runner can create symbolic links, so fewer skips than locally); package and artifact verification passed.
   Whether the new retry was exercised on the runner is not visible in the test output.
+
+## 2026-11-17 — Audit checkpoint: independent engineering audit #1 (Fable 5.2, after Phase 10)
+
+Not a development phase. Full report and findings register: `docs/audits/FABLE_5_2_POST_PHASE_10.md`.
+
+- Branch `audit/fable-5.2-post-phase-10` from `af3b298`; local commits only (not pushed, not merged).
+- 15 findings fixed (1 High, 5 Medium, 8 Low incl. one partial and one hardening, 1 documentation), 8 confirmed Low findings left
+  open with priorities, 3 unverified hypotheses, 3 informational records. No Critical finding.
+- Most important fixes: a restore that hit an I/O error after the restored database was already in place ran the rollback and
+  left the previous database's WAL next to the new file (AUD-001); nothing stopped a second ArchiveX process from "recovering" a
+  running session on the same data folder (AUD-003, now `DataFolderLock`/`SingleInstance`); since Phase 10 a full drive ended the
+  process from most pages because `DatabaseFullException` is an `IOException` the view models did not catch (AUD-006).
+- Tests: baseline 962 total / 941 passed / 21 skipped → 988 total / 967 passed / 0 failed / 21 skipped (26 new cases). Release
+  pipeline (`Build-ArchiveXRelease.ps1`, clean Release build with `-warnaserror`, full suite, unsigned MSIX, package and artifact
+  verification) passed on `daa758c`. Real-app checks with isolated data folders: second launch exits with code 0; start after a
+  clean exit and after a forced kill works.
+- Behaviour changes: one ArchiveX process per data folder (a second launch brings the first window forward);
+  `<data root>\archivex.lock` is a new, empty file; "Open with" also refuses `.rdp`, `.wsb`, `.iqy/.dqy/.oqy/.rqy`,
+  `.xla/.xlam/.ppa/.ppam`; unsupported media is reported as "not supported" instead of "corrupt".
+- Correction to the Phase 10 CI note above: the start-up retry waits ≈ 6 s in total, not ≈ 3 s.
+- Not done: CI has not run on this branch; MSIX install/upgrade was not exercised; the UI fixes (AUD-006…008, 010…013) are
+  verified by reading and build only — the App project still has no automated tests.
+
+### Next recommended step
+Review and approve the audit branch (push/merge is the owner's decision), then Phase 11. Open audit items are listed in §16 of
+the report; none blocks Phase 11.

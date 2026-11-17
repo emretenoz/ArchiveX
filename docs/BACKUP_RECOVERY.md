@@ -74,7 +74,10 @@ Restore is staged and reversible (ADR-050, extended by ADR-075):
    folder, same SHA-256, `integrity_check`, migration history this build can open — ArchiveX may have been replaced by an older
    build meanwhile); `library\restore-journal.json` is written; the current `.db`/`-wal`/`-shm` are **moved** to
    `library\preserved\before-restore-<UTC>\`; the backup is copied in under `archivex.db.restoring`, flushed, verified and renamed
-   into place. Any error puts the moved files back. The marker is removed in every case (no restore loop).
+   into place. An error **before** that rename puts the moved files back and removes the temporary copy. The rename is the point
+   of no return: once the restored copy is the live database the restore stands, and an error while the journal or the outcome
+   file is updated (a full drive, for example) is only logged — the previous database's `-wal`/`-shm` are never moved back next
+   to a different database file (independent audit, AUD-001). The marker is removed in every case (no restore loop).
 6. **After the restore** the database is opened (and migrated if needed, with its own backup first), and the catalog is compared
    with storage in the background (§5). The Recovery page shows the outcome.
 
