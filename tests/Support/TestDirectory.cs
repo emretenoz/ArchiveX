@@ -29,8 +29,9 @@ public sealed class TestDirectory : IDisposable
 
         try
         {
-            // Managed blobs are read-only by design; clear the flag (inside the test root only) so cleanup works.
-            foreach (var file in Directory.EnumerateFiles(full, "*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 }))
+            // Managed blobs are read-only by design; clear the flag (inside the test root only) so cleanup works. Links are
+            // never entered: a junction created by a security test must not lead this loop to files outside the test root.
+            foreach (var file in Directory.EnumerateFiles(full, "*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint }))
             {
                 var attributes = File.GetAttributes(file);
                 if (attributes.HasFlag(FileAttributes.ReadOnly))
