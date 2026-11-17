@@ -32,7 +32,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly StartupState _startup;
 
     public SettingsViewModel(ISettingsService settings, IAppPaths paths, IManagedStorageLocation vault, ILibraryDatabase database,
-        IThumbnailCache thumbnailCache, Services.ILocalizer localizer, DataCompatibilityService compatibility, AppFacts app, StartupState startup, ILogger<SettingsViewModel> logger)
+        IThumbnailCache thumbnailCache, Services.ILocalizer localizer, DataCompatibilityService compatibility, AppFacts app, StartupState startup, ILogger<SettingsViewModel> logger,
+        ContentIndexSettingsViewModel contentIndex)
     {
         _settings = settings;
         _paths = paths;
@@ -44,6 +45,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _app = app;
         _startup = startup;
         _logger = logger;
+        ContentIndex = contentIndex;
 
         ThemeIndex = (int)settings.Current.Theme;
         LanguageIndex = (int)settings.Current.Language;
@@ -214,6 +216,9 @@ public sealed partial class SettingsViewModel : ObservableObject
 
         await LoadCacheUsageAsync();
     }
+
+    /// <summary>Phase 12: content indexing (opt-in).</summary>
+    public ContentIndexSettingsViewModel ContentIndex { get; }
 
     // ---- About (Phase 7) -------------------------------------------------------------------------------------------
 

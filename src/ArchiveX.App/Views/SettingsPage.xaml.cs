@@ -22,9 +22,23 @@ public sealed partial class SettingsPage : Page
         base.OnNavigatedTo(e);
         await ViewModel.LoadVaultAsync();
         await ViewModel.LoadCacheUsageAsync();
+        await ViewModel.ContentIndex.LoadAsync();
     }
 
     private async void OnClearCacheClick(object sender, RoutedEventArgs e) => await ViewModel.ClearCacheAsync();
+
+    private async void OnIndexNowClick(object sender, RoutedEventArgs e) => await ViewModel.ContentIndex.IndexNowAsync();
+
+    private async void OnRefreshContentClick(object sender, RoutedEventArgs e) => await ViewModel.ContentIndex.LoadAsync();
+
+    private async void OnClearContentClick(object sender, RoutedEventArgs e)
+    {
+        var l = App.Services.GetRequiredService<ILocalizer>();
+        if (await Dialogs.ConfirmConsequentialAsync(XamlRoot, l, l.GetString("ContentIndex_ClearTitle"), l.GetString("ContentIndex_ClearText"), l.GetString("ContentIndex_ClearConfirm")))
+        {
+            await ViewModel.ContentIndex.ClearAsync();
+        }
+    }
 
     private async void OnChangeVaultClick(object sender, RoutedEventArgs e)
     {

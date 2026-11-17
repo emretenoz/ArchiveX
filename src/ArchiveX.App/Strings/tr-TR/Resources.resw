@@ -1187,4 +1187,64 @@
   <data name="CollectionDrop_NothingLeft" xml:space="preserve"><value>Sürüklenen öğelerin hiçbiri artık kitaplıkta değil.</value></data>
   <data name="CollectionDrop_SkippedNote" xml:space="preserve"><value>{0} öğe artık kitaplıkta olmadığı için dışarıda bırakıldı.</value></data>
   <data name="Library_SearchBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Ad, yol, etiket veya koleksiyonla ara (Ctrl+F)</value></data>
+  <data name="Search_AdvancedBox.Header" xml:space="preserve"><value>Koşullar</value></data>
+  <data name="Search_AdvancedBox.PlaceholderText" xml:space="preserve"><value>Örnek: tür:belge (etiket:Vergi VEYA içerik:fatura) -uzantı:tmp boyut&gt;1MB eklenme:2025</value></data>
+  <data name="Search_AdvancedHint.Text" xml:space="preserve"><value>Alanlar: ad, uzantı, tür, yol, boyut, eklenme, etiket, koleksiyon, altında, klasör, depo, favori, erişim, içerik, açıklama (İngilizce adlar da geçerli). Yan yana yazılan koşulların hepsi sağlanmalıdır; VEYA birini yeterli kılar; DEĞİL ya da başa - koymak hariç tutar; parantez gruplar. Uygulamak için Enter'a basın.</value></data>
+  <data name="Search_Deleted" xml:space="preserve"><value>(silindi)</value></data>
+  <data name="Search_Error_TooLong" xml:space="preserve"><value>Koşullar çok uzun (en fazla 2.000 karakter).</value></data>
+  <data name="Search_Error_TooComplex" xml:space="preserve"><value>Çok fazla koşul veya parantez düzeyi var (en fazla 32 koşul, 8 düzey).</value></data>
+  <data name="Search_Error_UnexpectedEnd" xml:space="preserve"><value>Sonda bir koşul eksik ({0}. karakter).</value></data>
+  <data name="Search_Error_UnexpectedToken" xml:space="preserve"><value>"{1}" burada beklenmiyor ({0}. karakter).</value></data>
+  <data name="Search_Error_MissingCloseParenthesis" xml:space="preserve"><value>{0}. karakterde açılan parantez kapatılmamış.</value></data>
+  <data name="Search_Error_UnknownField" xml:space="preserve"><value>"{1}" bir alan adı değil. Kutunun altındaki alanlardan birini kullanın.</value></data>
+  <data name="Search_Error_MissingValue" xml:space="preserve"><value>"{1}" için bir değer gerekli ({0}. karakter).</value></data>
+  <data name="Search_Error_InvalidValue" xml:space="preserve"><value>"{1}" burada geçerli bir değer veya karşılaştırma değil ({0}. karakter).</value></data>
+  <data name="Search_Error_UnclosedQuote" xml:space="preserve"><value>{0}. karakterdeki tırnak işareti kapatılmamış.</value></data>
+  <data name="Search_Error_NotFound_Tag" xml:space="preserve"><value>"{0}" adında bir etiket yok.</value></data>
+  <data name="Search_Error_NotFound_Collection" xml:space="preserve"><value>"{0}" adında bir koleksiyon yok.</value></data>
+  <data name="Search_Error_NotFound_Source" xml:space="preserve"><value>"{0}" adında kayıtlı bir klasör yok.</value></data>
+  <data name="Search_Error_Ambiguous_Tag" xml:space="preserve"><value>"{0}" adında birden fazla etiket var.</value></data>
+  <data name="Search_Error_Ambiguous_Collection" xml:space="preserve"><value>"{0}" adında birden fazla koleksiyon var; burada kullanmak için birini yeniden adlandırın.</value></data>
+  <data name="Search_Error_Ambiguous_Source" xml:space="preserve"><value>"{0}" adında birden fazla kayıtlı klasör var; klasörün tam yolunu yazın.</value></data>
+  <data name="Match_In" xml:space="preserve"><value>Eşleşme: {0}</value></data>
+  <data name="Match_Name" xml:space="preserve"><value>ad</value></data>
+  <data name="Match_Extension" xml:space="preserve"><value>uzantı</value></data>
+  <data name="Match_Path" xml:space="preserve"><value>yol</value></data>
+  <data name="Match_Description" xml:space="preserve"><value>açıklama</value></data>
+  <data name="Match_Tags" xml:space="preserve"><value>etiket</value></data>
+  <data name="Match_Collections" xml:space="preserve"><value>koleksiyon</value></data>
+  <data name="Match_Content" xml:space="preserve"><value>belge metni</value></data>
+  <data name="Similar_Header.Text" xml:space="preserve"><value>Benzer dosyalar</value></data>
+  <data name="Similar_Find.Content" xml:space="preserve"><value>Benzer dosyaları bul</value></data>
+  <data name="Similar_Cancel.Content" xml:space="preserve"><value>İptal</value></data>
+  <data name="Similar_Searching" xml:space="preserve"><value>Benzer dosyalar aranıyor…</value></data>
+  <data name="Similar_None" xml:space="preserve"><value>Benzer dosya bulunamadı.</value></data>
+  <data name="Similar_Count" xml:space="preserve"><value>{0} dosya bulundu. Yalnızca "aynı içerik" baytların aynı olduğunu gösterir; diğer nedenler yaklaşıktır.</value></data>
+  <data name="Similar_Cancelled" xml:space="preserve"><value>Benzer dosya araması iptal edildi.</value></data>
+  <data name="Similar_IdenticalContent" xml:space="preserve"><value>Aynı içerik (aynı SHA-256)</value></data>
+  <data name="Similar_SimilarName" xml:space="preserve"><value>Benzer ad (yaklaşık)</value></data>
+  <data name="Similar_SimilarProperties" xml:space="preserve"><value>Aynı tür, benzer boyut ve tarih (yaklaşık)</value></data>
+  <data name="Similar_SameFolder" xml:space="preserve"><value>Aynı klasörde (ilişkili)</value></data>
+  <data name="Similar_ExactNote" xml:space="preserve"><value>Kesin: içerik özetleri aynı.</value></data>
+  <data name="Similar_ApproximateNote" xml:space="preserve"><value>Yaklaşık, %{0} benzer. İçeriklerin aynı olduğunu kanıtlamaz.</value></data>
+  <data name="ContentIndex_Header.Text" xml:space="preserve"><value>Belge metninde arama</value></data>
+  <data name="ContentIndex_Note.Text" xml:space="preserve"><value>Bu açıkken ArchiveX kitaplığınızdaki düz metin dosyalarının metnini bu bilgisayarda okur ve aramaların dosya içindeki sözcükleri bulabilmesi için kitaplık veritabanına kaydeder. Hiçbir şey yüklenmez, yapay zekâ veya OCR kullanılmaz, dosyalar yalnızca okunur (asla değiştirilmez), bulut yer tutucuları asla indirilmez. Metin saklandığı sürece alınan veritabanı yedeklerinde de bulunur.</value></data>
+  <data name="ContentIndex_Toggle.Header" xml:space="preserve"><value>Belge metnini dizinle</value></data>
+  <data name="ContentIndex_Limits" xml:space="preserve"><value>Sınırlar: en fazla {0} MB dosyalar, ilk {1} karakter, dosya başına {2} saniye, aynı anda tek dosya.</value></data>
+  <data name="ContentIndex_Status" xml:space="preserve"><value>Desteklenen {1} dosyanın {0} tanesinin metni saklı; {2} atlandı (boş, çok büyük veya metin değil), {3} şu an okunamadı.</value></data>
+  <data name="ContentIndex_Running" xml:space="preserve"><value>Dizinleme Arka plan görevlerinde çalışıyor.</value></data>
+  <data name="ContentIndex_Clearing" xml:space="preserve"><value>Saklanan metin kaldırılıyor…</value></data>
+  <data name="ContentIndex_Leftover" xml:space="preserve"><value>Dizinleme kapalı, ancak daha önce {0} dosyadan çıkarılan metin hâlâ saklı ve aranabilir. "Saklanan metni kaldır" ile silebilirsiniz.</value></data>
+  <data name="ContentIndex_LeftoverInfo.Title" xml:space="preserve"><value>Saklanan metin duruyor</value></data>
+  <data name="ContentIndex_IndexNow.Content" xml:space="preserve"><value>Şimdi dizinle</value></data>
+  <data name="ContentIndex_Clear.Content" xml:space="preserve"><value>Saklanan metni kaldır…</value></data>
+  <data name="ContentIndex_Refresh.Content" xml:space="preserve"><value>Yenile</value></data>
+  <data name="ContentIndex_ErrorInfo.Title" xml:space="preserve"><value>Belge metninde arama</value></data>
+  <data name="ContentIndex_ClearTitle" xml:space="preserve"><value>Saklanan belge metni kaldırılsın mı?</value></data>
+  <data name="ContentIndex_ClearText" xml:space="preserve"><value>Çıkarılan metin kitaplık veritabanından kaldırılır ve dizinleme kapatılır. Dosyalarınız ve kitaplık kayıtlarınız değişmez. Daha önce alınan veritabanı yedekleri o zamanki metni içermeye devam eder.</value></data>
+  <data name="ContentIndex_ClearConfirm" xml:space="preserve"><value>Metni kaldır</value></data>
+  <data name="JobKind_ContentIndex" xml:space="preserve"><value>Belge metni dizinleme</value></data>
+  <data name="Activity_database_search_names" xml:space="preserve"><value>{0} öğe için ad arama dizini oluşturuldu.</value></data>
+  <data name="Activity_content_indexed" xml:space="preserve"><value>Belge metni: {0} dosya dizinlendi, {1} değişmedi, {2} atlandı.</value></data>
+  <data name="Activity_content_cleared" xml:space="preserve"><value>Saklanan belge metni kitaplık veritabanından kaldırıldı.</value></data>
 </root>

@@ -3,6 +3,7 @@ using System.Data.Common;
 using System.Globalization;
 using ArchiveX.App.Navigation;
 using ArchiveX.App.Services;
+using ArchiveX.Application.Search;
 using ArchiveX.Application.Catalog;
 using ArchiveX.Application.Jobs;
 using ArchiveX.Application.Organization;
@@ -79,7 +80,9 @@ public sealed partial class LibraryViewModel : ObservableObject
         IUiDispatcher dispatcher,
         IIncrementalCollectionFactory lists,
         ISettingsService settings,
-        NavigationStateStore state)
+        NavigationStateStore state,
+        IMatchExplainer explainer,
+        ISimilarItemsService similar)
     {
         _catalog = catalog;
         _collections = collections;
@@ -96,6 +99,8 @@ public sealed partial class LibraryViewModel : ObservableObject
         _lists = lists;
         _settings = settings;
         _state = state;
+        _explainer = explainer;
+        _similar = similar;
         IsGridView = settings.Current.LibraryLayout == LibraryLayout.Grid;
         Preview = previewViewModel;
         Details = new ItemDetailsPreview(preview, thumbnails, images, localizer, logger);
@@ -395,6 +400,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         var sources = await _sources.ListSourcesAsync(); // names only: counting a large source takes seconds (Phase 11)
         AllTags = await _tags.ListAsync();
         var collections = await _collections.ListAllAsync();
+        _collectionNames = collections.ToDictionary(c => c.Id, c => c.Name);
 
         Replace(SourceOptions, [new FilterOption(null, _l.GetString("Filter_SourceAny")), .. sources.Select(s => new FilterOption(s.Id, s.DisplayName))]);
         Replace(TagOptions, [new FilterOption(null, _l.GetString("Filter_TagAny")), .. AllTags.Select(t => new FilterOption(t.Id, t.Name))]);
@@ -477,6 +483,7 @@ public sealed partial class LibraryViewModel : ObservableObject
             TagId = SelectedTag?.Id,
             CollectionId = SelectedCollection?.Id,
             IncludeSubcollections = SelectedCollection?.Id is not null && IncludeSubcollections,
+            Where = _advanced,
             Sort = sort,
             Descending = sort != ItemSortField.Relevance && Descending,
             PageSize = PageSize,
@@ -517,6 +524,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         SelectedTag = Pick(TagOptions, query.TagId);
         SelectedCollection = Pick(CollectionOptions, query.CollectionId);
         IncludeSubcollections = query.IncludeSubcollections;
+        ShowAdvanced(query.Where);
 
         SortIndex = query.Sort switch
         {
@@ -662,6 +670,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         count += q.TagId != d.TagId ? 1 : 0;
         count += q.CollectionId != d.CollectionId || q.IncludeSubcollections != d.IncludeSubcollections ? 1 : 0;
         count += q.FavoritesOnly != d.FavoritesOnly ? 1 : 0;
+        count += q.Where is { } where && !Equals(q.Where, d.Where) ? where.TermCount : 0;
         ActiveFilterCount = count;
         HasActiveFilters = count > 0;
         CanClearSearch = count > 0 || !string.IsNullOrWhiteSpace(SearchText);
@@ -807,6 +816,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         }
 
         _selectedIds = rows.Select(r => r.Id).ToArray();
+        ClearDiscovery(); // Phase 12: explanations and similar files belong to the previous selection
         HasSelection = _selectedIds.Length > 0;
         HasMultiSelection = _selectedIds.Length > 1;
         HasSingleSelection = _selectedIds.Length == 1;
@@ -862,6 +872,7 @@ public sealed partial class LibraryViewModel : ObservableObject
             CanCopyToVault = !item.Storage.HasFlag(StoragePresence.Managed) && referenced is not null;
             SelectedExtension = item.Extension;
             await Details.LoadAsync(item, locations);
+            _ = ExplainSelectedAsync(id);
         }
         catch (Exception ex) when (IsExpected(ex))
         {
@@ -881,6 +892,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         SelectedTags.Clear();
         SelectedCollections.Clear();
         Details.Clear();
+        ClearDiscovery();
     }
 
     /// <summary>Lowercase extension of the single selected item.</summary>

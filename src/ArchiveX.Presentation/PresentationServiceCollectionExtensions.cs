@@ -22,6 +22,7 @@ public static class PresentationServiceCollectionExtensions
         services.AddTransient<PreviewViewModel>();
         services.AddTransient<DashboardViewModel>();
         services.AddTransient<SettingsViewModel>();
+        services.AddTransient<ContentIndexSettingsViewModel>();
         services.AddTransient<LibraryViewModel>();
         services.AddTransient<SourcesViewModel>();
         services.AddTransient<CollectionsViewModel>();

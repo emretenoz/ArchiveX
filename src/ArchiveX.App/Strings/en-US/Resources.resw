@@ -1187,4 +1187,64 @@
   <data name="CollectionDrop_NothingLeft" xml:space="preserve"><value>None of the dragged items is in the library any more.</value></data>
   <data name="CollectionDrop_SkippedNote" xml:space="preserve"><value>{0} item(s) were left out because they are no longer in the library.</value></data>
   <data name="Library_SearchBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Search by name, path, tag or collection (Ctrl+F)</value></data>
+  <data name="Search_AdvancedBox.Header" xml:space="preserve"><value>Conditions</value></data>
+  <data name="Search_AdvancedBox.PlaceholderText" xml:space="preserve"><value>For example: type:document (tag:Vergi OR content:fatura) -ext:tmp size&gt;1MB added:2025</value></data>
+  <data name="Search_AdvancedHint.Text" xml:space="preserve"><value>Fields: name, ext, type, path, size, added, tag, collection, under, folder, storage, favorite, availability, content, description. Conditions next to each other must all match; OR needs one of them; NOT or a leading - excludes; parentheses group. Press Enter to apply.</value></data>
+  <data name="Search_Deleted" xml:space="preserve"><value>(deleted)</value></data>
+  <data name="Search_Error_TooLong" xml:space="preserve"><value>The conditions are too long (at most 2,000 characters).</value></data>
+  <data name="Search_Error_TooComplex" xml:space="preserve"><value>Too many conditions or levels of parentheses (at most 32 conditions, 8 levels).</value></data>
+  <data name="Search_Error_UnexpectedEnd" xml:space="preserve"><value>A condition is missing at the end (character {0}).</value></data>
+  <data name="Search_Error_UnexpectedToken" xml:space="preserve"><value>"{1}" is not expected here (character {0}).</value></data>
+  <data name="Search_Error_MissingCloseParenthesis" xml:space="preserve"><value>The parenthesis opened at character {0} is not closed.</value></data>
+  <data name="Search_Error_UnknownField" xml:space="preserve"><value>"{1}" is not a field name. Use one of the fields listed below the box.</value></data>
+  <data name="Search_Error_MissingValue" xml:space="preserve"><value>"{1}" needs a value (character {0}).</value></data>
+  <data name="Search_Error_InvalidValue" xml:space="preserve"><value>"{1}" is not a valid value or comparison here (character {0}).</value></data>
+  <data name="Search_Error_UnclosedQuote" xml:space="preserve"><value>The quotation mark at character {0} is not closed.</value></data>
+  <data name="Search_Error_NotFound_Tag" xml:space="preserve"><value>There is no tag named "{0}".</value></data>
+  <data name="Search_Error_NotFound_Collection" xml:space="preserve"><value>There is no collection named "{0}".</value></data>
+  <data name="Search_Error_NotFound_Source" xml:space="preserve"><value>There is no registered folder named "{0}".</value></data>
+  <data name="Search_Error_Ambiguous_Tag" xml:space="preserve"><value>Several tags are named "{0}".</value></data>
+  <data name="Search_Error_Ambiguous_Collection" xml:space="preserve"><value>Several collections are named "{0}"; rename one of them to use it here.</value></data>
+  <data name="Search_Error_Ambiguous_Source" xml:space="preserve"><value>Several registered folders are named "{0}"; use the full folder path.</value></data>
+  <data name="Match_In" xml:space="preserve"><value>Matched in: {0}</value></data>
+  <data name="Match_Name" xml:space="preserve"><value>name</value></data>
+  <data name="Match_Extension" xml:space="preserve"><value>extension</value></data>
+  <data name="Match_Path" xml:space="preserve"><value>path</value></data>
+  <data name="Match_Description" xml:space="preserve"><value>description</value></data>
+  <data name="Match_Tags" xml:space="preserve"><value>tag</value></data>
+  <data name="Match_Collections" xml:space="preserve"><value>collection</value></data>
+  <data name="Match_Content" xml:space="preserve"><value>document text</value></data>
+  <data name="Similar_Header.Text" xml:space="preserve"><value>Similar files</value></data>
+  <data name="Similar_Find.Content" xml:space="preserve"><value>Find similar files</value></data>
+  <data name="Similar_Cancel.Content" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Similar_Searching" xml:space="preserve"><value>Looking for similar files…</value></data>
+  <data name="Similar_None" xml:space="preserve"><value>No similar files found.</value></data>
+  <data name="Similar_Count" xml:space="preserve"><value>{0} file(s) found. Only "identical content" means the same bytes; the other reasons are approximate.</value></data>
+  <data name="Similar_Cancelled" xml:space="preserve"><value>The search for similar files was cancelled.</value></data>
+  <data name="Similar_IdenticalContent" xml:space="preserve"><value>Identical content (same SHA-256)</value></data>
+  <data name="Similar_SimilarName" xml:space="preserve"><value>Similar name (approximate)</value></data>
+  <data name="Similar_SimilarProperties" xml:space="preserve"><value>Same type, similar size and date (approximate)</value></data>
+  <data name="Similar_SameFolder" xml:space="preserve"><value>In the same folder (related)</value></data>
+  <data name="Similar_ExactNote" xml:space="preserve"><value>Exact: the content hashes are equal.</value></data>
+  <data name="Similar_ApproximateNote" xml:space="preserve"><value>Approximate, {0} % alike. Not proof that the contents are the same.</value></data>
+  <data name="ContentIndex_Header.Text" xml:space="preserve"><value>Document text search</value></data>
+  <data name="ContentIndex_Note.Text" xml:space="preserve"><value>When this is on, ArchiveX reads the text of plain-text files in your library on this PC and stores it in the library database so searches can find words inside them. Nothing is uploaded, no AI or OCR is used, files are only read (never changed), cloud placeholders are never downloaded. The text is also part of database backups made while it is stored.</value></data>
+  <data name="ContentIndex_Toggle.Header" xml:space="preserve"><value>Index document text</value></data>
+  <data name="ContentIndex_Limits" xml:space="preserve"><value>Limits: files up to {0} MB, the first {1} characters, {2} seconds per file, one file at a time.</value></data>
+  <data name="ContentIndex_Status" xml:space="preserve"><value>{0} of {1} supported file(s) have stored text; {2} skipped (empty, too large or not text), {3} could not be read now.</value></data>
+  <data name="ContentIndex_Running" xml:space="preserve"><value>Indexing is running in Background tasks.</value></data>
+  <data name="ContentIndex_Clearing" xml:space="preserve"><value>Removing the stored text…</value></data>
+  <data name="ContentIndex_Leftover" xml:space="preserve"><value>Indexing is off, but text extracted earlier from {0} file(s) is still stored and searchable. Remove it with "Remove stored text".</value></data>
+  <data name="ContentIndex_LeftoverInfo.Title" xml:space="preserve"><value>Stored text remains</value></data>
+  <data name="ContentIndex_IndexNow.Content" xml:space="preserve"><value>Index now</value></data>
+  <data name="ContentIndex_Clear.Content" xml:space="preserve"><value>Remove stored text…</value></data>
+  <data name="ContentIndex_Refresh.Content" xml:space="preserve"><value>Refresh</value></data>
+  <data name="ContentIndex_ErrorInfo.Title" xml:space="preserve"><value>Document text search</value></data>
+  <data name="ContentIndex_ClearTitle" xml:space="preserve"><value>Remove stored document text?</value></data>
+  <data name="ContentIndex_ClearText" xml:space="preserve"><value>The extracted text is removed from the library database and indexing is turned off. Your files and library records are not changed. Database backups made earlier still contain the text they had.</value></data>
+  <data name="ContentIndex_ClearConfirm" xml:space="preserve"><value>Remove text</value></data>
+  <data name="JobKind_ContentIndex" xml:space="preserve"><value>Document text indexing</value></data>
+  <data name="Activity_database_search_names" xml:space="preserve"><value>Name search index built for {0} item(s).</value></data>
+  <data name="Activity_content_indexed" xml:space="preserve"><value>Document text: {0} file(s) indexed, {1} unchanged, {2} skipped.</value></data>
+  <data name="Activity_content_cleared" xml:space="preserve"><value>Stored document text was removed from the library database.</value></data>
 </root>

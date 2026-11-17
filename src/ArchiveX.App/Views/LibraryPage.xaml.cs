@@ -386,6 +386,25 @@ public sealed partial class LibraryPage : Page
 
     private void OnClearFiltersClick(object sender, RoutedEventArgs e) => ViewModel.ClearFilters();
 
+    // Phase 12: advanced conditions (Enter applies at once, Esc clears) and similar files.
+    private async void OnAdvancedKeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
+    {
+        if (e.Key == Windows.System.VirtualKey.Enter)
+        {
+            e.Handled = true;
+            await ViewModel.ApplyAdvancedNowAsync();
+        }
+        else if (e.Key == Windows.System.VirtualKey.Escape && ViewModel.AdvancedText.Length > 0)
+        {
+            e.Handled = true;
+            ViewModel.ClearAdvanced();
+        }
+    }
+
+    private async void OnFindSimilarClick(object sender, RoutedEventArgs e) => await ViewModel.FindSimilarAsync();
+
+    private void OnCancelSimilarClick(object sender, RoutedEventArgs e) => ViewModel.CancelFindSimilar();
+
     private void OnEmptyClearClick(object sender, RoutedEventArgs e) => ViewModel.ClearSearchAndFilters();
 
     private async void OnSaveSmartClick(object sender, RoutedEventArgs e)
