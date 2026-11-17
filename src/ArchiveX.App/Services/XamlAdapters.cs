@@ -1,0 +1,109 @@
+using System.Runtime.InteropServices.WindowsRuntime;
+using ArchiveX.Application.Preview;
+using Microsoft.UI.Dispatching;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Data;
+using Microsoft.UI.Xaml.Media.Imaging;
+using Windows.Foundation;
+using Windows.Storage.Streams;
+
+namespace ArchiveX.App.Services;
+
+// WinUI implementations of the ArchiveX.Presentation seams (Phase 11, ADR-068).
+
+/// <summary>The main window's <see cref="DispatcherQueue"/>. Created on the UI thread (DI singleton resolved by the first page).</summary>
+public sealed class WinUiDispatcher : IUiDispatcher
+{
+    private readonly DispatcherQueue _queue = DispatcherQueue.GetForCurrentThread()
+        ?? throw new InvalidOperationException("The UI dispatcher must be created on the UI thread.");
+
+    public bool TryEnqueue(Action action) => _queue.TryEnqueue(() => action());
+
+    public IUiTimer CreateTimer(TimeSpan interval) => new Timer(_queue.CreateTimer(), interval);
+
+    private sealed class Timer : IUiTimer
+    {
+        private readonly DispatcherQueueTimer _timer;
+
+        public Timer(DispatcherQueueTimer timer, TimeSpan interval)
+        {
+            _timer = timer;
+            _timer.Interval = interval;
+            _timer.IsRepeating = false;
+            _timer.Tick += (_, _) => Tick?.Invoke(this, EventArgs.Empty);
+        }
+
+        public event EventHandler? Tick;
+
+        public void Restart()
+        {
+            _timer.Stop();
+            _timer.Start();
+        }
+
+        public void Cancel() => _timer.Stop();
+    }
+}
+
+/// <summary>Turns preview engine output into XAML image sources. Must be called on the UI thread.</summary>
+public sealed class XamlImageFactory : IImageFactory
+{
+    public async Task<object> FromEncodedAsync(ReadOnlyMemory<byte> encoded, int decodePixelWidth)
+    {
+        var bitmap = new BitmapImage { DecodePixelWidth = decodePixelWidth, DecodePixelType = DecodePixelType.Physical };
+        using var stream = new InMemoryRandomAccessStream();
+        await stream.WriteAsync(encoded.ToArray().AsBuffer());
+        stream.Seek(0);
+        await bitmap.SetSourceAsync(stream);
+        return bitmap;
+    }
+
+    public object FromRaster(RasterImage image)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+        var bitmap = new WriteableBitmap(image.Width, image.Height);
+        using (var stream = bitmap.PixelBuffer.AsStream())
+        {
+            stream.Write(image.Pixels.Span);
+        }
+
+        bitmap.Invalidate();
+        return bitmap;
+    }
+
+    public async Task<object> AnimatedAsync(ReadOnlyMemory<byte> bytes)
+    {
+        var bitmap = new BitmapImage { AutoPlay = true };
+        using var stream = new InMemoryRandomAccessStream();
+        await stream.WriteAsync(bytes.ToArray().AsBuffer());
+        stream.Seek(0);
+        await bitmap.SetSourceAsync(stream);
+        return bitmap;
+    }
+}
+
+/// <summary>Creates collections that a XAML ListView/GridView pages through as it scrolls.</summary>
+public sealed class XamlIncrementalCollectionFactory : IncrementalCollectionFactory
+{
+    public override IncrementalCollection<T> Create<T>(PageLoader<T> loadPage, CancellationToken cancellationToken) =>
+        new XamlIncrementalCollection<T>(loadPage, cancellationToken);
+
+    private sealed class XamlIncrementalCollection<T> : IncrementalCollection<T>, ISupportIncrementalLoading
+    {
+        public XamlIncrementalCollection(PageLoader<T> loadPage, CancellationToken cancellationToken)
+            : base(loadPage, cancellationToken)
+        {
+        }
+
+        public IAsyncOperation<LoadMoreItemsResult> LoadMoreItemsAsync(uint count) =>
+            AsyncInfo.Run(async _ => new LoadMoreItemsResult { Count = (uint)await LoadNextPageAsync() });
+    }
+}
+
+/// <summary>x:Bind helper functions for view-model values that need a WinUI type.</summary>
+public static class Ui
+{
+    public static InfoBarSeverity Severity(NoticeSeverity severity) => (InfoBarSeverity)(int)severity;
+
+    public static Microsoft.UI.Xaml.Media.ImageSource? Image(object? image) => image as Microsoft.UI.Xaml.Media.ImageSource;
+}

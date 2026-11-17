@@ -13,10 +13,12 @@ public class ArchitectureTests
         ["ArchiveX.Storage"] = ["ArchiveX.Domain", "ArchiveX.Application"],
         ["ArchiveX.Indexing"] = ["ArchiveX.Domain", "ArchiveX.Application"],
         ["ArchiveX.Preview"] = ["ArchiveX.Domain", "ArchiveX.Application"],
+        // Phase 11 (ADR-068): view models; no Infrastructure (they use Application contracts) and no WinUI package.
+        ["ArchiveX.Presentation"] = ["ArchiveX.Domain", "ArchiveX.Application", "ArchiveX.Storage", "ArchiveX.Indexing", "ArchiveX.Preview"],
         ["ArchiveX.App"] =
         [
             "ArchiveX.Domain", "ArchiveX.Application", "ArchiveX.Infrastructure",
-            "ArchiveX.Storage", "ArchiveX.Indexing", "ArchiveX.Preview",
+            "ArchiveX.Storage", "ArchiveX.Indexing", "ArchiveX.Preview", "ArchiveX.Presentation",
         ],
     };
 
@@ -40,6 +42,18 @@ public class ArchitectureTests
             .Order(StringComparer.Ordinal);
 
         Assert.Equal(AllowedReferences.Keys.Order(StringComparer.Ordinal), onDisk);
+    }
+
+    [Fact]
+    public void Presentation_has_no_UI_framework_package()
+    {
+        var packages = XDocument.Load(Path.Combine(RepositoryLayout.Root, "src", "ArchiveX.Presentation", "ArchiveX.Presentation.csproj"))
+            .Descendants("PackageReference").Select(e => e.Attribute("Include")!.Value).ToArray();
+        var useWinUi = XDocument.Load(Path.Combine(RepositoryLayout.Root, "src", "ArchiveX.Presentation", "ArchiveX.Presentation.csproj"))
+            .Descendants("UseWinUI").Any(e => string.Equals(e.Value.Trim(), "true", StringComparison.OrdinalIgnoreCase));
+
+        Assert.DoesNotContain(packages, p => p.StartsWith("Microsoft.WindowsAppSDK", StringComparison.Ordinal) || p.StartsWith("Microsoft.WinUI", StringComparison.Ordinal));
+        Assert.False(useWinUi);
     }
 
     [Fact]

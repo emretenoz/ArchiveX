@@ -4,7 +4,6 @@ using ArchiveX.Application.Preview;
 using ArchiveX.Domain.Library;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
-using Microsoft.UI.Xaml.Media;
 
 namespace ArchiveX.App.ViewModels;
 
@@ -20,21 +19,23 @@ public sealed partial class ItemDetailsPreview : ObservableObject
 
     private readonly IPreviewService _preview;
     private readonly IThumbnailService _thumbnails;
+    private readonly IImageFactory _images;
     private readonly ILocalizer _l;
     private readonly ILogger _logger;
     private CancellationTokenSource? _cts;
 
-    public ItemDetailsPreview(IPreviewService preview, IThumbnailService thumbnails, ILocalizer localizer, ILogger logger)
+    public ItemDetailsPreview(IPreviewService preview, IThumbnailService thumbnails, IImageFactory images, ILocalizer localizer, ILogger logger)
     {
         _preview = preview;
         _thumbnails = thumbnails;
+        _images = images;
         _l = localizer;
         _logger = logger;
     }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowGlyph))]
-    public partial ImageSource? Image { get; set; }
+    public partial object? Image { get; set; }
 
     [ObservableProperty]
     public partial string KindGlyph { get; set; } = "";
@@ -109,7 +110,7 @@ public sealed partial class ItemDetailsPreview : ObservableObject
             _logger.LogWarning(ex, "Details preview failed for item {ItemId}", item.Id);
             if (!ct.IsCancellationRequested)
             {
-                FactsNote = _l.Format("Details_LoadFailed", ex.Message);
+                FactsNote = _l.Format("Details_LoadFailed", ErrorText.Describe(ex, _l));
             }
         }
         finally
@@ -126,7 +127,7 @@ public sealed partial class ItemDetailsPreview : ObservableObject
         switch (result.Status)
         {
             case ThumbnailStatus.Ready:
-                var image = await PreviewImages.FromEncodedAsync(result.EncodedImage, LargeDecodeWidth);
+                var image = await _images.FromEncodedAsync(result.EncodedImage, LargeDecodeWidth);
                 if (ct.IsCancellationRequested)
                 {
                     return;

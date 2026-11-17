@@ -88,12 +88,3 @@ public sealed class WindowContext
         }
     }
 }
-
-/// <summary>Results of work done at startup that the UI should surface.</summary>
-public sealed class StartupState
-{
-    public RecoveryReport? Recovery { get; set; }
-
-    /// <summary>Outcome of a database restore applied at this start (scheduled and confirmed in the previous session).</summary>
-    public ArchiveX.Application.Persistence.RestoreOutcome? Restore { get; set; }
-}

@@ -12,7 +12,6 @@ using ArchiveX.Domain.Jobs;
 using ArchiveX.Preview;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
-using Microsoft.UI.Xaml.Controls;
 
 namespace ArchiveX.App.ViewModels;
 
@@ -58,7 +57,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
     public partial string Message { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial InfoBarSeverity MessageSeverity { get; set; }
+    public partial NoticeSeverity MessageSeverity { get; set; }
 
     public async Task LoadAsync()
     {
@@ -103,7 +102,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is DbException or InvalidOperationException or IOException)
         {
-            Show(InfoBarSeverity.Error, ex.Message);
+            Show(NoticeSeverity.Error, ErrorText.Describe(ex, _l));
         }
         finally
         {
@@ -119,12 +118,12 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
         try
         {
             await _diagnostics.ExportAsync(path, new DiagnosticExportOptions { IncludeAbsolutePaths = IncludeAbsolutePaths });
-            Show(InfoBarSeverity.Success, _l.Format(IncludeAbsolutePaths ? "Diagnostics_ExportedDetailed" : "Diagnostics_Exported", path));
+            Show(NoticeSeverity.Success, _l.Format(IncludeAbsolutePaths ? "Diagnostics_ExportedDetailed" : "Diagnostics_Exported", path));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or DbException or InvalidOperationException or ArgumentException)
         {
             _logger.LogWarning(ex, "Diagnostic export failed");
-            Show(InfoBarSeverity.Error, ex.Message);
+            Show(NoticeSeverity.Error, ErrorText.Describe(ex, _l));
         }
         finally
         {
@@ -144,7 +143,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
             _logger.LogError(ex, "Opening the log folder failed");
-            Show(InfoBarSeverity.Error, ex.Message);
+            Show(NoticeSeverity.Error, ErrorText.Describe(ex, _l));
         }
     }
 
@@ -156,11 +155,11 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
         {
             var thumbnails = await _thumbnails.ClearAsync();
             var copies = _copies.Cleanup(TimeSpan.FromHours(1));
-            Show(InfoBarSeverity.Success, _l.Format("Diagnostics_CacheCleared", ReliabilityText.N(thumbnails), ReliabilityText.N(copies)));
+            Show(NoticeSeverity.Success, _l.Format("Diagnostics_CacheCleared", ReliabilityText.N(thumbnails), ReliabilityText.N(copies)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Show(InfoBarSeverity.Error, ex.Message);
+            Show(NoticeSeverity.Error, ErrorText.Describe(ex, _l));
         }
         finally
         {
@@ -175,19 +174,19 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
         try
         {
             var result = await _scheduler.EnqueueAsync(JobRequests.CheckDatabase(JobPriority.User, DatabaseCheckLevel.Quick));
-            Show(InfoBarSeverity.Informational, _l.Format(result.Created ? "Integrity_Queued" : "Integrity_AlreadyQueued", ReliabilityText.Kind(JobKind.DatabaseCheck, _l)));
+            Show(NoticeSeverity.Informational, _l.Format(result.Created ? "Integrity_Queued" : "Integrity_AlreadyQueued", ReliabilityText.Kind(JobKind.DatabaseCheck, _l)));
         }
         catch (Exception ex) when (ex is DbException or InvalidOperationException or IOException)
         {
-            Show(InfoBarSeverity.Error, ex.Message);
+            Show(NoticeSeverity.Error, ErrorText.Describe(ex, _l));
         }
     }
 
-    public void ReportError(string message) => Show(InfoBarSeverity.Error, message);
+    public void ReportError(string message) => Show(NoticeSeverity.Error, message);
 
-    public void ReportCopied() => Show(InfoBarSeverity.Success, _l.GetString("Diagnostics_Copied"));
+    public void ReportCopied() => Show(NoticeSeverity.Success, _l.GetString("Diagnostics_Copied"));
 
-    private void Show(InfoBarSeverity severity, string message)
+    private void Show(NoticeSeverity severity, string message)
     {
         MessageSeverity = severity;
         Message = message;

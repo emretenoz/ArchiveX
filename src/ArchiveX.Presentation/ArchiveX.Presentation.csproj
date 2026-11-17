@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!--
+      View models and UI-independent interaction logic (Phase 11, ADR-068). No WinUI / Windows App SDK reference: everything
+      here runs under a plain test host. XAML, dispatcher, images, pickers and dialogs stay in ArchiveX.App behind the small
+      seams in Services/UiSeams.cs. Windows TFM only because ArchiveX.Preview (Windows decoders) is referenced.
+      Namespaces stay ArchiveX.App.* so the XAML in ArchiveX.App binds to these types unchanged.
+    -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <RootNamespace>ArchiveX.App</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ArchiveX.Domain\ArchiveX.Domain.csproj" />
+    <ProjectReference Include="..\ArchiveX.Application\ArchiveX.Application.csproj" />
+    <ProjectReference Include="..\ArchiveX.Storage\ArchiveX.Storage.csproj" />
+    <ProjectReference Include="..\ArchiveX.Indexing\ArchiveX.Indexing.csproj" />
+    <ProjectReference Include="..\ArchiveX.Preview\ArchiveX.Preview.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ArchiveX" />
+    <InternalsVisibleTo Include="ArchiveX.Presentation.Tests" />
+  </ItemGroup>
+</Project>

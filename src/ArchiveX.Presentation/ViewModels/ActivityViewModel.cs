@@ -5,7 +5,6 @@ using ArchiveX.App.Services;
 using ArchiveX.Application.Activity;
 using ArchiveX.Domain.Jobs;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Microsoft.UI.Xaml.Controls;
 
 namespace ArchiveX.App.ViewModels;
 
@@ -98,7 +97,7 @@ public sealed partial class ActivityViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is DbException or InvalidOperationException or ArgumentException or IOException)
         {
-            Message = ex.Message;
+            Message = ErrorText.Describe(ex, _l);
             HasMessage = true;
         }
     }

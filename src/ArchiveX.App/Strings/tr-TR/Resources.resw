@@ -1071,4 +1071,18 @@
   <data name="BackupStatus_Damaged" xml:space="preserve">
     <value>doğrulamadan geçemedi</value>
   </data>
+  <data name="Error_DiskFull" xml:space="preserve"><value>Sürücü dolu. Biraz yer açıp yeniden deneyin; hiçbir şey değiştirilmedi.</value></data>
+  <data name="Error_AccessDenied" xml:space="preserve"><value>Windows dosyaya veya klasöre erişimi reddetti. İzinlerini ya da başka bir programın onu koruyup korumadığını kontrol edin.</value></data>
+  <data name="Error_Missing" xml:space="preserve"><value>Dosya veya klasör kayıtlı konumunda artık yok.</value></data>
+  <data name="Error_Disconnected" xml:space="preserve"><value>Sürücü veya ağ konumu kullanılamıyor. Yeniden bağlayıp tekrar deneyin.</value></data>
+  <data name="Error_InUse" xml:space="preserve"><value>Dosyayı başka bir program kullanıyor. Programı kapatıp yeniden deneyin.</value></data>
+  <data name="Error_PathTooLong" xml:space="preserve"><value>Yol, Windows'un işleyebileceğinden daha uzun.</value></data>
+  <data name="Error_UnsafePath" xml:space="preserve"><value>ArchiveX bu konumu reddetti; sıradan bir klasör değil (örneğin başka bir yere bağlantı).</value></data>
+  <data name="Error_DatabaseBusy" xml:space="preserve"><value>Kitaplık başka bir işlemle meşgul. Birazdan yeniden deneyin.</value></data>
+  <data name="Error_DatabaseCorrupt" xml:space="preserve"><value>Kitaplık veritabanı hasarlı. Doğrulanmış bir yedeği geri yüklemek için Kurtarma sayfasını açın.</value></data>
+  <data name="Error_DatabaseUnavailable" xml:space="preserve"><value>Kitaplık veritabanı kullanılamıyor. Ayrıntılar günlükte (Tanılama).</value></data>
+  <data name="Error_Conflict" xml:space="preserve"><value>Bu, zaten var olan bir şeyle çakışıyor.</value></data>
+  <data name="Error_NotFound" xml:space="preserve"><value>Öğe artık yok. Liste güncel olmayabilir; yenileyin.</value></data>
+  <data name="Error_Cancelled" xml:space="preserve"><value>İşlem iptal edildi.</value></data>
+  <data name="Error_UnexpectedDetail" xml:space="preserve"><value>İşlem tamamlanamadı: {0}</value></data>
 </root>

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!--
+      Phase 11 (audit #1 priority): view models and UI interaction logic of ArchiveX.Presentation, run against a real SQLite
+      library and the real services, with plain .NET fakes for the WinUI seams. No WinUI, no window: what these tests cover is
+      the decision logic behind the pages, not XAML rendering or input routing (docs/UI_UX.md, "Test architecture").
+    -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ArchiveX.Presentation\ArchiveX.Presentation.csproj" />
+    <ProjectReference Include="..\..\src\ArchiveX.Infrastructure\ArchiveX.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\SupportDatabase\**\*.cs" Link="SupportDatabase\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

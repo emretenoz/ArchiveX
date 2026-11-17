@@ -9,7 +9,6 @@ using ArchiveX.Domain.Jobs;
 using ArchiveX.Domain.Library;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
-using Microsoft.UI.Xaml.Controls;
 
 namespace ArchiveX.App.ViewModels;
 
@@ -31,7 +30,7 @@ public sealed partial class DuplicatesViewModel : ObservableObject
     private readonly JobEventPump _pump;
     private DuplicateCursor? _cursor;
 
-    public DuplicatesViewModel(IDuplicateCatalog duplicates, IJobScheduler scheduler, IJobStore jobs, ICollectionService collections, ILocalizer localizer, ILogger<DuplicatesViewModel> logger)
+    public DuplicatesViewModel(IDuplicateCatalog duplicates, IJobScheduler scheduler, IJobStore jobs, ICollectionService collections, IUiDispatcher dispatcher, ILocalizer localizer, ILogger<DuplicatesViewModel> logger)
     {
         _duplicates = duplicates;
         _scheduler = scheduler;
@@ -39,7 +38,7 @@ public sealed partial class DuplicatesViewModel : ObservableObject
         _collections = collections;
         _l = localizer;
         _logger = logger;
-        _pump = new JobEventPump(scheduler, OnLive, LoadAsync);
+        _pump = new JobEventPump(scheduler, dispatcher, OnLive, LoadAsync);
     }
 
     public ObservableCollection<DuplicateGroupRow> Groups { get; } = [];
@@ -72,7 +71,7 @@ public sealed partial class DuplicatesViewModel : ObservableObject
     public partial string Message { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial InfoBarSeverity MessageSeverity { get; set; }
+    public partial NoticeSeverity MessageSeverity { get; set; }
 
     public void Attach() => _pump.Attach();
 
@@ -103,7 +102,7 @@ public sealed partial class DuplicatesViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is DbException or InvalidOperationException or IOException)
         {
-            Show(InfoBarSeverity.Error, ex.Message);
+            Show(NoticeSeverity.Error, ErrorText.Describe(ex, _l));
         }
     }
 
@@ -128,7 +127,7 @@ public sealed partial class DuplicatesViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is DbException or InvalidOperationException or IOException)
         {
-            Show(InfoBarSeverity.Error, ex.Message);
+            Show(NoticeSeverity.Error, ErrorText.Describe(ex, _l));
         }
     }
 
@@ -139,12 +138,12 @@ public sealed partial class DuplicatesViewModel : ObservableObject
         {
             var collection = await _collections.CreateAsync(name);
             var added = await _collections.AddItemsAsync(collection.Id, group.ItemIds);
-            Show(InfoBarSeverity.Success, _l.Format("Duplicates_Collected", ReliabilityText.N(added), collection.Name));
+            Show(NoticeSeverity.Success, _l.Format("Duplicates_Collected", ReliabilityText.N(added), collection.Name));
         }
         catch (Exception ex) when (ex is CatalogException or DbException or ArgumentException or InvalidOperationException or IOException)
         {
             _logger.LogWarning(ex, "Creating a collection from a duplicate group failed");
-            Show(InfoBarSeverity.Error, ex.Message);
+            Show(NoticeSeverity.Error, ErrorText.Describe(ex, _l));
         }
     }
 
@@ -170,7 +169,7 @@ public sealed partial class DuplicatesViewModel : ObservableObject
         }
     }
 
-    private void Show(InfoBarSeverity severity, string message)
+    private void Show(NoticeSeverity severity, string message)
     {
         MessageSeverity = severity;
         Message = message;

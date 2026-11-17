@@ -28,6 +28,7 @@ public sealed partial class DashboardViewModel : ObservableObject
     private readonly IImportJournal _journal;
     private readonly ISourceService _sources;
     private readonly StartupState _startup;
+    private readonly AppFacts _app;
 
     public DashboardViewModel(
         IAppPaths paths,
@@ -36,6 +37,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         IImportJournal journal,
         ISourceService sources,
         StartupState startup,
+        AppFacts app,
         ILocalizer localizer,
         ILogger<DashboardViewModel> logger)
     {
@@ -45,6 +47,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         _journal = journal;
         _sources = sources;
         _startup = startup;
+        _app = app;
         _localizer = localizer;
         _logger = logger;
         DataDirectory = paths.Root;
@@ -58,7 +61,7 @@ public sealed partial class DashboardViewModel : ObservableObject
 
     public string DatabaseFile { get; }
 
-    public string Version { get; } = AppInfo.Version;
+    public string Version => _app.Version;
 
     [ObservableProperty]
     public partial string ItemCount { get; set; } = Placeholder;
@@ -152,7 +155,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         catch (Exception ex) when (ex is DbException or InvalidOperationException or IOException)
         {
             _logger.LogError(ex, "Loading dashboard statistics failed");
-            ShowError(_localizer.Format("Dashboard_StatisticsFailed", ex.Message));
+            ShowError(_localizer.Format("Dashboard_StatisticsFailed", ErrorText.Describe(ex, _localizer)));
         }
         finally
         {

@@ -7,7 +7,6 @@ using ArchiveX.Application.Jobs;
 using ArchiveX.Domain.Jobs;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
-using Microsoft.UI.Xaml.Controls;
 
 namespace ArchiveX.App.ViewModels;
 
@@ -26,13 +25,13 @@ public sealed partial class BackgroundTasksViewModel : ObservableObject
     private readonly ILogger<BackgroundTasksViewModel> _logger;
     private readonly JobEventPump _pump;
 
-    public BackgroundTasksViewModel(IJobScheduler scheduler, IJobStore store, ILocalizer localizer, ILogger<BackgroundTasksViewModel> logger)
+    public BackgroundTasksViewModel(IJobScheduler scheduler, IJobStore store, IUiDispatcher dispatcher, ILocalizer localizer, ILogger<BackgroundTasksViewModel> logger)
     {
         _scheduler = scheduler;
         _store = store;
         _l = localizer;
         _logger = logger;
-        _pump = new JobEventPump(scheduler, OnLive, LoadAsync);
+        _pump = new JobEventPump(scheduler, dispatcher, OnLive, LoadAsync);
     }
 
     public ObservableCollection<JobRow> Jobs { get; } = [];
@@ -56,7 +55,7 @@ public sealed partial class BackgroundTasksViewModel : ObservableObject
     public partial string Message { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial InfoBarSeverity MessageSeverity { get; set; }
+    public partial NoticeSeverity MessageSeverity { get; set; }
 
     partial void OnFilterChanged(int value) => _ = LoadAsync();
 
@@ -101,7 +100,7 @@ public sealed partial class BackgroundTasksViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is DbException or InvalidOperationException or IOException)
         {
-            Show(InfoBarSeverity.Error, ex.Message);
+            Show(NoticeSeverity.Error, ErrorText.Describe(ex, _l));
         }
     }
 
@@ -171,7 +170,7 @@ public sealed partial class BackgroundTasksViewModel : ObservableObject
         {
             if (!await action())
             {
-                Show(InfoBarSeverity.Informational, _l.GetString("Tasks_ActionNotApplicable"));
+                Show(NoticeSeverity.Informational, _l.GetString("Tasks_ActionNotApplicable"));
             }
 
             await LoadAsync();
@@ -179,11 +178,11 @@ public sealed partial class BackgroundTasksViewModel : ObservableObject
         catch (Exception ex) when (ex is DbException or InvalidOperationException or IOException)
         {
             _logger.LogWarning(ex, "Job action failed");
-            Show(InfoBarSeverity.Error, ex.Message);
+            Show(NoticeSeverity.Error, ErrorText.Describe(ex, _l));
         }
     }
 
-    private void Show(InfoBarSeverity severity, string message)
+    private void Show(NoticeSeverity severity, string message)
     {
         MessageSeverity = severity;
         Message = message;

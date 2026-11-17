@@ -28,9 +28,11 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly IThumbnailCache _thumbnailCache;
     private readonly Services.ILocalizer _l;
     private readonly DataCompatibilityService _compatibility;
+    private readonly AppFacts _app;
+    private readonly StartupState _startup;
 
     public SettingsViewModel(ISettingsService settings, IAppPaths paths, IManagedStorageLocation vault, ILibraryDatabase database,
-        IThumbnailCache thumbnailCache, Services.ILocalizer localizer, DataCompatibilityService compatibility, ILogger<SettingsViewModel> logger)
+        IThumbnailCache thumbnailCache, Services.ILocalizer localizer, DataCompatibilityService compatibility, AppFacts app, StartupState startup, ILogger<SettingsViewModel> logger)
     {
         _settings = settings;
         _paths = paths;
@@ -39,13 +41,15 @@ public sealed partial class SettingsViewModel : ObservableObject
         _thumbnailCache = thumbnailCache;
         _l = localizer;
         _compatibility = compatibility;
+        _app = app;
+        _startup = startup;
         _logger = logger;
 
         ThemeIndex = (int)settings.Current.Theme;
         LanguageIndex = (int)settings.Current.Language;
         var size = Array.IndexOf(CacheSizes, settings.Current.ThumbnailCacheMegabytes);
         CacheSizeIndex = size >= 0 ? size : Array.IndexOf(CacheSizes, AppSettings.DefaultThumbnailCacheMegabytes);
-        IsRestartRequired = settings.Current.Language != App.StartupLanguage;
+        IsRestartRequired = settings.Current.Language != startup.Language;
         _initialized = true;
     }
 
@@ -86,7 +90,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         catch (Exception ex) when (ex is CatalogException or ArgumentException or IOException or UnauthorizedAccessException)
         {
             _logger.LogWarning(ex, "Changing the vault location failed");
-            VaultError = ex.Message;
+            VaultError = ErrorText.Describe(ex, _l);
             HasVaultError = true;
         }
 
@@ -123,7 +127,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         {
             var language = (LanguagePreference)value;
             _ = SaveAsync(s => s with { Language = language });
-            IsRestartRequired = language != App.StartupLanguage;
+            IsRestartRequired = language != _startup.Language;
         }
     }
 
@@ -163,7 +167,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            CacheUsage = ex.Message;
+            CacheUsage = ErrorText.Describe(ex, _l);
         }
     }
 
@@ -216,16 +220,16 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>Repository documentation (installation, upgrades, uninstall and data retention).</summary>
     public const string DocumentationUrl = "https://github.com/emretenoz/ArchiveX/blob/main/docs/INSTALLATION.md";
 
-    public string AboutVersion { get; } = AppInfo.Version;
+    public string AboutVersion => _app.Version;
 
-    public string AboutBuild => _l.Format("Settings_AboutBuildValue", AppInfo.FileVersion, AppInfo.Configuration,
-        AppInfo.Commit ?? _l.GetString("Settings_AboutCommitUnknown"));
+    public string AboutBuild => _l.Format("Settings_AboutBuildValue", _app.FileVersion, _app.Configuration,
+        _app.Commit ?? _l.GetString("Settings_AboutCommitUnknown"));
 
-    public string AboutRuntime { get; } = $"{AppInfo.Runtime} · Windows App SDK {AppInfo.WindowsAppRuntime}";
+    public string AboutRuntime => _app.Runtime;
 
-    public string AboutOperatingSystem { get; } = AppInfo.OperatingSystem;
+    public string AboutOperatingSystem => _app.OperatingSystem;
 
-    public string AboutPackage => AppInfo.Package is { } p
+    public string AboutPackage => _app.Package is { } p
         ? _l.Format("Settings_AboutPackaged", p.Version, p.FamilyName, p.SignatureKind)
         : _l.GetString("Settings_AboutUnpackaged");
 

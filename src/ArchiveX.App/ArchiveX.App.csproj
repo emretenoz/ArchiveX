@@ -41,6 +41,7 @@
     <ProjectReference Include="..\ArchiveX.Storage\ArchiveX.Storage.csproj" />
     <ProjectReference Include="..\ArchiveX.Indexing\ArchiveX.Indexing.csproj" />
     <ProjectReference Include="..\ArchiveX.Preview\ArchiveX.Preview.csproj" />
+    <ProjectReference Include="..\ArchiveX.Presentation\ArchiveX.Presentation.csproj" />
   </ItemGroup>
 
   <ItemGroup>

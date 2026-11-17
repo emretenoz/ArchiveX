@@ -85,7 +85,7 @@ public sealed partial class RecoveryPage : Page
         }
     }
 
-    private void OnOpenIntegrityClick(object sender, RoutedEventArgs e) => Frame.Navigate(typeof(IntegrityPage), NavigationCatalog.Integrity);
+    private void OnOpenIntegrityClick(object sender, RoutedEventArgs e) => Frame.Navigate(typeof(IntegrityPage), NavigationKeys.Integrity);
 
     private async void OnFindArtifactsClick(object sender, RoutedEventArgs e) => await ViewModel.FindArtifactsAsync();
 

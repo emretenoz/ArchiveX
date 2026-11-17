@@ -1,0 +1,37 @@
+using ArchiveX.App.Services;
+using ArchiveX.App.ViewModels;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace ArchiveX.App;
+
+public static class PresentationServiceCollectionExtensions
+{
+    /// <summary>
+    /// View models and presentation services. The host adds the UI seams (<see cref="ILocalizer"/>, <see cref="IUiDispatcher"/>,
+    /// <see cref="IImageFactory"/>, <see cref="IIncrementalCollectionFactory"/>, <see cref="AppFacts"/>); tests add fakes. The
+    /// app and the presentation tests use this same composition.
+    /// </summary>
+    public static IServiceCollection AddArchiveXPresentation(this IServiceCollection services)
+    {
+        services.TryAddSingleton<StartupState>();
+        services.TryAddSingleton(AppFacts.Unknown);
+        services.TryAddSingleton<IIncrementalCollectionFactory, IncrementalCollectionFactory>();
+        services.TryAddSingleton<NavigationStateStore>();
+        services.AddSingleton<ExternalOpen>();
+        services.AddTransient<PreviewViewModel>();
+        services.AddTransient<DashboardViewModel>();
+        services.AddTransient<SettingsViewModel>();
+        services.AddTransient<LibraryViewModel>();
+        services.AddTransient<SourcesViewModel>();
+        services.AddTransient<CollectionsViewModel>();
+        services.AddTransient<TagsViewModel>();
+        services.AddTransient<BackgroundTasksViewModel>();
+        services.AddTransient<IntegrityViewModel>();
+        services.AddTransient<DuplicatesViewModel>();
+        services.AddTransient<ActivityViewModel>();
+        services.AddTransient<RecoveryViewModel>();
+        services.AddTransient<DiagnosticsViewModel>();
+        return services;
+    }
+}

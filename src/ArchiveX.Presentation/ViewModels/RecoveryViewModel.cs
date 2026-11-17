@@ -11,7 +11,6 @@ using ArchiveX.Application.Storage;
 using ArchiveX.Domain.Jobs;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
-using Microsoft.UI.Xaml.Controls;
 
 namespace ArchiveX.App.ViewModels;
 
@@ -45,7 +44,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
     private bool _loadingRetention;
 
     public RecoveryViewModel(IJobScheduler scheduler, IJobStore jobs, IImportJournal imports, IIntegrityStore integrity, IDatabaseHealth health,
-        ILibraryDatabase database, TemporaryArtifactService artifacts, IClock clock, StartupState startup, ILocalizer localizer, ILogger<RecoveryViewModel> logger)
+        ILibraryDatabase database, TemporaryArtifactService artifacts, IClock clock, StartupState startup, IUiDispatcher dispatcher, ILocalizer localizer, ILogger<RecoveryViewModel> logger)
     {
         _scheduler = scheduler;
         _jobs = jobs;
@@ -58,7 +57,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
         _startup = startup;
         _l = localizer;
         _logger = logger;
-        _pump = new JobEventPump(scheduler, _ => { }, LoadAsync);
+        _pump = new JobEventPump(scheduler, dispatcher, _ => { }, LoadAsync);
         RetentionOptions = RetentionChoices.Select(n => n == 0 ? _l.GetString("Recovery_RetentionKeepAll") : _l.Format("Recovery_RetentionKeepN", n)).ToArray();
     }
 
@@ -108,7 +107,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
     public partial string RestoreOutcomeText { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial InfoBarSeverity RestoreOutcomeSeverity { get; set; }
+    public partial NoticeSeverity RestoreOutcomeSeverity { get; set; }
 
     /// <summary>Phase 10: the library database is closed (damaged, newer, unreadable).</summary>
     [ObservableProperty]
@@ -129,7 +128,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
     public partial string StartupReportText { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial InfoBarSeverity StartupReportSeverity { get; set; }
+    public partial NoticeSeverity StartupReportSeverity { get; set; }
 
     [ObservableProperty]
     public partial bool IsBackingUp { get; set; }
@@ -156,7 +155,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
     public partial string Message { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial InfoBarSeverity MessageSeverity { get; set; }
+    public partial NoticeSeverity MessageSeverity { get; set; }
 
     public void Attach()
     {
@@ -172,11 +171,38 @@ public sealed partial class RecoveryViewModel : ObservableObject
         _backupCts?.Cancel();
     }
 
+    /// <summary>
+    /// Reloads the page. Audit AUD-026: the backup inventory, the restore markers and the per-row "is the original still there"
+    /// checks read the disk (a backup folder on a slow or disconnected drive), so they run off the UI thread; overlapping loads
+    /// (a job event and a user action) apply only the newest result.
+    /// </summary>
     public async Task LoadAsync()
     {
-        LoadDatabaseState();
-        LoadBackups();
-        LoadRestoreState();
+        var version = ++_loadVersion;
+        FileFacts facts;
+        try
+        {
+            facts = await Task.Run(ReadFileFacts);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.Text.Json.JsonException)
+        {
+            _logger.LogWarning(ex, "Backup inventory could not be read");
+            if (version == _loadVersion)
+            {
+                Show(NoticeSeverity.Error, ErrorText.Describe(ex, _l));
+            }
+
+            return;
+        }
+
+        if (version != _loadVersion)
+        {
+            return;
+        }
+
+        LoadDatabaseState(facts);
+        ApplyBackups(facts.Backups);
+        LoadRestoreState(facts);
         if (!IsLibraryOpen)
         {
             return;
@@ -186,44 +212,76 @@ public sealed partial class RecoveryViewModel : ObservableObject
         {
             var culture = CultureInfo.CurrentCulture;
             var jobs = await _jobs.ListAsync(new JobListQuery { States = [JobState.Interrupted, JobState.Failed, JobState.Paused], ExcludeAcknowledged = true, Limit = 200 });
-            Replace(Operations, jobs.Select(j => new JobRow(j, _scheduler.GetTraits(j.Kind), null, _l)).ToArray());
-            HasOperations = Operations.Count > 0;
 
             // File imports that did not finish on their own (crash, cancel, failure) and whose batch is not active any more.
             var activeBatches = (await _jobs.ListAsync(new JobListQuery { States = [JobState.Pending, JobState.Running, JobState.Paused, JobState.Interrupted], Kind = JobKind.ManagedImport })).Select(j => j.Id).ToHashSet();
             var now = _clock.UtcNow;
             var recent = await _imports.GetRecentAsync(200);
             var importedSources = recent.Where(r => r.State == JobState.Completed).Select(r => r.SourcePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            Replace(FileImports, recent
+            var candidates = recent
                 .Where(r => r.State is JobState.Interrupted or JobState.Failed && now - r.UpdatedUtc < ImportWindow
                     && (r.BackgroundJobId is not { } bg || !activeBatches.Contains(bg)) && !importedSources.Contains(r.SourcePath))
                 .GroupBy(r => r.SourcePath, StringComparer.OrdinalIgnoreCase)
                 .Select(g => g.First())
-                .Select(r => new ImportRecoveryRow(r.Id, Path.GetFileName(r.SourcePath), r.SourcePath, ReliabilityText.Time(r.UpdatedUtc, culture), File.Exists(r.SourcePath),
+                .ToArray();
+            var exists = await Task.Run(() => candidates.Select(r => SafeExists(r.SourcePath)).ToArray());
+            var blobs = await _integrity.GetBlobCountsAsync();
+            var retention = await Task.Run(() => _health.GetRetentionPolicy().KeepNewest);
+            if (version != _loadVersion)
+            {
+                return; // a newer load is running; its result wins
+            }
+
+            Replace(Operations, jobs.Select(j => new JobRow(j, _scheduler.GetTraits(j.Kind), null, _l)).ToArray());
+            HasOperations = Operations.Count > 0;
+            Replace(FileImports, candidates
+                .Select((r, i) => new ImportRecoveryRow(r.Id, Path.GetFileName(r.SourcePath), r.SourcePath, ReliabilityText.Time(r.UpdatedUtc, culture), exists[i],
                     _l.GetString(r.State == JobState.Interrupted ? "Recovery_ImportInterrupted" : "Recovery_ImportFailed") + (r.Error is { } e ? " " + e : string.Empty)))
                 .ToArray());
             HasFileImports = FileImports.Count > 0;
 
-            var blobs = await _integrity.GetBlobCountsAsync();
             HasStorageProblems = blobs.Problems > 0;
             StorageProblemsText = _l.Format("Recovery_StorageProblems", ReliabilityText.N(blobs.Missing), ReliabilityText.N(blobs.Corrupted + blobs.PathMismatch), ReliabilityText.N(blobs.Inaccessible));
 
             _loadingRetention = true;
-            RetentionIndex = Math.Max(0, Array.IndexOf(RetentionChoices, _health.GetRetentionPolicy().KeepNewest));
+            RetentionIndex = Math.Max(0, Array.IndexOf(RetentionChoices, retention));
             _loadingRetention = false;
         }
-        catch (Exception ex) when (ex is DbException or InvalidOperationException or IOException)
+        catch (Exception ex) when (ex is DbException or InvalidOperationException or IOException or UnauthorizedAccessException)
         {
             _logger.LogWarning(ex, "Recovery overview failed");
-            Show(InfoBarSeverity.Error, ex.Message);
+            if (version == _loadVersion)
+            {
+                Show(NoticeSeverity.Error, ErrorText.Describe(ex, _l));
+            }
         }
     }
 
-    private void LoadDatabaseState()
+    private int _loadVersion;
+
+    /// <summary>The disk-backed facts the page shows, read together off the UI thread.</summary>
+    private sealed record FileFacts(IReadOnlyList<BackupInfo> Backups, ScheduledRestore? Scheduled, RestoreOutcome? LastOutcome);
+
+    private FileFacts ReadFileFacts() => new(_health.ListBackups(), _health.GetScheduledRestore(), _health.GetLastRestoreOutcome());
+
+    /// <summary>A path that cannot be checked (disconnected drive, denied) counts as not there.</summary>
+    private static bool SafeExists(string path)
+    {
+        try
+        {
+            return File.Exists(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return false;
+        }
+    }
+
+    private void LoadDatabaseState(FileFacts facts)
     {
         IsDatabaseUnavailable = !IsLibraryOpen;
         IsDatabaseDamaged = _database.FailureKind == DatabaseFailureKind.Damaged;
-        var latest = _health.ListBackups().FirstOrDefault(b => b.IsLatestVerified);
+        var latest = facts.Backups.FirstOrDefault(b => b.IsLatestVerified);
         DatabaseUnavailableText = !IsDatabaseUnavailable ? string.Empty
             : IsDatabaseDamaged
                 ? _l.Format("Recovery_DatabaseDamaged", latest is null ? _l.GetString("Recovery_NoVerifiedBackup") : _l.Format("Recovery_LatestVerified", latest.FileName, ReliabilityText.Time(latest.CreatedUtc, CultureInfo.CurrentCulture)))
@@ -231,7 +289,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
 
         // What this start did, in terms of recovered / not recovered.
         var lines = new List<string>();
-        var severity = InfoBarSeverity.Informational;
+        var severity = NoticeSeverity.Informational;
         if (_database.PreviousSessionEndedUnexpectedly)
         {
             lines.Add(_l.GetString("Recovery_ReportUnclean"));
@@ -242,7 +300,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
             lines.Add(_l.Format("Recovery_ReportImports", ReliabilityText.N(imports.InterruptedJobs), ReliabilityText.N(imports.StagingFilesRemoved), ReliabilityText.N(imports.OrphanBlobsKept)));
         }
 
-        if (_health.GetLastRestoreOutcome() is { } restore && _startup.Restore is not null)
+        if (facts.LastOutcome is { } restore && _startup.Restore is not null)
         {
             if (restore.ResumedAfterInterruption)
             {
@@ -259,7 +317,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
                     lines.Add(_l.Format("Recovery_ReportUnreachable", ReliabilityText.N(v.ReferencedInUnreachableSources), ReliabilityText.N(v.SourcesUnreachable)));
                 }
 
-                severity = v.HasUnrecoverableLoss || !v.DatabaseHealthy ? InfoBarSeverity.Warning : InfoBarSeverity.Success;
+                severity = v.HasUnrecoverableLoss || !v.DatabaseHealthy ? NoticeSeverity.Warning : NoticeSeverity.Success;
             }
             else if (restore.Succeeded)
             {
@@ -268,7 +326,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
 
             if (restore.KeepDatabaseClosed)
             {
-                severity = InfoBarSeverity.Error;
+                severity = NoticeSeverity.Error;
             }
         }
 
@@ -277,15 +335,15 @@ public sealed partial class RecoveryViewModel : ObservableObject
         StartupReportSeverity = severity;
     }
 
-    private void LoadRestoreState()
+    private void LoadRestoreState(FileFacts facts)
     {
-        var scheduled = _health.GetScheduledRestore();
+        var scheduled = facts.Scheduled;
         HasScheduledRestore = scheduled is not null;
         ScheduledRestoreText = scheduled is null ? string.Empty : _l.Format("Recovery_RestoreScheduled", Path.GetFileName(scheduled.BackupPath));
         if (_startup.Restore is { } outcome)
         {
             HasRestoreOutcome = true;
-            RestoreOutcomeSeverity = outcome.Succeeded ? InfoBarSeverity.Success : InfoBarSeverity.Error;
+            RestoreOutcomeSeverity = outcome.Succeeded ? NoticeSeverity.Success : NoticeSeverity.Error;
             RestoreOutcomeText = outcome.Succeeded
                 ? _l.Format("Recovery_RestoreApplied", outcome.BackupFileName, outcome.PreservedDirectory ?? string.Empty)
                 : _l.Format("Recovery_RestoreNotApplied", outcome.BackupFileName, outcome.Message);
@@ -303,16 +361,16 @@ public sealed partial class RecoveryViewModel : ObservableObject
     /// <summary>Safe retry: the original is only ever read; importing it again creates a fresh, verified copy.</summary>
     public async Task ReimportAsync(ImportRecoveryRow row)
     {
-        if (!File.Exists(row.SourcePath))
+        if (!await Task.Run(() => SafeExists(row.SourcePath)))
         {
-            Show(InfoBarSeverity.Warning, _l.Format("Recovery_SourceGone", row.SourcePath));
+            Show(NoticeSeverity.Warning, _l.Format("Recovery_SourceGone", row.SourcePath));
             return;
         }
 
         await ActAsync(async () =>
         {
             await _scheduler.EnqueueAsync(JobRequests.Import([new ImportBatchFile(row.SourcePath)], row.Name));
-            Show(InfoBarSeverity.Informational, _l.Format("Recovery_ReimportQueued", row.Name));
+            Show(NoticeSeverity.Informational, _l.Format("Recovery_ReimportQueued", row.Name));
             return true;
         });
     }
@@ -332,7 +390,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or DbException or InvalidOperationException)
         {
-            Show(InfoBarSeverity.Error, ex.Message);
+            Show(NoticeSeverity.Error, ErrorText.Describe(ex, _l));
         }
         finally
         {
@@ -349,12 +407,12 @@ public sealed partial class RecoveryViewModel : ObservableObject
         try
         {
             var report = await _artifacts.DeleteAsync(confirmed.Select(a => a.Artifact).ToArray());
-            Show(report.Failed.Count == 0 ? InfoBarSeverity.Success : InfoBarSeverity.Warning,
+            Show(report.Failed.Count == 0 ? NoticeSeverity.Success : NoticeSeverity.Warning,
                 _l.Format("Recovery_CleanupDone", ReliabilityText.N(report.Deleted), ReliabilityText.Bytes(report.BytesFreed), ReliabilityText.N(report.Failed.Count)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or DbException or InvalidOperationException)
         {
-            Show(InfoBarSeverity.Error, ex.Message);
+            Show(NoticeSeverity.Error, ErrorText.Describe(ex, _l));
         }
         finally
         {
@@ -384,16 +442,16 @@ public sealed partial class RecoveryViewModel : ObservableObject
         try
         {
             var result = await _health.CreateVerifiedBackupAsync("manual", progress, _backupCts.Token);
-            Show(result.IsRestorable ? InfoBarSeverity.Success : InfoBarSeverity.Error,
+            Show(result.IsRestorable ? NoticeSeverity.Success : NoticeSeverity.Error,
                 result.IsRestorable ? _l.Format("Recovery_BackupCreated", Path.GetFileName(result.Path)) : _l.Format("Recovery_BackupInvalid", string.Join("; ", result.Problems)));
         }
         catch (OperationCanceledException)
         {
-            Show(InfoBarSeverity.Informational, _l.GetString("Recovery_BackupCancelled"));
+            Show(NoticeSeverity.Informational, _l.GetString("Recovery_BackupCancelled"));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or DbException or InvalidOperationException)
         {
-            Show(InfoBarSeverity.Error, _l.Format("Recovery_BackupFailed", ex.Message));
+            Show(NoticeSeverity.Error, _l.Format("Recovery_BackupFailed", ErrorText.Describe(ex, _l)));
         }
         finally
         {
@@ -402,7 +460,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
             _backupCts = null;
         }
 
-        LoadBackups();
+        await LoadBackupsAsync();
     }
 
     public void CancelBackup() => _backupCts?.Cancel();
@@ -413,16 +471,16 @@ public sealed partial class RecoveryViewModel : ObservableObject
         try
         {
             var v = await _health.ValidateBackupAsync(row.Info.Path);
-            Show(v.IsRestorable ? InfoBarSeverity.Success : InfoBarSeverity.Error,
+            Show(v.IsRestorable ? NoticeSeverity.Success : NoticeSeverity.Error,
                 v.IsRestorable
                     ? _l.Format("Recovery_BackupValid", row.Name, v.SchemaVersion, ReliabilityText.N(v.Items), ReliabilityText.N(v.Blobs), ReliabilityText.N(v.Collections), ReliabilityText.N(v.Tags))
                     : _l.Format("Recovery_BackupInvalid", string.Join("; ", v.Problems)));
-            LoadBackups();
+            await LoadBackupsAsync();
             return v;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or DbException or InvalidOperationException)
         {
-            Show(InfoBarSeverity.Error, ex.Message);
+            Show(NoticeSeverity.Error, ErrorText.Describe(ex, _l));
             return null;
         }
         finally
@@ -440,8 +498,8 @@ public sealed partial class RecoveryViewModel : ObservableObject
             var preview = await _health.PreviewRestoreAsync(row.Info.Path);
             if (!preview.CanRestore)
             {
-                Show(InfoBarSeverity.Error, _l.Format("Recovery_BackupInvalid", string.Join("; ", preview.Backup.Problems)));
-                LoadBackups();
+                Show(NoticeSeverity.Error, _l.Format("Recovery_BackupInvalid", string.Join("; ", preview.Backup.Problems)));
+                await LoadBackupsAsync();
                 return null;
             }
 
@@ -449,7 +507,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or DbException or InvalidOperationException)
         {
-            Show(InfoBarSeverity.Error, ex.Message);
+            Show(NoticeSeverity.Error, ErrorText.Describe(ex, _l));
             return null;
         }
         finally
@@ -483,13 +541,13 @@ public sealed partial class RecoveryViewModel : ObservableObject
         try
         {
             var scheduled = await _health.ScheduleRestoreAsync(validation);
-            Show(InfoBarSeverity.Warning, scheduled.SafetyBackupFileName is { } safety
+            Show(NoticeSeverity.Warning, scheduled.SafetyBackupFileName is { } safety
                 ? _l.Format("Recovery_RestoreScheduledWithSafety", safety)
                 : _l.GetString("Recovery_RestoreScheduledRestart"));
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or DbException)
         {
-            Show(InfoBarSeverity.Error, ex.Message);
+            Show(NoticeSeverity.Error, ErrorText.Describe(ex, _l));
         }
         finally
         {
@@ -502,8 +560,8 @@ public sealed partial class RecoveryViewModel : ObservableObject
     public async Task CancelScheduledRestoreAsync()
     {
         // The restore is only cancelled when its marker is really gone; otherwise it would still run at the next start.
-        var stillScheduled = !_health.CancelScheduledRestore() && _health.GetScheduledRestore() is not null;
-        Show(stillScheduled ? InfoBarSeverity.Error : InfoBarSeverity.Informational,
+        var stillScheduled = await Task.Run(() => !_health.CancelScheduledRestore() && _health.GetScheduledRestore() is not null);
+        Show(stillScheduled ? NoticeSeverity.Error : NoticeSeverity.Informational,
             _l.GetString(stillScheduled ? "Recovery_RestoreCancelFailed" : "Recovery_RestoreCancelled"));
         await LoadAsync();
     }
@@ -530,11 +588,11 @@ public sealed partial class RecoveryViewModel : ObservableObject
                 text += " " + _l.GetString("Recovery_StorageCheckDatabase");
             }
 
-            Show(report.HasUnrecoverableLoss || !report.DatabaseHealthy ? InfoBarSeverity.Warning : InfoBarSeverity.Success, text);
+            Show(report.HasUnrecoverableLoss || !report.DatabaseHealthy ? NoticeSeverity.Warning : NoticeSeverity.Success, text);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or DbException or InvalidOperationException)
         {
-            Show(InfoBarSeverity.Error, ex.Message);
+            Show(NoticeSeverity.Error, ErrorText.Describe(ex, _l));
         }
         finally
         {
@@ -548,7 +606,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
         await ActAsync(async () =>
         {
             await _scheduler.EnqueueAsync(JobRequests.RestoreBlobs(folder));
-            Show(InfoBarSeverity.Informational, _l.GetString("Recovery_BlobRestoreQueued"));
+            Show(NoticeSeverity.Informational, _l.GetString("Recovery_BlobRestoreQueued"));
             return true;
         });
     }
@@ -560,11 +618,11 @@ public sealed partial class RecoveryViewModel : ObservableObject
         try
         {
             var preserved = await _health.AcceptDamagedDatabaseAsync();
-            Show(InfoBarSeverity.Warning, _l.Format("Recovery_DamageAccepted", preserved));
+            Show(NoticeSeverity.Warning, _l.Format("Recovery_DamageAccepted", preserved));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            Show(InfoBarSeverity.Error, ex.Message);
+            Show(NoticeSeverity.Error, ErrorText.Describe(ex, _l));
         }
         finally
         {
@@ -587,11 +645,11 @@ public sealed partial class RecoveryViewModel : ObservableObject
         try
         {
             await _health.SetRetentionPolicyAsync(new BackupRetentionPolicy(keep));
-            LoadBackups();
+            await LoadBackupsAsync();
         }
         catch (Exception ex) when (ex is DbException or InvalidOperationException or IOException)
         {
-            Show(InfoBarSeverity.Error, ex.Message);
+            Show(NoticeSeverity.Error, ErrorText.Describe(ex, _l));
         }
     }
 
@@ -603,25 +661,36 @@ public sealed partial class RecoveryViewModel : ObservableObject
         try
         {
             var result = await _health.ApplyRetentionAsync(confirmed);
-            Show(result.Failed.Count == 0 ? InfoBarSeverity.Success : InfoBarSeverity.Warning,
+            Show(result.Failed.Count == 0 ? NoticeSeverity.Success : NoticeSeverity.Warning,
                 _l.Format("Recovery_RetentionDone", ReliabilityText.N(result.Deleted), ReliabilityText.Bytes(result.BytesFreed), ReliabilityText.N(result.Failed.Count)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or DbException or InvalidOperationException)
         {
-            Show(InfoBarSeverity.Error, ex.Message);
+            Show(NoticeSeverity.Error, ErrorText.Describe(ex, _l));
         }
         finally
         {
             IsBusy = false;
         }
 
-        LoadBackups();
+        await LoadBackupsAsync();
     }
 
-    private void LoadBackups()
+    private async Task LoadBackupsAsync()
+    {
+        try
+        {
+            ApplyBackups(await Task.Run(() => _health.ListBackups()));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            _logger.LogWarning(ex, "Backup inventory could not be read");
+        }
+    }
+
+    private void ApplyBackups(IReadOnlyList<BackupInfo> all)
     {
         var culture = CultureInfo.CurrentCulture;
-        var all = _health.ListBackups();
         Replace(Backups, all.Take(50).Select(b => new BackupRow(b, b.FileName, ReliabilityText.Bytes(b.SizeBytes), ReliabilityText.Time(b.CreatedUtc, culture),
             string.Join(" · ", new[]
             {
@@ -642,14 +711,14 @@ public sealed partial class RecoveryViewModel : ObservableObject
         {
             if (!await action())
             {
-                Show(InfoBarSeverity.Informational, _l.GetString("Tasks_ActionNotApplicable"));
+                Show(NoticeSeverity.Informational, _l.GetString("Tasks_ActionNotApplicable"));
             }
 
             await LoadAsync();
         }
         catch (Exception ex) when (ex is DbException or InvalidOperationException or IOException)
         {
-            Show(InfoBarSeverity.Error, ex.Message);
+            Show(NoticeSeverity.Error, ErrorText.Describe(ex, _l));
         }
     }
 
@@ -662,7 +731,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
         }
     }
 
-    private void Show(InfoBarSeverity severity, string message)
+    private void Show(NoticeSeverity severity, string message)
     {
         MessageSeverity = severity;
         Message = message;

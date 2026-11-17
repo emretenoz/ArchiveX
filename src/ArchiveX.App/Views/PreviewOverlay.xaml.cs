@@ -1,8 +1,10 @@
 using System.ComponentModel;
 using System.Globalization;
+using ArchiveX.App.Services;
 using ArchiveX.App.ViewModels;
 using ArchiveX.Application.Preview;
 using ArchiveX.Preview.Text;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -540,9 +542,15 @@ public sealed partial class PreviewOverlay : UserControl
         try
         {
             // Opening the file can fail as well (the file or its drive disappeared since the preview was opened).
-            var stream = ViewModel.OpenPlaybackStream();
+            var stream = ViewModel.TryOpenPlaybackStream(out var error);
             if (stream is null)
             {
+                if (error is not null)
+                {
+                    ActionInfo.Message = error;
+                    ActionInfo.IsOpen = true;
+                }
+
                 return;
             }
 
@@ -555,7 +563,7 @@ public sealed partial class PreviewOverlay : UserControl
             or IOException or UnauthorizedAccessException or ArchiveX.Application.Preview.PreviewException)
         {
             StopMedia();
-            ActionInfo.Message = ex.Message;
+            ActionInfo.Message = ErrorText.Describe(ex, App.Services.GetRequiredService<ILocalizer>());
             ActionInfo.IsOpen = true;
         }
     }

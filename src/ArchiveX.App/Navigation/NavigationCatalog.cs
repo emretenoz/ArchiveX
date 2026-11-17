@@ -2,54 +2,56 @@ using ArchiveX.App.Views;
 
 namespace ArchiveX.App.Navigation;
 
-/// <summary>A sidebar destination. <see cref="PlannedPhase"/> is set while the section is not implemented.</summary>
-public sealed record NavigationSection(string Key, Type PageType, int? PlannedPhase = null);
+/// <summary>A sidebar destination and the page that shows it.</summary>
+public sealed record NavigationSection(string Key, Type PageType);
 
 /// <summary>
-/// Maps sidebar keys to pages. The key is always passed as the navigation parameter, so one page type
-/// can serve several sections (All Files / Managed Archive / Favorites / Recent) and back navigation
-/// restores the selection. A library view of one collection or tag uses a scoped parameter
-/// (<c>Collection:{id}</c>, <c>Tag:{id}</c>) that highlights the owning section.
+/// Maps sidebar keys (<see cref="NavigationKeys"/>) to pages. A library view of one collection or tag uses a scoped parameter
+/// (<c>Collection:{id}</c>, <c>Tag:{id}</c>, see <see cref="LibraryScope"/>) that highlights the owning section.
 /// </summary>
 public static class NavigationCatalog
 {
-    public const string Dashboard = "Dashboard";
-    public const string AllFiles = "AllFiles";
-    public const string Managed = "Managed";
-    public const string Favorites = "Favorites";
-    public const string Referenced = "Referenced";
-    public const string Collections = "Collections";
-    public const string Tags = "Tags";
-    public const string Recent = "Recent";
-    public const string Duplicates = "Duplicates";
-    public const string Integrity = "Integrity";
-    public const string Tasks = "Tasks";
-    public const string Recovery = "Recovery";
-    public const string Activity = "Activity";
-    public const string Diagnostics = "Diagnostics";
-    public const string Settings = "Settings";
+    public const string Dashboard = NavigationKeys.Dashboard;
+    public const string Settings = NavigationKeys.Settings;
 
     private static readonly Dictionary<string, NavigationSection> Sections = new(StringComparer.Ordinal)
     {
-        [Dashboard] = new(Dashboard, typeof(DashboardPage)),
-        [AllFiles] = new(AllFiles, typeof(LibraryPage)),
-        [Managed] = new(Managed, typeof(LibraryPage)),
-        [Favorites] = new(Favorites, typeof(LibraryPage)),
-        [Referenced] = new(Referenced, typeof(SourcesPage)),
-        [Collections] = new(Collections, typeof(CollectionsPage)),
-        [Tags] = new(Tags, typeof(TagsPage)),
-        [Recent] = new(Recent, typeof(LibraryPage)),
-        [Duplicates] = new(Duplicates, typeof(DuplicatesPage)),
-        [Integrity] = new(Integrity, typeof(IntegrityPage)),
-        [Tasks] = new(Tasks, typeof(BackgroundTasksPage)),
-        [Recovery] = new(Recovery, typeof(RecoveryPage)),
-        [Activity] = new(Activity, typeof(ActivityPage)),
-        [Diagnostics] = new(Diagnostics, typeof(DiagnosticsPage)),
-        [Settings] = new(Settings, typeof(SettingsPage)),
+        [NavigationKeys.Dashboard] = new(NavigationKeys.Dashboard, typeof(DashboardPage)),
+        [NavigationKeys.AllFiles] = new(NavigationKeys.AllFiles, typeof(LibraryPage)),
+        [NavigationKeys.Managed] = new(NavigationKeys.Managed, typeof(LibraryPage)),
+        [NavigationKeys.Favorites] = new(NavigationKeys.Favorites, typeof(LibraryPage)),
+        [NavigationKeys.Referenced] = new(NavigationKeys.Referenced, typeof(SourcesPage)),
+        [NavigationKeys.Collections] = new(NavigationKeys.Collections, typeof(CollectionsPage)),
+        [NavigationKeys.Tags] = new(NavigationKeys.Tags, typeof(TagsPage)),
+        [NavigationKeys.Recent] = new(NavigationKeys.Recent, typeof(LibraryPage)),
+        [NavigationKeys.Duplicates] = new(NavigationKeys.Duplicates, typeof(DuplicatesPage)),
+        [NavigationKeys.Integrity] = new(NavigationKeys.Integrity, typeof(IntegrityPage)),
+        [NavigationKeys.Tasks] = new(NavigationKeys.Tasks, typeof(BackgroundTasksPage)),
+        [NavigationKeys.Recovery] = new(NavigationKeys.Recovery, typeof(RecoveryPage)),
+        [NavigationKeys.Activity] = new(NavigationKeys.Activity, typeof(ActivityPage)),
+        [NavigationKeys.Diagnostics] = new(NavigationKeys.Diagnostics, typeof(DiagnosticsPage)),
+        [NavigationKeys.Settings] = new(NavigationKeys.Settings, typeof(SettingsPage)),
     };
 
     public static bool TryGet(string key, out NavigationSection section) =>
         Sections.TryGetValue(key, out section!);
+
+    /// <summary>The page for a navigation parameter, including scoped library views.</summary>
+    public static bool TryResolve(string parameter, out NavigationSection section)
+    {
+        if (Sections.TryGetValue(parameter, out section!))
+        {
+            return true;
+        }
+
+        if (LibraryScope.FromParameter(parameter) is { Kind: not LibraryScopeKind.Section })
+        {
+            section = new NavigationSection(parameter, typeof(LibraryPage));
+            return true;
+        }
+
+        return false;
+    }
 
     public static NavigationSection? FindByPage(Type pageType, object? parameter)
     {
@@ -67,50 +69,5 @@ public static class NavigationCatalog
         }
 
         return Sections.Values.FirstOrDefault(s => s.PageType == pageType);
-    }
-}
-
-public enum LibraryScopeKind
-{
-    Section,
-    Collection,
-    Tag,
-}
-
-/// <summary>What a library page shows: a sidebar section, or one collection or tag.</summary>
-public sealed record LibraryScope(LibraryScopeKind Kind, string Section, Guid? Id = null)
-{
-    private const string CollectionPrefix = "Collection:";
-    private const string TagPrefix = "Tag:";
-
-    public static string ForCollection(Guid id) => CollectionPrefix + id.ToString("D");
-
-    public static string ForTag(Guid id) => TagPrefix + id.ToString("D");
-
-    /// <summary>Sidebar section to highlight for scoped views.</summary>
-    public string? OwnerSection => Kind switch
-    {
-        LibraryScopeKind.Collection => NavigationCatalog.Collections,
-        LibraryScopeKind.Tag => NavigationCatalog.Tags,
-        _ => null,
-    };
-
-    /// <summary>Reads a navigation parameter; anything unrecognized means All Files.</summary>
-    public static LibraryScope FromParameter(string? parameter)
-    {
-        if (parameter is not null)
-        {
-            if (parameter.StartsWith(CollectionPrefix, StringComparison.Ordinal) && Guid.TryParseExact(parameter[CollectionPrefix.Length..], "D", out var c))
-            {
-                return new LibraryScope(LibraryScopeKind.Collection, NavigationCatalog.Collections, c);
-            }
-
-            if (parameter.StartsWith(TagPrefix, StringComparison.Ordinal) && Guid.TryParseExact(parameter[TagPrefix.Length..], "D", out var t))
-            {
-                return new LibraryScope(LibraryScopeKind.Tag, NavigationCatalog.Tags, t);
-            }
-        }
-
-        return new LibraryScope(LibraryScopeKind.Section, parameter is NavigationCatalog.Managed or NavigationCatalog.Favorites or NavigationCatalog.Recent ? parameter : NavigationCatalog.AllFiles);
     }
 }

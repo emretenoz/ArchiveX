@@ -74,4 +74,11 @@ internal static class AppInfo
     }
 }
 
-internal sealed record PackageFacts(string FullName, string FamilyName, string Version, string InstalledPath, string SignatureKind);
+
+internal static class AppFactsReader
+{
+    /// <summary>The facts view models show (ArchiveX.Presentation has no access to the Windows App SDK runtime).</summary>
+    public static AppFacts Read() => new(
+        AppInfo.Version, AppInfo.FileVersion, AppInfo.Configuration, AppInfo.Commit,
+        $"{AppInfo.Runtime} · Windows App SDK {AppInfo.WindowsAppRuntime}", AppInfo.OperatingSystem, AppInfo.Package);
+}

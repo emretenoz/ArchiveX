@@ -3,6 +3,7 @@
     x:Class="ArchiveX.App.Views.DuplicatesPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:services="using:ArchiveX.App.Services"
     xmlns:vm="using:ArchiveX.App.ViewModels"
     KeyboardAcceleratorPlacementMode="Hidden">
   <Page.KeyboardAccelerators>
@@ -42,7 +43,7 @@
       <TextBlock Text="{x:Bind ViewModel.Analysis.ProgressText, Mode=OneWay, FallbackValue=''}" Style="{StaticResource CardLabelStyle}" />
     </StackPanel>
 
-    <InfoBar Grid.Row="3" IsClosable="True" Severity="{x:Bind ViewModel.MessageSeverity, Mode=OneWay}"
+    <InfoBar Grid.Row="3" IsClosable="True" Severity="{x:Bind services:Ui.Severity(ViewModel.MessageSeverity), Mode=OneWay}"
              IsOpen="{x:Bind ViewModel.HasMessage, Mode=TwoWay}" Message="{x:Bind ViewModel.Message, Mode=OneWay}" />
 
     <Grid Grid.Row="4">

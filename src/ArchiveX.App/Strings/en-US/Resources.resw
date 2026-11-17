@@ -1071,4 +1071,18 @@
   <data name="BackupStatus_Damaged" xml:space="preserve">
     <value>failed verification</value>
   </data>
+  <data name="Error_DiskFull" xml:space="preserve"><value>The drive is full. Free some space and try again; nothing was changed.</value></data>
+  <data name="Error_AccessDenied" xml:space="preserve"><value>Windows denied access to the file or folder. Check its permissions, or whether another program protects it.</value></data>
+  <data name="Error_Missing" xml:space="preserve"><value>The file or folder no longer exists at its recorded location.</value></data>
+  <data name="Error_Disconnected" xml:space="preserve"><value>The drive or network location is not available. Reconnect it and try again.</value></data>
+  <data name="Error_InUse" xml:space="preserve"><value>Another program is using the file. Close it and try again.</value></data>
+  <data name="Error_PathTooLong" xml:space="preserve"><value>The path is too long for Windows to handle.</value></data>
+  <data name="Error_UnsafePath" xml:space="preserve"><value>ArchiveX refused this location because it is not an ordinary folder (for example a link to somewhere else).</value></data>
+  <data name="Error_DatabaseBusy" xml:space="preserve"><value>The library is busy with another operation. Try again in a moment.</value></data>
+  <data name="Error_DatabaseCorrupt" xml:space="preserve"><value>The library database is damaged. Open Recovery to restore a verified backup.</value></data>
+  <data name="Error_DatabaseUnavailable" xml:space="preserve"><value>The library database is not available. Details are in the log (Diagnostics).</value></data>
+  <data name="Error_Conflict" xml:space="preserve"><value>This conflicts with something that already exists.</value></data>
+  <data name="Error_NotFound" xml:space="preserve"><value>The item no longer exists. The list may be out of date; refresh it.</value></data>
+  <data name="Error_Cancelled" xml:space="preserve"><value>The operation was cancelled.</value></data>
+  <data name="Error_UnexpectedDetail" xml:space="preserve"><value>The operation could not be completed: {0}</value></data>
 </root>

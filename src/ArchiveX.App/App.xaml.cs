@@ -56,6 +56,7 @@ public partial class App : Microsoft.UI.Xaml.Application
             // Language must be chosen before any XAML resources are loaded.
             var settings = _host.Services.GetRequiredService<ISettingsService>();
             StartupLanguage = settings.Current.Language;
+            _host.Services.GetRequiredService<StartupState>().Language = StartupLanguage;
             LanguageSetup.Apply(StartupLanguage);
             Log.Information("Startup language preference: {Language}", StartupLanguage);
 
@@ -89,22 +90,14 @@ public partial class App : Microsoft.UI.Xaml.Application
         builder.Services.AddSingleton<ILocalizer, ResourceLocalizer>();
         builder.Services.AddSingleton<ThemeService>();
         builder.Services.AddSingleton<WindowContext>();
-        builder.Services.AddSingleton<StartupState>();
+        builder.Services.AddSingleton(new StartupState());
+        builder.Services.AddSingleton(AppFactsReader.Read());
+        // Phase 11 seams for ArchiveX.Presentation (ADR-068). The dispatcher is created lazily by the first page, on the UI thread.
+        builder.Services.AddSingleton<IUiDispatcher, WinUiDispatcher>();
+        builder.Services.AddSingleton<IImageFactory, XamlImageFactory>();
+        builder.Services.AddSingleton<IIncrementalCollectionFactory, XamlIncrementalCollectionFactory>();
+        builder.Services.AddArchiveXPresentation();
         builder.Services.AddSingleton<MainWindow>();
-        builder.Services.AddSingleton<ExternalOpen>();
-        builder.Services.AddTransient<PreviewViewModel>();
-        builder.Services.AddTransient<DashboardViewModel>();
-        builder.Services.AddTransient<SettingsViewModel>();
-        builder.Services.AddTransient<LibraryViewModel>();
-        builder.Services.AddTransient<SourcesViewModel>();
-        builder.Services.AddTransient<CollectionsViewModel>();
-        builder.Services.AddTransient<TagsViewModel>();
-        builder.Services.AddTransient<BackgroundTasksViewModel>();
-        builder.Services.AddTransient<IntegrityViewModel>();
-        builder.Services.AddTransient<DuplicatesViewModel>();
-        builder.Services.AddTransient<ActivityViewModel>();
-        builder.Services.AddTransient<RecoveryViewModel>();
-        builder.Services.AddTransient<DiagnosticsViewModel>();
 
         return builder.Build();
     }

@@ -5,7 +5,6 @@ using ArchiveX.Application.Preview;
 using ArchiveX.Domain.Library;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
-using Microsoft.UI.Xaml.Media;
 
 namespace ArchiveX.App.ViewModels;
 
@@ -31,6 +30,7 @@ public sealed partial class PreviewViewModel : ObservableObject
 
     private readonly IPreviewService _preview;
     private readonly ExternalOpen _external;
+    private readonly IImageFactory _images;
     private readonly ILocalizer _l;
     private readonly ILogger<PreviewViewModel> _logger;
     private IPreviewSession? _session;
@@ -42,10 +42,11 @@ public sealed partial class PreviewViewModel : ObservableObject
     private List<int> _matches = [];
     private int _matchIndex = -1;
 
-    public PreviewViewModel(IPreviewService preview, ExternalOpen external, ILocalizer localizer, ILogger<PreviewViewModel> logger)
+    public PreviewViewModel(IPreviewService preview, ExternalOpen external, IImageFactory images, ILocalizer localizer, ILogger<PreviewViewModel> logger)
     {
         _preview = preview;
         _external = external;
+        _images = images;
         _l = localizer;
         _logger = logger;
     }
@@ -106,7 +107,7 @@ public sealed partial class PreviewViewModel : ObservableObject
     // ------------------------------------------------------------------ image
 
     [ObservableProperty]
-    public partial ImageSource? Image { get; set; }
+    public partial object? Image { get; set; }
 
     public int ImagePixelWidth { get; private set; }
 
@@ -122,7 +123,7 @@ public sealed partial class PreviewViewModel : ObservableObject
     // ------------------------------------------------------------------ PDF
 
     [ObservableProperty]
-    public partial ImageSource? PageImage { get; set; }
+    public partial object? PageImage { get; set; }
 
     [ObservableProperty]
     public partial double PageDisplayWidth { get; set; }
@@ -169,7 +170,7 @@ public sealed partial class PreviewViewModel : ObservableObject
     // ------------------------------------------------------------------ media
 
     [ObservableProperty]
-    public partial ImageSource? Poster { get; set; }
+    public partial object? Poster { get; set; }
 
     [ObservableProperty]
     public partial bool CanPlay { get; set; }
@@ -240,14 +241,22 @@ public sealed partial class PreviewViewModel : ObservableObject
         {
             return;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.Data.Common.DbException)
+        catch (Exception ex) when ((ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.Data.Common.DbException or PreviewException)
+            && (request != _openRequest || ct.IsCancellationRequested))
+        {
+            // Audit AUD-011: a failure that arrives after a newer open (or a close) belongs to an obsolete request; showing it
+            // would put this item's error under the other item's title, or reopen a closed preview as an error.
+            _logger.LogDebug(ex, "An obsolete preview request for item {ItemId} failed", itemId);
+            return;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.Data.Common.DbException or PreviewException)
         {
             _logger.LogWarning(ex, "Preview could not be opened for item {ItemId}", itemId);
-            ShowMessage("", _l.GetString("Preview_FailedTitle"), ex.Message);
+            ShowMessage("", _l.GetString("Preview_FailedTitle"), ErrorText.Describe(ex, _l));
             return;
         }
 
-        if (ct.IsCancellationRequested)
+        if (ct.IsCancellationRequested || request != _openRequest)
         {
             if (result.Session is not null)
             {
@@ -362,8 +371,8 @@ public sealed partial class PreviewViewModel : ObservableObject
                 DecodedWidth = image.Image.Width;
                 DecodedHeight = image.Image.Height;
                 var picture = image.CanAnimate
-                    ? await PreviewImages.AnimatedAsync(await image.ReadAnimationAsync(ct))
-                    : PreviewImages.FromRaster(image.Image);
+                    ? await _images.AnimatedAsync(await image.ReadAnimationAsync(ct))
+                    : _images.FromRaster(image.Image);
                 ct.ThrowIfCancellationRequested(); // another item was opened while the animation was read: show nothing of this one
                 Image = picture;
                 Subtitle += string.Format(CultureInfo.CurrentCulture, " · {0:N0} × {1:N0} px", image.PixelWidth, image.PixelHeight);
@@ -392,7 +401,7 @@ public sealed partial class PreviewViewModel : ObservableObject
                 break;
 
             case IMediaPreviewSession media:
-                Poster = media.Poster is { } poster ? PreviewImages.FromRaster(poster) : null;
+                Poster = media.Poster is { } poster ? _images.FromRaster(poster) : null;
                 CanPlay = media.IsPlayable;
                 MediaMimeType = media.Type.MimeType;
                 AddFacts(PreviewText.Facts(media.Type, media.Facts, _extension, _l));
@@ -466,7 +475,7 @@ public sealed partial class PreviewViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is PreviewException or InvalidOperationException)
         {
-            return _l.Format("Preview_OpenExternallyFailed", ex.Message);
+            return _l.Format("Preview_OpenExternallyFailed", ErrorText.Describe(ex, _l));
         }
     }
 
@@ -479,7 +488,30 @@ public sealed partial class PreviewViewModel : ObservableObject
     }
 
     /// <summary>A new read-only stream for the media player (the caller disposes it).</summary>
-    public Stream? OpenPlaybackStream() => (_session as IMediaPreviewSession)?.OpenPlaybackStream();
+    /// <remarks>
+    /// Audit AUD-007: the file (or its drive) can disappear between opening the preview and pressing Play. That is reported
+    /// as a message in the preview; it used to throw out of the page's click handler.
+    /// </remarks>
+    /// <returns>The stream, or null with <paramref name="error"/> set to a message for the user.</returns>
+    public Stream? TryOpenPlaybackStream(out string? error)
+    {
+        error = null;
+        if (_session is not IMediaPreviewSession media)
+        {
+            return null;
+        }
+
+        try
+        {
+            return media.OpenPlaybackStream();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or PreviewException or ObjectDisposedException)
+        {
+            _logger.LogWarning(ex, "Playback could not open item {ItemId}", _itemId);
+            error = ex is ObjectDisposedException ? _l.GetString("Error_Missing") : ErrorText.Describe(ex, _l);
+            return null;
+        }
+    }
 
     // ================================================================== PDF
 
@@ -513,7 +545,7 @@ public sealed partial class PreviewViewModel : ObservableObject
 
             PageDisplayWidth = width * PdfZoom;
             PageDisplayHeight = height * PdfZoom;
-            PageImage = PreviewImages.FromRaster(raster);
+            PageImage = _images.FromRaster(raster);
         }
         catch (OperationCanceledException)
         {

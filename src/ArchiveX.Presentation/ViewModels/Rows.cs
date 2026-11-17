@@ -39,7 +39,7 @@ public sealed partial class ItemRow : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowKindGlyph))]
-    public partial Microsoft.UI.Xaml.Media.ImageSource? Thumbnail { get; set; }
+    public partial object? Thumbnail { get; set; }
 
     /// <summary>The thumbnail was cached earlier and the file cannot be checked now (it may be outdated).</summary>
     [ObservableProperty]

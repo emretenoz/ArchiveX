@@ -3,6 +3,7 @@
     x:Class="ArchiveX.App.Views.SourcesPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:services="using:ArchiveX.App.Services"
     xmlns:vm="using:ArchiveX.App.ViewModels">
   <Grid Padding="{StaticResource PagePadding}" RowSpacing="12">
     <Grid.RowDefinitions>
@@ -48,7 +49,7 @@
           <Button x:Uid="Sources_CancelScan" Click="OnCancelScanClick" />
         </StackPanel>
       </InfoBar>
-      <InfoBar IsClosable="True" Severity="{x:Bind ViewModel.MessageSeverity, Mode=OneWay}"
+      <InfoBar IsClosable="True" Severity="{x:Bind services:Ui.Severity(ViewModel.MessageSeverity), Mode=OneWay}"
                IsOpen="{x:Bind ViewModel.HasMessage, Mode=TwoWay}"
                Message="{x:Bind ViewModel.Message, Mode=OneWay}" />
     </StackPanel>

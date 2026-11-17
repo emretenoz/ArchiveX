@@ -7,7 +7,6 @@ using ArchiveX.Application.Organization;
 using ArchiveX.Domain.Organization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
-using Microsoft.UI.Xaml.Controls;
 
 namespace ArchiveX.App.ViewModels;
 
@@ -70,7 +69,7 @@ public sealed partial class CollectionsViewModel : ObservableObject
     public partial string Message { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial InfoBarSeverity MessageSeverity { get; set; }
+    public partial NoticeSeverity MessageSeverity { get; set; }
 
     partial void OnSelectedChanged(CollectionNode? value) => HasSelection = value is not null;
 
@@ -128,7 +127,7 @@ public sealed partial class CollectionsViewModel : ObservableObject
         }
         catch (Exception ex) when (IsExpected(ex))
         {
-            Show(InfoBarSeverity.Error, _l.Format("Library_LoadFailed", ex.Message));
+            Show(NoticeSeverity.Error, _l.Format("Library_LoadFailed", ErrorText.Describe(ex, _l)));
         }
     }
 
@@ -151,7 +150,7 @@ public sealed partial class CollectionsViewModel : ObservableObject
     {
         var parent = asChildOfSelected ? Selected?.Id : null;
         var created = await _collections.CreateAsync(name, parent);
-        Show(InfoBarSeverity.Success, _l.Format("Collections_Created", created.Name));
+        Show(NoticeSeverity.Success, _l.Format("Collections_Created", created.Name));
         await LoadAsync();
         Selected = AllNodes(Roots).FirstOrDefault(n => n.Id == created.Id);
     });
@@ -172,7 +171,7 @@ public sealed partial class CollectionsViewModel : ObservableObject
     {
         await _collections.DeleteAsync(node.Id);
         Selected = null;
-        Show(InfoBarSeverity.Success, _l.Format("Collections_Deleted", node.Name));
+        Show(NoticeSeverity.Success, _l.Format("Collections_Deleted", node.Name));
         await LoadAsync();
     });
 
@@ -196,7 +195,7 @@ public sealed partial class CollectionsViewModel : ObservableObject
 
     public bool SelectedHasChildren => Selected?.Children.Count > 0;
 
-    public void ReportError(string message) => Show(InfoBarSeverity.Error, message);
+    public void ReportError(string message) => Show(NoticeSeverity.Error, message);
 
     private async Task RunAsync(Func<Task> action)
     {
@@ -207,11 +206,11 @@ public sealed partial class CollectionsViewModel : ObservableObject
         catch (Exception ex) when (IsExpected(ex))
         {
             _logger.LogWarning(ex, "Collection action failed");
-            Show(InfoBarSeverity.Error, ex switch
+            Show(NoticeSeverity.Error, ex switch
             {
                 CollectionCycleException => _l.GetString("Collections_CycleError"),
                 CatalogConflictException => _l.GetString("Collections_HasChildrenError"),
-                _ => ex.Message,
+                _ => ErrorText.Describe(ex, _l),
             });
         }
     }
@@ -222,7 +221,7 @@ public sealed partial class CollectionsViewModel : ObservableObject
     private static bool IsExpected(Exception ex) =>
         ex is DbException or InvalidOperationException or CatalogException or ArgumentException or FormatException or IOException;
 
-    private void Show(InfoBarSeverity severity, string message)
+    private void Show(NoticeSeverity severity, string message)
     {
         MessageSeverity = severity;
         Message = message;
@@ -268,7 +267,7 @@ public sealed partial class TagsViewModel : ObservableObject
     public partial string Message { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial InfoBarSeverity MessageSeverity { get; set; }
+    public partial NoticeSeverity MessageSeverity { get; set; }
 
     partial void OnSelectedChanged(TagRow? value) => HasSelection = value is not null;
 
@@ -292,14 +291,14 @@ public sealed partial class TagsViewModel : ObservableObject
         }
         catch (Exception ex) when (IsExpected(ex))
         {
-            Show(InfoBarSeverity.Error, _l.Format("Library_LoadFailed", ex.Message));
+            Show(NoticeSeverity.Error, _l.Format("Library_LoadFailed", ErrorText.Describe(ex, _l)));
         }
     }
 
     public Task CreateAsync(string name, string? color) => RunAsync(async () =>
     {
         var tag = await _tags.CreateAsync(name, color);
-        Show(InfoBarSeverity.Success, _l.Format("Tags_Created", tag.Name));
+        Show(NoticeSeverity.Success, _l.Format("Tags_Created", tag.Name));
         await LoadAsync();
         Selected = Tags.FirstOrDefault(t => t.Id == tag.Id);
     });
@@ -323,7 +322,7 @@ public sealed partial class TagsViewModel : ObservableObject
     {
         await _tags.DeleteAsync(row.Id);
         Selected = null;
-        Show(InfoBarSeverity.Success, _l.Format("Tags_Deleted", row.Name));
+        Show(NoticeSeverity.Success, _l.Format("Tags_Deleted", row.Name));
         await LoadAsync();
     });
 
@@ -336,14 +335,14 @@ public sealed partial class TagsViewModel : ObservableObject
         catch (Exception ex) when (IsExpected(ex))
         {
             _logger.LogWarning(ex, "Tag action failed");
-            Show(InfoBarSeverity.Error, ex is CatalogConflictException ? _l.GetString("Tags_DuplicateName") : ex.Message);
+            Show(NoticeSeverity.Error, ex is CatalogConflictException ? _l.GetString("Tags_DuplicateName") : ErrorText.Describe(ex, _l));
         }
     }
 
     private static bool IsExpected(Exception ex) =>
         ex is DbException or InvalidOperationException or CatalogException or ArgumentException or IOException;
 
-    private void Show(InfoBarSeverity severity, string message)
+    private void Show(NoticeSeverity severity, string message)
     {
         MessageSeverity = severity;
         Message = message;

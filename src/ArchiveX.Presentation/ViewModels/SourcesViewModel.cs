@@ -8,7 +8,6 @@ using ArchiveX.Application.Sources;
 using ArchiveX.Domain.Jobs;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
-using Microsoft.UI.Xaml.Controls;
 
 namespace ArchiveX.App.ViewModels;
 
@@ -22,13 +21,14 @@ public sealed partial class SourcesViewModel : ObservableObject
     private readonly IJobScheduler _scheduler;
     private readonly ILocalizer _l;
     private readonly ILogger<SourcesViewModel> _logger;
-    private readonly Microsoft.UI.Dispatching.DispatcherQueue _dispatcher = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+    private readonly IUiDispatcher _dispatcher;
     private Guid? _scanJobId;
 
-    public SourcesViewModel(ISourceService sources, IJobScheduler scheduler, ILocalizer localizer, ILogger<SourcesViewModel> logger)
+    public SourcesViewModel(ISourceService sources, IJobScheduler scheduler, IUiDispatcher dispatcher, ILocalizer localizer, ILogger<SourcesViewModel> logger)
     {
         _sources = sources;
         _scheduler = scheduler;
+        _dispatcher = dispatcher;
         _l = localizer;
         _logger = logger;
     }
@@ -57,7 +57,7 @@ public sealed partial class SourcesViewModel : ObservableObject
     public partial string Message { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial InfoBarSeverity MessageSeverity { get; set; }
+    public partial NoticeSeverity MessageSeverity { get; set; }
 
     partial void OnSelectedChanged(SourceRow? value) => HasSelection = value is not null && !IsScanning;
 
@@ -80,7 +80,7 @@ public sealed partial class SourcesViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is DbException or InvalidOperationException or IOException)
         {
-            Show(InfoBarSeverity.Error, ex.Message);
+            Show(NoticeSeverity.Error, ErrorText.Describe(ex, _l));
         }
     }
 
@@ -95,7 +95,7 @@ public sealed partial class SourcesViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is ArgumentException or CatalogException or IOException)
         {
-            Show(InfoBarSeverity.Error, _l.Format("Sources_AddFailed", ex.Message));
+            Show(NoticeSeverity.Error, _l.Format("Sources_AddFailed", ErrorText.Describe(ex, _l)));
         }
     }
 
@@ -109,7 +109,7 @@ public sealed partial class SourcesViewModel : ObservableObject
         }
     }
 
-    public void ReportError(string message) => Show(InfoBarSeverity.Error, message);
+    public void ReportError(string message) => Show(NoticeSeverity.Error, message);
 
     public async Task RemoveSelectedAsync()
     {
@@ -121,13 +121,13 @@ public sealed partial class SourcesViewModel : ObservableObject
         try
         {
             await _sources.RemoveAsync(s.Id);
-            Show(InfoBarSeverity.Success, _l.Format("Sources_Removed", s.Name));
+            Show(NoticeSeverity.Success, _l.Format("Sources_Removed", s.Name));
             Selected = null;
             await LoadAsync();
         }
         catch (Exception ex) when (ex is CatalogException or DbException or InvalidOperationException or IOException)
         {
-            Show(InfoBarSeverity.Warning, ex.Message);
+            Show(NoticeSeverity.Warning, ErrorText.Describe(ex, _l));
         }
     }
 
@@ -165,20 +165,20 @@ public sealed partial class SourcesViewModel : ObservableObject
                         s.MarkedMissing, s.MarkedInaccessible, 0, 0, [], s.Errors, TimeSpan.FromMilliseconds(s.DurationMs)));
                     break;
                 case JobState.Cancelled:
-                    Show(InfoBarSeverity.Informational, _l.GetString("Sources_ScanCancelledJob"));
+                    Show(NoticeSeverity.Informational, _l.GetString("Sources_ScanCancelledJob"));
                     break;
                 case JobState.Failed:
-                    Show(InfoBarSeverity.Error, _l.Format("Sources_ScanFailed", final.Error ?? string.Empty));
+                    Show(NoticeSeverity.Error, _l.Format("Sources_ScanFailed", final.Error ?? string.Empty));
                     break;
                 default:
-                    Show(InfoBarSeverity.Informational, _l.Format("Sources_ScanState", ReliabilityText.State(final.State, _l)));
+                    Show(NoticeSeverity.Informational, _l.Format("Sources_ScanState", ReliabilityText.State(final.State, _l)));
                     break;
             }
         }
         catch (Exception ex) when (ex is DbException or InvalidOperationException or CatalogException or IOException or JobFailedException)
         {
             _logger.LogError(ex, "Scan failed");
-            Show(InfoBarSeverity.Error, _l.Format("Sources_ScanFailed", ex.Message));
+            Show(NoticeSeverity.Error, _l.Format("Sources_ScanFailed", ErrorText.Describe(ex, _l)));
         }
         finally
         {
@@ -196,11 +196,11 @@ public sealed partial class SourcesViewModel : ObservableObject
         string N(long v) => v.ToString("N0", culture);
         var (severity, key) = r.Outcome switch
         {
-            ScanOutcome.Completed => (InfoBarSeverity.Success, "Sources_ScanCompleted"),
-            ScanOutcome.CompletedWithErrors => (InfoBarSeverity.Warning, "Sources_ScanCompletedWithErrors"),
-            ScanOutcome.SourceOffline => (InfoBarSeverity.Warning, "Sources_ScanOffline"),
-            ScanOutcome.SourceMissing => (InfoBarSeverity.Warning, "Sources_ScanMissing"),
-            _ => (InfoBarSeverity.Informational, "Sources_ScanCancelled"),
+            ScanOutcome.Completed => (NoticeSeverity.Success, "Sources_ScanCompleted"),
+            ScanOutcome.CompletedWithErrors => (NoticeSeverity.Warning, "Sources_ScanCompletedWithErrors"),
+            ScanOutcome.SourceOffline => (NoticeSeverity.Warning, "Sources_ScanOffline"),
+            ScanOutcome.SourceMissing => (NoticeSeverity.Warning, "Sources_ScanMissing"),
+            _ => (NoticeSeverity.Informational, "Sources_ScanCancelled"),
         };
         var text = _l.Format(key, N(r.FilesSeen), N(r.Added), N(r.Updated), N(r.Moved), N(r.MarkedMissing), N(r.ErrorCount),
             r.Duration.TotalSeconds.ToString("N1", culture));
@@ -212,7 +212,7 @@ public sealed partial class SourcesViewModel : ObservableObject
         Show(severity, text);
     }
 
-    private void Show(InfoBarSeverity severity, string message)
+    private void Show(NoticeSeverity severity, string message)
     {
         MessageSeverity = severity;
         Message = message;

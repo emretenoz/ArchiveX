@@ -15,7 +15,6 @@ using ArchiveX.Domain.Organization;
 using ArchiveX.Domain.Search;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
-using Microsoft.UI.Xaml.Controls;
 
 namespace ArchiveX.App.ViewModels;
 
@@ -47,10 +46,13 @@ public sealed partial class LibraryViewModel : ObservableObject
     private readonly ILocalizer _l;
     private readonly ILogger<LibraryViewModel> _logger;
     private readonly IThumbnailService _thumbnails;
+    private readonly IImageFactory _images;
+    private readonly IUiDispatcher _dispatcher;
+    private readonly IIncrementalCollectionFactory _lists;
     private Guid? _importJobId;
     private CancellationTokenSource? _searchDelayCts;
     private CancellationTokenSource? _refreshCts;
-    private LibraryScope _scope = new(LibraryScopeKind.Section, NavigationCatalog.AllFiles);
+    private LibraryScope _scope = new(LibraryScopeKind.Section, NavigationKeys.AllFiles);
     private ItemQuery _scopeDefaults = new();
     private Guid[] _selectedIds = [];
     private bool _applying;
@@ -69,7 +71,10 @@ public sealed partial class LibraryViewModel : ObservableObject
         ILogger<LibraryViewModel> logger,
         IPreviewService preview,
         IThumbnailService thumbnails,
-        PreviewViewModel previewViewModel)
+        PreviewViewModel previewViewModel,
+        IImageFactory images,
+        IUiDispatcher dispatcher,
+        IIncrementalCollectionFactory lists)
     {
         _catalog = catalog;
         _collections = collections;
@@ -81,8 +86,11 @@ public sealed partial class LibraryViewModel : ObservableObject
         _l = localizer;
         _logger = logger;
         _thumbnails = thumbnails;
+        _images = images;
+        _dispatcher = dispatcher;
+        _lists = lists;
         Preview = previewViewModel;
-        Details = new ItemDetailsPreview(preview, thumbnails, localizer, logger);
+        Details = new ItemDetailsPreview(preview, thumbnails, images, localizer, logger);
         Items = CreateCollection(new ItemQuery { PageSize = PageSize });
 
         Sizes =
@@ -285,7 +293,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     public partial string Message { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial InfoBarSeverity MessageSeverity { get; set; }
+    public partial NoticeSeverity MessageSeverity { get; set; }
 
     private Guid? SelectedId => _selectedIds.Length == 1 ? _selectedIds[0] : null;
 
@@ -348,9 +356,9 @@ public sealed partial class LibraryViewModel : ObservableObject
                     Title = _l.GetString($"Nav_{scope.Section}/Content");
                     defaults = scope.Section switch
                     {
-                        NavigationCatalog.Managed => new ItemQuery { Storage = StoragePresence.Managed },
-                        NavigationCatalog.Favorites => new ItemQuery { FavoritesOnly = true },
-                        NavigationCatalog.Recent => new ItemQuery { Sort = ItemSortField.Added, Descending = true },
+                        NavigationKeys.Managed => new ItemQuery { Storage = StoragePresence.Managed },
+                        NavigationKeys.Favorites => new ItemQuery { FavoritesOnly = true },
+                        NavigationKeys.Recent => new ItemQuery { Sort = ItemSortField.Added, Descending = true },
                         _ => new ItemQuery(),
                     };
                     break;
@@ -362,7 +370,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         }
         catch (Exception ex) when (IsExpected(ex))
         {
-            ShowMessage(InfoBarSeverity.Error, _l.Format("Library_LoadFailed", ex.Message));
+            ShowMessage(NoticeSeverity.Error, _l.Format("Library_LoadFailed", ErrorText.Describe(ex, _l)));
         }
         finally
         {
@@ -400,7 +408,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         }
         catch (Exception ex) when (IsExpected(ex))
         {
-            ShowMessage(InfoBarSeverity.Error, ex.Message);
+            ShowMessage(NoticeSeverity.Error, ErrorText.Describe(ex, _l));
         }
         finally
         {
@@ -716,7 +724,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         {
             if (generation == _generation)
             {
-                ShowMessage(InfoBarSeverity.Error, _l.Format("Library_LoadFailed", ex.Message));
+                ShowMessage(NoticeSeverity.Error, _l.Format("Library_LoadFailed", ErrorText.Describe(ex, _l)));
             }
         }
         finally
@@ -752,12 +760,12 @@ public sealed partial class LibraryViewModel : ObservableObject
 
     private IncrementalCollection<ItemRow> CreateCollection(ItemQuery query, CancellationToken cancellationToken = default)
     {
-        var collection = new IncrementalCollection<ItemRow>(async (cursor, ct) =>
+        var collection = _lists.Create<ItemRow>(async (cursor, ct) =>
         {
             var page = await _catalog.QueryItemsAsync(query with { Cursor = cursor }, ct);
             return (page.Items.Select(i => ItemRow.From(i, _l)).ToArray(), page.NextCursor);
         }, cancellationToken);
-        collection.LoadFailed += (_, ex) => ShowMessage(InfoBarSeverity.Error, _l.Format("Library_LoadFailed", ex.Message));
+        collection.LoadFailed += (_, ex) => ShowMessage(NoticeSeverity.Error, _l.Format("Library_LoadFailed", ErrorText.Describe(ex, _l)));
         return collection;
     }
 
@@ -825,7 +833,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         }
         catch (Exception ex) when (IsExpected(ex))
         {
-            ShowMessage(InfoBarSeverity.Error, _l.Format("Library_LoadFailed", ex.Message));
+            ShowMessage(NoticeSeverity.Error, _l.Format("Library_LoadFailed", ErrorText.Describe(ex, _l)));
         }
     }
 
@@ -859,7 +867,7 @@ public sealed partial class LibraryViewModel : ObservableObject
                 return;
             }
 
-            var image = await PreviewImages.FromEncodedAsync(result.EncodedImage, decodePixelWidth);
+            var image = await _images.FromEncodedAsync(result.EncodedImage, decodePixelWidth);
             if (!ct.IsCancellationRequested)
             {
                 row.Thumbnail = image;
@@ -907,7 +915,7 @@ public sealed partial class LibraryViewModel : ObservableObject
             {
                 row.IsFavorite = favorite;
             }
-            ShowMessage(InfoBarSeverity.Success, favorite ? _l.Format("Library_FavoriteAdded", ids.Length) : _l.Format("Library_FavoriteRemoved", ids.Length));
+            ShowMessage(NoticeSeverity.Success, favorite ? _l.Format("Library_FavoriteAdded", ids.Length) : _l.Format("Library_FavoriteRemoved", ids.Length));
         });
 
         if (FavoritesOnly && !favorite)
@@ -928,7 +936,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         {
             var added = await _tags.AssignAsync(tagId, ids);
             var name = AllTags.FirstOrDefault(t => t.Id == tagId)?.Name ?? string.Empty;
-            ShowMessage(InfoBarSeverity.Success, _l.Format("Library_TagAssigned", name, added));
+            ShowMessage(NoticeSeverity.Success, _l.Format("Library_TagAssigned", name, added));
             await AfterOrganizationChangeAsync(ids);
         });
     }
@@ -968,7 +976,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         {
             var added = await _collections.AddItemsAsync(collectionId, ids);
             var name = ManualCollections.FirstOrDefault(c => c.Id == collectionId)?.Label.Trim() ?? string.Empty;
-            ShowMessage(InfoBarSeverity.Success, _l.Format("Library_AddedToCollection", added, name, ids.Length - added));
+            ShowMessage(NoticeSeverity.Success, _l.Format("Library_AddedToCollection", added, name, ids.Length - added));
             await AfterOrganizationChangeAsync(ids);
         });
     }
@@ -992,7 +1000,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         await RunAsync(async () =>
         {
             var removed = await _collections.RemoveItemsAsync(collectionId, ids);
-            ShowMessage(InfoBarSeverity.Success, _l.Format("Library_RemovedFromCollection", removed));
+            ShowMessage(NoticeSeverity.Success, _l.Format("Library_RemovedFromCollection", removed));
             await AfterOrganizationChangeAsync(ids);
         });
     }
@@ -1006,7 +1014,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         await RunAsync(async () =>
         {
             var created = await _collections.CreateSmartAsync(name, BuildQuery());
-            ShowMessage(InfoBarSeverity.Success, _l.Format("Library_SmartSaved", created.Name));
+            ShowMessage(NoticeSeverity.Success, _l.Format("Library_SmartSaved", created.Name));
         });
     }
 
@@ -1023,7 +1031,7 @@ public sealed partial class LibraryViewModel : ObservableObject
             await _collections.UpdateSmartFilterAsync(id, query);
             _scopeDefaults = query with { Cursor = null };
             UpdateDerivedState();
-            ShowMessage(InfoBarSeverity.Success, _l.Format("Library_SmartUpdated", Title));
+            ShowMessage(NoticeSeverity.Success, _l.Format("Library_SmartUpdated", Title));
         });
     }
 
@@ -1064,7 +1072,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         HasMessage = false;
         ImportProgress = 0;
         ImportStatus = _l.Format("Library_Importing", 1, paths.Count, Path.GetFileName(paths[0]));
-        var dispatcher = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+        var dispatcher = _dispatcher;
         void OnChanged(object? sender, JobChangedEventArgs e)
         {
             if (e.Job.Id == _importJobId && e.LiveProgress is { } p)
@@ -1098,7 +1106,7 @@ public sealed partial class LibraryViewModel : ObservableObject
                     summary += Environment.NewLine + string.Join(Environment.NewLine, failures.Take(5));
                 }
 
-                ShowMessage(r.Failed == 0 ? InfoBarSeverity.Success : r.Imported > 0 ? InfoBarSeverity.Warning : InfoBarSeverity.Error, summary);
+                ShowMessage(r.Failed == 0 ? NoticeSeverity.Success : r.Imported > 0 ? NoticeSeverity.Warning : NoticeSeverity.Error, summary);
             }
             else
             {
@@ -1108,14 +1116,14 @@ public sealed partial class LibraryViewModel : ObservableObject
                     JobState.Failed => "Library_ImportJobFailed",
                     _ => "Library_ImportJobStopped",
                 };
-                ShowMessage(final.State == JobState.Failed ? InfoBarSeverity.Error : InfoBarSeverity.Warning,
+                ShowMessage(final.State == JobState.Failed ? NoticeSeverity.Error : NoticeSeverity.Warning,
                     _l.Format(key, final.Error ?? string.Empty, ReliabilityText.State(final.State, _l)));
             }
         }
         catch (Exception ex) when (ex is DbException or InvalidOperationException or JobFailedException or IOException)
         {
             _logger.LogWarning(ex, "Import job could not be queued or observed");
-            ShowMessage(InfoBarSeverity.Error, ex.Message);
+            ShowMessage(NoticeSeverity.Error, ErrorText.Describe(ex, _l));
         }
         finally
         {
@@ -1140,7 +1148,7 @@ public sealed partial class LibraryViewModel : ObservableObject
             ? _l.GetString("ImportFailure_" + reason)
             : error.Message;
 
-    public void ReportError(string message) => ShowMessage(InfoBarSeverity.Error, message);
+    public void ReportError(string message) => ShowMessage(NoticeSeverity.Error, message);
 
     // ================================================================== helpers
 
@@ -1153,14 +1161,14 @@ public sealed partial class LibraryViewModel : ObservableObject
         catch (Exception ex) when (IsExpected(ex))
         {
             _logger.LogWarning(ex, "Library organization action failed");
-            ShowMessage(InfoBarSeverity.Error, ex.Message);
+            ShowMessage(NoticeSeverity.Error, ErrorText.Describe(ex, _l));
         }
     }
 
     private static bool IsExpected(Exception ex) =>
         ex is DbException or InvalidOperationException or CatalogException or ArgumentException or FormatException or IOException;
 
-    private void ShowMessage(InfoBarSeverity severity, string message)
+    private void ShowMessage(NoticeSeverity severity, string message)
     {
         MessageSeverity = severity;
         Message = message;

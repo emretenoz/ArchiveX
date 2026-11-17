@@ -13,35 +13,27 @@ internal static class Dialogs
     public static readonly string[] TagColors =
         ["#E74856", "#F7630C", "#FFB900", "#16C60C", "#0E8C96", "#0078D4", "#8764B8", "#E3008C", "#7A7574"];
 
-    private static bool _open;
-
     /// <summary>
     /// Shows a dialog unless one is already open. A window can show only one <see cref="ContentDialog"/> at a time: a second
     /// <c>ShowAsync</c> throws, and the click handlers that end up here are <c>async void</c>, so a double click on "Restore"
     /// (whose validation takes a while before its dialog appears) or a shortcut pressed while a dialog was open ended the
     /// process. The second request is answered like "Cancel". UI thread only.
     /// </summary>
-    public static async Task<ContentDialogResult> ShowAsync(ContentDialog dialog)
-    {
-        if (_open)
+    public static Task<ContentDialogResult> ShowAsync(ContentDialog dialog) =>
+        DialogGate.Main.RunAsync(async () =>
         {
-            return ContentDialogResult.None;
-        }
+            try
+            {
+                return await dialog.ShowAsync();
+            }
+            catch (System.Runtime.InteropServices.COMException)
+            {
+                return ContentDialogResult.None; // the window is closing, or a dialog this helper does not know about is open
+            }
+        }, ContentDialogResult.None);
 
-        _open = true;
-        try
-        {
-            return await dialog.ShowAsync();
-        }
-        catch (System.Runtime.InteropServices.COMException)
-        {
-            return ContentDialogResult.None; // the window is closing, or a dialog this helper does not know about is open
-        }
-        finally
-        {
-            _open = false;
-        }
-    }
+    /// <summary>True while a dialog is shown (keyboard shortcuts do nothing then).</summary>
+    public static bool IsOpen => DialogGate.Main.IsOpen;
 
     public static async Task<string?> PromptTextAsync(XamlRoot root, ILocalizer l, string title, string placeholder, string primary, string? initial = null)
     {

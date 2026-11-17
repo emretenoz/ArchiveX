@@ -9,7 +9,6 @@ using ArchiveX.Domain.Integrity;
 using ArchiveX.Domain.Jobs;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
-using Microsoft.UI.Xaml.Controls;
 
 namespace ArchiveX.App.ViewModels;
 
@@ -27,7 +26,7 @@ public sealed partial class IntegrityViewModel : ObservableObject
     private readonly ILogger<IntegrityViewModel> _logger;
     private readonly JobEventPump _pump;
 
-    public IntegrityViewModel(IntegrityOverviewService overview, IIntegrityStore integrity, IJobScheduler scheduler, IJobStore jobs, ILocalizer localizer, ILogger<IntegrityViewModel> logger)
+    public IntegrityViewModel(IntegrityOverviewService overview, IIntegrityStore integrity, IJobScheduler scheduler, IJobStore jobs, IUiDispatcher dispatcher, ILocalizer localizer, ILogger<IntegrityViewModel> logger)
     {
         _overview = overview;
         _integrity = integrity;
@@ -35,7 +34,7 @@ public sealed partial class IntegrityViewModel : ObservableObject
         _jobs = jobs;
         _l = localizer;
         _logger = logger;
-        _pump = new JobEventPump(scheduler, OnLive, LoadAsync);
+        _pump = new JobEventPump(scheduler, dispatcher, OnLive, LoadAsync);
     }
 
     public ObservableCollection<FactLine> DatabaseFacts { get; } = [];
@@ -96,7 +95,7 @@ public sealed partial class IntegrityViewModel : ObservableObject
     public partial string Message { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial InfoBarSeverity MessageSeverity { get; set; }
+    public partial NoticeSeverity MessageSeverity { get; set; }
 
     public void Attach() => _pump.Attach();
 
@@ -163,7 +162,7 @@ public sealed partial class IntegrityViewModel : ObservableObject
         catch (Exception ex) when (ex is DbException or InvalidOperationException or IOException)
         {
             _logger.LogWarning(ex, "Integrity overview failed");
-            Show(InfoBarSeverity.Error, ex.Message);
+            Show(NoticeSeverity.Error, ErrorText.Describe(ex, _l));
         }
         finally
         {
@@ -182,12 +181,12 @@ public sealed partial class IntegrityViewModel : ObservableObject
         try
         {
             var result = await _scheduler.EnqueueAsync(request);
-            Show(InfoBarSeverity.Informational, _l.Format(result.Created ? "Integrity_Queued" : "Integrity_AlreadyQueued", ReliabilityText.Kind(request.Kind, _l)));
+            Show(NoticeSeverity.Informational, _l.Format(result.Created ? "Integrity_Queued" : "Integrity_AlreadyQueued", ReliabilityText.Kind(request.Kind, _l)));
             await LoadRunningAsync();
         }
         catch (Exception ex) when (ex is DbException or InvalidOperationException or IOException)
         {
-            Show(InfoBarSeverity.Error, ex.Message);
+            Show(NoticeSeverity.Error, ErrorText.Describe(ex, _l));
         }
     }
 
@@ -227,7 +226,7 @@ public sealed partial class IntegrityViewModel : ObservableObject
         }
     }
 
-    private void Show(InfoBarSeverity severity, string message)
+    private void Show(NoticeSeverity severity, string message)
     {
         MessageSeverity = severity;
         Message = message;

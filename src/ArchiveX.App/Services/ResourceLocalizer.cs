@@ -4,14 +4,7 @@ using Microsoft.Windows.ApplicationModel.Resources;
 
 namespace ArchiveX.App.Services;
 
-/// <summary>Localized strings for code. XAML uses x:Uid against the same Resources.resw files.</summary>
-public interface ILocalizer
-{
-    string GetString(string key);
-
-    string Format(string key, params object[] args);
-}
-
+/// <summary>MRT implementation of <see cref="ILocalizer"/> (the interface lives in ArchiveX.Presentation).</summary>
 public sealed class ResourceLocalizer : ILocalizer
 {
     private readonly ResourceLoader _loader = new();

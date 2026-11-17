@@ -8,7 +8,6 @@ using ArchiveX.Domain.Integrity;
 using ArchiveX.Domain.Jobs;
 using ArchiveX.Domain.Library;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Microsoft.UI.Dispatching;
 
 namespace ArchiveX.App.ViewModels;
 
@@ -311,22 +310,36 @@ public sealed record BackupRow(BackupInfo Info, string Name, string Size, string
 internal sealed class JobEventPump : IDisposable
 {
     private readonly IJobScheduler _scheduler;
-    private readonly DispatcherQueue _dispatcher;
+    private readonly IUiDispatcher _dispatcher;
     private readonly Action<JobChangedEventArgs> _onLive;
     private readonly Func<Task> _refresh;
-    private readonly DispatcherQueueTimer _timer;
+    private readonly IUiTimer _timer;
     private bool _attached;
 
-    public JobEventPump(IJobScheduler scheduler, Action<JobChangedEventArgs> onLive, Func<Task> refresh)
+    public JobEventPump(IJobScheduler scheduler, IUiDispatcher dispatcher, Action<JobChangedEventArgs> onLive, Func<Task> refresh)
     {
         _scheduler = scheduler;
-        _dispatcher = DispatcherQueue.GetForCurrentThread();
+        _dispatcher = dispatcher;
         _onLive = onLive;
         _refresh = refresh;
-        _timer = _dispatcher.CreateTimer();
-        _timer.Interval = TimeSpan.FromMilliseconds(400);
-        _timer.IsRepeating = false;
-        _timer.Tick += async (_, _) => await _refresh();
+        _timer = _dispatcher.CreateTimer(TimeSpan.FromMilliseconds(400));
+        _timer.Tick += OnTick;
+    }
+
+    /// <summary>True while subscribed to scheduler events (tests).</summary>
+    internal bool IsAttached => _attached;
+
+    private async void OnTick(object? sender, EventArgs e)
+    {
+        try
+        {
+            await _refresh();
+        }
+        catch (Exception ex) when (ErrorText.IsOperational(ex))
+        {
+            // The page's own load reports its errors; a refresh triggered by a job event must never end the process (AUD-006).
+            System.Diagnostics.Trace.TraceWarning("Job-event refresh failed: " + ex.GetType().Name);
+        }
     }
 
     public void Attach()
@@ -346,7 +359,7 @@ internal sealed class JobEventPump : IDisposable
             _attached = false;
         }
 
-        _timer.Stop();
+        _timer.Cancel();
     }
 
     private void OnChanged(object? sender, JobChangedEventArgs e) =>
@@ -358,8 +371,7 @@ internal sealed class JobEventPump : IDisposable
             }
             else
             {
-                _timer.Stop();
-                _timer.Start();
+                _timer.Restart();
             }
         });
 }

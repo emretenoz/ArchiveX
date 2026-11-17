@@ -3,6 +3,7 @@
     x:Class="ArchiveX.App.Views.RecoveryPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:services="using:ArchiveX.App.Services"
     xmlns:vm="using:ArchiveX.App.ViewModels"
     KeyboardAcceleratorPlacementMode="Hidden">
   <Page.KeyboardAccelerators>
@@ -30,9 +31,9 @@
           </StackPanel>
         </InfoBar.Content>
       </InfoBar>
-      <InfoBar IsClosable="True" Severity="{x:Bind ViewModel.StartupReportSeverity, Mode=OneWay}"
+      <InfoBar IsClosable="True" Severity="{x:Bind services:Ui.Severity(ViewModel.StartupReportSeverity), Mode=OneWay}"
                IsOpen="{x:Bind ViewModel.HasStartupReport, Mode=TwoWay}" Message="{x:Bind ViewModel.StartupReportText, Mode=OneWay}" />
-      <InfoBar IsClosable="True" Severity="{x:Bind ViewModel.RestoreOutcomeSeverity, Mode=OneWay}"
+      <InfoBar IsClosable="True" Severity="{x:Bind services:Ui.Severity(ViewModel.RestoreOutcomeSeverity), Mode=OneWay}"
                IsOpen="{x:Bind ViewModel.HasRestoreOutcome, Mode=TwoWay}" Message="{x:Bind ViewModel.RestoreOutcomeText, Mode=OneWay}" />
       <InfoBar IsClosable="False" Severity="Warning" IsOpen="{x:Bind ViewModel.HasScheduledRestore, Mode=OneWay}"
                Message="{x:Bind ViewModel.ScheduledRestoreText, Mode=OneWay}">
@@ -40,7 +41,7 @@
           <Button x:Uid="Recovery_CancelRestoreButton" Click="OnCancelRestoreClick" />
         </InfoBar.ActionButton>
       </InfoBar>
-      <InfoBar IsClosable="True" Severity="{x:Bind ViewModel.MessageSeverity, Mode=OneWay}"
+      <InfoBar IsClosable="True" Severity="{x:Bind services:Ui.Severity(ViewModel.MessageSeverity), Mode=OneWay}"
                IsOpen="{x:Bind ViewModel.HasMessage, Mode=TwoWay}" Message="{x:Bind ViewModel.Message, Mode=OneWay}" />
       <ProgressBar IsIndeterminate="True" Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
 

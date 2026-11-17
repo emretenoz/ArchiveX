@@ -47,9 +47,9 @@ public sealed partial class IntegrityPage : Page
     private async void OnRebuildClick(object sender, RoutedEventArgs e) => await ViewModel.RebuildIndexAsync();
 
     private void OnReviewFailuresClick(object sender, RoutedEventArgs e) =>
-        Frame.Navigate(typeof(BackgroundTasksPage), NavigationCatalog.Tasks + ":Attention");
+        Frame.Navigate(typeof(BackgroundTasksPage), NavigationKeys.Tasks + ":Attention");
 
-    private void OnInterruptedClick(object sender, RoutedEventArgs e) => Frame.Navigate(typeof(RecoveryPage), NavigationCatalog.Recovery);
+    private void OnInterruptedClick(object sender, RoutedEventArgs e) => Frame.Navigate(typeof(RecoveryPage), NavigationKeys.Recovery);
 
-    private void OnExportClick(object sender, RoutedEventArgs e) => Frame.Navigate(typeof(DiagnosticsPage), NavigationCatalog.Diagnostics);
+    private void OnExportClick(object sender, RoutedEventArgs e) => Frame.Navigate(typeof(DiagnosticsPage), NavigationKeys.Diagnostics);
 }
