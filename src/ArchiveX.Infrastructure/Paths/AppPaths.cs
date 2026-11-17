@@ -42,7 +42,8 @@ public sealed class AppPaths : IAppPaths
         var overrideRoot = Environment.GetEnvironmentVariable(DataDirectoryOverrideVariable);
         if (!string.IsNullOrWhiteSpace(overrideRoot))
         {
-            return new AppPaths(overrideRoot);
+            // Phase 9: an unusable override fails loudly (UnsafePathException) instead of silently using the real profile.
+            return new AppPaths(Application.Security.PathPolicy.Require(overrideRoot, DataDirectoryOverrideVariable + " folder"));
         }
 
         var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);

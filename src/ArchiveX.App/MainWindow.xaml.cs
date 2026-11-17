@@ -156,5 +156,6 @@ public sealed partial class MainWindow : Window
     }
 
     [DllImport("user32.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern uint GetDpiForWindow(IntPtr hwnd);
 }
