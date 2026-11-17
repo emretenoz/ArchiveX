@@ -203,7 +203,20 @@ drive, a vanished media file or a double click no longer end the process; the cl
 Process-kill resilience is tested; **power-loss durability is not** (it depends on the drive honouring flushes).
 
 ## 16. Remaining risks
-See the open rows of the register. In order of suggested priority:
+
+### 16.0 Priority for Phase 11: the UI layer has no automated tests
+This is the audit's most important structural finding and is carried into the Phase 11 plan as its first task and as an
+acceptance criterion (`docs/MILESTONES.md`, Phase 11). `ArchiveX.App` — every view model, page, `IncrementalCollection` and the
+dialog helper — is exercised by no test project. Consequences already seen: AUD-006 (a Phase 10 change of an exception type
+broke ten error filters without any test noticing), and the fact that seven of this audit's fixes (AUD-006, 007, 008, 010, 011,
+012, 013) are verified by reading and by build only. Phase 11 rewrites this layer; doing so without a test host would repeat
+the pattern at larger scale. Minimum before the redesign starts: a CI-run test project for the view models and regression tests
+for AUD-006…008 and AUD-010…012.
+
+### 16.1 Open and unverified register entries
+The open (AUD-016, 018, 019, 020, 021, 024, 025, 026), unverified (AUD-017, 022, 023) and informational (AUD-027, 028, 029)
+rows of §7.1 are **kept as records**. Approving, pushing or merging this branch does not close them; each stays until it is
+fixed, disproved by a test, or explicitly accepted. In order of suggested priority:
 1. AUD-017 — verify what XAML does with a huge multi-frame image; apply the pixel limits or drop animation above them.
 2. AUD-021 — measure the search-index rebuild on a large catalog; batch it or take the scan/import locks.
 3. AUD-016 — do not persist `NotSupported`/`TooLarge` in the thumbnail negative cache (or key it by codec state).

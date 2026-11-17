@@ -390,12 +390,30 @@ Not a phase and not a milestone-completion requirement; it does not replace or r
 - Relevant regression tests and the Release build are run; findings and fixes are recorded in `docs/PROGRESS.md`.
 - Push and merge follow the normal approval rule.
 
+**Result (2026-11-17).** Carried out on branch `audit/fable-5.2-post-phase-10`; report and findings register:
+`docs/audits/FABLE_5_2_POST_PHASE_10.md` (29 entries: 15 fixed, 8 confirmed and open, 3 unverified, 3 informational). The open
+and unverified entries stay in the register until each is fixed, disproved or explicitly accepted; they are not closed by this
+checkpoint. The audit's first recommendation is carried into Phase 11 below.
+
 ---
 
 ## Phase 11 — UI/UX overhaul
 Status: `[ ]` not started.
 
 **Objective.** Improve everyday usability and navigation while keeping Phase 8 responsiveness at a million records.
+
+**Priority carried in from independent audit #1 — do this first.** The UI layer (`ArchiveX.App`: view models, pages,
+`IncrementalCollection`, dialogs) has **no automated tests and no test host**. That is why a Phase 10 change of an exception type
+(`DatabaseFullException` became an `IOException`) went unnoticed in ten view-model filters and ended the process on a full drive
+(AUD-006), and why the audit's UI fixes (AUD-006…008, 010…013) could only be verified by reading and by build. Phase 11 rewrites
+exactly this layer, so the test infrastructure comes before the redesign, not after it:
+- A test project that can construct and exercise the view models (move them to a testable assembly, or host them with fakes for
+  the dispatcher, localizer and dialogs) and that runs in CI.
+- Regression tests for the audit's UI findings before any of that code is reshaped: disk-full and I/O errors surface as a
+  message and never escape a handler (AUD-006); "Play" on a vanished file (AUD-007); a second dialog request (AUD-008);
+  paging while a page is in flight (AUD-010); overlapping and late preview results (AUD-011); cancel of a scheduled restore that
+  did not take effect (AUD-012).
+- The open UI-side register entries are inputs to this phase: AUD-011 (rest), AUD-017, AUD-018, AUD-019, AUD-026.
 
 **Scope**
 - Consistent WinUI 3 visual language; improved dashboard and navigation.
@@ -422,6 +440,8 @@ but no regressions); power-user workflows (Phase 20).
 was confirmable becomes silent. Persisted settings and layout preferences migrate without loss.
 
 **Acceptance criteria**
+- [ ] View models run under an automated test project in CI, with regression tests for audit findings AUD-006…008 and
+      AUD-010…012 (priority carried in from audit #1; done before the views are redesigned)
 - [ ] First page, search and dashboard timings at 1M records are not slower than the Phase 8 values in
       `docs/PERFORMANCE.md` (beyond recorded measurement noise)
 - [ ] Frame-time measurements for scrolling list and grid at 1M records recorded in `docs/PERFORMANCE.md`
