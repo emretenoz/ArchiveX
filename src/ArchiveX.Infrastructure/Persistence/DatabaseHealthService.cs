@@ -162,7 +162,7 @@ public sealed class DatabaseHealthService : IDatabaseHealth, IDisposable
         await RecordAsync(IntegrityTargets.Backup, validation.IsRestorable ? HealthStatus.Healthy : HealthStatus.Error,
             JsonSerializer.Serialize(validation with { Path = Path.GetFileName(validation.Path) }, JobJson.Options), null).ConfigureAwait(false);
         await TryRecordActivityAsync(new NewActivity(ActivityCategory.Database,
-            validation.IsRestorable ? ActivityResult.Succeeded : ActivityResult.Failed, "database.backup.created",
+            validation.IsRestorable ? ActivityResult.Succeeded : ActivityResult.Failed, validation.IsRestorable ? "database.backup.created" : "database.backup.invalid",
             validation.IsRestorable
                 ? $"Database backup created and verified: {Path.GetFileName(validation.Path)}"
                 : $"Database backup failed verification and was discarded: {string.Join("; ", validation.Problems)}")

@@ -62,7 +62,7 @@
   <data name="Dashboard_ReadyInfo.Title" xml:space="preserve"><value>Kitaplık veritabanı hazır</value></data>
   <data name="Dashboard_ReadyInfo.Message" xml:space="preserve"><value>Aşağıdaki sayılar doğrudan katalogdan gelir; hiçbir şey tahmin edilmez.</value></data>
   <data name="Dashboard_ErrorInfo.Title" xml:space="preserve"><value>Kitaplık kullanılamıyor</value></data>
-  <data name="Dashboard_DatabaseUnavailable" xml:space="preserve"><value>Kitaplık veritabanı açılamadı: {0} Dosyalarınız değiştirilmedi. Ayrıntılar günlükte.</value></data>
+  <data name="Dashboard_DatabaseUnavailable" xml:space="preserve"><value>Kitaplık veritabanı açılamadı: {0} Dosyalarınız değiştirilmedi. Yedekleri incelemek veya geri yüklemek için Kurtarma sayfasını açın; ayrıntılar günlükte.</value></data>
   <data name="Dashboard_StatisticsFailed" xml:space="preserve"><value>İstatistikler yüklenemedi: {0}</value></data>
   <data name="Dashboard_StatItemsHint.Text" xml:space="preserve"><value>Etkin öğeler, çöp hariç</value></data>
   <data name="Dashboard_StatManagedHint.Text" xml:space="preserve"><value>ArchiveX'te saklanan, yinelenenler bir kez sayılır</value></data>
@@ -821,4 +821,253 @@
   <data name="Settings_AboutUpdatesValue.Text" xml:space="preserve"><value>Otomatik denetlenmiyor: henüz güvenilir bir güncelleme kanalı yapılandırılmadı. Yeni paketleri kendiniz kurun; kitaplığınız korunur.</value></data>
   <data name="Settings_AboutLicense.Text" xml:space="preserve"><value>Önizleme sürümüdür, üretim için hazır değildir. ArchiveX özel bir projedir; yayımlanmış bir lisansı yoktur. Üçüncü taraf bileşenler kendi lisanslarını korur (Windows App SDK: Microsoft Yazılım Lisans Koşulları; CommunityToolkit.Mvvm, Microsoft.Extensions ve Microsoft.Data.Sqlite: MIT; Serilog ve SQLitePCLRaw: Apache-2.0; SQLite: kamu malı).</value></data>
   <data name="Settings_AboutDocs.Content" xml:space="preserve"><value>Kurulum, yükseltme ve kaldırma kılavuzu</value></data>
+  <data name="JobKind_BlobRestore" xml:space="preserve">
+    <value>Kasa dosyalarını kopyadan geri yükleme</value>
+  </data>
+  <data name="Activity_database_backup_cancelled" xml:space="preserve">
+    <value>Veritabanı yedeği iptal edildi. Yedek oluşturulmadı.</value>
+  </data>
+  <data name="Activity_database_backup_failed" xml:space="preserve">
+    <value>Veritabanı yedeği başarısız oldu: {0} Yedek oluşturulmadı.</value>
+  </data>
+  <data name="Activity_database_backup_invalid" xml:space="preserve">
+    <value>Yeni bir veritabanı yedeği doğrulamadan geçemedi ve atıldı: {0}</value>
+  </data>
+  <data name="Activity_database_backup_retention" xml:space="preserve">
+    <value>Yedek saklama politikası {0} eski yedeği kaldırdı ({1}); {2} tanesi tutuldu.</value>
+  </data>
+  <data name="Activity_recovery_restore_verified" xml:space="preserve">
+    <value>Geri yüklenen katalog denetlendi: {0} öğe; {2} kasa dosyasından {1} tanesi eksik; şu an erişilemeyen {4} klasördeki {3} başvurulan dosya (değiştirilmedi).</value>
+  </data>
+  <data name="Activity_recovery_unclean_shutdown" xml:space="preserve">
+    <value>Önceki oturum beklenmedik şekilde sona erdi. Kitaplık veritabanı başlangıç denetiminden geçti; yarım kalan işler uzlaştırıldı.</value>
+  </data>
+  <data name="Activity_recovery_blobs_restored" xml:space="preserve">
+    <value>{1} kasa dosyasından {0} tanesi kopyadan geri yüklendi (SHA-256 doğrulandı); {2} tanesi bu klasörden geri yüklenemedi.</value>
+  </data>
+  <data name="Recovery_RetentionKeepAll" xml:space="preserve">
+    <value>Tüm yedekleri sakla (varsayılan)</value>
+  </data>
+  <data name="Recovery_RetentionKeepN" xml:space="preserve">
+    <value>En yeni {0} ArchiveX yedeğini sakla</value>
+  </data>
+  <data name="Recovery_RetentionBox.Header" xml:space="preserve">
+    <value>Yedek saklama (yalnızca temizlediğinizde uygulanır)</value>
+  </data>
+  <data name="Recovery_DatabaseUnavailableBar.Title" xml:space="preserve">
+    <value>Kitaplık kapalı</value>
+  </data>
+  <data name="Recovery_DatabaseDamaged" xml:space="preserve">
+    <value>Kitaplık veritabanı hasarlı. ArchiveX hasarı artırmamak için onu açmadı; hasarlı dosya değiştirilmeden saklanıyor. {0}</value>
+  </data>
+  <data name="Recovery_NoVerifiedBackup" xml:space="preserve">
+    <value>Doğrulanmış yedek yok. ArchiveX hasarlı kitaplığın bir kopyasını sakladıktan sonra onu kullanmaya devam edebilirsiniz.</value>
+  </data>
+  <data name="Recovery_LatestVerified" xml:space="preserve">
+    <value>En yeni doğrulanmış yedek {0} ({1}); geri yüklenirse kitaplık bir sonraki başlangıçta o duruma döner.</value>
+  </data>
+  <data name="Recovery_DatabaseClosed" xml:space="preserve">
+    <value>Kitaplık veritabanı açık değil: {0} Yedekler burada yine de incelenip geri yüklenebilir.</value>
+  </data>
+  <data name="Recovery_RestoreLatestButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>En yeni doğrulanmış yedeği geri yükle</value>
+  </data>
+  <data name="Recovery_RestoreLatestText.Text" xml:space="preserve">
+    <value>En yeni doğrulanmış yedeği geri yükle…</value>
+  </data>
+  <data name="Recovery_AcceptDamagedButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Hasarlı kitaplığı kullanmaya devam et</value>
+  </data>
+  <data name="Recovery_AcceptDamagedText.Text" xml:space="preserve">
+    <value>Yine de kullan…</value>
+  </data>
+  <data name="Recovery_AcceptDamagedTitle" xml:space="preserve">
+    <value>Hasarlı kitaplık kullanılmaya devam edilsin mi?</value>
+  </data>
+  <data name="Recovery_AcceptDamagedConfirm" xml:space="preserve">
+    <value>ArchiveX önce hasarlı veritabanı dosyalarını &quot;preserved&quot; klasörüne kopyalayacak, ardından kitaplığı bir sonraki başlangıçta açacak. Daha fazla hasar veya eksik kayıt olabilir; bir yedek olduğunda ondan geri yükleyin. Dosyalarınız etkilenmez.</value>
+  </data>
+  <data name="Recovery_AcceptDamagedButtonText" xml:space="preserve">
+    <value>Kopyala ve devam et</value>
+  </data>
+  <data name="Recovery_DamageAccepted" xml:space="preserve">
+    <value>Hasarlı veritabanının bir kopyası şurada saklandı: {0}. Kitaplığı açmak için ArchiveX&apos;i yeniden başlatın.</value>
+  </data>
+  <data name="Recovery_ReportUnclean" xml:space="preserve">
+    <value>Önceki oturum beklenmedik şekilde sona erdi. Kitaplık veritabanı başlangıç denetiminden geçti.</value>
+  </data>
+  <data name="Recovery_ReportImports" xml:space="preserve">
+    <value>Kurtarıldı: {0} yarım kalan içe aktarma; {1} geçici kopya kaldırıldı; {2} doğrulanmış kasa kopyası yeniden kullanım için tutuldu. Orijinaller hiç değiştirilmedi.</value>
+  </data>
+  <data name="Recovery_ReportRestoreResumed" xml:space="preserve">
+    <value>Yarım kalan bir geri yükleme bu başlangıçta tamamlandı.</value>
+  </data>
+  <data name="Recovery_ReportRestoreRolledBack" xml:space="preserve">
+    <value>Yarım kalan bir geri yükleme bu başlangıçta geri alındı; önceki veritabanı kullanılıyor.</value>
+  </data>
+  <data name="Recovery_ReportVerificationOk" xml:space="preserve">
+    <value>Geri yüklenen katalog denetlendi: {0} öğe; {1} kasa dosyasının hepsi mevcut.</value>
+  </data>
+  <data name="Recovery_ReportVerificationLoss" xml:space="preserve">
+    <value>Katalog yedeğinden kurtarılamaz: {1} kasa dosyasından {0} tanesi eksik. Kendi kopyanız varsa aşağıdan geri yükleyin.</value>
+  </data>
+  <data name="Recovery_ReportUnreachable" xml:space="preserve">
+    <value>{0} başvurulan dosya şu an erişilemeyen {1} klasörde; değiştirilmediler (sürücüyü bağlayıp yeniden tarayın).</value>
+  </data>
+  <data name="Recovery_ReportVerificationPending" xml:space="preserve">
+    <value>Geri yüklenen katalog kasa ve başvurulan klasörlerle karşılaştırılıyor…</value>
+  </data>
+  <data name="Recovery_BackupCopying" xml:space="preserve">
+    <value>Kitaplık veritabanı kopyalanıyor…</value>
+  </data>
+  <data name="Recovery_BackupValidating" xml:space="preserve">
+    <value>Yedek doğrulanıyor…</value>
+  </data>
+  <data name="Recovery_BackupCancelled" xml:space="preserve">
+    <value>Yedekleme iptal edildi. Yedek oluşturulmadı.</value>
+  </data>
+  <data name="Recovery_BackupFailed" xml:space="preserve">
+    <value>Yedek başarısız oldu ve oluşturulmadı: {0}</value>
+  </data>
+  <data name="Recovery_CancelBackupButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Yedeklemeyi iptal et</value>
+  </data>
+  <data name="Recovery_CancelBackupText.Text" xml:space="preserve">
+    <value>İptal</value>
+  </data>
+  <data name="Recovery_RestoreCurrent" xml:space="preserve">
+    <value>Mevcut kitaplık: {0} öğe, {1} depolanan dosya, {2} koleksiyon, {3} etiket.</value>
+  </data>
+  <data name="RecoveryNote_restore_older_schema" xml:space="preserve">
+    <value>Yedek daha eski bir ArchiveX tarafından yazıldı; geri yüklemeden sonra yükseltilecek (önce bir yedek alınır).</value>
+  </data>
+  <data name="RecoveryNote_restore_no_manifest" xml:space="preserve">
+    <value>Bu yedeğin açıklama dosyası yok (eski veya kopyalanmış bir yedek); şimdi doğrulandı.</value>
+  </data>
+  <data name="RecoveryNote_restore_current_unavailable" xml:space="preserve">
+    <value>Mevcut veritabanı okunamıyor; yine de silinmez, &quot;preserved&quot; klasörüne taşınır.</value>
+  </data>
+  <data name="RecoveryNote_restore_fewer_items" xml:space="preserve">
+    <value>Yedekte mevcut kitaplıktan daha az öğe var: daha yeni öğeler geri yüklenen kitaplıkta olmayacak.</value>
+  </data>
+  <data name="RecoveryNote_restore_vault_unregistered" xml:space="preserve">
+    <value>Yedekten sonra kasaya aktarılan dosyalar kasada kalır ve kaydı olmayan dosyalar olarak bildirilir.</value>
+  </data>
+  <data name="RecoveryNote_restore_newer_app" xml:space="preserve">
+    <value>Yedek daha yeni bir ArchiveX sürümü tarafından yazıldı (aynı şema).</value>
+  </data>
+  <data name="Recovery_RestoreScope" xml:space="preserve">
+    <value>Veritabanı yedeği yalnızca kataloğu geri yükler. Dosyalarınızın içeriğini barındırmaz ve geri getirmez.</value>
+  </data>
+  <data name="Recovery_RestoreScheduledWithSafety" xml:space="preserve">
+    <value>Geri yükleme planlandı. Önce mevcut kitaplığın doğrulanmış bir kopyası kaydedildi ({0}). Uygulamak için ArchiveX&apos;i kapatıp yeniden açın.</value>
+  </data>
+  <data name="Recovery_StorageNote.Text" xml:space="preserve">
+    <value>Kataloğu diskteki dosyalarla karşılaştırın (salt okunur) ya da eksik veya hasarlı kasa dosyalarını kendi kopyanızdan geri yükleyin — her dosya yalnızca SHA-256 değeri eşleşirse kabul edilir.</value>
+  </data>
+  <data name="Recovery_CheckStorageButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Kataloğu diskteki dosyalarla karşılaştır</value>
+  </data>
+  <data name="Recovery_CheckStorageText.Text" xml:space="preserve">
+    <value>Kataloğu depolamayla karşılaştır</value>
+  </data>
+  <data name="Recovery_RestoreBlobsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Eksik veya hasarlı kasa dosyalarını bir kopyadan geri yükle</value>
+  </data>
+  <data name="Recovery_RestoreBlobsText.Text" xml:space="preserve">
+    <value>Kasa dosyalarını kopyadan geri yükle…</value>
+  </data>
+  <data name="Recovery_RestoreBlobsConfirmTitle" xml:space="preserve">
+    <value>Kasa dosyaları bu klasörden geri yüklensin mi?</value>
+  </data>
+  <data name="Recovery_RestoreBlobsConfirmText" xml:space="preserve">
+    <value>ArchiveX eksik veya hasarlı kasa dosyalarının kopyalarını {0} içinde arayacak (alt klasörler dahil, bağlantılar izlenmez). Klasör yalnızca okunur. Bir kopya yalnızca SHA-256 değeri depolanan dosyanınkiyle aynıysa kullanılır; değiştirilen hasarlı kasa dosyası silinmez, karantinaya taşınır.</value>
+  </data>
+  <data name="Recovery_RestoreBlobsConfirmButton" xml:space="preserve">
+    <value>Ara ve geri yükle</value>
+  </data>
+  <data name="Recovery_BlobRestoreQueued" xml:space="preserve">
+    <value>Kasa dosyaları kopyadan geri yükleniyor. İlerleme Arka Plan Görevleri&apos;nde gösteriliyor.</value>
+  </data>
+  <data name="Recovery_StorageCheckOk" xml:space="preserve">
+    <value>Katalog ve depolama uyumlu: {0} öğe; {1} kasa dosyasının hepsi mevcut.</value>
+  </data>
+  <data name="Recovery_StorageCheckLoss" xml:space="preserve">
+    <value>{1} kasa dosyasından {0} tanesi eksik. Katalog yedeğinden kurtarılamazlar; kendi kopyanız varsa ondan geri yükleyin.</value>
+  </data>
+  <data name="Recovery_StorageCheckVaultOffline" xml:space="preserve">
+    <value>Kasa klasörüne şu an erişilemiyor (sürücü bağlı değil mi?). Çevrimdışıyken hiçbir şey eksik olarak bildirilmez.</value>
+  </data>
+  <data name="Recovery_StorageCheckDatabase" xml:space="preserve">
+    <value>Veritabanı denetimi sorunlar buldu: Bütünlük Merkezi&apos;ne bakın.</value>
+  </data>
+  <data name="Recovery_BackupsScope.Text" xml:space="preserve">
+    <value>Veritabanı yedeği yalnızca kataloğu içerir — kasadaki veya klasörlerinizdeki dosyaların içeriğini içermez. Bunlar için kasa klasörünün kendi kopyanızı tutun. Saklama sınırı varsayılan olarak kapalıdır; bir sınır seçtiğinizde temizlik yine önce size sorar ve en yeni doğrulanmış yedeği asla kaldırmaz.</value>
+  </data>
+  <data name="Recovery_CleanupBackupsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Saklama sınırını aşan eski yedekleri kaldır</value>
+  </data>
+  <data name="Recovery_CleanupBackupsText.Text" xml:space="preserve">
+    <value>Eski yedekleri temizle…</value>
+  </data>
+  <data name="Recovery_CleanupBackupsTitle" xml:space="preserve">
+    <value>Eski yedekleri temizle</value>
+  </data>
+  <data name="Recovery_RetentionNothing" xml:space="preserve">
+    <value>Kaldırılacak bir şey yok: tüm yedekler sınır içinde, korumalı ya da ArchiveX tarafından yazılmamış.</value>
+  </data>
+  <data name="Recovery_RetentionNoVerified" xml:space="preserve">
+    <value>Doğrulanmış bir yedek olmadığı sürece (veya tüm yedekler saklanacak şekilde ayarlıysa) hiçbir şey kaldırılmaz.</value>
+  </data>
+  <data name="Recovery_RetentionConfirmText" xml:space="preserve">
+    <value>Bu {0} eski ArchiveX yedeği kalıcı olarak silinecek. En yeni doğrulanmış yedek ({1}) önce yeniden denetlenir ve her zaman tutulur; kendi koyduğunuz yedekler asla kaldırılmaz.</value>
+  </data>
+  <data name="Recovery_RetentionConfirmButton" xml:space="preserve">
+    <value>Bu yedekleri sil</value>
+  </data>
+  <data name="Recovery_RetentionDone" xml:space="preserve">
+    <value>{0} eski yedek kaldırıldı, {1} boşaltıldı. {2} tanesi tutuldu (değişmişler ya da korunan yedek doğrulanamadı).</value>
+  </data>
+  <data name="Recovery_BackupSchema" xml:space="preserve">
+    <value>şema {0}</value>
+  </data>
+  <data name="Recovery_BackupProtected" xml:space="preserve">
+    <value>korumalı (en yeni doğrulanmış)</value>
+  </data>
+  <data name="Recovery_BackupsNone" xml:space="preserve">
+    <value>Henüz yedek yok.</value>
+  </data>
+  <data name="Recovery_BackupsSummary" xml:space="preserve">
+    <value>{0} yedek, toplam {1}, {2} tanesi doğrulanmış.</value>
+  </data>
+  <data name="BackupOrigin_Manual" xml:space="preserve">
+    <value>elle</value>
+  </data>
+  <data name="BackupOrigin_BeforeMigration" xml:space="preserve">
+    <value>yükseltme öncesi</value>
+  </data>
+  <data name="BackupOrigin_BeforeIndexRebuild" xml:space="preserve">
+    <value>dizin yeniden oluşturma öncesi</value>
+  </data>
+  <data name="BackupOrigin_BeforeRestore" xml:space="preserve">
+    <value>geri yükleme öncesi güvenlik kopyası</value>
+  </data>
+  <data name="BackupOrigin_Other" xml:space="preserve">
+    <value>ArchiveX tarafından yazılmamış</value>
+  </data>
+  <data name="BackupStatus_Verified" xml:space="preserve">
+    <value>doğrulanmış</value>
+  </data>
+  <data name="BackupStatus_NotVerified" xml:space="preserve">
+    <value>henüz doğrulanmadı</value>
+  </data>
+  <data name="BackupStatus_Changed" xml:space="preserve">
+    <value>yazıldıktan sonra değişmiş</value>
+  </data>
+  <data name="BackupStatus_Newer" xml:space="preserve">
+    <value>daha yeni bir ArchiveX gerekiyor</value>
+  </data>
+  <data name="BackupStatus_Damaged" xml:space="preserve">
+    <value>doğrulamadan geçemedi</value>
+  </data>
 </root>

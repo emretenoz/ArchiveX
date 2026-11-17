@@ -108,6 +108,7 @@ internal static class ReliabilityText
     {
         "duplicates.completed" => [1],
         "recovery.cleanup" => [1],
+        "database.backup.retention" => [1],
         _ => [],
     };
 
@@ -300,7 +301,11 @@ public sealed partial class ArtifactRow : ObservableObject
     public partial bool IsSelected { get; set; } = true;
 }
 
-public sealed record BackupRow(BackupInfo Info, string Name, string Size, string When);
+/// <summary>A backup in the inventory: what it is (origin, status, schema) and whether retention protects it.</summary>
+public sealed record BackupRow(BackupInfo Info, string Name, string Size, string When, string Details, bool IsProtected)
+{
+    public bool CanRestore => Info.Status is not (BackupRecordStatus.Newer or BackupRecordStatus.Damaged);
+}
 
 /// <summary>Marshals scheduler events (background threads) to the UI thread and coalesces bursts into one refresh.</summary>
 internal sealed class JobEventPump : IDisposable

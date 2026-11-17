@@ -43,7 +43,24 @@ public sealed record DiagnosticSnapshot(
     BlobHealthCounts? Blobs,
     int Sources,
     int OfflineSources,
-    DateTimeOffset GeneratedUtc);
+    DateTimeOffset GeneratedUtc)
+{
+    /// <summary>Phase 10: backups, damage, restore and session state (works while the database is closed).</summary>
+    public RecoveryDiagnostics? Recovery { get; init; }
+}
+
+/// <summary>Phase 10: what the Recovery page and the diagnostic export say about recoverability.</summary>
+public sealed record RecoveryDiagnostics(
+    DatabaseFailureKind FailureKind,
+    bool PreviousSessionEndedUnexpectedly,
+    int Backups,
+    int VerifiedBackups,
+    DateTimeOffset? LatestVerifiedBackupUtc,
+    long BackupBytes,
+    int RetentionKeepNewest,
+    DatabaseDamageRecord? Damage,
+    bool RestoreScheduled,
+    RestoreOutcome? LastRestore);
 
 public sealed record DiagnosticExportOptions
 {
@@ -122,6 +139,20 @@ public sealed class DiagnosticsService
             // Reported as unknown.
         }
 
+        var backups = _health.ListBackups();
+        var latest = backups.FirstOrDefault(b => b.IsLatestVerified);
+        var recovery = new RecoveryDiagnostics(
+            _database.FailureKind,
+            _database.PreviousSessionEndedUnexpectedly,
+            backups.Count,
+            backups.Count(b => b.Status == BackupRecordStatus.Verified),
+            latest?.CreatedUtc,
+            backups.Sum(b => b.SizeBytes),
+            _health.GetRetentionPolicy().KeepNewest,
+            _health.GetDamageRecord(),
+            _health.GetScheduledRestore() is not null,
+            _health.GetLastRestoreOutcome());
+
         return new DiagnosticSnapshot(
             _app.Version,
             RuntimeInformation.OSDescription,
@@ -143,7 +174,10 @@ public sealed class DiagnosticsService
             blobs,
             sources,
             offline,
-            _clock.UtcNow);
+            _clock.UtcNow)
+        {
+            Recovery = recovery,
+        };
     }
 
     public async Task<DiagnosticRedactor> CreateRedactorAsync(bool includeAbsolutePaths, CancellationToken cancellationToken = default)
@@ -238,6 +272,35 @@ public sealed class DiagnosticsService
                 LastQuickCheck = Check(quick),
                 LastFullCheck = Check(full),
                 Backups = _health.ListBackups().Count,
+            },
+            Recovery = s.Recovery is not { } rec ? null : new
+            {
+                rec.FailureKind,
+                rec.PreviousSessionEndedUnexpectedly,
+                rec.Backups,
+                rec.VerifiedBackups,
+                rec.LatestVerifiedBackupUtc,
+                rec.BackupBytes,
+                rec.RetentionKeepNewest,
+                Damage = rec.Damage is not { } d ? null : new
+                {
+                    d.DetectedUtc,
+                    d.Source,
+                    d.Level,
+                    d.AcceptedUtc,
+                    Findings = d.Findings.Take(10).Select(f => r.Redact(f)).ToArray(),
+                },
+                rec.RestoreScheduled,
+                LastRestore = rec.LastRestore is not { } o ? null : new
+                {
+                    o.Succeeded,
+                    o.AppliedUtc,
+                    o.ResumedAfterInterruption,
+                    o.KeepDatabaseClosed,
+                    Message = r.Redact(o.Message),
+                    // Counts only: hashes of missing blobs and folder names are not exported.
+                    Verification = o.Verification is not { } v ? null : new { v.DatabaseHealthy, v.Items, v.Blobs, v.BlobsMissing, v.VaultReachable, v.Sources, v.SourcesUnreachable, v.ReferencedInUnreachableSources, v.CheckedUtc },
+                },
             },
             Integrity = new
             {

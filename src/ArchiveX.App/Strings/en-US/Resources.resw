@@ -62,7 +62,7 @@
   <data name="Dashboard_ReadyInfo.Title" xml:space="preserve"><value>Library database ready</value></data>
   <data name="Dashboard_ReadyInfo.Message" xml:space="preserve"><value>Numbers below come directly from the catalog; nothing is estimated.</value></data>
   <data name="Dashboard_ErrorInfo.Title" xml:space="preserve"><value>Library unavailable</value></data>
-  <data name="Dashboard_DatabaseUnavailable" xml:space="preserve"><value>The library database could not be opened: {0} Your files were not changed. Details are in the log.</value></data>
+  <data name="Dashboard_DatabaseUnavailable" xml:space="preserve"><value>The library database could not be opened: {0} Your files were not changed. Open Recovery to inspect or restore backups; details are in the log.</value></data>
   <data name="Dashboard_StatisticsFailed" xml:space="preserve"><value>Statistics could not be loaded: {0}</value></data>
   <data name="Dashboard_StatItemsHint.Text" xml:space="preserve"><value>Active items, trash excluded</value></data>
   <data name="Dashboard_StatManagedHint.Text" xml:space="preserve"><value>Stored by ArchiveX, duplicates counted once</value></data>
@@ -821,4 +821,253 @@
   <data name="Settings_AboutUpdatesValue.Text" xml:space="preserve"><value>Not checked automatically: no trusted update channel is configured yet. Install newer packages yourself; your library is kept.</value></data>
   <data name="Settings_AboutLicense.Text" xml:space="preserve"><value>Preview release, not production-ready. ArchiveX is a private project; no license has been published for it. Third-party components keep their own licenses (Windows App SDK: Microsoft Software License Terms; CommunityToolkit.Mvvm, Microsoft.Extensions and Microsoft.Data.Sqlite: MIT; Serilog and SQLitePCLRaw: Apache-2.0; SQLite: public domain).</value></data>
   <data name="Settings_AboutDocs.Content" xml:space="preserve"><value>Installation, upgrade and uninstall guide</value></data>
+  <data name="JobKind_BlobRestore" xml:space="preserve">
+    <value>Restore vault files from a copy</value>
+  </data>
+  <data name="Activity_database_backup_cancelled" xml:space="preserve">
+    <value>Database backup cancelled. No backup was created.</value>
+  </data>
+  <data name="Activity_database_backup_failed" xml:space="preserve">
+    <value>Database backup failed: {0} No backup was created.</value>
+  </data>
+  <data name="Activity_database_backup_invalid" xml:space="preserve">
+    <value>A new database backup failed verification and was discarded: {0}</value>
+  </data>
+  <data name="Activity_database_backup_retention" xml:space="preserve">
+    <value>Backup retention removed {0} old backup(s) ({1}); {2} kept.</value>
+  </data>
+  <data name="Activity_recovery_restore_verified" xml:space="preserve">
+    <value>Restored catalog checked: {0} item(s); {1} of {2} vault file(s) missing; {3} referenced file(s) in {4} folder(s) not reachable now (not changed).</value>
+  </data>
+  <data name="Activity_recovery_unclean_shutdown" xml:space="preserve">
+    <value>The previous session ended unexpectedly. The library database passed its start-up check; interrupted work was reconciled.</value>
+  </data>
+  <data name="Activity_recovery_blobs_restored" xml:space="preserve">
+    <value>{0} of {1} vault file(s) restored from the copy (SHA-256 verified); {2} could not be restored from this folder.</value>
+  </data>
+  <data name="Recovery_RetentionKeepAll" xml:space="preserve">
+    <value>Keep every backup (default)</value>
+  </data>
+  <data name="Recovery_RetentionKeepN" xml:space="preserve">
+    <value>Keep the newest {0} ArchiveX backups</value>
+  </data>
+  <data name="Recovery_RetentionBox.Header" xml:space="preserve">
+    <value>Backup retention (applied only when you clean up)</value>
+  </data>
+  <data name="Recovery_DatabaseUnavailableBar.Title" xml:space="preserve">
+    <value>The library is closed</value>
+  </data>
+  <data name="Recovery_DatabaseDamaged" xml:space="preserve">
+    <value>The library database is damaged. ArchiveX did not open it, so nothing can make the damage worse, and the damaged file is kept unchanged. {0}</value>
+  </data>
+  <data name="Recovery_NoVerifiedBackup" xml:space="preserve">
+    <value>No verified backup is available. You can still keep using the damaged library after ArchiveX preserves a copy of it.</value>
+  </data>
+  <data name="Recovery_LatestVerified" xml:space="preserve">
+    <value>The newest verified backup is {0} ({1}); restoring it replaces the library with that state at the next start.</value>
+  </data>
+  <data name="Recovery_DatabaseClosed" xml:space="preserve">
+    <value>The library database is not open: {0} Backups can still be inspected and restored here.</value>
+  </data>
+  <data name="Recovery_RestoreLatestButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Restore the newest verified backup</value>
+  </data>
+  <data name="Recovery_RestoreLatestText.Text" xml:space="preserve">
+    <value>Restore newest verified backup…</value>
+  </data>
+  <data name="Recovery_AcceptDamagedButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Keep using the damaged library</value>
+  </data>
+  <data name="Recovery_AcceptDamagedText.Text" xml:space="preserve">
+    <value>Keep using it anyway…</value>
+  </data>
+  <data name="Recovery_AcceptDamagedTitle" xml:space="preserve">
+    <value>Keep using the damaged library?</value>
+  </data>
+  <data name="Recovery_AcceptDamagedConfirm" xml:space="preserve">
+    <value>ArchiveX will first copy the damaged database files to the &quot;preserved&quot; folder, then open the library at the next start. Further damage or missing records are possible; restore from a backup whenever one is available. Your files are not affected.</value>
+  </data>
+  <data name="Recovery_AcceptDamagedButtonText" xml:space="preserve">
+    <value>Preserve a copy and continue</value>
+  </data>
+  <data name="Recovery_DamageAccepted" xml:space="preserve">
+    <value>A copy of the damaged database was kept in {0}. Restart ArchiveX to open the library.</value>
+  </data>
+  <data name="Recovery_ReportUnclean" xml:space="preserve">
+    <value>The previous session ended unexpectedly. The library database passed its start-up check.</value>
+  </data>
+  <data name="Recovery_ReportImports" xml:space="preserve">
+    <value>Recovered: {0} interrupted import(s); {1} temporary copy(ies) removed; {2} verified vault copy(ies) kept for re-use. The originals were never modified.</value>
+  </data>
+  <data name="Recovery_ReportRestoreResumed" xml:space="preserve">
+    <value>An interrupted restore was completed at this start.</value>
+  </data>
+  <data name="Recovery_ReportRestoreRolledBack" xml:space="preserve">
+    <value>An interrupted restore was rolled back at this start; the previous database is in use.</value>
+  </data>
+  <data name="Recovery_ReportVerificationOk" xml:space="preserve">
+    <value>Restored catalog checked: {0} item(s); all {1} vault file(s) are present.</value>
+  </data>
+  <data name="Recovery_ReportVerificationLoss" xml:space="preserve">
+    <value>Not recoverable from the catalog backup: {0} of {1} vault file(s) are missing. Restore them from your own copy below if you have one.</value>
+  </data>
+  <data name="Recovery_ReportUnreachable" xml:space="preserve">
+    <value>{0} referenced file(s) are in {1} folder(s) that are not reachable now; they were not changed (connect the drive and rescan).</value>
+  </data>
+  <data name="Recovery_ReportVerificationPending" xml:space="preserve">
+    <value>The restored catalog is being compared with the vault and referenced folders…</value>
+  </data>
+  <data name="Recovery_BackupCopying" xml:space="preserve">
+    <value>Copying the library database…</value>
+  </data>
+  <data name="Recovery_BackupValidating" xml:space="preserve">
+    <value>Verifying the backup…</value>
+  </data>
+  <data name="Recovery_BackupCancelled" xml:space="preserve">
+    <value>The backup was cancelled. No backup was created.</value>
+  </data>
+  <data name="Recovery_BackupFailed" xml:space="preserve">
+    <value>The backup failed and was not created: {0}</value>
+  </data>
+  <data name="Recovery_CancelBackupButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Cancel the backup</value>
+  </data>
+  <data name="Recovery_CancelBackupText.Text" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Recovery_RestoreCurrent" xml:space="preserve">
+    <value>Current library: {0} items, {1} stored files, {2} collections, {3} tags.</value>
+  </data>
+  <data name="RecoveryNote_restore_older_schema" xml:space="preserve">
+    <value>The backup was written by an older ArchiveX; it will be upgraded after the restore (a backup is written first).</value>
+  </data>
+  <data name="RecoveryNote_restore_no_manifest" xml:space="preserve">
+    <value>This backup has no description file (an older or copied backup); it was verified now.</value>
+  </data>
+  <data name="RecoveryNote_restore_current_unavailable" xml:space="preserve">
+    <value>The current database cannot be read; it will still be moved to the &quot;preserved&quot; folder, not deleted.</value>
+  </data>
+  <data name="RecoveryNote_restore_fewer_items" xml:space="preserve">
+    <value>The backup holds fewer items than the current library: newer items will not be in the restored library.</value>
+  </data>
+  <data name="RecoveryNote_restore_vault_unregistered" xml:space="preserve">
+    <value>Files imported into the vault after the backup stay in the vault and are reported as unregistered.</value>
+  </data>
+  <data name="RecoveryNote_restore_newer_app" xml:space="preserve">
+    <value>The backup was written by a newer ArchiveX version (same schema).</value>
+  </data>
+  <data name="Recovery_RestoreScope" xml:space="preserve">
+    <value>A database backup restores the catalog only. It does not contain or bring back the bytes of your files.</value>
+  </data>
+  <data name="Recovery_RestoreScheduledWithSafety" xml:space="preserve">
+    <value>Restore scheduled. A verified copy of the current library was saved first ({0}). Close and reopen ArchiveX to apply the restore.</value>
+  </data>
+  <data name="Recovery_StorageNote.Text" xml:space="preserve">
+    <value>Compare the catalog with the files on disk (read-only), or put back vault files that are missing or damaged from your own copy — each file is accepted only when its SHA-256 matches.</value>
+  </data>
+  <data name="Recovery_CheckStorageButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Compare the catalog with the files on disk</value>
+  </data>
+  <data name="Recovery_CheckStorageText.Text" xml:space="preserve">
+    <value>Check catalog against storage</value>
+  </data>
+  <data name="Recovery_RestoreBlobsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Restore missing or damaged vault files from a copy</value>
+  </data>
+  <data name="Recovery_RestoreBlobsText.Text" xml:space="preserve">
+    <value>Restore vault files from a copy…</value>
+  </data>
+  <data name="Recovery_RestoreBlobsConfirmTitle" xml:space="preserve">
+    <value>Restore vault files from this folder?</value>
+  </data>
+  <data name="Recovery_RestoreBlobsConfirmText" xml:space="preserve">
+    <value>ArchiveX will look for copies of missing or damaged vault files in {0} (subfolders included, links not followed). The folder is only read. A copy is used only when its SHA-256 equals the stored file&apos;s; a damaged vault file being replaced is moved to quarantine, not deleted.</value>
+  </data>
+  <data name="Recovery_RestoreBlobsConfirmButton" xml:space="preserve">
+    <value>Search and restore</value>
+  </data>
+  <data name="Recovery_BlobRestoreQueued" xml:space="preserve">
+    <value>Restoring vault files from the copy. Progress is shown in Background Tasks.</value>
+  </data>
+  <data name="Recovery_StorageCheckOk" xml:space="preserve">
+    <value>Catalog and storage agree: {0} item(s); all {1} vault file(s) are present.</value>
+  </data>
+  <data name="Recovery_StorageCheckLoss" xml:space="preserve">
+    <value>{0} of {1} vault file(s) are missing. They cannot be recovered from a catalog backup; restore them from your own copy if you have one.</value>
+  </data>
+  <data name="Recovery_StorageCheckVaultOffline" xml:space="preserve">
+    <value>The vault folder is not reachable now (drive disconnected?). Nothing is reported as missing while it is offline.</value>
+  </data>
+  <data name="Recovery_StorageCheckDatabase" xml:space="preserve">
+    <value>The database check found problems: see the Integrity Center.</value>
+  </data>
+  <data name="Recovery_BackupsScope.Text" xml:space="preserve">
+    <value>A database backup holds the catalog only — not the bytes of files in the vault or in your folders. Keep your own copy of the vault folder for those. Retention is off by default; when you choose a limit, cleanup still asks you first and never removes the newest verified backup.</value>
+  </data>
+  <data name="Recovery_CleanupBackupsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Remove old backups beyond the retention limit</value>
+  </data>
+  <data name="Recovery_CleanupBackupsText.Text" xml:space="preserve">
+    <value>Clean up old backups…</value>
+  </data>
+  <data name="Recovery_CleanupBackupsTitle" xml:space="preserve">
+    <value>Clean up old backups</value>
+  </data>
+  <data name="Recovery_RetentionNothing" xml:space="preserve">
+    <value>Nothing to remove: every backup is within the limit, protected, or not written by ArchiveX.</value>
+  </data>
+  <data name="Recovery_RetentionNoVerified" xml:space="preserve">
+    <value>Nothing is removed while no verified backup exists (or retention is set to keep every backup).</value>
+  </data>
+  <data name="Recovery_RetentionConfirmText" xml:space="preserve">
+    <value>These {0} older ArchiveX backup(s) will be deleted permanently. The newest verified backup ({1}) is checked again first and always kept; backups you placed yourself are never removed.</value>
+  </data>
+  <data name="Recovery_RetentionConfirmButton" xml:space="preserve">
+    <value>Delete these backups</value>
+  </data>
+  <data name="Recovery_RetentionDone" xml:space="preserve">
+    <value>Removed {0} old backup(s), {1} freed. {2} were kept (they changed or the protected backup could not be verified).</value>
+  </data>
+  <data name="Recovery_BackupSchema" xml:space="preserve">
+    <value>schema {0}</value>
+  </data>
+  <data name="Recovery_BackupProtected" xml:space="preserve">
+    <value>protected (newest verified)</value>
+  </data>
+  <data name="Recovery_BackupsNone" xml:space="preserve">
+    <value>No backups yet.</value>
+  </data>
+  <data name="Recovery_BackupsSummary" xml:space="preserve">
+    <value>{0} backup(s), {1} in total, {2} verified.</value>
+  </data>
+  <data name="BackupOrigin_Manual" xml:space="preserve">
+    <value>manual</value>
+  </data>
+  <data name="BackupOrigin_BeforeMigration" xml:space="preserve">
+    <value>before an upgrade</value>
+  </data>
+  <data name="BackupOrigin_BeforeIndexRebuild" xml:space="preserve">
+    <value>before an index rebuild</value>
+  </data>
+  <data name="BackupOrigin_BeforeRestore" xml:space="preserve">
+    <value>safety copy before a restore</value>
+  </data>
+  <data name="BackupOrigin_Other" xml:space="preserve">
+    <value>not written by ArchiveX</value>
+  </data>
+  <data name="BackupStatus_Verified" xml:space="preserve">
+    <value>verified</value>
+  </data>
+  <data name="BackupStatus_NotVerified" xml:space="preserve">
+    <value>not verified yet</value>
+  </data>
+  <data name="BackupStatus_Changed" xml:space="preserve">
+    <value>changed since it was written</value>
+  </data>
+  <data name="BackupStatus_Newer" xml:space="preserve">
+    <value>needs a newer ArchiveX</value>
+  </data>
+  <data name="BackupStatus_Damaged" xml:space="preserve">
+    <value>failed verification</value>
+  </data>
 </root>

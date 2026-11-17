@@ -128,6 +128,73 @@ public sealed partial class RecoveryPage : Page
 
     private async void OnCreateBackupClick(object sender, RoutedEventArgs e) => await ViewModel.CreateBackupAsync();
 
+    private void OnCancelBackupClick(object sender, RoutedEventArgs e) => ViewModel.CancelBackup();
+
+    private async void OnCheckStorageClick(object sender, RoutedEventArgs e) => await ViewModel.CheckStorageAsync();
+
+    /// <summary>Phase 10: the user points at their own copy; it is only read, and a file is used only when its SHA-256 matches.</summary>
+    private async void OnRestoreBlobsClick(object sender, RoutedEventArgs e)
+    {
+        string? folder;
+        try
+        {
+            folder = await App.Services.GetRequiredService<WindowContext>().PickFolderAsync();
+        }
+        catch (PickerUnavailableException ex)
+        {
+            await Dialogs.ShowErrorAsync(XamlRoot, _localizer, _localizer.Format("Common_PickerFailed", ex.Message));
+            return;
+        }
+
+        if (folder is not null && await Dialogs.ConfirmAsync(XamlRoot, _localizer, _localizer.GetString("Recovery_RestoreBlobsConfirmTitle"),
+            _localizer.Format("Recovery_RestoreBlobsConfirmText", folder), _localizer.GetString("Recovery_RestoreBlobsConfirmButton")))
+        {
+            await ViewModel.RestoreBlobsAsync(folder);
+        }
+    }
+
+    /// <summary>Phase 10: the database is damaged and closed; the newest verified backup is offered first.</summary>
+    private async void OnRestoreLatestClick(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.Backups.FirstOrDefault(b => b.IsProtected) is { } latest)
+        {
+            await RestoreAsync(latest);
+        }
+        else
+        {
+            await Dialogs.ShowErrorAsync(XamlRoot, _localizer, _localizer.GetString("Recovery_NoVerifiedBackup"));
+        }
+    }
+
+    /// <summary>Phase 10: consequential and explicit: a copy of the damaged files is preserved before continuing to use them.</summary>
+    private async void OnAcceptDamagedClick(object sender, RoutedEventArgs e)
+    {
+        if (await Dialogs.ConfirmConsequentialAsync(XamlRoot, _localizer, _localizer.GetString("Recovery_AcceptDamagedTitle"),
+            _localizer.GetString("Recovery_AcceptDamagedConfirm"), _localizer.GetString("Recovery_AcceptDamagedButtonText")))
+        {
+            await ViewModel.AcceptDamagedAsync();
+        }
+    }
+
+    /// <summary>Phase 10: retention is applied only to the exact list shown, after a confirmation that defaults to Cancel.</summary>
+    private async void OnCleanupBackupsClick(object sender, RoutedEventArgs e)
+    {
+        var plan = await ViewModel.PlanRetentionAsync();
+        if (plan.ToDelete.Count == 0)
+        {
+            await Dialogs.ConfirmAsync(XamlRoot, _localizer, _localizer.GetString("Recovery_CleanupBackupsTitle"),
+                _localizer.GetString(plan.ProtectedFileName is null ? "Recovery_RetentionNoVerified" : "Recovery_RetentionNothing"), _localizer.GetString("Common_Ok"));
+            return;
+        }
+
+        var list = string.Join(Environment.NewLine, plan.ToDelete.Select(b => "• " + b.FileName));
+        var text = _localizer.Format("Recovery_RetentionConfirmText", plan.ToDelete.Count, plan.ProtectedFileName ?? string.Empty) + Environment.NewLine + Environment.NewLine + list;
+        if (await Dialogs.ConfirmConsequentialAsync(XamlRoot, _localizer, _localizer.GetString("Recovery_CleanupBackupsTitle"), text, _localizer.GetString("Recovery_RetentionConfirmButton")))
+        {
+            await ViewModel.ApplyRetentionAsync(plan);
+        }
+    }
+
     private async void OnValidateClick(object sender, RoutedEventArgs e)
     {
         if (Row<BackupRow>(sender) is { } row)
@@ -142,18 +209,24 @@ public sealed partial class RecoveryPage : Page
     /// </summary>
     private async void OnRestoreClick(object sender, RoutedEventArgs e)
     {
-        if (Row<BackupRow>(sender) is not { } row || await ViewModel.ValidateAsync(row) is not { IsRestorable: true } validation)
+        if (Row<BackupRow>(sender) is { } row)
+        {
+            await RestoreAsync(row);
+        }
+    }
+
+    /// <summary>Phase 10: validated and compared with the current catalog (preview); the consequences are listed before confirming.</summary>
+    private async Task RestoreAsync(BackupRow row)
+    {
+        if (await ViewModel.PreviewRestoreAsync(row) is not { } preview)
         {
             return;
         }
 
-        var text = _localizer.Format("Recovery_RestoreConfirmText", row.Name, row.When,
-            validation.Items.ToString("N0", CultureInfo.CurrentCulture), validation.Blobs.ToString("N0", CultureInfo.CurrentCulture),
-            validation.Collections.ToString("N0", CultureInfo.CurrentCulture), validation.Tags.ToString("N0", CultureInfo.CurrentCulture));
-        if (await Dialogs.ConfirmConsequentialAsync(XamlRoot, _localizer, _localizer.GetString("Recovery_RestoreConfirmTitle"), text,
+        if (await Dialogs.ConfirmConsequentialAsync(XamlRoot, _localizer, _localizer.GetString("Recovery_RestoreConfirmTitle"), ViewModel.DescribeRestore(row, preview),
             _localizer.GetString("Recovery_RestoreConfirmButton")))
         {
-            await ViewModel.ScheduleRestoreAsync(validation);
+            await ViewModel.ScheduleRestoreAsync(preview.Backup);
         }
     }
 

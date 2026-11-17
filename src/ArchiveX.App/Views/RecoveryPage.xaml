@@ -16,6 +16,22 @@
         <TextBlock x:Uid="Recovery_Subtitle" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" />
       </StackPanel>
 
+      <!-- Phase 10: the library database is closed (damaged or unavailable); restore is offered, nothing is written to it -->
+      <InfoBar x:Uid="Recovery_DatabaseUnavailableBar" IsClosable="False" Severity="Error"
+               IsOpen="{x:Bind ViewModel.IsDatabaseUnavailable, Mode=OneWay}" Message="{x:Bind ViewModel.DatabaseUnavailableText, Mode=OneWay}">
+        <InfoBar.Content>
+          <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,12" Visibility="{x:Bind ViewModel.IsDatabaseDamaged, Mode=OneWay}">
+            <Button x:Uid="Recovery_RestoreLatestButton" Click="OnRestoreLatestClick" Style="{StaticResource AccentButtonStyle}">
+              <TextBlock x:Uid="Recovery_RestoreLatestText" />
+            </Button>
+            <Button x:Uid="Recovery_AcceptDamagedButton" Click="OnAcceptDamagedClick">
+              <TextBlock x:Uid="Recovery_AcceptDamagedText" />
+            </Button>
+          </StackPanel>
+        </InfoBar.Content>
+      </InfoBar>
+      <InfoBar IsClosable="True" Severity="{x:Bind ViewModel.StartupReportSeverity, Mode=OneWay}"
+               IsOpen="{x:Bind ViewModel.HasStartupReport, Mode=TwoWay}" Message="{x:Bind ViewModel.StartupReportText, Mode=OneWay}" />
       <InfoBar IsClosable="True" Severity="{x:Bind ViewModel.RestoreOutcomeSeverity, Mode=OneWay}"
                IsOpen="{x:Bind ViewModel.HasRestoreOutcome, Mode=TwoWay}" Message="{x:Bind ViewModel.RestoreOutcomeText, Mode=OneWay}" />
       <InfoBar IsClosable="False" Severity="Warning" IsOpen="{x:Bind ViewModel.HasScheduledRestore, Mode=OneWay}"
@@ -29,6 +45,7 @@
       <ProgressBar IsIndeterminate="True" Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
 
       <!-- Interrupted, paused and failed operations -->
+      <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.IsLibraryOpen}">
       <TextBlock x:Uid="Recovery_OperationsHeader" Style="{StaticResource SectionHeaderStyle}" />
       <TextBlock x:Uid="Recovery_OperationsNone" Style="{StaticResource MutedBodyStyle}"
                  Visibility="{x:Bind ViewModel.HasOperations, Mode=OneWay, Converter={StaticResource InverseVisibility}}" />
@@ -67,6 +84,8 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
 
+      </StackPanel>
+
       <!-- File imports that did not finish -->
       <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.HasFileImports, Mode=OneWay}">
         <TextBlock x:Uid="Recovery_ImportsHeader" Style="{StaticResource SectionHeaderStyle}" />
@@ -95,14 +114,24 @@
         </ItemsControl>
       </StackPanel>
 
-      <!-- Managed storage inconsistencies -->
-      <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.HasStorageProblems, Mode=OneWay}">
+      <!-- Managed storage: inconsistencies, comparison with the catalog, restore of vault files from the user's copy -->
+      <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.IsLibraryOpen}">
         <TextBlock x:Uid="Recovery_StorageHeader" Style="{StaticResource SectionHeaderStyle}" />
-        <TextBlock Text="{x:Bind ViewModel.StorageProblemsText, Mode=OneWay}" TextWrapping="Wrap" />
-        <HyperlinkButton x:Uid="Recovery_OpenIntegrityLink" Click="OnOpenIntegrityClick" />
+        <TextBlock Text="{x:Bind ViewModel.StorageProblemsText, Mode=OneWay}" TextWrapping="Wrap" Visibility="{x:Bind ViewModel.HasStorageProblems, Mode=OneWay}" />
+        <HyperlinkButton x:Uid="Recovery_OpenIntegrityLink" Click="OnOpenIntegrityClick" Visibility="{x:Bind ViewModel.HasStorageProblems, Mode=OneWay}" />
+        <TextBlock x:Uid="Recovery_StorageNote" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button x:Uid="Recovery_CheckStorageButton" Click="OnCheckStorageClick">
+            <TextBlock x:Uid="Recovery_CheckStorageText" />
+          </Button>
+          <Button x:Uid="Recovery_RestoreBlobsButton" Click="OnRestoreBlobsClick">
+            <TextBlock x:Uid="Recovery_RestoreBlobsText" />
+          </Button>
+        </StackPanel>
       </StackPanel>
 
       <!-- Temporary artifacts -->
+      <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.IsLibraryOpen}">
       <TextBlock x:Uid="Recovery_ArtifactsHeader" Style="{StaticResource SectionHeaderStyle}" />
       <TextBlock x:Uid="Recovery_ArtifactsNote" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" />
       <StackPanel Orientation="Horizontal" Spacing="8">
@@ -130,34 +159,55 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
 
+      </StackPanel>
+
       <!-- Database backups -->
       <TextBlock x:Uid="Recovery_BackupsHeader" Style="{StaticResource SectionHeaderStyle}" />
       <TextBlock x:Uid="Recovery_BackupsNote" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" />
-      <Button x:Uid="Recovery_CreateBackupButton" Click="OnCreateBackupClick">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <FontIcon Glyph="&#xE74E;" FontSize="14" />
-          <TextBlock x:Uid="Recovery_CreateBackupText" />
-        </StackPanel>
-      </Button>
+      <TextBlock x:Uid="Recovery_BackupsScope" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" />
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button x:Uid="Recovery_CreateBackupButton" Click="OnCreateBackupClick" IsEnabled="{x:Bind ViewModel.IsLibraryOpen}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <FontIcon Glyph="&#xE74E;" FontSize="14" />
+            <TextBlock x:Uid="Recovery_CreateBackupText" />
+          </StackPanel>
+        </Button>
+        <Button x:Uid="Recovery_CancelBackupButton" Click="OnCancelBackupClick" Visibility="{x:Bind ViewModel.IsBackingUp, Mode=OneWay}">
+          <TextBlock x:Uid="Recovery_CancelBackupText" />
+        </Button>
+      </StackPanel>
+      <StackPanel Spacing="2" Visibility="{x:Bind ViewModel.IsBackingUp, Mode=OneWay}">
+        <ProgressBar Maximum="100" Value="{x:Bind ViewModel.BackupProgress, Mode=OneWay}" />
+        <TextBlock Text="{x:Bind ViewModel.BackupProgressText, Mode=OneWay}" Style="{StaticResource CardLabelStyle}" />
+      </StackPanel>
+      <TextBlock Text="{x:Bind ViewModel.BackupsSummary, Mode=OneWay}" Style="{StaticResource CardLabelStyle}" TextWrapping="Wrap" />
+      <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind ViewModel.IsLibraryOpen}">
+        <ComboBox x:Uid="Recovery_RetentionBox" ItemsSource="{x:Bind ViewModel.RetentionOptions}" SelectedIndex="{x:Bind ViewModel.RetentionIndex, Mode=TwoWay}" MinWidth="240" />
+        <Button x:Uid="Recovery_CleanupBackupsButton" Click="OnCleanupBackupsClick" VerticalAlignment="Bottom">
+          <TextBlock x:Uid="Recovery_CleanupBackupsText" />
+        </Button>
+      </StackPanel>
       <ItemsControl ItemsSource="{x:Bind ViewModel.Backups}">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:BackupRow">
             <Grid ColumnSpacing="8" Padding="0,6">
               <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
               </Grid.ColumnDefinitions>
-              <StackPanel>
+              <FontIcon Glyph="&#xE72E;" FontSize="14" VerticalAlignment="Center" Visibility="{x:Bind IsProtected}" />
+              <StackPanel Grid.Column="1">
                 <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
-                <TextBlock Style="{StaticResource CardLabelStyle}">
-                  <Run Text="{x:Bind When}" /><Run Text=" · " /><Run Text="{x:Bind Size}" />
+                <TextBlock Style="{StaticResource CardLabelStyle}" TextWrapping="Wrap">
+                  <Run Text="{x:Bind When}" /><Run Text=" · " /><Run Text="{x:Bind Size}" /><Run Text=" · " /><Run Text="{x:Bind Details}" />
                 </TextBlock>
               </StackPanel>
-              <Button Grid.Column="1" x:Uid="Recovery_ValidateButton" Click="OnValidateClick" VerticalAlignment="Center">
+              <Button Grid.Column="2" x:Uid="Recovery_ValidateButton" Click="OnValidateClick" VerticalAlignment="Center">
                 <TextBlock x:Uid="Recovery_ValidateText" />
               </Button>
-              <Button Grid.Column="2" x:Uid="Recovery_RestoreButton" Click="OnRestoreClick" VerticalAlignment="Center">
+              <Button Grid.Column="3" x:Uid="Recovery_RestoreButton" Click="OnRestoreClick" VerticalAlignment="Center" IsEnabled="{x:Bind CanRestore}">
                 <TextBlock x:Uid="Recovery_RestoreText" />
               </Button>
             </Grid>
