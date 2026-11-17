@@ -1,6 +1,7 @@
 using System.Globalization;
 using ArchiveX.Application.Abstractions;
 using ArchiveX.Application.Persistence;
+using ArchiveX.Application.Security;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 
@@ -187,7 +188,7 @@ public sealed class MigrationRunner
         Directory.CreateDirectory(_paths.DatabaseBackupsDirectory);
         var stamp = _clock.UtcNow.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
         var path = UniquePath(Path.Combine(_paths.DatabaseBackupsDirectory, $"archivex-v{fromVersion}-before-v{toVersion}-{stamp}.db"));
-        DatabaseBackup.Write(connection, path);
+        DatabaseBackup.Write(connection, path, _paths.Root);
         _logger.LogInformation("Database backed up to {Path} before migration", path);
         return path;
     }
@@ -215,15 +216,24 @@ public sealed class MigrationRunner
 
 internal static class DatabaseBackup
 {
-    /// <summary>Consistent copy via SQLite's online backup API. Refuses to overwrite an existing file.</summary>
-    public static void Write(SqliteConnection source, string destinationPath)
+    /// <summary>
+    /// Consistent copy via SQLite's online backup API. Refuses to overwrite an existing file. With <paramref name="dataRoot"/>
+    /// (ArchiveX's own backups folder), every folder between the data root and the destination must be a real folder and stays
+    /// pinned while the backup is written (Phase 9), so a link cannot redirect the copy of the catalog elsewhere.
+    /// </summary>
+    public static void Write(SqliteConnection source, string destinationPath, string? dataRoot = null)
     {
+        destinationPath = PathPolicy.Require(destinationPath, "backup path");
         if (File.Exists(destinationPath))
         {
             throw new IOException($"Backup destination already exists: {destinationPath}");
         }
 
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(destinationPath))!);
+        var folder = Path.GetDirectoryName(destinationPath)!;
+        using var pinned = dataRoot is not null && PathPolicy.IsWithin(dataRoot, folder, allowEqual: false)
+            ? OwnedDirectory.Open(dataRoot, Path.GetRelativePath(Path.GetFullPath(dataRoot), folder))
+            : null;
+        Directory.CreateDirectory(folder);
         var cs = new SqliteConnectionStringBuilder
         {
             DataSource = destinationPath,

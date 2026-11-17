@@ -102,6 +102,7 @@
   <data name="ImportFailure_SourceChangedDuringCopy" xml:space="preserve"><value>The file changed while it was being copied.</value></data>
   <data name="ImportFailure_VerificationFailed" xml:space="preserve"><value>The copy did not match the original when read back; nothing was stored.</value></data>
   <data name="ImportFailure_CatalogRejected" xml:space="preserve"><value>The library rejected this file (for example, it is already inside the vault).</value></data>
+  <data name="ImportFailure_UnsafePath" xml:space="preserve"><value>The file is a link or not an ordinary path, or a vault folder is a link. Nothing was imported; the original is untouched.</value></data>
   <data name="Storage_Managed" xml:space="preserve"><value>Managed</value></data>
   <data name="Storage_Referenced" xml:space="preserve"><value>Referenced</value></data>
   <data name="Storage_Both" xml:space="preserve"><value>Managed + referenced</value></data>

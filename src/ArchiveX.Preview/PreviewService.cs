@@ -188,8 +188,10 @@ public sealed class PreviewService : IPreviewService
             return source.Path; // the user's own file, opened where it is
         }
 
-        // A vault blob is never handed to another program: give it a read-only temporary copy.
-        return await _copies.CreateAsync(source, cancellationToken).ConfigureAwait(false);
+        // A vault blob is never handed to another program: give it a read-only temporary copy, marked with the original's
+        // Mark-of-the-Web zone when one was recorded, so SmartScreen and Protected View treat it like the original.
+        var zone = await _metadata.GetOriginZoneAsync(itemId, cancellationToken).ConfigureAwait(false);
+        return await _copies.CreateAsync(source, cancellationToken, zone).ConfigureAwait(false);
     }
 
     private async Task RecordAsync(Guid itemId, MediaFacts facts, string identity, CancellationToken cancellationToken)

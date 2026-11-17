@@ -1,5 +1,5 @@
 using ArchiveX.Application.Abstractions;
-using ArchiveX.Domain.Library;
+using ArchiveX.Application.Security;
 using ArchiveX.Infrastructure.Persistence;
 using Microsoft.Data.Sqlite;
 
@@ -20,13 +20,9 @@ internal static class LibrarySettings
     public static string VaultRoot(SqliteConnection c, SqliteTransaction? tx, IAppPaths paths) =>
         Get(c, tx, VaultRootKey) ?? paths.DefaultVaultDirectory;
 
-    /// <summary>True when one path is the other or contains it.</summary>
-    public static bool Overlaps(string pathA, string pathB)
-    {
-        var a = WithSeparator(PathKey.From(pathA));
-        var b = WithSeparator(PathKey.From(pathB));
-        return a.StartsWith(b, StringComparison.Ordinal) || b.StartsWith(a, StringComparison.Ordinal);
-    }
-
-    private static string WithSeparator(string key) => key.EndsWith('\\') ? key : key + "\\";
+    /// <summary>
+    /// True when one path is the other or contains it — as written, or after Windows resolves junctions, symbolic links,
+    /// <c>subst</c> drives and short names (Phase 9: an alias of the vault must not be registrable as a referenced folder).
+    /// </summary>
+    public static bool Overlaps(string pathA, string pathB) => SafeFileSystem.OverlapsResolved(pathA, pathB);
 }

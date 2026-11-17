@@ -45,6 +45,16 @@ public sealed class SqliteItemMetadataStore : IItemMetadataStore
             },
             cancellationToken);
 
+    public Task<int?> GetOriginZoneAsync(Guid itemId, CancellationToken cancellationToken = default) =>
+        _db.ReadAsync(
+            c => int.TryParse(
+                    c.Scalar<string>(null, "SELECT value FROM Metadata WHERE item_id = $id AND key = $k",
+                        ("$id", itemId.ToDb()), ("$k", Application.Security.ZoneIdentifier.MetadataKey)),
+                    NumberStyles.None, CultureInfo.InvariantCulture, out var zone) && zone is >= 0 and <= 4
+                ? zone
+                : (int?)null,
+            cancellationToken);
+
     public Task RecordMediaFactsAsync(Guid itemId, MediaFacts facts, string contentIdentity, DateTimeOffset recordedUtc, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(facts);

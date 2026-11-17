@@ -86,6 +86,52 @@ public class ExternalOpenSecurityTests
         Assert.False(Directory.Exists(copies.Root) && Directory.EnumerateFileSystemEntries(copies.Root).Any());
     }
 
+    /// <summary>
+    /// Finding F-04 (medium): the vault copies only a file's main stream, so a downloaded document lost its Mark-of-the-Web
+    /// and its "Open with" copy opened without SmartScreen or Office Protected View. The zone number is now recorded at
+    /// import and written back on the copy; the download URLs are never stored.
+    /// </summary>
+    [Fact]
+    public async Task Mark_of_the_web_survives_the_vault_and_reaches_the_open_with_copy()
+    {
+        using var library = await CreateAsync();
+        var downloaded = library.Directory.Combine("Downloads", "invoice.docx");
+        Directory.CreateDirectory(Path.GetDirectoryName(downloaded)!);
+        File.WriteAllText(downloaded, "pretend document");
+        File.WriteAllText(downloaded + ":Zone.Identifier", "[ZoneTransfer]\r\nZoneId=3\r\nReferrerUrl=https://example.invalid/private\r\nHostUrl=https://example.invalid/invoice.docx\r\n");
+        var local = library.Directory.Combine("Documents", "own.docx");
+        Directory.CreateDirectory(Path.GetDirectoryName(local)!);
+        File.WriteAllText(local, "my own document");
+        var importer = library.Get<IManagedImporter>();
+        var preview = library.Get<IPreviewService>();
+
+        var fromWeb = (await importer.ImportAsync(new ImportRequest(downloaded), null, Ct)).Item;
+        var mine = (await importer.ImportAsync(new ImportRequest(local), null, Ct)).Item;
+        var webCopy = await preview.PrepareExternalOpenAsync(fromWeb.Id, Ct);
+        var ownCopy = await preview.PrepareExternalOpenAsync(mine.Id, Ct);
+
+        Assert.Equal(3, ZoneIdentifier.Read(webCopy));
+        Assert.Null(ZoneIdentifier.Read(ownCopy));
+        Assert.Equal(3, await library.Get<IItemMetadataStore>().GetOriginZoneAsync(fromWeb.Id, Ct));
+        var marker = File.ReadAllText(webCopy + ":Zone.Identifier");
+        Assert.DoesNotContain("example.invalid", marker, StringComparison.Ordinal); // only the zone number is copied
+        using var db = library.Connections.Open();
+        using var command = db.CreateCommand();
+        command.CommandText = "SELECT count(*) FROM Metadata WHERE value LIKE '%example.invalid%'";
+        Assert.Equal(0L, (long)command.ExecuteScalar()!);
+    }
+
+    [Theory]
+    [InlineData("[ZoneTransfer]\r\nZoneId=3\r\n", 3)]
+    [InlineData("\uFEFF[ZoneTransfer]\nZoneId=4", 4)]
+    [InlineData("[ZoneTransfer]\r\nZoneId=7\r\n", null)]
+    [InlineData("[ZoneTransfer]\r\nZoneId=-1\r\n", null)]
+    [InlineData("ZoneId=99999999999999999999", null)]
+    [InlineData("garbage", null)]
+    [InlineData("", null)]
+    public void Zone_identifier_parsing_is_bounded_and_strict(string text, int? expected) =>
+        Assert.Equal(expected, ZoneIdentifier.Parse(text));
+
     [Theory]
     [InlineData(@"C:\docs\a.bat", null, true)]
     [InlineData(@"C:\docs\a.BAT", null, true)]

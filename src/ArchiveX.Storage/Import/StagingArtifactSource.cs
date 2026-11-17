@@ -1,4 +1,5 @@
 using ArchiveX.Application.Recovery;
+using ArchiveX.Application.Security;
 using ArchiveX.Application.Storage;
 using ArchiveX.Storage.Vault;
 using Microsoft.Extensions.Logging;
@@ -6,8 +7,9 @@ using Microsoft.Extensions.Logging;
 namespace ArchiveX.Storage.Import;
 
 /// <summary>
-/// Import staging copies (<c>vault/staging/*.partial</c>) left behind when no import is running. A staging file is a
-/// temporary duplicate made by ArchiveX — never an original and never a blob — so removing it loses nothing.
+/// Import staging copies (<c>vault/staging/&lt;32 hex&gt;.partial</c>) left behind when no import is running. A staging file
+/// is a temporary duplicate made by ArchiveX — never an original and never a blob — so removing it loses nothing. Listing
+/// skips links; deletion re-validates the path and goes through the pinned staging folder by handle.
 /// </summary>
 public sealed class StagingArtifactSource : ITemporaryArtifactSource
 {
@@ -34,7 +36,7 @@ public sealed class StagingArtifactSource : ITemporaryArtifactSource
         }
 
         var vault = new VaultLayout(await _location.GetRootAsync(cancellationToken).ConfigureAwait(false));
-        if (!Directory.Exists(vault.Staging))
+        if (!Directory.Exists(vault.Staging) || SafeFileSystem.Inspect(vault.Staging).IsReparsePoint)
         {
             return [];
         }
@@ -60,11 +62,8 @@ public sealed class StagingArtifactSource : ITemporaryArtifactSource
 
         try
         {
-            if (File.Exists(artifact.Path))
-            {
-                File.Delete(artifact.Path);
-            }
-
+            using var staging = vault.OpenStaging(create: false);
+            staging.DeleteFile(Path.GetFileName(artifact.Path));
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -76,7 +75,7 @@ public sealed class StagingArtifactSource : ITemporaryArtifactSource
 
     private async Task<HashSet<string>> InUseAsync(CancellationToken cancellationToken) =>
         (await _journal.GetUnfinishedAsync(cancellationToken).ConfigureAwait(false))
-            .Where(j => j.StagingPath is not null)
+            .Where(j => j.StagingPath is not null && PathPolicy.Check(j.StagingPath).IsValid)
             .Select(j => Path.GetFullPath(j.StagingPath!))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 }

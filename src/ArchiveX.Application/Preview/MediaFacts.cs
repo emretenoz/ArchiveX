@@ -127,4 +127,7 @@ public interface IItemMetadataStore
 
     /// <summary>Replaces the item's recorded media facts in one transaction. A missing item is ignored.</summary>
     Task RecordMediaFactsAsync(Guid itemId, MediaFacts facts, string contentIdentity, DateTimeOffset recordedUtc, CancellationToken cancellationToken = default);
+
+    /// <summary>Mark-of-the-Web zone recorded when the item was imported (3 = Internet, 4 = Restricted), or null.</summary>
+    Task<int?> GetOriginZoneAsync(Guid itemId, CancellationToken cancellationToken = default);
 }

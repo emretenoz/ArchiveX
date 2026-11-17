@@ -1,6 +1,7 @@
 using ArchiveX.Application.Abstractions;
 using ArchiveX.Application.Activity;
 using ArchiveX.Application.Catalog;
+using ArchiveX.Application.Security;
 using ArchiveX.Application.Storage;
 using ArchiveX.Domain.Jobs;
 using ArchiveX.Infrastructure.Persistence;
@@ -32,7 +33,25 @@ public sealed class SqliteManagedStorageLocation : IManagedStorageLocation
             throw new ArgumentException("The vault folder must be an absolute path.", nameof(path));
         }
 
-        var full = Path.GetFullPath(path.Trim());
+        var check = PathPolicy.Check(path);
+        if (!check.IsValid)
+        {
+            throw new ArgumentException(PathPolicy.Describe(check, "vault folder"), nameof(path));
+        }
+
+        var full = check.FullPath!;
+        if (string.Equals(Path.GetPathRoot(full), full, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException("The vault must be a folder, not the root of a drive or share.", nameof(path));
+        }
+
+        // Phase 9: inside ArchiveX's data folder only the default vault location (or a folder below it) is allowed, so the
+        // vault's staging/blobs/quarantine folders can never mix with the database, logs or cache.
+        if (SafeFileSystem.OverlapsResolved(full, _paths.Root) && !PathPolicy.IsWithin(_paths.DefaultVaultDirectory, full))
+        {
+            throw new CatalogConflictException("The vault cannot be placed in or around ArchiveX's data folder, except at its default location.");
+        }
+
         return _db.WriteAsync(
             (c, tx) =>
             {

@@ -2,6 +2,7 @@ using System.Text.Json;
 using ArchiveX.Application.Abstractions;
 using ArchiveX.Application.Activity;
 using ArchiveX.Application.Catalog;
+using ArchiveX.Application.Security;
 using ArchiveX.Application.Sources;
 using ArchiveX.Domain.Jobs;
 using ArchiveX.Domain.Library;
@@ -44,7 +45,13 @@ public sealed class SqliteSourceService : ISourceService, ISourceCatalog
             throw new ArgumentException("The folder path must be absolute.", nameof(rootPath));
         }
 
-        var full = Path.GetFullPath(trimmed);
+        var check = PathPolicy.Check(trimmed);
+        if (!check.IsValid)
+        {
+            throw new ArgumentException(PathPolicy.Describe(check, "folder path"), nameof(rootPath));
+        }
+
+        var full = check.FullPath!;
         if (!Directory.Exists(full))
         {
             throw new ArgumentException($"The folder '{full}' does not exist.", nameof(rootPath));

@@ -280,6 +280,19 @@ public sealed class DiagnosticsService
             throw new ArgumentException("The destination must be an absolute path.", nameof(destinationPath));
         }
 
+        // Phase 9: an ordinary file path only (no device path, stream or reserved name), and never an existing folder.
+        var check = Security.PathPolicy.Check(destinationPath);
+        if (!check.IsValid)
+        {
+            throw new ArgumentException(Security.PathPolicy.Describe(check, "destination"), nameof(destinationPath));
+        }
+
+        destinationPath = check.FullPath!;
+        if (Directory.Exists(destinationPath))
+        {
+            throw new ArgumentException("The destination is a folder.", nameof(destinationPath));
+        }
+
         var json = await BuildReportAsync(options, cancellationToken).ConfigureAwait(false);
         var temp = destinationPath + ".tmp-" + Guid.NewGuid().ToString("N");
         await File.WriteAllTextAsync(temp, json, new UTF8Encoding(false), cancellationToken).ConfigureAwait(false);

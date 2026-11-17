@@ -102,6 +102,7 @@
   <data name="ImportFailure_SourceChangedDuringCopy" xml:space="preserve"><value>Dosya kopyalanırken değişti.</value></data>
   <data name="ImportFailure_VerificationFailed" xml:space="preserve"><value>Kopya geri okunduğunda özgünle eşleşmedi; hiçbir şey saklanmadı.</value></data>
   <data name="ImportFailure_CatalogRejected" xml:space="preserve"><value>Kitaplık bu dosyayı reddetti (örneğin zaten kasanın içinde).</value></data>
+  <data name="ImportFailure_UnsafePath" xml:space="preserve"><value>Dosya bir bağlantı ya da olağan bir yol değil veya bir kasa klasörü bağlantı. Hiçbir şey içe aktarılmadı; özgün dosyaya dokunulmadı.</value></data>
   <data name="Storage_Managed" xml:space="preserve"><value>Yönetilen</value></data>
   <data name="Storage_Referenced" xml:space="preserve"><value>Başvurulan</value></data>
   <data name="Storage_Both" xml:space="preserve"><value>Yönetilen + başvurulan</value></data>

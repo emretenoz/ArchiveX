@@ -1,3 +1,4 @@
+using ArchiveX.Application.Security;
 using ArchiveX.Application.Storage;
 using ArchiveX.Domain.Jobs;
 using ArchiveX.Storage.Vault;
@@ -9,6 +10,11 @@ namespace ArchiveX.Storage.Import;
 /// Startup recovery for imports interrupted by a crash or power loss. The journal is the source of truth:
 /// every unfinished job is marked Interrupted, its staging copy (a temporary duplicate, never the original)
 /// is removed, and any verified blob it produced is kept so a retry reuses it. Nothing else is deleted.
+/// <para>
+/// Phase 9: journal rows are not trusted blindly. A recorded staging path is deleted only when it has exactly the form
+/// ArchiveX creates (<c>vault\staging\&lt;32 hex&gt;.partial</c>), and deletion goes through the pinned staging folder by
+/// handle; if <c>staging</c> is a link, nothing is deleted and the problem is reported.
+/// </para>
 /// </summary>
 public sealed class ImportRecovery : IImportRecovery
 {
@@ -37,62 +43,73 @@ public sealed class ImportRecovery : IImportRecovery
         var removed = 0;
         var keptBlobs = 0;
 
-        var unfinished = await _journal.GetUnfinishedAsync(cancellationToken).ConfigureAwait(false);
-        foreach (var job in unfinished)
-        {
-            if (job.StagingPath is { } staging && vault.IsStagingFile(staging) && TryDelete(staging))
-            {
-                removed++;
-            }
-
-            if (!job.Hash.IsEmpty && File.Exists(vault.BlobPath(job.Hash)))
-            {
-                keptBlobs++;
-                notes.Add($"Verified data for '{job.SourcePath}' was kept in the vault; importing the file again will reuse it.");
-            }
-
-            await _journal.EndAsync(job.Id, JobState.Interrupted,
-                "Interrupted (ArchiveX closed unexpectedly). Temporary data was removed and the original file was never modified. Import it again to finish.",
-                cancellationToken).ConfigureAwait(false);
-            notes.Add($"Interrupted import of '{job.SourcePath}' recovered.");
-        }
-
-        // Staging files without a running job (for example from a crash before the journal row was durable).
-        if (Directory.Exists(vault.Staging))
-        {
-            foreach (var stray in Directory.EnumerateFiles(vault.Staging, "*" + VaultLayout.StagingExtension))
-            {
-                if (vault.IsStagingFile(stray) && TryDelete(stray))
-                {
-                    removed++;
-                }
-            }
-        }
-
-        if (unfinished.Count > 0 || removed > 0)
-        {
-            _logger.LogWarning("Import recovery: {Jobs} interrupted job(s), {Removed} staging file(s) removed, {Kept} verified blob(s) kept",
-                unfinished.Count, removed, keptBlobs);
-        }
-
-        return new RecoveryReport(unfinished.Count, removed, keptBlobs, notes);
-    }
-
-    private bool TryDelete(string path)
-    {
+        OwnedDirectory? staging = null;
         try
         {
-            if (!File.Exists(path))
+            if (Directory.Exists(vault.Staging))
             {
-                return false;
+                staging = vault.OpenStaging(create: false);
             }
-
-            File.Delete(path);
-            return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            _logger.LogWarning(ex, "Staging file {Path} could not be removed", path);
+            _logger.LogError(ex, "The vault staging folder cannot be used safely; no staging file is removed");
+            notes.Add("The vault's staging folder is a link or cannot be opened; temporary import data was not removed: " + ex.Message);
+        }
+
+        using (staging)
+        {
+            var unfinished = await _journal.GetUnfinishedAsync(cancellationToken).ConfigureAwait(false);
+            foreach (var job in unfinished)
+            {
+                if (staging is not null && job.StagingPath is { } path && vault.IsStagingFile(path) && TryDelete(staging, Path.GetFileName(path)))
+                {
+                    removed++;
+                }
+
+                if (!job.Hash.IsEmpty && File.Exists(vault.BlobPath(job.Hash)))
+                {
+                    keptBlobs++;
+                    notes.Add($"Verified data for '{job.SourcePath}' was kept in the vault; importing the file again will reuse it.");
+                }
+
+                await _journal.EndAsync(job.Id, JobState.Interrupted,
+                    "Interrupted (ArchiveX closed unexpectedly). Temporary data was removed and the original file was never modified. Import it again to finish.",
+                    cancellationToken).ConfigureAwait(false);
+                notes.Add($"Interrupted import of '{job.SourcePath}' recovered.");
+            }
+
+            // Staging files without a running job (for example from a crash before the journal row was durable).
+            if (staging is not null)
+            {
+                foreach (var stray in staging.EnumerateFiles("*" + VaultLayout.StagingExtension).Where(VaultLayout.IsStagingName).ToArray())
+                {
+                    if (TryDelete(staging, stray))
+                    {
+                        removed++;
+                    }
+                }
+            }
+
+            if (unfinished.Count > 0 || removed > 0)
+            {
+                _logger.LogWarning("Import recovery: {Jobs} interrupted job(s), {Removed} staging file(s) removed, {Kept} verified blob(s) kept",
+                    unfinished.Count, removed, keptBlobs);
+            }
+
+            return new RecoveryReport(unfinished.Count, removed, keptBlobs, notes);
+        }
+    }
+
+    private bool TryDelete(OwnedDirectory staging, string name)
+    {
+        try
+        {
+            return staging.DeleteFile(name);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(ex, "Staging file {Name} could not be removed", name);
             return false;
         }
     }

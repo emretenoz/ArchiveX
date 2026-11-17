@@ -97,6 +97,17 @@ public sealed class SqliteImportJournal : IImportJournal
                     itemId = CatalogWriter.AddItem(c, tx, _clock, commit.Item with { ContentHash = commit.Blob.Hash }, new NewManagedLocation(commit.Blob.Hash));
                 }
 
+                if (commit.OriginZone is { } zone and >= 1 and <= 4)
+                {
+                    // Mark-of-the-Web of the original (zone number only, never its URLs). The stricter zone wins when a
+                    // further copy is attached to the item.
+                    c.Execute(tx, """
+                        INSERT INTO Metadata (item_id, key, value) VALUES ($item, $key, $zone)
+                        ON CONFLICT (item_id, key) DO UPDATE SET value = CASE WHEN CAST(value AS INTEGER) >= CAST(excluded.value AS INTEGER) THEN value ELSE excluded.value END
+                        """,
+                        ("$item", itemId.ToDb()), ("$key", Application.Security.ZoneIdentifier.MetadataKey), ("$zone", zone.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+                }
+
                 var now = _clock.UtcNow.ToDb();
                 c.Execute(tx, """
                     UPDATE ImportJobs SET state = $done, item_id = $item, content_hash = $h, staging_path = NULL, error = NULL, updated_utc = $now

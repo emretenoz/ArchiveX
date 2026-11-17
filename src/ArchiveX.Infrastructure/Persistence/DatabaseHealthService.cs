@@ -106,7 +106,7 @@ public sealed class DatabaseHealthService : IDatabaseHealth
                     $"archivex-v{_database.SchemaVersion}-{(safeReason.Length == 0 ? "manual" : safeReason)}-{stamp}.db"));
                 using (var connection = _factory.Open())
                 {
-                    DatabaseBackup.Write(connection, path);
+                    DatabaseBackup.Write(connection, path, _paths.Root);
                 }
 
                 _logger.LogInformation("Database backup written to {Path}", path);

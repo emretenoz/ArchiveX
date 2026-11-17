@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using ArchiveX.Application.Abstractions;
 using ArchiveX.Application.Preview;
+using ArchiveX.Application.Security;
 using ArchiveX.Application.Settings;
 using Microsoft.Extensions.Logging;
 
@@ -28,6 +29,8 @@ public sealed class ThumbnailCache : IThumbnailCache, IDisposable
     private static readonly TimeSpan TouchInterval = TimeSpan.FromMinutes(1);
 
     private readonly string _root;
+    private readonly string _anchor;
+    private readonly string _relative;
     private readonly ISettingsService _settings;
     private readonly IClock _clock;
     private readonly ILogger<ThumbnailCache> _logger;
@@ -41,6 +44,10 @@ public sealed class ThumbnailCache : IThumbnailCache, IDisposable
     {
         ArgumentNullException.ThrowIfNull(paths);
         _root = Path.GetFullPath(Path.Combine(paths.CacheDirectory, "thumbnails"));
+        var dataRoot = Path.GetFullPath(paths.Root);
+        (_anchor, _relative) = PathPolicy.IsWithin(dataRoot, _root, allowEqual: false)
+            ? (dataRoot, Path.GetRelativePath(dataRoot, _root))
+            : (_root, string.Empty);
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -93,23 +100,26 @@ public sealed class ThumbnailCache : IThumbnailCache, IDisposable
         var path = EntryPath(key);
         await EnsureIndexAsync(cancellationToken).ConfigureAwait(false);
         var bytes = Serialize(entry);
-        var directory = Path.GetDirectoryName(path)!;
-        System.IO.Directory.CreateDirectory(directory);
-        var temp = Path.Combine(directory, key + "." + Guid.NewGuid().ToString("N")[..8] + TempExtension);
-        try
+        // Phase 9: the bucket folder is created and pinned; a link planted there is refused (UnsafePathException, an
+        // IOException the thumbnail service treats as "not cached"), never written through.
+        using (var bucket = OwnedDirectory.Open(_anchor, Path.Combine(_relative, key[..2])))
         {
-            await using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, FileOptions.Asynchronous))
+            var tempName = key + "." + Guid.NewGuid().ToString("N")[..8] + TempExtension;
+            try
             {
-                await stream.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
-                await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
-            }
+                await using (var stream = bucket.CreateNew(tempName, FileAccess.Write, FileOptions.Asynchronous))
+                {
+                    await stream.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
+                    await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+                }
 
-            File.Move(temp, path, overwrite: true);
-        }
-        catch
-        {
-            TryDelete(temp);
-            throw;
+                bucket.MoveFile(tempName, bucket, Path.GetFileName(path), replace: true);
+            }
+            catch
+            {
+                TryDelete(bucket.PathOf(tempName));
+                throw;
+            }
         }
 
         lock (_lock)
@@ -476,8 +486,16 @@ public sealed class ThumbnailCache : IThumbnailCache, IDisposable
 
         try
         {
-            File.Delete(path);
-            return true;
+            // By handle, inside the pinned bucket folder (or the cache root): a bucket swapped for a link is refused.
+            var full = Path.GetFullPath(path);
+            var relative = Path.GetRelativePath(_root, Path.GetDirectoryName(full)!);
+            using var folder = OwnedDirectory.Open(_anchor, relative == "." ? _relative : Path.Combine(_relative, relative), create: false);
+            return folder.DeleteFile(Path.GetFileName(full));
+        }
+        catch (UnsafePathException ex)
+        {
+            _logger.LogError(ex, "Refused to delete a thumbnail cache file: its folder is a link");
+            return false;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

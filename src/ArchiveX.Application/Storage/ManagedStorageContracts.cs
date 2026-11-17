@@ -50,6 +50,9 @@ public enum ImportFailure
     SourceChangedDuringCopy = 5,
     VerificationFailed = 6,
     CatalogRejected = 7,
+
+    /// <summary>The source is a link or not an ordinary path, or a vault folder is a link (Phase 9). Nothing was written.</summary>
+    UnsafePath = 8,
 }
 
 /// <summary>An import failed. The original file is untouched and temporary data was removed.</summary>
@@ -105,7 +108,14 @@ public sealed record ImportJobRecord(
     public Guid? BackgroundJobId { get; init; }
 }
 
-public sealed record ImportCommit(ManagedBlob Blob, NewLibraryItem Item, Guid? AttachToItemId);
+/// <param name="Blob">The verified blob.</param>
+/// <param name="Item">Name, size and description of the imported file.</param>
+/// <param name="AttachToItemId">Existing item that gets the managed copy, or null for a new item.</param>
+public sealed record ImportCommit(ManagedBlob Blob, NewLibraryItem Item, Guid? AttachToItemId)
+{
+    /// <summary>Windows security zone of the original (Mark-of-the-Web, 3 = Internet), recorded so "Open with" copies keep it.</summary>
+    public int? OriginZone { get; init; }
+}
 
 /// <summary>Recovery journal for imports. Every import is recorded before any file is written.</summary>
 public interface IImportJournal

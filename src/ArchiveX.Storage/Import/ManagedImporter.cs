@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using ArchiveX.Application.Abstractions;
 using ArchiveX.Application.Catalog;
 using ArchiveX.Application.Integrity;
+using ArchiveX.Application.Security;
 using ArchiveX.Application.Storage;
 using ArchiveX.Domain.Integrity;
 using ArchiveX.Domain.Jobs;
@@ -84,22 +85,45 @@ public sealed class ManagedImporter : IManagedImporter
             throw new ImportException(ImportFailure.SourceNotFound, "The source path must be absolute.");
         }
 
-        var sourcePath = Path.GetFullPath(request.SourcePath);
+        // Phase 9: only ordinary file paths (no device namespace, stream, reserved name or traversal component).
+        var checkedPath = PathPolicy.Check(request.SourcePath);
+        if (!checkedPath.IsValid)
+        {
+            throw new ImportException(ImportFailure.UnsafePath, PathPolicy.Describe(checkedPath, "source path"));
+        }
+
+        var sourcePath = checkedPath.FullPath!;
         var source = new FileInfo(sourcePath);
         if (!source.Exists)
         {
             throw new ImportException(ImportFailure.SourceNotFound, $"The file '{sourcePath}' does not exist.");
         }
 
+        // A symbolic link or junction is not imported (its target could change between this check and the copy, and the
+        // item would be named after the link). Cloud placeholders and other non-link reparse points are ordinary files.
+        if (SafeFileSystem.Inspect(sourcePath).IsLink)
+        {
+            throw new ImportException(ImportFailure.UnsafePath, $"'{sourcePath}' is a symbolic link. Import the file it points to instead.");
+        }
+
         var size = source.Length;
         var lastWrite = source.LastWriteTimeUtc;
+        var originZone = ZoneIdentifier.Read(sourcePath); // Mark-of-the-Web: zone number only (Phase 9)
         var vault = new VaultLayout(await _location.GetRootAsync(cancellationToken).ConfigureAwait(false));
-        if (vault.Contains(sourcePath))
+        if (vault.Contains(sourcePath) || SafeFileSystem.IsWithinResolved(vault.Root, sourcePath))
         {
+            // Also catches a vault reached through a junction, subst drive or 8.3 name (source/destination aliasing).
             throw new ImportException(ImportFailure.CatalogRejected, "Files inside the managed vault cannot be imported again.");
         }
 
-        vault.EnsureCreated();
+        try
+        {
+            vault.EnsureCreated();
+        }
+        catch (UnsafePathException ex)
+        {
+            throw new ImportException(ImportFailure.UnsafePath, ex.Message, ex);
+        }
         if (_hooks.FreeSpace(vault.Root) is long free && free < size + FreeSpaceMargin)
         {
             throw new ImportException(ImportFailure.InsufficientSpace,
@@ -113,6 +137,8 @@ public sealed class ManagedImporter : IManagedImporter
 
         try
         {
+            // Pinned for the whole import: the staging folder cannot be renamed or swapped for a link meanwhile.
+            using var staging = vault.OpenStaging();
             var hash = await CopyToStagingAsync(sourcePath, stagingPath, size, lastWrite, progress, cancellationToken).ConfigureAwait(false);
 
             progress?.Report(new ImportProgress(ImportStage.Verifying, 0, size));
@@ -132,7 +158,7 @@ public sealed class ManagedImporter : IManagedImporter
             bool deduplicated;
             using (await _gate.AcquireAsync(hash, CancellationToken.None).ConfigureAwait(false))
             {
-                deduplicated = await FinalizeAsync(vault, stagingPath, hash, size).ConfigureAwait(false);
+                deduplicated = await FinalizeAsync(vault, staging, stagingPath, hash, size).ConfigureAwait(false);
             }
 
             _hooks.AfterFinalize?.Invoke(jobId);
@@ -151,7 +177,10 @@ public sealed class ManagedImporter : IManagedImporter
             {
                 item = await _journal.CommitAsync(
                     jobId,
-                    new ImportCommit(blob, new NewLibraryItem(source.Name, size) { Description = request.Description }, request.AttachToItemId),
+                    new ImportCommit(blob, new NewLibraryItem(source.Name, size) { Description = request.Description }, request.AttachToItemId)
+                    {
+                        OriginZone = originZone is >= ZoneIdentifier.Internet ? originZone : null,
+                    },
                     CancellationToken.None).ConfigureAwait(false);
             }
             catch (CatalogException ex)
@@ -172,6 +201,11 @@ public sealed class ManagedImporter : IManagedImporter
         {
             await AbandonAsync(vault, jobId, stagingPath, JobState.Failed, ex.Message).ConfigureAwait(false);
             throw;
+        }
+        catch (UnsafePathException ex)
+        {
+            await AbandonAsync(vault, jobId, stagingPath, JobState.Failed, ex.Message).ConfigureAwait(false);
+            throw new ImportException(ImportFailure.UnsafePath, ex.Message, ex);
         }
         catch (IOException ex) when (IsDiskFull(ex))
         {
@@ -256,36 +290,39 @@ public sealed class ManagedImporter : IManagedImporter
     }
 
     /// <summary>Moves the verified staging file into place, or deduplicates against a verified existing blob.</summary>
-    private async Task<bool> FinalizeAsync(VaultLayout vault, string stagingPath, ContentHash hash, long size)
+    private async Task<bool> FinalizeAsync(VaultLayout vault, OwnedDirectory staging, string stagingPath, ContentHash hash, long size)
     {
-        var blobPath = vault.BlobPath(hash);
-        Directory.CreateDirectory(Path.GetDirectoryName(blobPath)!);
+        // blobs\ab\cd is created and pinned; a link anywhere below the vault root is refused, never written through.
+        using var blobs = vault.OpenBlobDirectory(hash);
+        var blobName = hash.Value;
+        var blobPath = blobs.PathOf(blobName);
+        var stagingName = Path.GetFileName(stagingPath);
 
         if (File.Exists(blobPath))
         {
             if (await IsValidBlobAsync(blobPath, hash, size).ConfigureAwait(false))
             {
-                DeleteStaging(vault, stagingPath);
+                DeleteStaging(staging, stagingPath);
                 return true;
             }
 
             // Content-addressed data that no longer matches its address: keep it aside, never overwrite or delete.
-            Directory.CreateDirectory(vault.Quarantine);
+            using var quarantine = vault.OpenQuarantine();
             var quarantined = vault.QuarantinePathFor(hash, _clock.UtcNow);
-            File.Move(blobPath, quarantined);
+            blobs.MoveFile(blobName, quarantine, Path.GetFileName(quarantined), replace: false);
             _logger.LogWarning("Existing blob {Hash} failed verification and was moved to {Quarantine}", hash, quarantined);
         }
 
         try
         {
-            File.Move(stagingPath, blobPath, overwrite: false);
+            staging.MoveFile(stagingName, blobs, blobName, replace: false);
         }
-        catch (IOException) when (File.Exists(blobPath))
+        catch (IOException ex) when (ex is not UnsafePathException && File.Exists(blobPath))
         {
             // Another import stored the same content concurrently.
             if (await IsValidBlobAsync(blobPath, hash, size).ConfigureAwait(false))
             {
-                DeleteStaging(vault, stagingPath);
+                DeleteStaging(staging, stagingPath);
                 return true;
             }
 
@@ -311,7 +348,16 @@ public sealed class ManagedImporter : IManagedImporter
 
     private async Task AbandonAsync(VaultLayout vault, Guid jobId, string stagingPath, JobState state, string reason)
     {
-        DeleteStaging(vault, stagingPath);
+        try
+        {
+            using var staging = vault.OpenStaging(create: false);
+            DeleteStaging(staging, stagingPath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Includes a staging folder that is (now) a link: nothing is deleted through it; recovery reports it.
+            _logger.LogWarning(ex, "Staging file {Path} could not be removed; startup recovery will retry", stagingPath);
+        }
         try
         {
             await _journal.EndAsync(jobId, state, reason, CancellationToken.None).ConfigureAwait(false);
@@ -325,16 +371,17 @@ public sealed class ManagedImporter : IManagedImporter
     }
 
     /// <summary>Deletes only ArchiveX staging files, never anything else.</summary>
-    private void DeleteStaging(VaultLayout vault, string stagingPath)
+    private void DeleteStaging(OwnedDirectory staging, string stagingPath)
     {
-        if (!vault.IsStagingFile(stagingPath) || !File.Exists(stagingPath))
+        if (!VaultLayout.IsStagingName(Path.GetFileName(stagingPath))
+            || !string.Equals(Domain.Library.PathKey.From(Path.GetDirectoryName(stagingPath)!), Domain.Library.PathKey.From(staging.FullPath), StringComparison.Ordinal))
         {
             return;
         }
 
         try
         {
-            File.Delete(stagingPath);
+            staging.DeleteFile(Path.GetFileName(stagingPath));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

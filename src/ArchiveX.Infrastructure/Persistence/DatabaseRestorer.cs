@@ -3,6 +3,7 @@ using System.Text.Json;
 using ArchiveX.Application.Abstractions;
 using ArchiveX.Application.Jobs;
 using ArchiveX.Application.Persistence;
+using ArchiveX.Application.Security;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 
@@ -71,9 +72,27 @@ public static class DatabaseRestorer
             return new RestoreOutcome(false, name, preserved, message, now);
         }
 
+        // Phase 9: the marker is a file on disk and is not trusted blindly. Only a regular .db file inside the backups folder
+        // (as written and as resolved) is restored; a link or any other path is refused before anything is touched.
+        var backupCheck = PathPolicy.Check(marker.BackupPath);
+        if (!backupCheck.IsValid
+            || !string.Equals(Path.GetExtension(backupCheck.FullPath), ".db", StringComparison.OrdinalIgnoreCase)
+            || !PathPolicy.IsWithin(paths.DatabaseBackupsDirectory, backupCheck.FullPath!, allowEqual: false)
+            || (SafeFileSystem.TryGetFinalPath(backupCheck.FullPath!) is { } resolvedBackup
+                && SafeFileSystem.TryGetFinalPath(paths.DatabaseBackupsDirectory) is { } resolvedBackups
+                && !PathPolicy.IsWithin(resolvedBackups, resolvedBackup, allowEqual: false)))
+        {
+            return Fail("The scheduled backup is not a file in the ArchiveX backups folder. The current database was not changed.");
+        }
+
         if (!File.Exists(marker.BackupPath))
         {
             return Fail("The backup file no longer exists. The current database was not changed.");
+        }
+
+        if (SafeFileSystem.Inspect(marker.BackupPath).IsReparsePoint)
+        {
+            return Fail("The scheduled backup is a link. The current database was not changed.");
         }
 
         if (!string.Equals(DatabaseHealthService.Sha256Of(marker.BackupPath), marker.BackupSha256, StringComparison.Ordinal))
@@ -97,26 +116,33 @@ public static class DatabaseRestorer
         }
 
         SqliteConnection.ClearAllPools();
-        var moved = new List<(string From, string To)>();
+        var moved = new List<string>();
+        OwnedDirectory? library = null;
+        OwnedDirectory? keep = null;
         try
         {
-            Directory.CreateDirectory(preserved);
+            // Phase 9: library\ and library\preserved\<stamp>\ must be real folders; moves and deletes go by handle.
+            var (anchor, relative) = Anchor(paths, LibraryDirectory(paths));
+            library = OwnedDirectory.Open(anchor, relative, create: false);
+            keep = OwnedDirectory.Open(anchor, Path.Combine(relative, "preserved", Path.GetFileName(preserved)));
             foreach (var file in companions.Where(File.Exists))
             {
-                var target = Path.Combine(preserved, Path.GetFileName(file));
-                File.Move(file, target);
-                moved.Add((file, target));
+                library.MoveFile(Path.GetFileName(file), keep, Path.GetFileName(file), replace: false);
+                moved.Add(Path.GetFileName(file));
             }
 
             var incoming = database + ".restoring";
-            File.Copy(marker.BackupPath, incoming, overwrite: true);
+            library.DeleteFile(Path.GetFileName(incoming)); // a leftover (or a planted link) is removed as itself, never written through
+            File.Copy(marker.BackupPath, incoming, overwrite: false);
             if (!PassesIntegrityCheck(incoming, readOnly: false, out why))
             {
-                File.Delete(incoming);
+                SqliteConnection.ClearAllPools();
+                library.DeleteFile(Path.GetFileName(incoming));
                 throw new InvalidDataException("The copied backup failed its integrity check: " + why);
             }
 
-            File.Move(incoming, database);
+            SqliteConnection.ClearAllPools();
+            library.MoveFile(Path.GetFileName(incoming), library, Path.GetFileName(database), replace: false);
             logger.LogWarning("Database restored from {Backup}; the previous database was preserved in {Preserved}", marker.BackupPath, preserved);
             return new RestoreOutcome(true, name, preserved,
                 "The library database was restored from the backup. The previous database was kept in the preserved folder.", now);
@@ -125,16 +151,32 @@ public static class DatabaseRestorer
         {
             // Put everything back exactly as it was.
             SqliteConnection.ClearAllPools();
-            foreach (var (from, to) in moved.AsEnumerable().Reverse())
+            if (library is not null && keep is not null)
             {
-                if (!File.Exists(from) && File.Exists(to))
+                foreach (var file in moved.AsEnumerable().Reverse())
                 {
-                    File.Move(to, from);
+                    if (!library.FileExists(file) && keep.FileExists(file))
+                    {
+                        keep.MoveFile(file, library, file, replace: false);
+                    }
                 }
             }
 
             return Fail("The restore could not be completed and was rolled back: " + ex.Message, preserved);
         }
+        finally
+        {
+            keep?.Dispose();
+            library?.Dispose();
+        }
+    }
+
+    /// <summary>The data root as anchor and <paramref name="folder"/> relative to it (or the folder itself when outside).</summary>
+    internal static (string Anchor, string Relative) Anchor(IAppPaths paths, string folder)
+    {
+        var root = Path.GetFullPath(paths.Root);
+        var full = Path.GetFullPath(folder);
+        return PathPolicy.IsWithin(root, full, allowEqual: false) ? (root, Path.GetRelativePath(root, full)) : (full, string.Empty);
     }
 
     private static bool PassesIntegrityCheck(string path, bool readOnly, out string? problem)
