@@ -29,6 +29,12 @@ internal sealed class BackupStore
 
     public string Folder => _paths.DatabaseBackupsDirectory;
 
+    /// <summary>
+    /// Phase 10: the backups folder itself is a junction or symbolic link. Nothing is listed, restored, written or deleted through
+    /// it (writes are refused by <see cref="OwnedDirectory"/> anyway; this keeps reads and restores consistent with that).
+    /// </summary>
+    public bool FolderIsLink => Directory.Exists(Folder) && SafeFileSystem.Inspect(Folder).IsReparsePoint;
+
     public static string ManifestPathOf(string backupPath) => backupPath + ManifestSuffix;
 
     /// <summary>The origin recorded for <paramref name="reason"/> (the reason passed to backup creation).</summary>
@@ -96,7 +102,7 @@ internal sealed class BackupStore
     /// <summary>Regular <c>.db</c> files of the backups folder, newest first, with what their manifests say.</summary>
     public IReadOnlyList<BackupInfo> List(IReadOnlySet<string>? damagedInSession = null)
     {
-        if (!Directory.Exists(Folder))
+        if (!Directory.Exists(Folder) || FolderIsLink)
         {
             return [];
         }

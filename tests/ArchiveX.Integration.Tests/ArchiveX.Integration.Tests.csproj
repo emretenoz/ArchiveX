@@ -9,6 +9,8 @@
     <ProjectReference Include="..\..\src\ArchiveX.Storage\ArchiveX.Storage.csproj" />
     <ProjectReference Include="..\..\src\ArchiveX.Indexing\ArchiveX.Indexing.csproj" />
     <ProjectReference Include="..\..\src\ArchiveX.Preview\ArchiveX.Preview.csproj" />
+    <!-- Built first, not referenced: ProcessKillTests start it as a separate process and terminate it. -->
+    <ProjectReference Include="..\Helpers\ArchiveX.CrashHelper\ArchiveX.CrashHelper.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\SupportDatabase\**\*.cs" Link="SupportDatabase\%(RecursiveDir)%(Filename)%(Extension)" />

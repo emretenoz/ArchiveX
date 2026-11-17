@@ -9,5 +9,7 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="ArchiveX.Integration.Tests" />
+    <!-- Phase 10: the crash helper process uses the same internal fault-injection seams as the integration tests. -->
+    <InternalsVisibleTo Include="ArchiveX.CrashHelper" />
   </ItemGroup>
 </Project>

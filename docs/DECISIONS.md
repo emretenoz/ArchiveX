@@ -297,7 +297,7 @@ requests are persisted first, so a crash in between still honours them. Kinds wh
 database check) do not offer pause; cancel is the honest control.
 
 ### ADR-047 — Retry only what can succeed later; bounded and recorded
-**Date:** 2026-11-16 · **Status:** Accepted
+**Date:** 2026-11-16 · **Status:** Accepted (refined by ADR-077)
 **Decision:** `RetryPolicy` classifies by exception and Win32 code: sharing/lock violations, device not ready, busy database,
 timeouts and an unreachable vault are transient (exponential backoff 2 s · 2ⁿ ≤ 5 min, 2–3 attempts); disk full, access denied,
 invalid data and programming errors are permanent. Every attempt's failure is a `JobErrors` row; unit-level failures are
@@ -320,7 +320,7 @@ Duplicates are reported by SHA-256 equality only; a managed blob is one physical
 only non-destructive actions. A background-hashing option was not implemented.
 
 ### ADR-050 — Staged, verified, reversible database restore
-**Date:** 2026-11-16 · **Status:** Accepted
+**Date:** 2026-11-16 · **Status:** Accepted (extended by ADR-074, ADR-075)
 **Context:** Replacing a live SQLite database while connections are pooled is unsafe, and a restore that loses the current
 database cannot be undone.
 **Decision:** Backups are online backups converted to single-file (DELETE journal) and validated read-only (integrity_check,
@@ -554,3 +554,83 @@ timeout. A crashed worker yields "not supported" for that file and is restarted 
 in-process at first (they need UI-thread WinRT objects) and are reconsidered afterwards. No prototype was built in Phase 9.
 **Consequences:** Until Phase 13 the ADR-037 mitigations and the residual risk in docs/SECURITY.md §9 stand. Phase 13 must
 measure the thumbnail throughput impact (ADR-061).
+
+### ADR-074 — Catalog backups are staged, described by a manifest, and hold the database only
+**Date:** 2026-11-17 · **Status:** Accepted (extends ADR-050)
+**Context:** Backups were written straight to their final name with one blocking `BackupDatabase` call: a killed or failing
+backup could leave a half-written `.db` that looked like a backup, cancellation was impossible, and nothing on disk said what a
+file was or whether it had been validated.
+**Decision:** Copy with `sqlite3_backup_step` (1024 pages per step: bounded memory, cancellable, progress) into
+`<name>.db.partial`; switch to rollback-journal mode; flush; validate read-only (integrity, foreign keys, migration history and
+checksums, schema not newer, counts, SHA-256); only then rename to `<name>.db` (never replacing) and write
+`<name>.db.manifest.json` (format 1, `content = archivex-catalog-database`, `includesFileContent = false`). A copy that does not
+validate is discarded. Backups are serialized in-process, so any partial found when a backup starts was left by a kill and is
+removed. Pre-migration backups get an unvalidated manifest (a migration does not wait for a full check). The inventory lists
+regular `.db` files only, never opens or hashes them, and treats a manifest as a description, not a proof.
+**Consequences:** "Backup created" means validated and complete. The UI and docs state that a catalog backup does not contain
+file bytes; a full archive backup remains out of scope.
+
+### ADR-075 — Restore steps are journaled and resolved from on-disk evidence
+**Date:** 2026-11-17 · **Status:** Accepted (extends ADR-050)
+**Context:** The staged restore deleted its marker before moving the current database aside. A kill after that move left no
+marker and no database, and the next start would have created an empty library over the preserved one.
+**Decision:** Re-check the backup at apply time, including its migration history against this build (an older build may have
+been installed after scheduling). Write `library\restore-journal.json` (phase Preserving → Copying → Committed, the preserved
+folder name, whether a database existed) before moving anything; delete the marker only after the journal exists. At start-up an
+existing journal is resolved before anything else: committed → done; live database present and original not moved → nothing
+changed; original moved and a database in place → keep it only if it verifies, else set it aside as `failed-restore-archivex.db`
+and move the original back; live database missing → move the original back. A journal that cannot be read or names anything but
+a `before-restore-<UTC>` folder is not acted upon; if the database is missing the library is kept closed
+(`RestoreOutcome.KeepDatabaseClosed`) rather than replaced by an empty one. A verified safety backup of the current database is
+written when a restore is scheduled.
+**Consequences:** A kill at any restore step is recoverable without user action in every case the tests cover; the remaining
+case (an untrusted journal with the database missing) stops and explains the manual fix (`docs/BACKUP_RECOVERY.md` §4.1).
+
+### ADR-076 — A damaged database is detected before opening and never written to
+**Date:** 2026-11-17 · **Status:** Accepted
+**Context:** The migration runner opened any file whose schema rows were readable; a database with damaged pages was used and
+written to, and the routine check even recorded its findings inside the damaged file. A full `quick_check` costs ≈ 3 s at 1M
+items, too much for every start.
+**Decision:** Every start runs a probe that cannot write (no pooling, `query_only`, `SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE`): header,
+page count vs. file size, schema read. A deep check runs only with a reason: `library\session.json` left by a session that did not
+end cleanly, or `library\database-health.json` (damage recorded by a check). Confirmed damage keeps the library closed
+(`DatabaseFailureKind.Damaged`) and offers a restore from the newest verified backup; the restore preserves the damaged file. If
+no backup exists the user may explicitly keep using it after a copy is preserved (`preserved\damaged-<UTC>`). Checks on a closed
+or damaged database use the same write-free connection; damage findings are recorded only in the marker file. A record that a
+deep check does not confirm is cleared. Logical findings (foreign keys, search index) never close the library. No automatic
+repair.
+**Consequences:** No added start-up cost after a clean shutdown; hidden damage after a clean shutdown is found by the daily
+maintenance check and confirmed at the next start. Unreadable or locked files are `Storage` failures, never "damage".
+
+### ADR-077 — A full database drive is a classified disk-full error
+**Date:** 2026-11-17 · **Status:** Accepted (refines ADR-047)
+**Decision:** `SqliteExecutor` turns `SQLITE_FULL` into `DatabaseFullException` (an `IOException` with the disk-full HRESULT,
+after the transaction rolled back), so retry policy treats it as permanent and imports explain which drive is full at every
+commit point (journal start → "not started", verified mark → staging removed, catalog commit → catalog unchanged and the verified
+vault copy kept for reuse). Backup copying reports `SQLITE_FULL` the same way and leaves no backup.
+
+### ADR-078 — Backup retention is opt-in, confirmed and protects the newest verified backup
+**Date:** 2026-11-17 · **Status:** Accepted
+**Decision:** Library setting `backup.retention.keep_newest` (absent = keep every backup, the default; 1–100). It only shapes a
+proposal: **Clean up old backups…** lists the exact files, defaults to Cancel, re-plans at deletion time, re-validates the newest
+verified backup and deletes nothing if that fails. Never proposed: the newest verified backup, backups without an ArchiveX
+manifest, changed/damaged/newer backups, the backup of a scheduled restore; nothing at all while no verified backup exists.
+Deletion is by handle in the pinned backups folder; a backups folder that is a link is neither listed nor used for restore.
+**Consequences:** No silent deletion; at least one known-good backup is kept whenever one exists.
+
+### ADR-079 — Vault blobs are restored only from a user copy whose SHA-256 matches
+**Date:** 2026-11-17 · **Status:** Accepted (closes the Phase 6 open item "restore of individual vault files")
+**Decision:** A durable job (`JobKind.BlobRestore = 8`, Disk, not pausable, user-decided resume, one attempt) restores registered
+blobs whose file is missing or whose last verification found other bytes, from a folder the user picks: recursive, read-only, no
+links followed, ≤ 2,000,000 files, candidates by size then SHA-256 (each hashed once). The importer's own staging, re-read
+verification and finalization are reused (a damaged blob goes to quarantine). Unmatched blobs are reported as not recoverable
+from that folder. A folder overlapping the vault is refused.
+**Consequences:** Restoring bytes never relies on names or sizes alone; the catalog is not changed except the verification status.
+
+### ADR-080 — Crash recovery is tested with real process termination in a helper process
+**Date:** 2026-11-17 · **Status:** Accepted
+**Decision:** `tests\Helpers\ArchiveX.CrashHelper` (not a test project; refuses any folder outside `%TEMP%\ArchiveX.Tests`) runs one
+operation on a synthetic library and announces when it reached a point; `ProcessKillTests` kill it with `Process.Kill` and check
+recovery. In-process simulations (an exception no cleanup code catches, as in Phase 6) cover every step deterministically;
+the helper confirms the important ones with the OS closing handles. Opt-in endurance tests repeat kills and restarts.
+**Consequences:** Evidence is for process termination only; power loss is explicitly not claimed (`docs/BACKUP_RECOVERY.md` §10).

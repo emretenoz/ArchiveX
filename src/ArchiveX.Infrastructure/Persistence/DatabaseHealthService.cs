@@ -358,9 +358,9 @@ public sealed class DatabaseHealthService : IDatabaseHealth, IDisposable
         }
 
         var full = Path.GetFullPath(validation.Path);
-        if (!IsInBackupsFolder(full))
+        if (!IsInBackupsFolder(full) || _store.FolderIsLink)
         {
-            throw new InvalidOperationException("Only backups inside the ArchiveX backups folder can be restored.");
+            throw new InvalidOperationException("Only backups inside the ArchiveX backups folder (a real folder, not a link) can be restored.");
         }
 
         var current = await Task.Run(() => Sha256Of(full), cancellationToken).ConfigureAwait(false);

@@ -258,3 +258,26 @@ Measured 2026-11-17 on the same machine, Release, default sizes (`Invoke-Archive
   `ThumbnailCacheBenchmarks` halves the limit to about 12 MiB, which the 64 MiB minimum (`AppSettings`) clamps back to 64 MiB,
   so the trim step removes nothing and `Assert.True(removed > 0)` fails. The 100k run used in §7 is not affected. Left for a
   benchmark fix outside this phase.
+
+## 13. Phase 10 (reliability and recovery) impact
+
+Measured 2026-11-17 on the same machine, Debug test build, warm OS cache, single runs (indicative). Recovery numbers come from
+the opt-in `RecoveryEnduranceTests` (`ARCHIVEX_STRESS=1`); the scan check from `ScanBenchmarks` (`ARCHIVEX_BENCH=1`).
+
+| Scenario | Result | Note |
+|---|---:|---|
+| Start-up probe after a clean exit, 100k-item catalog | 34 ms (median of 5) | header, page count, schema read; the whole initialization took 67 ms |
+| Start-up deep check after an unexpected end, 100k items | 433 ms (`quick_check`) | only after a crash/kill or a recorded damage (ADR-076); ≈ 3 s at 1M (Phase 6 measurement) |
+| Backup + validation, 100k items (171 MiB) | 2.6 s | page-by-page copy; managed heap grew 1 MiB (streamed, not buffered) |
+| Restore preview (validation + comparison), 100k items | 2.2 s | hashing + `integrity_check` of the backup |
+| Catalog vs. storage comparison, 100k items | 0.6 s | presence checks only |
+| Backup, ~2,000-item catalog | 99 ms median / 99 ms p95 (25 cycles) | |
+| Initial scan, 20k files | 3,966 ms (5,050 files/s) | Phase 8 after: 5,325 files/s; Phase 9 run: 6,376 ms — run-to-run noise, scanner unchanged |
+| Unchanged rescan / changed rescan, 20k files | 275 / 444 ms | Phase 9 run: 417 / 577 ms |
+| Search while a rescan runs, 20k files | p50 7.3 ms, p95 9.3 ms | |
+
+- The only change on a hot path is a `try`/`catch` around every write transaction (`SQLITE_FULL` → `DatabaseFullException`),
+  which costs nothing unless an exception is thrown; catalog queries and the scan pipeline are unchanged, so the catalog
+  benchmarks were not re-run.
+- The start-up probe adds about 34 ms per start (one extra non-pooled open); acceptable for its purpose.
+- Backups no longer block: they run page by page (1024 pages per step) and can be cancelled between steps.

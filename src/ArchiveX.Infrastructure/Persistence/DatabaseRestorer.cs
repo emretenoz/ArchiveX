@@ -143,9 +143,9 @@ public static partial class DatabaseRestorer
             return Fail("The backup file no longer exists. The current database was not changed.");
         }
 
-        if (SafeFileSystem.Inspect(marker.BackupPath).IsReparsePoint)
+        if (SafeFileSystem.Inspect(marker.BackupPath).IsReparsePoint || SafeFileSystem.Inspect(paths.DatabaseBackupsDirectory).IsReparsePoint)
         {
-            return Fail("The scheduled backup is a link. The current database was not changed.");
+            return Fail("The scheduled backup (or the backups folder) is a link. The current database was not changed.");
         }
 
         if (!string.Equals(DatabaseHealthService.Sha256Of(marker.BackupPath), marker.BackupSha256, StringComparison.Ordinal))

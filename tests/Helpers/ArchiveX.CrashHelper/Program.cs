@@ -1,0 +1,215 @@
+using System.Globalization;
+using ArchiveX.Application;
+using ArchiveX.Application.Abstractions;
+using ArchiveX.Application.Catalog;
+using ArchiveX.Application.Integrity;
+using ArchiveX.Application.Persistence;
+using ArchiveX.Application.Storage;
+using ArchiveX.Infrastructure;
+using ArchiveX.Infrastructure.Paths;
+using ArchiveX.Infrastructure.Persistence;
+using ArchiveX.Infrastructure.Persistence.Migrations;
+using ArchiveX.Storage;
+using ArchiveX.Storage.Import;
+using ArchiveX.Storage.Vault;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace ArchiveX.CrashHelper;
+
+/// <summary>
+/// Usage: <c>ArchiveX.CrashHelper &lt;scenario&gt; &lt;data root&gt; [argument]</c>. Prints progress lines on stdout and then
+/// blocks (or keeps working) until the test kills the process. Scenarios: commit-loop, backup, restore &lt;step&gt;,
+/// import &lt;file&gt;, finalize &lt;file&gt;.
+/// </summary>
+internal static class Program
+{
+    public static async Task<int> Main(string[] args)
+    {
+        if (args.Length < 2)
+        {
+            Console.Error.WriteLine("usage: ArchiveX.CrashHelper <scenario> <data root> [argument]");
+            return 2;
+        }
+
+        // Safety: synthetic test folders only, never a real profile.
+        var root = Path.GetFullPath(args[1]);
+        var testRoot = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "ArchiveX.Tests"));
+        if (!root.StartsWith(testRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+        {
+            Console.Error.WriteLine("refusing to run outside " + testRoot);
+            return 3;
+        }
+
+        var paths = new AppPaths(root);
+        paths.EnsureDirectories();
+        switch (args[0])
+        {
+            case "commit-loop":
+                await CommitLoopAsync(paths);
+                return 0;
+            case "backup":
+                await BackupAsync(paths);
+                return 0;
+            case "restore":
+                await RestoreAsync(paths, args[2]);
+                return 0;
+            case "import":
+                await ImportAsync(paths, args[2], blockAfterFinalize: false);
+                return 0;
+            case "finalize":
+                await ImportAsync(paths, args[2], blockAfterFinalize: true);
+                return 0;
+            default:
+                Console.Error.WriteLine("unknown scenario " + args[0]);
+                return 2;
+        }
+    }
+
+    private static async Task<ServiceProvider> OpenAsync(AppPaths paths, ImporterHooks? hooks = null)
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddArchiveXInfrastructure(paths).AddArchiveXApplication().AddArchiveXStorage();
+        if (hooks is not null)
+        {
+            services.Replace(ServiceDescriptor.Singleton(sp => new ManagedImporter(
+                sp.GetRequiredService<IManagedStorageLocation>(), sp.GetRequiredService<IImportJournal>(), sp.GetRequiredService<IContentHasher>(),
+                sp.GetRequiredService<IClock>(), NullLogger<ManagedImporter>.Instance, hooks, sp.GetRequiredService<BlobGate>())));
+        }
+
+        var provider = services.BuildServiceProvider();
+        var database = provider.GetRequiredService<ILibraryDatabase>();
+        await database.InitializeAsync();
+        if (database.State != DatabaseState.Ready)
+        {
+            throw new InvalidOperationException("library not ready: " + database.FailureReason);
+        }
+
+        return provider;
+    }
+
+    private static void Say(string line) => Console.Out.WriteLine(line);
+
+    private static void Hang(string line)
+    {
+        Say(line);
+        Thread.Sleep(Timeout.Infinite);
+    }
+
+    /// <summary>Commits one item per transaction forever, announcing each commit after it returned.</summary>
+    private static async Task CommitLoopAsync(AppPaths paths)
+    {
+        var provider = await OpenAsync(paths);
+        var catalog = provider.GetRequiredService<ILibraryCatalog>();
+        var existing = await catalog.CountItemsAsync(new ItemQuery());
+        for (var i = (int)existing; ; i++)
+        {
+            await catalog.AddItemAsync(new NewLibraryItem($"item-{i:D6}.txt", i) { Description = "crash test " + i },
+                new NewReferencedLocation(Path.Combine(paths.Root, "files", $"item-{i:D6}.txt"), i));
+            Say("COMMITTED " + (i + 1).ToString(CultureInfo.InvariantCulture));
+        }
+    }
+
+    /// <summary>Seeds a catalog, then starts a backup that stops (alive) in the middle of copying pages.</summary>
+    private static async Task BackupAsync(AppPaths paths)
+    {
+        var provider = await OpenAsync(paths);
+        var catalog = provider.GetRequiredService<ILibraryCatalog>();
+        for (var i = 0; i < 300; i++)
+        {
+            await catalog.AddItemAsync(new NewLibraryItem($"b-{i}.txt", i) { Description = new string('x', 400) }, new NewReferencedLocation(Path.Combine(paths.Root, "files", $"b-{i}.txt"), i));
+        }
+
+        var health = (DatabaseHealthService)provider.GetRequiredService<IDatabaseHealth>();
+        health.BackupHooks = new BackupHooks { PagesPerStep = 1, AfterStep = pages => { if (pages == 5) { Hang("BACKUP-COPYING"); } } };
+        await health.CreateVerifiedBackupAsync("manual", null, CancellationToken.None);
+        Say("BACKUP-DONE");
+    }
+
+    /// <summary>Prepares a scheduled restore, closes the library like a restart, and applies it, stopping at <paramref name="step"/>.</summary>
+    private static async Task RestoreAsync(AppPaths paths, string step)
+    {
+        var provider = await OpenAsync(paths);
+        var catalog = provider.GetRequiredService<ILibraryCatalog>();
+        for (var i = 0; i < 20; i++)
+        {
+            await catalog.AddItemAsync(new NewLibraryItem($"r-{i}.txt", i), new NewReferencedLocation(Path.Combine(paths.Root, "files", $"r-{i}.txt"), i));
+        }
+
+        var health = provider.GetRequiredService<IDatabaseHealth>();
+        var backup = await health.CreateVerifiedBackupAsync("manual");
+        for (var i = 20; i < 22; i++)
+        {
+            await catalog.AddItemAsync(new NewLibraryItem($"r-{i}.txt", i), new NewReferencedLocation(Path.Combine(paths.Root, "files", $"r-{i}.txt"), i));
+        }
+
+        await health.ScheduleRestoreAsync(backup);
+        await provider.DisposeAsync();
+        SqliteConnection.ClearAllPools();
+        Say("SCHEDULED");
+        DatabaseRestorer.ApplyPendingRestore(paths, DateTimeOffset.UtcNow, NullLogger.Instance, EmbeddedMigrations.All,
+            new RestoreHooks { At = s => { if (s == step) { Hang("AT " + s); } } });
+        Say("RESTORE-DONE");
+    }
+
+    /// <summary>Imports a file and stops (alive) either during the copy or after the blob is in place but before the catalog commit.</summary>
+    private static async Task ImportAsync(AppPaths paths, string file, bool blockAfterFinalize)
+    {
+        var hooks = blockAfterFinalize
+            ? new ImporterHooks { AfterFinalize = _ => Hang("FINALIZED") }
+            : new ImporterHooks { CreateStaging = (path, size) => new HangingStream(ManagedImporter.DefaultCreateStaging(path, size)) };
+        var provider = await OpenAsync(paths, hooks);
+        await provider.GetRequiredService<IManagedImporter>().ImportAsync(new ImportRequest(file));
+        Say("IMPORT-DONE");
+    }
+
+    /// <summary>Writes the first buffer to disk, announces it, then blocks forever (the kill arrives mid-copy).</summary>
+    private sealed class HangingStream(Stream inner) : Stream
+    {
+        private bool _wrote;
+
+        public override bool CanRead => false;
+
+        public override bool CanSeek => inner.CanSeek;
+
+        public override bool CanWrite => true;
+
+        public override long Length => inner.Length;
+
+        public override long Position { get => inner.Position; set => inner.Position = value; }
+
+        public override void Flush() => inner.Flush();
+
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        public override long Seek(long offset, SeekOrigin origin) => inner.Seek(offset, origin);
+
+        public override void SetLength(long value) => inner.SetLength(value);
+
+        public override void Write(byte[] buffer, int offset, int count) => inner.Write(buffer, offset, count);
+
+        public override async ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            await inner.WriteAsync(buffer, cancellationToken);
+            if (!_wrote)
+            {
+                _wrote = true;
+                inner.Flush();
+                Hang("COPYING");
+            }
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                inner.Dispose();
+            }
+
+            base.Dispose(disposing);
+        }
+    }
+}

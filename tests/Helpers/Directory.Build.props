@@ -1,0 +1,7 @@
+<Project>
+  <!--
+    Helper programs used by tests (not test projects themselves): only the repository-wide settings apply, not the
+    xunit/test-project settings from tests\Directory.Build.props.
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)..\..\Directory.Build.props" />
+</Project>

@@ -89,7 +89,11 @@ Every operation that writes, moves or deletes goes through `PathPolicy` (lexical
 | Import recovery | staging files | exact staging name form; pinned `staging` | staging that is a link: nothing deleted, reported |
 | Temporary-data cleanup | staging files, open copies | re-validated per item, by handle | link folders skipped; a GUID folder swapped for a link is not entered |
 | Thumbnail cache store / trim / clear | cache entry files | key format + `OwnedDirectory` bucket | bucket that is a link refused |
-| Database backup | backup file | `PathPolicy`; backups folder pinned | `library\backups` that is a link refused |
+| Database backup | `*.db.partial`, `*.db`, manifest | `PathPolicy`; backups folder pinned; partial removed by handle; rename by handle (Phase 10) | `library\backups` that is a link refused; not listed, not restored from (Phase 10) |
+| Backup retention / partial cleanup (Phase 10) | deletes old backups + manifests, stale partials | re-planned at deletion; only `.db`/partial names directly in the backups folder; size must match; protected backup re-validated | by handle in the pinned folder; a link folder is never used |
+| Blob restore from a user copy (Phase 10) | staging file, blob, quarantine move | copy folder: `PathPolicy`, must not overlap the vault (resolved); candidate accepted only by SHA-256; writes as "copy into vault" | links in the copy folder not followed; vault rules as above |
+| Damage acceptance (Phase 10) | copy of the database files into `preserved\damaged-<UTC>` | `OwnedDirectory` (`CreateNew`) | link refused |
+| Library markers (Phase 10) | `session.json`, `database-health.json`, `restore-journal.json`, outcome | written via `OwnedDirectory` (temp + rename); read with a size cap; contents treated as data | `library` that is a link refused |
 | Restore (start-up) | moves live DB into `preserved\…`, copies backup in | marker path: regular `.db` inside backups (written and resolved), not a link; folders pinned; moves by handle | link refused |
 | Diagnostics export | report file | `PathPolicy`; not a folder; temp file + rename | destination chosen by the user |
 
@@ -189,3 +193,22 @@ encryption is deferred with a design sketch and its costs in ADR-072. Incomplete
   shown as "�".
 - Redacted diagnostic reports no longer contain folder/file names below referenced folders or the profile, nor hashes.
 - "Open with" copies of downloaded files carry their Mark-of-the-Web again.
+
+## 12. Recovery and security (Phase 10)
+
+Recovery runs early (at start-up) and with ArchiveX's full rights, so it is held to the same rules as everything else — not
+trusted because of when it runs:
+- **Recovery records are data.** `restore-pending.json`, `restore-journal.json`, `database-health.json`, `session.json` and backup
+  manifests are size-capped, parsed defensively and validated before use. A restore journal is acted upon only when it names an
+  ArchiveX `before-restore-<UTC>` folder; otherwise nothing is moved (and the library stays closed rather than being recreated
+  empty). A manifest only describes a backup; restorability is always decided by validating the file itself.
+- **No writes through links.** Backups, partial-file cleanup, retention, the restore and the damaged-database copy go through
+  `OwnedDirectory`; a backups folder that is a link is neither listed nor restored from (ADR-078). The blob restore reads the
+  user's copy without following links and writes only through the vault rules of §5.
+- **No arbitrary deletion.** Retention and cleanup delete only names of their own form, directly inside the backups folder, after
+  re-planning; the newest verified backup is re-validated first. Nothing outside ArchiveX's folders is deleted by any recovery path.
+- **A damaged database is never written** (ADR-076), and recovery never repairs data automatically.
+- **Diagnostics stay redacted:** the new recovery section carries counts and redacted messages only.
+- Tests: `RecoverySecurityTests` (junction as backups folder, traversal/device/system paths in a scheduled restore, retention and
+  partial-cleanup name rules, redaction of recovery diagnostics), `BackupRestoreTests` (untrusted journal), `BlobRestoreTests`
+  (links in the copy folder, vault as source).

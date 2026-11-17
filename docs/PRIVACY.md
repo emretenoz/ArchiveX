@@ -1,6 +1,6 @@
 # ArchiveX data handling and privacy statement
 
-Status: Phase 9 (2026-11-17). This describes what the current code does; it is checked against the code, not a promise for
+Status: Phase 10 (2026-11-17). This describes what the current code does; it is checked against the code, not a promise for
 future features. Security model: [SECURITY.md](SECURITY.md).
 
 ## 1. In short
@@ -20,8 +20,8 @@ future features. Security model: [SECURITY.md](SECURITY.md).
 | Activity history | Short messages naming files and folders (imports, scans, moves, restores) | database | Until the folder is deleted |
 | Background jobs | Job kind, state, progress, error text (may contain paths), the files of an import batch | database | Completed jobs 90 days; failed and cancelled jobs are kept |
 | Import journal | Source path and staging path of each import | database | With the catalog |
-| Database backups | A full copy of the catalog | `library\backups\` | Until you delete them (ArchiveX never deletes backups) |
-| Preserved databases | The catalog that a restore replaced | `library\preserved\before-restore-…\` | Until you delete them |
+| Database backups | A full copy of the catalog (no file bytes) and a small description file (`.manifest.json`: hash, size, schema, counts, ArchiveX version — no names) | `library\backups\` | Until you delete them. ArchiveX deletes a backup only when you run the retention cleanup you configured and confirm the list (off by default; the newest verified backup and backups you placed are never removed) |
+| Preserved databases | The catalog that a restore replaced; a copy of a damaged catalog you chose to keep using | `library\preserved\before-restore-…\`, `damaged-…\` | Until you delete them |
 | Managed vault | Exact copies of imported files | `<vault>\blobs\…`, `quarantine\` | Until the item is removed and its blob reclaimed |
 | Thumbnails | Small images derived from your files (also of referenced files) | `cache\thumbnails\` | Size-limited (setting); clearable from Settings/Recovery |
 | "Open with" copies | A read-only copy of a vault file you opened with another app | `cache\open\<id>\` | Removed after one day |
@@ -39,7 +39,9 @@ album art (ARCHITECTURE §10.7). PDF passwords you type are used once and never 
   Diagnostics page shows them; you can delete them at any time.
 - **Diagnostic reports are meant for sharing** and are redacted by default (ADR-052, ADR-068):
   - included: versions, Windows and runtime description, database state and checks, counts (items, blobs, jobs, sources),
-    sizes, free space, recent failures with their redacted error text;
+    sizes, free space, recent failures with their redacted error text; since Phase 10 a recovery section (backup counts and
+    sizes, retention setting, recorded damage with redacted messages, last restore result with counts only — never the hashes
+    of missing files or folder names);
   - replaced: known folders by `<data>`, `<vault>`, `<source-N>`, `%USERPROFILE%`; **nothing you named below them is kept**
     (only standard profile folders such as `Documents` and ArchiveX's own folder names); any other path by `<path>`; the
     Windows user name by `<user>`; hashes by `<hash>`;

@@ -1,6 +1,6 @@
 # ArchiveX Architecture
 
-Status: living document. Last updated: 2026-11-17 (Phase 9).
+Status: living document. Last updated: 2026-11-17 (Phase 10).
 
 ArchiveX is a local-first digital asset management and archival application for Windows.
 It manages two kinds of content in one library:
@@ -78,9 +78,10 @@ ArchiveX/
 | UI preferences | `<root>\settings.json` (+ `.bak` previous version, `.corrupt-<UTC stamp>` quarantined files) |
 | Logs | `<root>\logs\archivex-YYYYMMDD.log` (14 files retained, 20 MB roll) |
 | Library database | `<root>\library\archivex.db` (SQLite, WAL) |
-| DB backups | `<root>\library\backups\` (before every migration, before a search index rebuild, and on request; never overwritten) |
-| Staged restore | `<root>\library\restore-pending.json` (scheduled, confirmed restore) and `restore-outcome.json` (last result) |
-| Preserved databases | `<root>\library\preserved\before-restore-<UTC>\` (the database replaced by a restore; never deleted by ArchiveX) |
+| DB backups | `<root>\library\backups\*.db` + `*.db.manifest.json` (before every migration, before a search index rebuild, before a restore, and on request; never overwritten; `*.db.partial` while being written). Catalog only — no file bytes (`docs/BACKUP_RECOVERY.md`) |
+| Staged restore | `<root>\library\restore-pending.json` (scheduled, confirmed restore), `restore-journal.json` (steps of a restore in progress, Phase 10) and `restore-outcome.json` (last result + storage comparison) |
+| Preserved databases | `<root>\library\preserved\before-restore-<UTC>\` (the database replaced by a restore, plus `failed-restore-archivex.db` if a restored copy did not verify) and `damaged-<UTC>\` (copy made before keeping a damaged database); never deleted by ArchiveX |
+| Session and damage markers | `<root>\library\session.json` (exists while the library is open; left behind = unexpected end) and `database-health.json` (recorded damage, ADR-076) |
 | Managed vault | `<root>\vault` by default (`blobs/`, `staging/`, `quarantine/`); user-configurable while empty |
 | Thumbnail cache | `<root>\cache\thumbnails\ab\<key>.axt` — derived data, size-limited (setting), safe to delete |
 | "Open with" copies of vault items | `<root>\cache\open\<guid>\<item name>` — read-only, removed after one day |
@@ -337,6 +338,12 @@ Enum numeric values that are persisted are pinned by `EnumContractTests`.
   vault drive is simulated by moving the vault folder away; database corruption overwrites pages of a disposable copy.
   `ReliabilityPerformanceMeasurements` covers verification, duplicates, queue/cancel latency, checks at 100k items, and a
   1,000,000-item run when `ARCHIVEX_STRESS=1`.
+- Phase 10 (ADR-080): deterministic fault injection at every commit point of §11.9 — hooks that throw an exception no cleanup
+  code catches (a "kill"), failing streams (disk full, device not ready, failed flush), `PRAGMA max_page_count` through
+  `SqliteConnectionFactory.OnOpen` (a real `SQLITE_FULL`), a delegating journal, tampered marker/journal files, junctions — plus
+  real process termination: `ProcessKillTests` start `tests\Helpers\ArchiveX.CrashHelper` (refuses folders outside
+  `%TEMP%\ArchiveX.Tests`) and `Process.Kill` it at announced points. `RecoveryEnduranceTests` (opt-in, `ARCHIVEX_STRESS=1`,
+  `ARCHIVEX_RECOVERY_CYCLES`) repeat backup/restore cycles, interrupted imports, real kills and backups during scans.
 
 ## 10. Preview and media (Phase 5)
 
@@ -485,6 +492,7 @@ Imports resume only when the user says so (Recovery page): the source drive may 
 | DatabaseCheck | CPU | no | automatic | `database` | quick / full |
 | SearchIndexRebuild | CPU | no | automatic | `database` | verified backup first, full check after |
 | CacheMaintenance | CPU | no | automatic | `cache` | thumbnail trim + old "open with" copies |
+| BlobRestore (Phase 10) | Disk | no | user decision | — | from a user-picked copy, SHA-256 verified (ADR-079); one attempt |
 
 Thumbnail generation stays on demand (the cache is disposable and generations are already deduplicated and cancellable);
 text/metadata extraction into `content.text` has no extractor yet. Neither is a durable job.
@@ -520,6 +528,14 @@ Verification never writes to the vault: damaged blobs are left exactly where the
   The outcome is shown on the Recovery page and recorded as activity. Vault files imported after the backup stay in the vault
   and are reported as unregistered by the next verification.
 - Repairs never run on their own. The only repair (search index rebuild) writes a verified backup first.
+- Phase 10 (ADR-074 … ADR-078, `docs/BACKUP_RECOVERY.md`): backups are copied page by page into `*.db.partial` (cancellable,
+  progress), validated, then renamed and described by a manifest; the inventory shows origin, status and the protected newest
+  verified backup. Restore gets a preview against the current catalog, a verified safety backup when scheduled, a re-check of
+  the migration history at apply time, and `restore-journal.json` so a kill at any step is finished or rolled back at the next
+  start (never an empty library in place of a moved one). After a restore the catalog is compared with storage (presence only).
+  A start-up probe that cannot write (deep check only after an unexpected end or recorded damage) keeps a damaged database
+  closed and offers a restore. `SQLITE_FULL` is a classified disk-full error. Retention is opt-in and confirmed. Damaged or
+  missing vault blobs can be restored from a user copy (SHA-256 verified job).
 
 ### 11.4 Duplicate detection
 Candidates: referenced locations of non-trashed items, available, size > 0, whose size equals another live referenced copy or
@@ -568,6 +584,36 @@ becomes `<path>`; below `%USERPROFILE%` only standard folder names; below `<data
 | Error text | job error 2000 chars, activity 1000 / 2000 chars |
 | Completed jobs | pruned after 90 days (failed/cancelled are kept) |
 | Shutdown | 5 s for jobs, then 5 s for the host |
+| Backup copy (Phase 10) | 1024 pages per `sqlite3_backup_step` (≈ 4 MiB), busy retries ≤ 200 × 25 ms |
+| Blob restore (Phase 10) | ≤ 2,000,000 files examined in the copy folder; each candidate hashed once |
+| Marker / manifest files | ≤ 256 KiB / 64 KiB read; larger files are ignored |
+
+### 11.9 Commit-point inventory (Phase 10)
+SQLite and the file system cannot share a transaction, so every multi-step write is a sequence of durable states; each row says
+what is on disk after the step and what the next start does when the process is killed there. "Tested" names the test that
+kills (or fails) at that point: in-process (I) or real process kill (P).
+
+| Operation | Step (durable after) | If killed / failing here | Tested |
+|---|---|---|---|
+| **Managed import** | 0. validation (nothing written) | nothing to do | `StorageFailureTests` (journal start fails: no row written) |
+| | 1. journal row `Running` | row → Interrupted; nothing else exists | I `StorageFailureTests` |
+| | 2. `staging\<guid>.partial` written + flushed | staging removed, row → Interrupted | P `ProcessKillTests` (import), I `TerminationRecoveryTests` |
+| | 3. hash recorded (verified) | staging removed, row → Interrupted | I `StorageFailureTests` (verified mark fails) |
+| | 4. rename staging → `blobs\ab\cd\<hash>` (or dedup / quarantine) | blob kept (re-used by the next import, reported unregistered meanwhile), row → Interrupted | P `ProcessKillTests` (finalize), I `StorageFailureTests` |
+| | 5. one transaction: blob row, item, location, search document, journal `Completed`, activity | complete; a disk-full error rolls the whole transaction back | P commit loop; I `StorageFailureTests` (real `SQLITE_FULL`) |
+| | 6. batch checkpoint | journal shows the file committed: resume skips it | I `TerminationRecoveryTests` |
+| **Scan batch** | each batch of ≤ 500 changes is one transaction; reconciliation only after a complete walk | scan re-runs automatically and converges | Phase 8 `StressTests` (random cancellation) |
+| **Job state** | each transition is one conditional `UPDATE` | `Running` → Interrupted at start, re-queued per kind | Phase 6 job tests |
+| **Migration** | backup (staged, manifest) → each migration + bookkeeping in one transaction | rolled back by SQLite; re-run at the next start | `MigrationRunnerTests`, `UpgradeSafetyTests` |
+| **Catalog backup** | 1. `*.db.partial` pages copied → 2. journal mode → 3. flush → 4. validation | only a partial: never listed, removed by the next backup | P `ProcessKillTests` (backup), I cancel / disk full |
+| | 5. rename to `*.db` → 6. manifest | between 5 and 6: a `.db` without manifest = "not verified yet", validated on demand | analysis |
+| **Schedule restore** | safety backup (as above) → `restore-pending.json` (temp + rename) | no marker: nothing scheduled (the safety backup is just another backup) | analysis |
+| **Apply restore** | journal `Preserving` → current files moved to `preserved\…` → journal `Copying` → `.restoring` copied, flushed, verified → renamed into place → journal `Committed` → outcome → journal removed | resolved from evidence (`docs/BACKUP_RECOVERY.md` §4.1) | P + I at every step (`ProcessKillTests`, `BackupRestoreTests`) |
+| **Blob restore** | staging copy → re-read hash → finalize (quarantine damaged) → verification status | stray staging removed at start; blob old or new, never partial; status corrected by the next verification | I `BlobRestoreTests`, `StorageFailureTests` |
+| **Retention** | per backup: `.db` deleted by handle, then its manifest | an orphan manifest is ignored (it no longer names an existing file) | analysis |
+| **Damage acceptance** | copy of `.db/-wal/-shm` to `preserved\damaged-<UTC>` → record accepted | record not accepted: the library stays closed; the copy is kept | analysis |
+| **Thumbnail entry** | temp file → rename | stray temp files removed at start; damaged entries are misses | Phase 5 `ThumbnailCacheTests` |
+| **Marker / settings files** | temp file (flushed) → rename | old version kept | analysis |
 
 ## 12. Distribution and release (Phase 7)
 
@@ -597,9 +643,12 @@ precedence) and maps them to four-part MSIX versions. At startup, before the dat
 ```
 App.OnLaunched → host start → DataCompatibilityService.Check(version, supported schema)
       ├─ BlockedNewerData → LibraryDatabase.RefuseToOpen(explanation)  (no restore, no migration, no writes)
-      └─ otherwise        → scheduled restore → LibraryDatabase.InitializeAsync (backup → migrations)
+      └─ otherwise        → interrupted/scheduled restore (journal, ADR-075; may keep the library closed)
+                             → LibraryDatabase.InitializeAsync: probe (deep after an unexpected end / recorded damage, ADR-076)
+                               → backup → migrations → session.json
                              → RecordOpened(version, schema)  → archivex-data.json
 ```
+Closing the window stops the jobs, then removes `session.json` (clean end).
 `MigrationRunner` remains the final guard (never modifies a newer or altered schema).
 
 ### 12.4 Release pipeline and CI

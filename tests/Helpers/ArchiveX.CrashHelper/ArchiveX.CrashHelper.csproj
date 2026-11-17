@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Phase 10: a separate process that performs one ArchiveX operation on a synthetic library and announces when it reached a
+    chosen point, so tests can terminate it for real (Process.Kill) and check recovery in a fresh process state.
+    Never run against a real data folder: it only accepts a folder under %TEMP%\ArchiveX.Tests.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>false</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\ArchiveX.Infrastructure\ArchiveX.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\src\ArchiveX.Storage\ArchiveX.Storage.csproj" />
+  </ItemGroup>
+</Project>
