@@ -27,6 +27,41 @@
                Message="{x:Bind ViewModel.RecoveryNotice, Mode=OneWay}" />
       <ProgressBar IsIndeterminate="True" Visibility="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
 
+      <!-- Phase 11: first-run guidance (shown while the library is empty or has no folder; can be hidden). -->
+      <Border Style="{StaticResource CardStyle}" Margin="0,12,0,0" Padding="20" Visibility="{x:Bind ViewModel.ShowGettingStarted, Mode=OneWay}">
+        <StackPanel Spacing="12">
+          <TextBlock x:Uid="Start_Title" Style="{StaticResource SubtitleTextBlockStyle}" />
+          <TextBlock x:Uid="Start_Intro" Style="{StaticResource MutedBodyStyle}" />
+          <Grid ColumnSpacing="16" RowSpacing="12">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Spacing="4">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <FontIcon Glyph="&#xE7B8;" FontSize="16" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                <TextBlock x:Uid="Start_ManagedTitle" Style="{StaticResource BodyStrongTextBlockStyle}" />
+              </StackPanel>
+              <TextBlock x:Uid="Start_ManagedText" TextWrapping="Wrap" />
+              <Button x:Uid="Start_Import" Margin="0,4,0,0" Click="OnStartImportClick" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="4">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <FontIcon Glyph="&#xE8B7;" FontSize="16" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                <TextBlock x:Uid="Start_ReferencedTitle" Style="{StaticResource BodyStrongTextBlockStyle}" />
+              </StackPanel>
+              <TextBlock x:Uid="Start_ReferencedText" TextWrapping="Wrap" />
+              <Button x:Uid="Start_AddFolder" Margin="0,4,0,0" Style="{StaticResource AccentButtonStyle}" Click="OnStartAddFolderClick" />
+            </StackPanel>
+          </Grid>
+          <TextBlock x:Uid="Start_Hint" Style="{StaticResource CardLabelStyle}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button x:Uid="Start_Backup" Click="OnOpenRecoveryClick" />
+            <HyperlinkButton x:Uid="Start_Hide" Click="OnHideStartClick" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
       <!-- Statistic tiles: real catalog numbers, or an em dash when unavailable. -->
       <Grid ColumnSpacing="12" RowSpacing="12" Margin="0,12,0,0">
         <Grid.ColumnDefinitions>
@@ -89,11 +124,38 @@
         <StackPanel Grid.Column="1">
           <TextBlock x:Uid="Dashboard_JobsHeader" Style="{StaticResource SectionHeaderStyle}" />
           <Border Style="{StaticResource CardStyle}">
-            <TextBlock x:Uid="Dashboard_JobsEmpty" Style="{StaticResource MutedBodyStyle}" />
+            <StackPanel Spacing="8">
+              <TextBlock Text="{x:Bind ViewModel.JobsText, Mode=OneWay}" TextWrapping="Wrap" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <HyperlinkButton x:Uid="Dashboard_OpenTasks" Padding="0" Click="OnOpenTasksClick" />
+                <HyperlinkButton x:Uid="Dashboard_OpenRecovery" Padding="0" Click="OnOpenRecoveryClick"
+                                 Visibility="{x:Bind ViewModel.JobsNeedAttention, Mode=OneWay}" />
+              </StackPanel>
+            </StackPanel>
           </Border>
           <TextBlock x:Uid="Dashboard_IntegrityHeader" Style="{StaticResource SectionHeaderStyle}" />
           <Border Style="{StaticResource CardStyle}">
-            <TextBlock x:Uid="Dashboard_IntegrityEmpty" Style="{StaticResource MutedBodyStyle}" />
+            <Grid ColumnSpacing="12">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <FontIcon Glyph="&#xEA18;" FontSize="20" VerticalAlignment="Top"
+                        Foreground="{x:Bind ViewModel.IntegrityStatus, Mode=OneWay, Converter={StaticResource HealthToBrush}}" />
+              <StackPanel Grid.Column="1" Spacing="4">
+                <TextBlock Text="{x:Bind ViewModel.IntegrityText, Mode=OneWay}" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Bind ViewModel.DatabaseCheckText, Mode=OneWay}" Style="{StaticResource CardLabelStyle}" />
+                <HyperlinkButton x:Uid="Dashboard_OpenIntegrity" Padding="0" Click="OnOpenIntegrityClick" />
+              </StackPanel>
+            </Grid>
+          </Border>
+          <TextBlock x:Uid="Dashboard_BackupHeader" Style="{StaticResource SectionHeaderStyle}" />
+          <Border Style="{StaticResource CardStyle}">
+            <StackPanel Spacing="6">
+              <TextBlock Text="{x:Bind ViewModel.BackupText, Mode=OneWay}" TextWrapping="Wrap" />
+              <TextBlock x:Uid="Dashboard_BackupScopeText" Style="{StaticResource CardLabelStyle}" />
+              <HyperlinkButton x:Uid="Dashboard_OpenRecovery" Padding="0" Click="OnOpenRecoveryClick" />
+            </StackPanel>
           </Border>
         </StackPanel>
       </Grid>

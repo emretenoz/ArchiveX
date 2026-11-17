@@ -96,6 +96,8 @@ public partial class App : Microsoft.UI.Xaml.Application
         builder.Services.AddSingleton<IUiDispatcher, WinUiDispatcher>();
         builder.Services.AddSingleton<IImageFactory, XamlImageFactory>();
         builder.Services.AddSingleton<IIncrementalCollectionFactory, XamlIncrementalCollectionFactory>();
+        builder.Services.AddSingleton<ShellNavigator>();
+        builder.Services.AddSingleton<INavigationService>(sp => sp.GetRequiredService<ShellNavigator>());
         builder.Services.AddArchiveXPresentation();
         builder.Services.AddSingleton<MainWindow>();
 

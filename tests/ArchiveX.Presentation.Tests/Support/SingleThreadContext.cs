@@ -23,7 +23,18 @@ public sealed class SingleThreadContext : SynchronizationContext
     /// <summary>True on a thread created by <see cref="RunAsync"/> (the predicate given to UiThreadGuard).</summary>
     public static bool IsUiThread => _isUiThread;
 
-    public override void Post(SendOrPostCallback d, object? state) => _queue.Add((d, state));
+    /// <summary>Work posted after the test work finished (a fire-and-forget continuation) runs on the thread pool instead.</summary>
+    public override void Post(SendOrPostCallback d, object? state)
+    {
+        try
+        {
+            _queue.Add((d, state));
+        }
+        catch (InvalidOperationException)
+        {
+            ThreadPool.QueueUserWorkItem(_ => d(state));
+        }
+    }
 
     public override void Send(SendOrPostCallback d, object? state) => throw new NotSupportedException();
 

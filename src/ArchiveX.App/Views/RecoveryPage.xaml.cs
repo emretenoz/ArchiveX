@@ -10,7 +10,7 @@ using Microsoft.UI.Xaml.Navigation;
 
 namespace ArchiveX.App.Views;
 
-public sealed partial class RecoveryPage : Page
+public sealed partial class RecoveryPage : Page, ILeaveGuard
 {
     private readonly ILocalizer _localizer;
 
@@ -22,6 +22,11 @@ public sealed partial class RecoveryPage : Page
     }
 
     public RecoveryViewModel ViewModel { get; }
+
+    /// <summary>Leaving cancels a backup being written (no partial backup is kept): ask first.</summary>
+    public (string Title, string Text, string Leave)? LeaveWarning => ViewModel.IsBackingUp
+        ? (_localizer.GetString("Leave_BackupTitle"), _localizer.GetString("Leave_BackupText"), _localizer.GetString("Leave_Leave"))
+        : null;
 
     protected override async void OnNavigatedTo(NavigationEventArgs e)
     {

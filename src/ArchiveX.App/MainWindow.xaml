@@ -8,7 +8,7 @@
     <MicaBackdrop />
   </Window.SystemBackdrop>
 
-  <Grid x:Name="RootGrid" KeyboardAcceleratorPlacementMode="Hidden">
+  <Grid x:Name="RootGrid" KeyboardAcceleratorPlacementMode="Hidden" PointerPressed="OnRootPointerPressed">
     <Grid.RowDefinitions>
       <RowDefinition Height="48" />
       <RowDefinition Height="*" />
@@ -32,7 +32,9 @@
     <NavigationView
         x:Name="NavView"
         Grid.Row="1"
-        PaneDisplayMode="Left"
+        PaneDisplayMode="Auto"
+        CompactModeThresholdWidth="640"
+        ExpandedModeThresholdWidth="1100"
         IsBackButtonVisible="Auto"
         IsBackEnabled="{x:Bind ContentFrame.CanGoBack, Mode=OneWay}"
         IsSettingsVisible="True"
@@ -88,7 +90,7 @@
         </NavigationViewItem>
       </NavigationView.MenuItems>
 
-      <Frame x:Name="ContentFrame" Navigated="OnFrameNavigated" />
+      <Frame x:Name="ContentFrame" Navigated="OnFrameNavigated" Navigating="OnFrameNavigating" />
     </NavigationView>
   </Grid>
 </Window>

@@ -86,3 +86,10 @@ public sealed class StartupState
     /// <summary>Outcome of a database restore applied at this start (scheduled and confirmed in the previous session).</summary>
     public RestoreOutcome? Restore { get; set; }
 }
+
+/// <summary>Moves the main window to a sidebar destination (<c>NavigationKeys</c>) or a scoped library view.</summary>
+public interface INavigationService
+{
+    /// <returns>False when the destination is unknown or navigation was declined.</returns>
+    bool Navigate(string destination);
+}

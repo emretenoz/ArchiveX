@@ -1148,4 +1148,32 @@
   <data name="Menu_RemoveFromCollection" xml:space="preserve"><value>Bu koleksiyondan çıkar</value></data>
   <data name="Menu_CopyToVault" xml:space="preserve"><value>Yönetilen arşive kopyala</value></data>
   <data name="Batch_RemoveOneTitle" xml:space="preserve"><value>“{0}” öğesi “{1}” koleksiyonundan çıkarılsın mı?</value></data>
+  <data name="Dashboard_JobsIdle" xml:space="preserve"><value>Çalışan veya bekleyen arka plan görevi yok.</value></data>
+  <data name="Dashboard_JobsSummary" xml:space="preserve"><value>{0} çalışıyor · {1} bekliyor</value></data>
+  <data name="Dashboard_JobsAttention" xml:space="preserve"><value>{0} görev durdu veya başarısız oldu; Kurtarma sayfasında karar bekliyor.</value></data>
+  <data name="Dashboard_IntegrityOk" xml:space="preserve"><value>Kayıtlı eksik, hasarlı veya okunamayan yönetilen kopya yok.</value></data>
+  <data name="Dashboard_IntegrityProblems" xml:space="preserve"><value>Yönetilen kopyalar: {0} eksik, {1} hasarlı, {2} okunamıyor (Bütünlük Merkezi'ne bakın).</value></data>
+  <data name="Dashboard_DatabaseChecked" xml:space="preserve"><value>Son veritabanı denetimi: {0} ({1})</value></data>
+  <data name="Dashboard_DatabaseNeverChecked" xml:space="preserve"><value>Kitaplık veritabanı henüz denetlenmedi.</value></data>
+  <data name="Dashboard_BackupLatest" xml:space="preserve"><value>Son doğrulanmış veritabanı yedeği: {0}</value></data>
+  <data name="Dashboard_BackupNone" xml:space="preserve"><value>Henüz doğrulanmış veritabanı yedeği yok.</value></data>
+  <data name="Dashboard_BackupScopeText.Text" xml:space="preserve"><value>Veritabanı yedekleri kataloğu (adlar, etiketler, koleksiyonlar, konumlar) içerir; yönetilen arşivdeki dosyaları içermez. Arşiv klasörünün de kendi kopyanızı saklayın.</value></data>
+  <data name="Dashboard_BackupHeader.Text" xml:space="preserve"><value>Yedekler</value></data>
+  <data name="Dashboard_OpenRecovery.Content" xml:space="preserve"><value>Kurtarma'yı aç</value></data>
+  <data name="Dashboard_OpenTasks.Content" xml:space="preserve"><value>Arka Plan Görevleri'ni aç</value></data>
+  <data name="Dashboard_OpenIntegrity.Content" xml:space="preserve"><value>Bütünlük Merkezi'ni aç</value></data>
+  <data name="Start_Title.Text" xml:space="preserve"><value>Başlarken</value></data>
+  <data name="Start_Intro.Text" xml:space="preserve"><value>ArchiveX dosyalarınızın aranabilir bir kataloğunu tutar. Dosyaları iki şekilde tutabilir; ikisini birlikte kullanabilirsiniz:</value></data>
+  <data name="Start_ManagedTitle.Text" xml:space="preserve"><value>Yönetilen arşiv</value></data>
+  <data name="Start_ManagedText.Text" xml:space="preserve"><value>ArchiveX dosyaları kendi arşiv klasörüne kopyalar ve her kopyayı doğrular. Asıl dosyalara dokunulmaz; onları saklamak ya da silmek size kalmış.</value></data>
+  <data name="Start_ReferencedTitle.Text" xml:space="preserve"><value>Başvurulan klasörler</value></data>
+  <data name="Start_ReferencedText.Text" xml:space="preserve"><value>Dosyalar oldukları yerde kalır. ArchiveX onları listeler ve arar ama asla taşımaz, değiştirmez veya silmez.</value></data>
+  <data name="Start_AddFolder.Content" xml:space="preserve"><value>Başvurulan klasör ekle</value></data>
+  <data name="Start_Import.Content" xml:space="preserve"><value>Dosyaları içe aktar</value></data>
+  <data name="Start_Backup.Content" xml:space="preserve"><value>Yedek oluştur</value></data>
+  <data name="Start_Hint.Text" xml:space="preserve"><value>İpucu: dosya veya klasörleri Dosya Gezgini'nden Tüm Dosyalar'a sürükleyin. Aramak için Ctrl+F'ye basın. Veri klasörünüz aşağıda gösterilir.</value></data>
+  <data name="Start_Hide.Content" xml:space="preserve"><value>Bir daha gösterme</value></data>
+  <data name="Leave_BackupTitle" xml:space="preserve"><value>Yedek oluşturulurken sayfadan ayrılınsın mı?</value></data>
+  <data name="Leave_BackupText" xml:space="preserve"><value>Bu sayfadan ayrılmak yedeklemeyi iptal eder. Hiçbir şey kaybolmaz: tamamlanmamış yedek kaldırılır ve kitaplığınız değişmez. Yedeklemeyi daha sonra yeniden başlatabilirsiniz.</value></data>
+  <data name="Leave_Leave" xml:space="preserve"><value>Yedeği iptal et ve ayrıl</value></data>
 </root>

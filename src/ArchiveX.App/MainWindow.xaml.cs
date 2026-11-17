@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using ArchiveX.App.Navigation;
 using ArchiveX.App.Services;
 using ArchiveX.App.Views;
+using Microsoft.UI.Input;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -17,11 +18,15 @@ namespace ArchiveX.App;
 public sealed partial class MainWindow : Window
 {
     private readonly ILogger<MainWindow> _logger;
+    private readonly ILocalizer _localizer;
+    private bool _leaveConfirmed;
     private bool _syncingSelection;
 
-    public MainWindow(ThemeService themeService, WindowContext windowContext, ILogger<MainWindow> logger)
+    public MainWindow(ThemeService themeService, WindowContext windowContext, ShellNavigator navigator, ILocalizer localizer, ILogger<MainWindow> logger)
     {
         _logger = logger;
+        _localizer = localizer;
+        navigator.Target = key => NavigateTo(key);
         InitializeComponent();
         windowContext.WindowId = AppWindow.Id;
 
@@ -64,22 +69,73 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void NavigateTo(string key, NavigationTransitionInfo? transition = null)
+    private bool NavigateTo(string key, NavigationTransitionInfo? transition = null)
     {
-        if (!NavigationCatalog.TryGet(key, out var section))
+        if (!NavigationCatalog.TryResolve(key, out var section))
         {
             _logger.LogWarning("Unknown navigation key {Key}", key);
-            return;
+            return false;
         }
 
         var parameter = section.Key;
         if (ContentFrame.CurrentSourcePageType == section.PageType && Equals(CurrentParameter, parameter))
         {
+            return true;
+        }
+
+        var previous = CurrentParameter;
+        CurrentParameter = parameter;
+        if (!ContentFrame.Navigate(section.PageType, parameter, transition ?? new EntranceNavigationTransitionInfo()))
+        {
+            CurrentParameter = previous; // declined by a page with work in progress (see OnFrameNavigating)
+            SyncSelection();
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Phase 11: a page with work that leaving would cancel (for example a backup being written) is asked first. Navigation is
+    /// cancelled, the confirmation is shown, and the same navigation is repeated when the user agrees.
+    /// </summary>
+    private async void OnFrameNavigating(object sender, NavigatingCancelEventArgs e)
+    {
+        if (_leaveConfirmed || ContentFrame.Content is not ILeaveGuard { LeaveWarning: { } warning })
+        {
+            _leaveConfirmed = false;
             return;
         }
 
-        CurrentParameter = parameter;
-        ContentFrame.Navigate(section.PageType, parameter, transition ?? new EntranceNavigationTransitionInfo());
+        e.Cancel = true;
+        var mode = e.NavigationMode;
+        var page = e.SourcePageType;
+        var parameter = e.Parameter;
+        if (!await Dialogs.ConfirmConsequentialAsync(ContentFrame.XamlRoot, _localizer, warning.Title, warning.Text, warning.Leave))
+        {
+            SyncSelection();
+            return;
+        }
+
+        _leaveConfirmed = true;
+        if (mode == NavigationMode.Back)
+        {
+            ContentFrame.GoBack();
+        }
+        else
+        {
+            CurrentParameter = parameter;
+            ContentFrame.Navigate(page, parameter, new EntranceNavigationTransitionInfo());
+        }
+    }
+
+    /// <summary>The mouse "back" button (XButton1) goes back, like in File Explorer.</summary>
+    private void OnRootPointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        if (e.GetCurrentPoint(RootGrid).Properties.IsXButton1Pressed)
+        {
+            e.Handled = TryGoBack();
+        }
     }
 
     private object? CurrentParameter { get; set; }
@@ -87,13 +143,17 @@ public sealed partial class MainWindow : Window
     private void OnFrameNavigated(object sender, NavigationEventArgs e)
     {
         CurrentParameter = e.Parameter is string s && s.Length > 0 ? s : null;
-        var section = NavigationCatalog.FindByPage(e.SourcePageType, CurrentParameter);
-        if (section is null)
+        SyncSelection();
+    }
+
+    /// <summary>Keeps the sidebar selection and the window title in step with the page shown (also after back navigation).</summary>
+    private void SyncSelection()
+    {
+        if (ContentFrame.CurrentSourcePageType is not { } pageType || NavigationCatalog.FindByPage(pageType, CurrentParameter) is not { } section)
         {
             return;
         }
 
-        // Keep the sidebar selection in sync after back navigation.
         _syncingSelection = true;
         try
         {
@@ -105,6 +165,11 @@ public sealed partial class MainWindow : Window
         {
             _syncingSelection = false;
         }
+
+        // The taskbar and Alt+Tab show where the window is (section title from the sidebar resources).
+        Title = section.Key == NavigationCatalog.Settings
+            ? "ArchiveX"
+            : _localizer.GetString($"Nav_{section.Key}/Content") + " – ArchiveX";
     }
 
     private void OnNavBackRequested(NavigationView sender, NavigationViewBackRequestedEventArgs args) => TryGoBack();

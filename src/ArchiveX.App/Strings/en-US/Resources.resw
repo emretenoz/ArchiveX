@@ -1148,4 +1148,32 @@
   <data name="Menu_RemoveFromCollection" xml:space="preserve"><value>Remove from this collection</value></data>
   <data name="Menu_CopyToVault" xml:space="preserve"><value>Copy into the managed archive</value></data>
   <data name="Batch_RemoveOneTitle" xml:space="preserve"><value>Remove “{0}” from “{1}”?</value></data>
+  <data name="Dashboard_JobsIdle" xml:space="preserve"><value>No background tasks are running or waiting.</value></data>
+  <data name="Dashboard_JobsSummary" xml:space="preserve"><value>{0} running · {1} waiting</value></data>
+  <data name="Dashboard_JobsAttention" xml:space="preserve"><value>{0} task(s) stopped or failed and need a decision on the Recovery page.</value></data>
+  <data name="Dashboard_IntegrityOk" xml:space="preserve"><value>No missing, damaged or unreadable managed copies are recorded.</value></data>
+  <data name="Dashboard_IntegrityProblems" xml:space="preserve"><value>Managed copies: {0} missing, {1} damaged, {2} unreadable (see Integrity Center).</value></data>
+  <data name="Dashboard_DatabaseChecked" xml:space="preserve"><value>Last database check: {0} ({1})</value></data>
+  <data name="Dashboard_DatabaseNeverChecked" xml:space="preserve"><value>The library database has not been checked yet.</value></data>
+  <data name="Dashboard_BackupLatest" xml:space="preserve"><value>Latest verified database backup: {0}</value></data>
+  <data name="Dashboard_BackupNone" xml:space="preserve"><value>No verified database backup yet.</value></data>
+  <data name="Dashboard_BackupScopeText.Text" xml:space="preserve"><value>Database backups contain the catalog (names, tags, collections, locations), not the files in the managed archive. Keep your own copy of the archive folder too.</value></data>
+  <data name="Dashboard_BackupHeader.Text" xml:space="preserve"><value>Backups</value></data>
+  <data name="Dashboard_OpenRecovery.Content" xml:space="preserve"><value>Open Recovery</value></data>
+  <data name="Dashboard_OpenTasks.Content" xml:space="preserve"><value>Open Background Tasks</value></data>
+  <data name="Dashboard_OpenIntegrity.Content" xml:space="preserve"><value>Open Integrity Center</value></data>
+  <data name="Start_Title.Text" xml:space="preserve"><value>Get started</value></data>
+  <data name="Start_Intro.Text" xml:space="preserve"><value>ArchiveX keeps a searchable catalog of your files. It can hold files in two ways, and you can use both:</value></data>
+  <data name="Start_ManagedTitle.Text" xml:space="preserve"><value>Managed archive</value></data>
+  <data name="Start_ManagedText.Text" xml:space="preserve"><value>ArchiveX copies files into its own archive folder and verifies each copy. The originals stay untouched; you may keep or delete them yourself.</value></data>
+  <data name="Start_ReferencedTitle.Text" xml:space="preserve"><value>Referenced folders</value></data>
+  <data name="Start_ReferencedText.Text" xml:space="preserve"><value>Files stay where they are. ArchiveX lists and searches them but never moves, changes or deletes them.</value></data>
+  <data name="Start_AddFolder.Content" xml:space="preserve"><value>Add a referenced folder</value></data>
+  <data name="Start_Import.Content" xml:space="preserve"><value>Import files</value></data>
+  <data name="Start_Backup.Content" xml:space="preserve"><value>Create a backup</value></data>
+  <data name="Start_Hint.Text" xml:space="preserve"><value>Tip: drag files or folders from File Explorer onto All Files. Press Ctrl+F to search. Your data folder is shown below.</value></data>
+  <data name="Start_Hide.Content" xml:space="preserve"><value>Don't show again</value></data>
+  <data name="Leave_BackupTitle" xml:space="preserve"><value>Leave while the backup is being created?</value></data>
+  <data name="Leave_BackupText" xml:space="preserve"><value>Leaving this page cancels the backup. Nothing is lost: an unfinished backup is removed and your library is unchanged. You can start the backup again later.</value></data>
+  <data name="Leave_Leave" xml:space="preserve"><value>Cancel backup and leave</value></data>
 </root>

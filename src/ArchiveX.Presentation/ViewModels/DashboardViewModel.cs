@@ -7,6 +7,8 @@ using ArchiveX.Application.Catalog;
 using ArchiveX.Application.Persistence;
 using ArchiveX.Application.Sources;
 using ArchiveX.Application.Storage;
+using ArchiveX.Application.Jobs;
+using ArchiveX.Application.Settings;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
 
@@ -29,6 +31,10 @@ public sealed partial class DashboardViewModel : ObservableObject
     private readonly ISourceService _sources;
     private readonly StartupState _startup;
     private readonly AppFacts _app;
+    private readonly IJobStore _jobs;
+    private readonly ArchiveX.Application.Integrity.IIntegrityStore _integrity;
+    private readonly IDatabaseHealth _health;
+    private readonly ISettingsService _settings;
 
     public DashboardViewModel(
         IAppPaths paths,
@@ -38,6 +44,10 @@ public sealed partial class DashboardViewModel : ObservableObject
         ISourceService sources,
         StartupState startup,
         AppFacts app,
+        IJobStore jobs,
+        ArchiveX.Application.Integrity.IIntegrityStore integrity,
+        IDatabaseHealth health,
+        ISettingsService settings,
         ILocalizer localizer,
         ILogger<DashboardViewModel> logger)
     {
@@ -48,6 +58,10 @@ public sealed partial class DashboardViewModel : ObservableObject
         _sources = sources;
         _startup = startup;
         _app = app;
+        _jobs = jobs;
+        _integrity = integrity;
+        _health = health;
+        _settings = settings;
         _localizer = localizer;
         _logger = logger;
         DataDirectory = paths.Root;
@@ -150,6 +164,7 @@ public sealed partial class DashboardViewModel : ObservableObject
             }
 
             IsLibraryReady = true;
+            await LoadOverviewAsync(stats.ItemCount);
             HasError = false;
         }
         catch (Exception ex) when (ex is DbException or InvalidOperationException or IOException)
