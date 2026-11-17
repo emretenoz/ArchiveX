@@ -1075,3 +1075,90 @@ Approved scope from the owner's review; still **not pushed, not merged**.
   and the separate artifact-verification job passed. No fix was needed.
 - Still open (by decision of the owner): a completed real File Explorer → managed import drag. It is verified by tests and the drop
   planner only; real-desktop automation of File Explorer is not to be repeated on the owner's personal desktop.
+
+## 2026-11-18 — Milestone: Phase 12 (Advanced search and discovery)
+
+Branch `phase-12-advanced-search-discovery` from `main` = `origin/main` = `5c45aa5`. **Not pushed, not merged** (needs approval).
+Details: `docs/SEARCH_DISCOVERY.md`; decisions ADR-086 … ADR-090; numbers `docs/PERFORMANCE.md` §15; checklist
+`docs/superpowers/plans/2026-11-18-phase-12-advanced-search-discovery.md`.
+
+### Baseline
+Debug build 0 warnings / 0 errors; **1,099 tests, 1,074 passed, 0 failed, 25 skipped** locally (CI on `374e4c1`: 1,076 / 23 — the
+runner can create symbolic links). Schema 5, version `0.1.0-preview`. The worktree `claude/gifted-knuth-629236` was not touched.
+
+### Approach
+1. Measured name-substring search before changing anything (raw SQL, 100k/1M, performance cores pinned); adopted the trigram table
+   only after the numbers (ADR-087), and a covering folder index after measuring the folder count.
+2. Query model and language first, with an independent reference evaluator; then saved searches, index maintenance (AUD-021),
+   content indexing, discovery, UI; then benchmarks at 10k/100k/500k/1M; fixes for what they found; real-app walkthrough.
+
+### Implemented
+- **Compound searches** (ADR-086): `SearchExpression` (AND/OR/NOT, grouping, pinned values, limits), the search language
+  `SearchSyntax` (English + Turkish fields, capital keywords, sizes, local dates, ranges, relative days), name resolution
+  (`SearchReferenceResolver`), compilation to one parameterized predicate (`SearchExpressionSql`), smart-collection references
+  evaluated in place (at most 4 levels, cycles refused), driver sets for top-level full-text/trigram conditions.
+- **Saved searches**: smart filter JSON version 2 with the structured tree (version 1 still written without conditions); every Phase 4
+  filter loads unchanged; ids stored, current names shown, "(deleted)" for removed references.
+- **Schema 6** (migration 0006, additive): `ItemNameTrigram`, `IX_FileLocations_SourceItem`, `search.trigram.state`; name-index
+  backfill job queued by the maintenance planner; folder-only counts from the covering index.
+- **AUD-021 closed**: the search-index rebuild runs in batches of 1,000 with checkpoints and a 100 ms pause (pausable, resumable,
+  requeued if unfinished); the database check reports an unfinished rebuild or a short trigram table.
+- **Content indexing** (ADR-088, opt-in, off by default): plain-text formats only, 8 MiB / 200,000 characters / 10 s per file, one
+  file at a time, never opens cloud placeholders or links, incremental by stamp, stops when turned off, *Remove stored text* clears in
+  batches; content never in logs, job errors, activity text or diagnostics.
+- **Discovery** (ADR-089): similar files (identical content = exact; similar name, similar properties = approximate; same folder =
+  related), match explanations with an excerpt cut from the item's own text.
+- **UI**: Conditions box (errors with position, previous results kept), details pane "Matched in" + excerpt, *Find similar files*
+  (cancel, stale-result guard), Settings → Document text search; 62 new strings in en-US and tr-TR.
+
+### Found and fixed during the phase
+- NUL inside search text ended the FTS5 trigram query string ("unterminated string") — the trigram is not used for such text.
+- `path:` as a per-item EXISTS took 7.8 s to count at 1M → one pass over the partial path-key index: 272 ms (first page 149 ms).
+- A writer could wait up to 9.4 s during a rebuild (it lost the lock race to the next batch) → 100 ms pause per batch: p95 67 ms.
+- A rare content word walked every catalog row (114 ms at 1M) → driver set (0.3 ms).
+- Real-app check: snippet parts were clipped (horizontal panel) → one wrapping text; same-folder rows showed a "% alike" value →
+  labelled "related only".
+- Benchmark artefact: templates generated at schema 6 by raw SQL claimed a complete trigram table → generator marks it pending.
+
+### Verified with the real app (Debug, `ARCHIVEX_DATA_DIR=%TEMP%\ArchiveX.Phase12.walk\data`, 11 synthetic files)
+Driven by UI Automation (only the ArchiveX process; window-only `PrintWindow` captures; no File Explorer): first launch; folder
+registered through the folder picker (path checked to be under the synthetic root first) and scanned; basic search "rapor";
+Conditions `(name:rapor OR ext:json) -name:2024` (3 rows), a missing parenthesis (localized error, previous rows kept), an unknown
+tag (error); `type:document size<60B`; *Save as smart collection* "Küçük belgeler", reopened from Collections with the same rows and
+its conditions; a new synthetic file + rescan → it appeared in the smart collection; Settings → document text search on → 9 of 9
+files indexed; `content:zeytinyağı`, `içerik:izmir`, search "abone" → "Matched in: document text" with the excerpt; *Find similar
+files* (name / properties / related rows); restart → smart collection persisted, excerpt shown; *Remove stored text* with its
+confirmation → 0 files with text, content search empty, 11 records kept; language → Türkçe, restart → "Koşullar", Turkish syntax
+`tür:belge -uzantı:csv (ad:rapor VEYA ad:not)` (5 rows) and its Turkish error. Each close logged "ArchiveX stopped"; 0 warnings or
+errors in the log; no extracted text in the logs (searched). Screenshot: `docs/images/phase-12-conditions-tr.png`.
+**Not exercised in the real app:** query cancellation (fast at this size; covered by tests and the 1M benchmark), a 1M catalog in
+the UI (benchmarks only), the trigram backfill job in the UI (tests and benchmarks), File Explorer (not to be driven).
+
+### Build and tests
+- `scripts\release\Build-ArchiveXRelease.ps1 -OutputDirectory %TEMP%\ArchiveX.Phase12.release` (unsigned) at `882f955`, clean tree:
+  clean Release build with `-warnaserror` **0 warnings, 0 errors**; **1,235 tests, 1,207 passed, 0 failed, 28 skipped**; unsigned
+  MSIX built; package verification passed (447 files, capabilities within policy, write virtualization disabled, no forbidden
+  content); checksums and artifact verification passed. Nothing signed, installed or published; the installed preview untouched.
+- New tests: 136 (1,099 → 1,235). Domain `SearchSyntaxTests`; Infrastructure `CompoundSearchTests` (300 random expressions vs. a
+  reference evaluation on both name-search paths; flat = expression; hostile values; limits; cancellation; folder count),
+  `SavedSearchTests` (persistence, v1 compatibility, references, cycles, depth, tampered JSON, restart), `SearchIndexRebuildTests`
+  (definitions, batched rebuild, unfinished rebuild, pause/resume job, backfill via the planner, check), `Schema6MigrationTests`
+  (schema 5 → 6 with a Phase 4 saved search, empty library, additive script), `DiscoveryTests`; Preview `ContentIndexTests` (opt-in,
+  formats, files unchanged and unlocked, limits, binary/empty/bidi, incremental, missing file keeps text, job error without path or
+  content, off cancels, clear, unavailable copies never read, timeout, cancellation); Presentation `AdvancedSearchViewModelTests`;
+  the `JobKind` contract. The 3 new skips are opt-in benchmarks (`TrigramEvaluation` x2, `SearchDiscoveryBenchmarks`).
+- Phase 9/10/11 regressions: every security, recovery and view-model test of the suite ran and passed in the release run.
+
+### Known problems / not done
+- No new sort orders; no PDF/Office text extraction (no extractor without a new dependency), no OCR; no visual condition builder;
+  no search history (optional); explanations for the selected item only.
+- `path:` remains a scan of all referenced path keys; 1–2-character name needles scan; name substring keeps invariant casing (ı/İ).
+- Identical-content detection needs hashes (managed imports or duplicate analysis); two unhashed referenced copies with equal bytes
+  are reported as "similar name".
+- The package version is still `0.1.0-preview` while the schema is now 6: the version must be raised before any package is
+  distributed (ADR-058; open since Phase 8).
+- CI has not run on this branch (not pushed). Synthetic data left in `%TEMP%\ArchiveX.Phase12.walk` and `%TEMP%\ArchiveX.Bench`
+  (now also a 10k and a 500k template).
+
+### Next recommended step
+Review and approve push/merge of `phase-12-advanced-search-discovery`; raise the package version before distributing; Phase 13.

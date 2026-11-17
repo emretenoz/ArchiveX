@@ -70,7 +70,7 @@ Legend: `[x]` done and verified · `[~]` partially done · `[ ]` not started.
 - [x] Tests (152 new) and real-app verification (isolated data dir, synthetic files, screenshots)
 - [ ] Decoder isolation in a separate restricted process (ADR-037)
 - [ ] Video frames / cover art for vault items (shell needs a real file name)
-- [ ] Full-text extraction into `content.text` (job engine exists since Phase 6; no extractor yet)
+- [x] Full-text extraction into `content.text` — done in Phase 12 for plain-text formats, opt-in (ADR-088); PDF/Office text not supported
 - [ ] Password-protected PDF thumbnails (by design: never bypassed)
 ## Phase 6 — Reliability and diagnostics (job engine, integrity center, activity)
 - [x] Persistent job engine: SQLite state, conditional transitions, dedup (partial unique index), checkpoints, bounded Disk/CPU slots, lock keys, priorities with maintenance yield
@@ -500,14 +500,14 @@ untrusted input), Phase 11 (UI for filters).
 only reads files and writes the catalog. A new index is additive and rebuildable.
 
 **Acceptance criteria**
-- [ ] Phase 8 benchmarks show no unaccepted regression
-- [ ] If a trigram index is adopted: an ADR records index size, write cost and backfill time at 1M, and substring search
-      meets the target set in that ADR; otherwise the rejection is recorded with numbers
-- [ ] Compound-filter results equal a reference evaluation in equivalence tests
-- [ ] Every Phase 4 saved search returns the same results after upgrade
-- [ ] Content extraction respects its limits, is cancellable and resumable, never opens online-only placeholders, and a
-      failed extraction never fails search
-- [ ] Every query can be cancelled; result limits are enforced
+- [x] Phase 8 benchmarks show no unaccepted regression — 1M suite on this branch equals the Phase 8 record within noise; folder count 862 → 95 ms; the open+initialize row reflects the Phase 10 deep start-up check of the benchmark harness, not Phase 12 (PERFORMANCE §15.5)
+- [x] If a trigram index is adopted: an ADR records index size, write cost and backfill time at 1M, and substring search
+      meets the target set in that ADR; otherwise the rejection is recorded with numbers — ADR-087: +118 MiB, ≈ 9 µs per item, 22 s / 5.2 s backfill; target ≤ 50 ms met
+- [x] Compound-filter results equal a reference evaluation in equivalence tests — `CompoundSearchTests` (300 random expressions, both name-search paths)
+- [x] Every Phase 4 saved search returns the same results after upgrade — `Schema6MigrationTests`, `SavedSearchTests` (version 1 filters load unchanged)
+- [x] Content extraction respects its limits, is cancellable and resumable, never opens online-only placeholders, and a
+      failed extraction never fails search — `ContentIndexTests` (ADR-088)
+- [x] Every query can be cancelled; result limits are enforced — SQLite interrupt (tests, 1M benchmark: 31 ms); page size, expression and similarity limits
 
 **Required tests.** Equivalence tests for new query shapes; saved-search migration tests; extraction limit and failure
 tests; benchmarks at 100k/1M.

@@ -19,28 +19,28 @@ Branch `phase-12-advanced-search-discovery` from `main` = `origin/main` = `5c45a
 - [x] Batched, pausable, resumable index rebuild (AUD-021)
 
 ## 3. Content extraction (workstream 3)
-- [ ] Opt-in setting (library-scoped), off by default; enable / disable / clear
-- [ ] Bounded extraction job (size, characters, time, one file at a time), plain-text formats; online-only never opened
-- [ ] Stamps for change detection; resumable; failures recorded per item; search never fails because of extraction
-- [ ] Content search field and snippets; redaction of content from diagnostics/logs
+- [x] Opt-in setting (library-scoped), off by default; enable / disable / clear
+- [x] Bounded extraction job (size, characters, time, one file at a time), plain-text formats; online-only never opened
+- [x] Stamps for change detection; resumable; failures recorded per item; search never fails because of extraction
+- [x] Content search field and snippets; redaction of content from diagnostics/logs
 
 ## 4. Discovery (workstream 4)
-- [ ] Similar files: identical content (hash), similar names, same type + similar size and date, same folder
-- [ ] Match explanations (matched in name / path / tags / collections / description / content) with snippets
+- [x] Similar files: identical content (hash), similar names, same type + similar size and date, same folder
+- [x] Match explanations (matched in name / path / tags / collections / description / content) with snippets
 
 ## 5. Limits (workstream 5)
 - [x] Expression limits; page size limit (existing); cancellation interrupts SQLite (existing, covered for expressions)
-- [ ] Stale results never replace newer ones (view model)
+- [x] Stale results never replace newer ones (view model)
 
 ## 6. UI (Presentation + WinUI)
-- [ ] Advanced conditions box with errors, saved-search name/update/delete, smart collections distinguishable
-- [ ] Content indexing settings; similar files panel; match explanation in details
-- [ ] en-US and tr-TR strings
+- [x] Advanced conditions box with errors, saved-search name/update/delete, smart collections distinguishable
+- [x] Content indexing settings; similar files panel; match explanation in details
+- [x] en-US and tr-TR strings
 
 ## 7. Verification
-- [ ] Phase 8 catalog benchmarks + Phase 12 benchmarks at 10k/100k/500k/1M (P-cores pinned)
-- [ ] Full suite; release script; MSIX verification
-- [ ] Real app with isolated `ARCHIVEX_DATA_DIR` (no File Explorer, window-only captures)
+- [x] Phase 8 catalog benchmarks + Phase 12 benchmarks at 10k/100k/500k/1M (P-cores pinned)
+- [x] Full suite; release script; MSIX verification
+- [x] Real app with isolated `ARCHIVEX_DATA_DIR` (no File Explorer, window-only captures)
 
 ## 8. Documentation
-- [ ] `docs/SEARCH_DISCOVERY.md`, ADR-086…, ARCHITECTURE, PERFORMANCE, SECURITY, PRIVACY, UI_UX, MILESTONES, PROGRESS
+- [x] `docs/SEARCH_DISCOVERY.md`, ADR-086…, ARCHITECTURE, PERFORMANCE, SECURITY, PRIVACY, UI_UX, MILESTONES, PROGRESS

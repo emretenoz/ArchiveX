@@ -366,3 +366,76 @@ comparable with Phase 8, run the suites pinned, for example
 `start /affinity FFFF /wait /b dotnet test --project tests\ArchiveX.Integration.Tests -c Release -- --filter-class *CatalogBenchmarks`.
 Not measured: a minimized or background ArchiveX window (Windows may then use efficiency cores; searches are user-started from a
 focused window).
+
+## 15. Phase 12 (advanced search and discovery)
+
+Measured 2026-11-18 on the same machine (i9-14900KF, NVMe, Release), **pinned to the performance cores**
+(`start /affinity FFFF`, see §14.4), warm OS cache, synthetic catalogs of §3 (generator version 2). p50 in ms unless stated;
+raw tables (p95, max, allocations) in the run reports (`TrigramEvaluation`, `SearchDiscoveryBenchmarks`, `CatalogBenchmarks`).
+
+### 15.1 Trigram decision (ADR-087), measured before any code change (raw SQL, `TrigramEvaluation`)
+| 1M items | name-index scan (`instr`) | trigram phrase, ids only |
+|---|---:|---:|
+| `TAT` / `TATIL` (≈ 5 % of names) | 101.7 / 99.7 | 40.0 / 43.8 |
+| `RAPOR-FATURA` (627 names) | 97.2 | 7.1 |
+| unique number (7 / 5 digits) | 101.0 / 102.1 | 0.6 / 0.3 |
+| no match (`ZZQ`, `ARAP`) | 100.5 / 99.8 | 0.0 / 0.0 |
+| `-00` (every name) | 102.9 | 7.8 |
+Build in one transaction 22.2 s, +118 MiB (1,720 → 1,837 MiB, +7 %); 1,000 inserts 9.0 ms. `detail=none` was rejected: it cannot
+answer phrases (needles > 3 characters). At 100k: 1.4 s, +13 MiB. Target set in ADR-087 (≤ 50 ms candidates for ≥ 3 characters
+at 1M): met.
+
+### 15.2 Upgrade and backfill (`SearchDiscoveryBenchmarks`)
+| | 100k | 1M |
+|---|---:|---:|
+| upgrade to schema 6 (migration 0006 incl. pre-migration backup; creates `IX_FileLocations_SourceItem`) | 636–909 | 4,991–5,245 |
+| trigram backfill, all batches of 5,000 (job work) | 384 | 5,164–5,285 |
+| longest backfill batch (write lock held) | 40 | 56 |
+| database growth after upgrade + backfill | +19 MiB (172 → 191) | +184 MiB (1,720 → 1,903) |
+At 10k: 0.1 s upgrade, 35 ms backfill, +1 MiB. (The 500k template was generated at schema 6, so it shows no upgrade.)
+
+### 15.3 Search before → after the backfill (Phase 8 search paths, same rows asserted)
+| Search | 100k | 500k | 1M |
+|---|---:|---:|---:|
+| common word: first page / count | 41.5 → 35.7 / 31.3 → 25.5 | 212.7 → 196.3 / 166.5 → 143.1 | 450.6 → 365.6 / 341.5 → 284.0 |
+| rare number: first page / count | 10.3 → 0.3 / 10.2 → 0.2 | 48.5 → 0.4 / 48.8 → 0.2 | 106.7 → 0.6 / 104.1 → 0.5 |
+| no match: first page / count | 9.6 → 0.1 / 9.3 → 0.1 | | 100.7 → 0.2 / 99.7 → 0.1 |
+| two words: first page / count | 21.9 → 12.6 / 18.3 → 9.3 | | 222.1 → 120.4 / 191.1 → 87.4 |
+| 2 characters (no trigram possible): first page | 65.7 → 66.1 | | 744.5 → 684.9 |
+
+### 15.4 Phase 12 workloads at 1M (100k in brackets)
+| Workload | p50 |
+|---|---:|
+| conditions `(name:tatil OR name:rapor) type:image -favorite:yes`: page / count | 120.7 / 639.0 (13.0 / 60.8) |
+| conditions `(tag OR under:collection) type:document`: page / count | 41.3 / 721.7 (33.8 / 70.8) |
+| conditions `size:1MB..10MB added:2025`: page / count | 511.0 / 508.7 — same as the Phase 8 flat size + date filter (510) |
+| conditions `-type:image -storage:managed ext:pdf`: page / count | 3.6 / 82.4 |
+| conditions `path:<folder>`: page / count — per-item EXISTS → one IN pass over the rows → over the path-key index (final) | 1,654 → 3,381 → **149** / 7,776 → 3,517 → **272** |
+| saved search including another smart collection: page / count | 29.9 / 452.2 |
+| page 21 of a conditions query by keyset cursor | 0.3 |
+| content search (2 % of items with text), common word: page / count — before → after the driver set | 37.5 → 135.1 / 324.7 → 136.0 |
+| content search, rare word: first page — before → after the driver set | 114.1 → 0.3 |
+| folder count (90 % of the catalog in one folder) | 95 (Phase 8: 862) |
+| explain 100 results (UI explains only the selected item) | 192.5 |
+| similar files for one item | 361.5 |
+| cancel a full-scan count 30 ms after start (time until it returns) | 31.5 (max 32.1) |
+| add one item in its own transaction (search + trigram rows) | 2.11 (p95 4.06) |
+| full batched rebuild, 1,000,000 items (20,000 with text) | 80 s without pauses; 191 s with the 100 ms pause per batch |
+| a rename while the rebuild runs | without pauses p50 34 / p95 1,432 / max 9,437 ms; with pauses p50 7.1 / p95 66.6 / max 1,123 ms |
+| process peak working set | 147 MiB |
+Database growth from extracted text: +9 MiB for 20,000 short texts at 1M.
+
+### 15.5 Phase 8 catalog suite on this branch (1M, P-cores; template migrated, trigram backfill not run)
+Every row equals the Phase 8 record (§5) within noise — e.g. search common word 424.3 (426), rare 96.2 (96.3), 2-char 692.2 (697),
+tag counts 89.2 (90.4), statistics 134.2 (128.3), favorite toggle 63.0 (63.8) — except:
+- **filter referenced folder: count 862 → 95 ms** (covering index, ADR-090);
+- **open + initialize: 1.3 ms → 4,223 ms**: not a Phase 12 change. Since Phase 10 the start-up runs `quick_check` when the previous
+  session did not end cleanly (ADR-076); the benchmark closes its test library without the clean-exit marker, so every reopen
+  takes the deep path (≈ 4 s at 1M, as recorded in §13). A cleanly closed library opens with the cheap probe.
+
+### 15.6 Notes and limits
+- `path:` reads every referenced path key (no index can answer a substring of a path): the final form scans the partial
+  `UX_FileLocations_PathKey` index (keys only) and reads location rows for matches only: 272 ms to count at 1M.
+- Compound conditions without a full-text/trigram part (OR of names, tags, sizes) walk the sort index for pages and every item for
+  counts, like Phase 8 flat filters; counts are cancellable and run after the first page.
+- The rebuild trades duration for responsiveness (pauses); it is a rare, user-started repair.
