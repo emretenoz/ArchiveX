@@ -573,3 +573,79 @@ The first run on `windows-2025` built cleanly but failed at the test stage: 653 
   succeeded=653, skipped=5; package and artifact verification passed. CI itself not re-run yet (needs a push).
 - Runner annotation (not an error): `actions/checkout@v4` and `actions/setup-dotnet@v4` target Node.js 20, which GitHub now
   forces onto Node.js 24; move to newer major versions after verifying them (RELEASE_CHECKLIST hardening item).
+
+## 2026-11-17 — Milestone: Phase 8 (Performance and scalability)
+
+Branch `phase-8-performance-scalability` (from `main` at `20982c2`). Not pushed, not merged.
+
+### Approach
+Baseline first: opt-in benchmark suites were written and run on the unchanged Phase 7 code (10k/100k/500k/1M synthetic
+records, 100k generated files, 100k thumbnail-cache entries), query plans were captured with `EXPLAIN QUERY PLAN`, and only the
+measured bottlenecks were changed. Every rewritten statement is compared with its Phase 7 form by tests that run on every build.
+Full method, environment, tables and limitations: `docs/PERFORMANCE.md`. Decisions: ADR-061 … ADR-066.
+
+### Implemented
+- **Benchmarks / stress** (opt-in, ADR-061): `Bench`, `SyntheticCatalog` (fixed seed, cached templates in `%TEMP%\ArchiveX.Bench`),
+  `CatalogBenchmarks`, `QueryPlanReport`, `ScanBenchmarks`, `ThumbnailCacheBenchmarks`, `StressTests`;
+  `scripts/perf/Invoke-ArchiveXBenchmarks.ps1`.
+- **SQLite** (ADR-062/064): folder filter no longer quadratic (`+fl.source_id`); search starts from matches (FTS hits ∪
+  covering name-index scan), bm25 only for relevance pages; counts without text driven from tag/collection/folder membership
+  rows; storage filters as value lists + `IX_LibraryItems_Presence` (migration 0005, additive); dashboard and tag/collection
+  counts as covering-index totals minus the trashed set with a forced join order.
+- **Executor** (ADR-065): cancelled reads are interrupted (`sqlite3_interrupt`); prepared statements reused inside one write.
+- **Writes**: a new item's derived state and search document are computed directly (7 statements per scanned file instead of
+  ~15), proven equal to `RefreshDerivedState`/`Reindex` by `NewItemIndexingTests`.
+- **Scanning** (ADR-066): the walk continues while a batch commits (one batch in flight); first scans skip the per-folder lookup;
+  the "under an unreadable folder" check is O(depth).
+- **UI**: library refresh cancels the previous one, shows the first page before the count ("Counting…"), restores the selection,
+  shows a progress bar; `IncrementalCollection` takes a cancellation token. en-US/tr-TR strings.
+- **Thumbnails**: reads do not wait for the usage index (built in the background from the directory listing).
+
+### Measured (i9-14900KF, 64 GB, NVMe SSD, Release, warm OS cache — indicative)
+See `docs/PERFORMANCE.md` §1 and §5–§8 for every number. Highlights at 1M records: dashboard 9.6 s → 0.13 s, Tags page
+4.5 s → 0.09 s, search first page 0.88–1.4 s → 0.09–0.70 s; 100k real files: initial scan 2,530 → 3,735 files/s, unchanged rescan
+44k → 74k files/s; first thumbnail after restart (100k entries) 2.9 s → 1.8 ms.
+
+### Measurement error found and corrected during this phase
+The first before/after comparison of filter counts included the benchmark's own correctness query inside the timed loop
+(e.g. +3.5 s for "collection + subcollections" at 1M). The checks were moved outside the timing and the **baseline was re-run
+on the Phase 7 code** (separate worktree) before the final comparison; only the corrected numbers are published.
+
+### Verified with the real app (isolated `ARCHIVEX_DATA_DIR=%TEMP%\ArchiveX.Phase8`, copy of the 1M synthetic catalog)
+Driven through UI Automation; timings inside the app were taken with temporary stopwatch log lines (removed afterwards),
+because UI Automation reports text changes with a delay of up to ~2 s.
+- First launch on the schema-4 copy: migration 0005 (with its pre-migration backup) ran; window after 4.7 s, dashboard
+  statistics (995,069 items) visible 0.2 s later. Later launches: window 0.6–1.4 s, dashboard 0.1–0.15 s after the window.
+- All Files (1M): first page and "995,069 item(s)" 296 ms after navigation (first visit, Release build).
+- Search after the 250 ms debounce: header "Counting…" immediately, first page + count 161–804 ms ("tatil": 90,909 found;
+  "rapor fatura": 13,296; "ra": 283,727; "zzzqqq": 0). Values typed in quick succession: only the last result was shown.
+- Process after these steps: ≈270 MiB working set, ≈210 MiB private.
+- Startup maintenance on this copy: quick database check 6.4 s in the background (CPU slot); vault verification reported
+  "vault folder not reachable" (synthetic blobs have no files) and retried as designed. The UI stayed usable meanwhile.
+- No screenshots: the workstation was locked during the run (only the lock screen could be captured).
+
+### Pre-existing issue found (not caused by Phase 8)
+Closing the window with `WM_CLOSE` ends the process with `0xC000027B` (stowed exception) after "ArchiveX stopped" is logged.
+The Phase 7 build from `main` behaves the same with an empty data folder, so it predates this phase. Not fixed here.
+
+### Build and tests
+- `scripts\release\Build-ArchiveXRelease.ps1` (the CI command, unsigned): clean Release build with `-warnaserror` →
+  **0 warnings, 0 errors**; tests **685 total, 672 passed, 0 failed, 13 skipped**; MSIX built, package and artifact
+  verification passed (exit 0).
+- New tests that run on every build: `QueryEquivalenceTests` (13), `NewItemIndexingTests` (1), `SqliteExecutorPerformanceTests`
+  (5), thumbnail-cache test adjusted. Skipped: the 5 earlier environment/opt-in skips plus 8 new opt-in benchmark/stress tests.
+- Opt-in runs (all passed): catalog benchmarks at 10k/100k/500k/1M (before on `20982c2`, after on this branch), query plans,
+  scans at 20k and 100k files, thumbnail cache at 100k entries, stress tests at 100k/500k/1M.
+- CI itself not run (nothing pushed).
+
+### Known problems / not done
+- Search remains linear in catalog size (no trigram index, ADR-063); 2-character searches ≈0.7 s at 1M.
+- Count of a referenced folder holding ~90 % of a 1M catalog ≈0.9 s; size + date range filter ≈0.5 s at 1M (non-blocking).
+- Duplicate candidate count ≈10 s at 1M (inside the duplicate-analysis job only).
+- Not measured: HDD, network shares, cold OS cache, UI frame times, low-memory conditions.
+- Schema 5: a library opened by this build is refused by the installed 0.1.0-preview package (ADR-056); the version should be
+  bumped before the next release. Version, signing and CI configuration were not changed.
+- Pre-existing shutdown exit code `0xC000027B` (see above).
+
+### Next recommended milestone
+Trigram pre-filter for name search, then the HDD/cold-cache measurement pass; investigate the shutdown stowed exception.

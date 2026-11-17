@@ -403,3 +403,60 @@ package must have a higher four-part version than the previous one (a final rele
 verification, checksums), uploads the artifact folder, and a second job re-verifies the downloaded artifacts. `permissions:
 contents: read`, `persist-credentials: false`, no secrets, no release creation. Actions are referenced by major tag for now; pinning
 to verified commit SHAs is a checklist item before any job handles signing material.
+
+### ADR-061 — Benchmarks are opt-in tests on synthetic data
+**Date:** 2026-11-17 · **Status:** Accepted
+**Context:** Phase 8 needs reproducible numbers for catalogs of 10k–1M records, real-folder scans and the thumbnail cache, without
+slowing ordinary CI runs or touching personal files.
+**Decision:** Benchmarks and stress tests are xUnit tests in the `Benchmark`/`Stress` categories that skip themselves unless
+`ARCHIVEX_BENCH=1` / `ARCHIVEX_STRESS=1`. Catalogs are generated with a fixed seed (`SyntheticCatalog`, generator version in the
+template name) and cached as templates in `%TEMP%\ArchiveX.Bench`; every run copies one into an isolated test directory. Scan
+benchmarks generate files in the test directory. Each benchmark also checks its results against direct SQL. BenchmarkDotNet is not
+used: the workloads are macro operations on multi-GB databases where its warm-up/iteration model adds hours, not accuracy.
+`scripts/perf/Invoke-ArchiveXBenchmarks.ps1` runs the suites and collects one Markdown report.
+**Consequences:** Numbers are indicative for the machine they were taken on; docs/PERFORMANCE.md states the environment.
+
+### ADR-062 — Catalog statements are shaped explicitly, not by planner statistics
+**Date:** 2026-11-17 · **Status:** Accepted
+**Context:** Without `ANALYZE` statistics SQLite picked plans that were quadratic (folder filter) or scanned every catalog row
+(search, membership counts, dashboard). Running `ANALYZE`/`PRAGMA optimize` would change plans in ways that differ per library.
+**Decision:** Statements state their access path: search starts from the matches (`m` = FTS hits ∪ name-index scan), counts start
+from membership rows, `CROSS JOIN` fixes the join order where the planner chose the large side, `+column` disables a misleading
+index, `INDEXED BY` names covering indexes. No `ANALYZE`, no `PRAGMA optimize`, no memory-mapped I/O (an I/O error on a mapped page
+would terminate the process). Every rewritten statement is compared with its Phase 7 form by `QueryEquivalenceTests`.
+**Consequences:** Plans are the same on every library and are documented with `EXPLAIN QUERY PLAN` (`QueryPlanReport`). New queries
+must be checked the same way.
+
+### ADR-063 — Substring name search keeps scanning the name index (no trigram index yet)
+**Date:** 2026-11-17 · **Status:** Accepted
+**Context:** "Name contains" matches (for example "rapor" in "yillikrapor2025") need a substring test. After ADR-062 the test reads
+only the covering name index, which is linear in the catalog size.
+**Decision:** No FTS5 trigram table in Phase 8. It would add a schema migration with a backfill of every item at upgrade (tens of
+seconds at 1M items, with no progress UI), more write work per item and database growth, while case folding would have to be
+matched to the existing upper-invariant semantics exactly.
+**Consequences:** Search latency still grows linearly (see docs/PERFORMANCE.md). A trigram index over `sort_name` with
+`case_sensitive 1` as a pre-filter (results re-checked with `instr`) is the documented follow-up.
+
+### ADR-064 — Schema 5 adds one index (IX_LibraryItems_Presence)
+**Date:** 2026-11-17 · **Status:** Accepted
+**Decision:** Migration 0005 only creates `IX_LibraryItems_Presence (trashed_utc, storage_presence)`; storage filters are written as
+value lists so the index applies. Additive, no data change; the runner backs up the database first as for every migration.
+**Consequences:** Per ADR-056 a library opened by this build is refused untouched by 0.1.0-preview (schema 4). Index cost: one entry
+per item.
+
+### ADR-065 — Cancellation interrupts SQLite; prepared statements are reused within one write
+**Date:** 2026-11-17 · **Status:** Accepted
+**Decision:** `SqliteExecutor.ReadAsync` maps cancellation to `sqlite3_interrupt` for the duration of the work and disposes the
+registration before the pooled connection is released. Writes are not interrupted (they are short batches and must commit or roll
+back as a whole). During one `WriteAsync` body, `Execute`/`Scalar` reuse prepared commands from a thread-static cache bound to that
+connection; the cache is disposed when the body ends.
+**Consequences:** The library list cancels obsolete page and count queries for real. Code that runs a write body on another thread
+or connection simply does not use the cache.
+
+### ADR-066 — Scans overlap walking with one batch commit; no parallel directory walking
+**Date:** 2026-11-17 · **Status:** Accepted
+**Context:** A scan alternated between listing folders and committing 500-file batches. Parallel walking would multiply random I/O
+on hard disks (the job engine deliberately has one disk slot) and SQLite has one writer anyway.
+**Decision:** The walk queues a batch and continues while it commits; the next flush waits for it (two batches in memory at most).
+Directory listing stays single-threaded.
+**Consequences:** Bounded memory and machine load; throughput gains come from overlap and cheaper writes, not more threads.

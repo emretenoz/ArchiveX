@@ -1,0 +1,234 @@
+# Performance and scalability (Phase 8)
+
+Status: measured 2026-11-17 on the branch `phase-8-performance-scalability`. All numbers below were produced by the opt-in
+benchmark suites in this repository; nothing is estimated. They are **indicative for this machine** (see Environment), not
+guarantees.
+
+## 1. Summary
+
+| Area | Before (Phase 7 code) | After (Phase 8) | At |
+|---|---:|---:|---|
+| Dashboard statistics | 9,553 ms | 128 ms | 1M records |
+| Tags page counts | 4,485 ms | 90 ms | 1M records |
+| Collections page counts | 3,039 ms | 40 ms | 1M records |
+| Search, first page (common word / varied words p50) | 1,291 / 1,258 ms | 426 / 364 ms | 1M records |
+| Managed Archive count | 821 ms | 1.5 ms | 1M records |
+| Collection filter count | 2,908 ms | 36 ms | 1M records |
+| Referenced-folder filter count | 10,463 ms (quadratic) | 7.1 ms | 10k records |
+| First page of any unfiltered list / keyset page 51 | 0.2 ms | 0.2 ms | 1M records |
+| Initial folder scan | 2,530 files/s | 3,735 files/s | 100k real files |
+| Rescan, nothing changed | 44,469 files/s | 73,507 files/s | 100k real files |
+| Managed allocations, initial scan | 23.9 KiB/file | 11.1 KiB/file | 100k real files |
+| Search while a rescan runs (p50 / p95) | 131 / 153 ms | 35 / 46 ms | 100k-file catalog |
+| First thumbnail request after restart | 2,949 ms | 1.8 ms | 100k cache entries |
+| Library list | count before first page, no cancellation | first page first, obsolete queries interrupted | UI |
+
+Correctness was checked on every measured result (direct SQL references; `QueryEquivalenceTests` compare every rewritten
+statement with its Phase 7 form on every build). No data format changed except one additive index (schema 5).
+
+## 2. Environment and limitations
+
+- Intel Core i9-14900KF (32 logical CPUs), 64 GB RAM, NVMe SSD (2 TB), Windows 11 Pro 10.0.26300, .NET SDK 10.0.400,
+  Microsoft.Data.Sqlite 10.0.14 (bundled SQLite), **Release** build, no debugger.
+- The OS file cache was warm: catalog templates are copied right before use and generated files were just written. Cold-start
+  disk reads, hard disks and network shares were **not** measured. On an HDD, scans and large counts will be slower.
+- Benchmarks ran one at a time on an otherwise idle desktop; background Windows activity was not controlled.
+- UI frame times were not measured automatically (no UI automation benchmark exists); the UI was checked manually (§9).
+- Latencies are wall-clock times of one service call (thread-pool hop + pooled connection + statement), p50/p95/max over
+  5 (≥500k) or 15 repetitions after one warm-up. "alloc/op" is process-wide managed allocation per operation
+  (`GC.GetTotalAllocatedBytes`), so it includes work on other threads during the call.
+
+## 3. Methodology
+
+### 3.1 Synthetic records vs. real files
+- **Synthetic catalogs** (`SyntheticCatalog`, generator version 2, seed 20261117): records only, no files exist. 10k, 100k, 500k
+  and 1M items. Names `word-word-NNNNNNN.ext` from 40 Turkish/English words (each word in ≈5 % of names), weighted
+  extensions (35 % jpg …), log-uniform sizes 1 KiB–1 GiB, added times over 3 years, 2 % favorites, 0.5 % trashed, 90 %
+  referenced (one source, 500 files per folder) and 10 % managed (one blob each), 50 tags (skewed; 0–2 per item), 30
+  collections (10 roots × 2 children; 25 % of items in one). Full-text rows are written exactly like `SearchIndexWriter`.
+  Database size: 17 MiB (10k), 171 MiB (100k), 855 MiB (500k), ≈1.7 GB (1M). Templates are generated once (raw SQL, one
+  transaction: 0.8 s / 9.9 s / 60 s / ≈2.5 min) and cached in `%TEMP%\ArchiveX.Bench`; every run copies one into an isolated
+  `%TEMP%\ArchiveX.Tests\<guid>` library. No `ANALYZE` statistics are created (the app never creates them, ADR-062).
+- **Real filesystem** (`ScanBenchmarks`, `StressTests`): files generated in the test directory (50–100 per folder, 1–256
+  bytes, distinct modification times, one 30–40-level nested branch), deleted afterwards. Never personal files.
+- **Thumbnail cache** (`ThumbnailCacheBenchmarks`): 1,200-byte synthetic entries (≈ a 96 px JPEG); nothing is decoded.
+
+### 3.2 Before/after
+"Before" is commit `20982c2` (Phase 7 main) with only the benchmark files added, run in a separate worktree on the same
+templates; "after" is the final branch. The referenced-folder count was skipped at ≥100k for "before" because it is quadratic
+(10.5 s already at 10k). The before scan and thumbnail numbers were taken on the branch before the scanner/cache changes.
+
+### 3.3 Reproduction
+```powershell
+.\scripts\perf\Invoke-ArchiveXBenchmarks.ps1                       # 10k/100k catalogs, 20k files, plans, 20k cache entries
+.\scripts\perf\Invoke-ArchiveXBenchmarks.ps1 -Stress -Suites Catalog,Plans,Scan,Thumbnails,Stress   # + 500k/1M, 100k files
+```
+Variables (also usable with `dotnet test … -- --filter-class "*CatalogBenchmarks"`): `ARCHIVEX_BENCH=1`, `ARCHIVEX_STRESS=1`,
+`ARCHIVEX_BENCH_SIZES=10000,1000000`, `ARCHIVEX_BENCH_FILES=100000`, `ARCHIVEX_BENCH_PLAN_SIZE`, `ARCHIVEX_STRESS_SIZE`,
+`ARCHIVEX_BENCH_SKIP="scenario@minSize;…"`, `ARCHIVEX_PERF_OUT=<report.md>`. Delete `%TEMP%\ArchiveX.Bench` to regenerate
+templates (bump `SyntheticCatalog.GeneratorVersion` when the generator changes). Ordinary `dotnet test` runs skip all of them.
+
+## 4. Bottlenecks found (baseline)
+
+Evidence: `EXPLAIN QUERY PLAN` from `QueryPlanReport` plus the baseline tables in §5.
+
+| # | Symptom (baseline) | Cause (plan) |
+|---|---|---|
+| 1 | Referenced-folder count 10.5 s at 10k items, page 125 ms | `EXISTS … fl.source_id = $src` used `IX_FileLocations_SourceSeen (source_id=?)`: every location of the folder, once per item — O(n²) |
+| 2 | Dashboard 9.6 s at 1M (startup page) | four bit-mask counts read every row (no usable index); referenced bytes joined every location to its item |
+| 3 | Tags / Collections page counts 4.5 s / 3.0 s at 1M | join of every assignment to its item to exclude the trash |
+| 4 | Counts with tag/collection filters 0.4–3.4 s at 1M | every catalog row tested with `EXISTS`, instead of starting from the (few) members |
+| 5 | Search first page 1.2–1.4 s at 1M, even for no match (0.9 s) | `LibraryItems LEFT JOIN hits WHERE hit OR instr(name)`: every catalog row read and tested; bm25 computed for every hit even for counts |
+| 6 | Managed Archive count 0.8 s at 1M | `(storage_presence & 1) = 1` cannot use an index |
+| 7 | Library page waited for the full count before showing rows; no cancellation | `RefreshAsync` awaited `CountItemsAsync` first; nothing was ever cancelled |
+| 8 | Initial scan 2,530 files/s, 23.9 KiB allocated per file | ~15 statements per new file (re-reading its own derived state and empty tags/collections/metadata), each prepared anew; walking paused during every batch commit |
+| 9 | First thumbnail after restart waited 2.9 s (100k entries) | reads awaited the usage index, which stat-ed every entry |
+
+Not bottlenecks (measured, left alone): keyset paging (0.2 ms at any depth vs. 33 ms for `OFFSET 500,000` at 1M), first pages of
+unfiltered lists, database open (1.5 ms), connection pooling, WAL size (≤ 19 MiB after the update benchmarks, checkpointed
+automatically), thumbnail generation (Phase 5: deduplicated, bounded, downsampled, cancellable), memory (flat; §8).
+
+## 5. Catalog results (synthetic records; p50 ms, before → after)
+
+| Scenario | 10k | 100k | 500k | 1M |
+|---|---:|---:|---:|---:|
+| open + initialize (pool cleared each time) | 1.5 → 1.6 | 1.5 → 1.6 | 1.5 → 1.5 | 1.4 → 1.3 |
+| count all (library header) | 0.2 → 0.2 | 1.3 → 1.3 | 11.1 → 8.6 | 26.1 → 16.5 |
+| first page, name ↑ | 0.3 → 0.2 | 0.2 → 0.1 | 0.2 → 0.2 | 0.2 → 0.2 |
+| first page, added ↓ (Recent) | 0.3 → 0.2 | 0.2 → 0.1 | 0.2 → 0.2 | 0.2 → 0.2 |
+| first page, size ↓ | 0.3 → 0.2 | 0.2 → 0.1 | 0.2 → 0.2 | 0.2 → 0.2 |
+| page 51 by keyset cursor, name ↑ | 0.3 → 0.2 | 0.2 → 0.2 | 0.2 → 0.2 | 0.2 → 0.2 |
+| search common word (≈5 % of names): first page | 5.5 → 4.0 | 116.8 → 39.5 | 627.6 → 210.8 | 1291.4 → 425.6 |
+| search common word (≈5 % of names): count | 3.0 → 2.8 | 43.0 → 30.1 | 372.6 → 161.2 | 1242.6 → 322.4 |
+| search two words: first page | 3.8 → 2.2 | 103.3 → 20.7 | 572.9 → 104.6 | 1157.7 → 206.5 |
+| search two words: count | 2.2 → 0.7 | 32.9 → 17.1 | 184.3 → 88.8 | 390.8 → 176.0 |
+| search rare: unique number: first page | 2.0 → 0.7 | 83.7 → 9.5 | 453.2 → 48.8 | 914.1 → 96.3 |
+| search rare: unique number: count | 1.2 → 0.5 | 14.6 → 9.3 | 74.6 → 48.8 | 151.2 → 95.7 |
+| search 2-char prefix: first page | 6.1 → 6.4 | 124.2 → 63.5 | 691.9 → 342.3 | 1400.3 → 696.6 |
+| search 2-char prefix: count | 3.4 → 4.2 | 48.9 → 44.9 | 670.6 → 240.6 | 1655.9 → 480.2 |
+| search tag name: first page | 3.9 → 2.5 | 104.7 → 21.6 | 576.2 → 111.5 | 1178.3 → 226.2 |
+| search tag name: count | 2.3 → 1.8 | 34.2 → 18.8 | 197.6 → 98.8 | 413.1 → 196.9 |
+| search no match: first page | 1.8 → 0.5 | 81.0 → 8.9 | 436.0 → 46.7 | 881.2 → 92.7 |
+| search no match: count | 0.9 → 0.4 | 12.3 → 8.7 | 65.8 → 46.9 | 130.4 → 92.6 |
+| search 20 different words: first page | 5.1 → 3.6 | 114.7 → 35.1 | 617.9 → 178.6 | 1257.6 → 363.6 |
+| filter kind = image: first page | 0.3 → 0.2 | 0.2 → 0.2 | 0.2 → 0.2 | 0.2 → 0.2 |
+| filter kind = image: count | 0.2 → 0.1 | 1.0 → 1.0 | 7.4 → 7.2 | 14.6 → 15.0 |
+| filter favorites: first page | 0.9 → 0.8 | 10.6 → 10.9 | 14.0 → 13.9 | 13.8 → 13.5 |
+| filter favorites: count | 0.1 → 0.0 | 3.3 → 3.5 | 18.0 → 18.4 | 37.1 → 36.8 |
+| filter managed only: first page | 0.4 → 0.4 | 2.4 → 2.5 | 2.6 → 2.7 | 2.4 → 2.4 |
+| filter managed only: count | 1.1 → 0.0 | 75.3 → 0.2 | 408.1 → 0.8 | 820.9 → 1.5 |
+| filter common tag: first page | 0.5 → 0.4 | 0.5 → 0.4 | 2.2 → 2.2 | 2.7 → 2.5 |
+| filter common tag: count | 2.5 → 0.5 | 35.8 → 14.5 | 936.7 → 76.1 | 2392.9 → 153.5 |
+| filter rare tag: first page | 2.1 → 2.0 | 3.1 → 3.1 | 3.1 → 3.1 | 4.5 → 4.6 |
+| filter rare tag: count | 1.9 → 0.1 | 29.1 → 3.5 | 181.2 → 17.4 | 378.2 → 35.5 |
+| filter collection: first page | 2.2 → 2.1 | 10.4 → 10.8 | 31.2 → 31.6 | 38.2 → 37.9 |
+| filter collection: count | 2.0 → 0.1 | 65.3 → 3.4 | 1242.8 → 18.0 | 2908.4 → 36.4 |
+| filter collection + subcollections: first page | 2.2 → 2.1 | 5.5 → 5.7 | 13.1 → 14.0 | 15.8 → 15.6 |
+| filter collection + subcollections: count | 4.9 → 0.2 | 100.0 → 11.3 | 1487.5 → 58.1 | 3441.8 → 119.3 |
+| filter referenced folder: first page | 124.5 → 0.2 | — → 0.2 | — → 0.3 | — → 0.2 |
+| filter referenced folder: count | 10462.5 → 7.1 | — → 80.9 | — → 409.9 | — → 862.3 |
+| filter size 1–10 MiB + last 90 days: first page | 0.5 → 0.4 | 38.7 → 39.7 | 244.7 → 243.5 | 519.7 → 510.3 |
+| filter size 1–10 MiB + last 90 days: count | 0.3 → 0.3 | 38.3 → 38.9 | 243.6 → 241.9 | 514.0 → 510.0 |
+| filter search + kind = image: first page | 3.7 → 3.9 | 55.1 → 39.5 | 292.2 → 204.6 | 596.1 → 417.2 |
+| filter search + kind = image: count | 2.7 → 2.9 | 49.6 → 30.7 | 271.2 → 165.4 | 552.4 → 331.8 |
+| filter trash: first page | 0.4 → 0.4 | 8.9 → 9.0 | 45.3 → 45.7 | 90.8 → 91.6 |
+| filter trash: count | 0.0 → 0.0 | 0.0 → 0.0 | 0.1 → 0.0 | 0.1 → 0.0 |
+| tag item counts (Tags page) | 3.7 → 0.3 | 238.5 → 8.5 | 1875.2 → 44.9 | 4484.7 → 90.4 |
+| collection member counts (Collections page) | 2.3 → 0.1 | 71.5 → 3.2 | 1289.8 → 18.5 | 3038.8 → 40.2 |
+| catalog statistics (Dashboard) | 22.8 → 0.5 | 644.1 → 10.7 | 4064.5 → 61.5 | 9552.6 → 128.3 |
+| duplicate candidate count | 25.8 → 25.7 | 608.2 → 610.6 | 4160.7 → 4139.8 | 9803.9 → 9801.0 |
+| favorite toggle on ~1,000 items | 11.7 → 10.0 | 50.1 → 46.9 | 58.1 → 54.1 | 63.0 → 63.8 |
+| assign + unassign tag on ~1,000 items | 174.2 → 193.1 | 365.1 → 340.0 | 436.0 → 435.0 | 464.0 → 452.0 |
+| add + remove ~1,000 items to a collection | 172.1 → 157.0 | 345.9 → 321.9 | 425.0 → 421.0 | 451.9 → 459.0 |
+| rename one item (reindexes its search row) | 2.0 → 2.0 | 2.1 → 2.0 | 2.2 → 2.0 | 2.1 → 2.0 |
+
+Notes: "→" values are p50 in milliseconds; p95 values are in the raw reports (`artifacts\perf\…` when the script is used).
+The OFFSET rows are references only (the app never uses OFFSET).
+
+## 6. Scan results (real files, 100,000 generated files, SSD, warm cache)
+
+| Scenario | Before | After |
+|---|---:|---:|
+| Initial scan (index every file) | 39.5 s — 2,530 files/s | 26.8 s — 3,735 files/s |
+| Managed allocations during the initial scan | 2.34 GiB (23.9 KiB/file) | 1.08 GiB (11.1 KiB/file) |
+| Rescan, nothing changed (p50 of 3) | 2,082 ms — 44,469 files/s | 1,369 ms — 73,507 files/s |
+| Rescan after 1,001 modified, 1,000 added, 1,000 deleted, 500 renamed | 3,059 ms | 2,194 ms (all counts exact) |
+| Search first page while a rescan runs (p50 / p95) | 131 / 153 ms | 35 / 46 ms |
+| Scan cancellation, request → `ScanAsync` returned (p50 / max of 5) | 0.2 / 0.4 ms | 1.6 / 86 ms (waits for the in-flight batch to commit) |
+| Process peak working set | 150 MiB | 157 MiB |
+
+20,000 files (after): initial 5,325 files/s, unchanged rescan 69,657 files/s, changed rescan 437 ms, search during a rescan
+p50 7.3 ms. The 40-level nested branch is walked iteratively (explicit stack); unreadable folders, links and long paths keep
+their Phase 3 handling (covered by `FolderScannerTests`).
+
+## 7. Thumbnail cache (100,000 synthetic entries)
+
+| Scenario | Before | After |
+|---|---:|---:|
+| First request after restart | 2,949 ms (waited for the index) | 1.8 ms |
+| Usage index ready (background) | — | 185 ms (size/time from the directory listing) |
+| Warm hit, random key (p50 / p95) | 0.049 / 0.105 ms | 0.052 / 0.082 ms |
+| Miss (p50) | 0.024 ms | 0.022 ms |
+| One screen of 40 rows, concurrent hits (p50 / p95) | 1.62 / 1.81 ms | 1.72 / 1.95 ms |
+| Store (temp file + atomic rename) | 0.48 ms/entry | 0.48 ms/entry |
+| LRU trim of 51,135 entries (background) | 3.6 s | 3.7 s |
+
+## 8. Stress and endurance (opt-in `ARCHIVEX_STRESS=1`)
+
+| Test | Dataset | Runtime | Peak working set (process) | Throughput / latency | Correctness and recovery |
+|---|---:|---:|---:|---|---|
+| 40 × open + count + close | 100,000 | 3.0 s | 87 MiB | open+count p50 3.0 ms, p95 3.3 ms | managed heap after GC: 1.7 → 1.7 MiB (Δ +0.0 MiB); full check OK |
+| initial scan, managed heap sampled every 20 ms | 100,000 | 27.7 s | 120 MiB | 3,609 files/s | managed heap above start: peak 20 MiB (bounded: batches of 500, one in flight); all files added; full check OK |
+| 20,000 items × (tag + favorite + unfavorite), 4 concurrent search readers | 100,000 | 7.7 s | 147 MiB | 7,782 item updates/s; search during writes p50 56 ms, p95 72 ms (533 searches) | no reader errors (WAL readers never blocked); tag count, tag filter and full-text tag search exact; full check OK |
+| 15 scans cancelled at random times (20–400 ms), then a full scan | 30,001 | 8.9 s | 150 MiB | 15 of 15 actually cancelled before finishing | final catalog = files on disk (no duplicates, none missing/unavailable); full check OK |
+| 40 × open + count + close | 1,000,000 | 38.5 s | 88 MiB | open+count p50 19.0 ms, p95 20.0 ms | managed heap after GC: 1.7 → 1.7 MiB (Δ +0.0 MiB); full check OK |
+| 20,000 items × (tag + favorite + unfavorite), 4 concurrent search readers | 1,000,000 | 10.3 s | 172 MiB | 5,840 item updates/s; search during writes p50 660 ms, p95 773 ms (58 searches) | no reader errors (WAL readers never blocked); tag count, tag filter and full-text tag search exact; full check OK |
+| 40 × open + count + close | 500,000 | 17.6 s | 87 MiB | open+count p50 10.4 ms, p95 11.0 ms | managed heap after GC: 1.7 → 1.7 MiB (Δ +0.0 MiB); full check OK |
+| 20,000 items × (tag + favorite + unfavorite), 4 concurrent search readers | 500,000 | 10.4 s | 159 MiB | 5,791 item updates/s; search during writes p50 327 ms, p95 385 ms (121 searches) | no reader errors (WAL readers never blocked); tag count, tag filter and full-text tag search exact; full check OK |
+
+Every stress test ends with a full database check (integrity_check, foreign keys, FTS integrity, unindexed items): all passed.
+Memory: the catalog benchmarks peak at 105–122 MiB working set for every size from 10k to 1M (the list never loads more than
+the requested page); the managed heap after 40 open/close cycles is unchanged (1.7 MiB); a 100k-file scan stays within 20 MiB
+of managed heap above its start.
+
+## 9. Responsiveness (UI)
+
+- Library list (`LibraryViewModel.RefreshAsync`): a new refresh cancels the previous one — its page and count statements are
+  interrupted inside SQLite — and the first page is shown without waiting for the total ("Counting…" until it arrives), with
+  an indeterminate progress bar while the first page loads. Selection survives a refresh for rows still in the first page.
+- Search stays debounced (250 ms, Enter immediate); every keystroke after the debounce cancels the previous query.
+- Pages already observe jobs through coalesced events (Phase 6); scans, imports, verification and checks run as jobs off the
+  UI thread. No new synchronous database call was added to the UI thread.
+- Real app on a copy of the 1M catalog (Release, isolated data folder): All Files first page + count 296 ms after navigation;
+  search first page + count 161–804 ms after the 250 ms debounce; dashboard statistics ≈0.1–0.2 s after the window. Details
+  and the pre-existing shutdown exit code (0xC000027B, also in Phase 7) in docs/PROGRESS.md.
+
+## 10. Established targets (after the baseline) and status
+
+| Target | Status (1M records unless stated) |
+|---|---|
+| Unfiltered list, first or any keyset page ≤ 5 ms | ✅ 0.2 ms |
+| Filtered first page ≤ 50 ms | ✅ for kind, favorites, storage, tags, collections, folder (≤ 39 ms) · ❌ trash view 91 ms · ❌ size + date combination 510 ms |
+| Dashboard ≤ 250 ms | ✅ 128 ms |
+| Tags / Collections page counts ≤ 250 ms | ✅ 90 / 40 ms |
+| Search first page p95 ≤ 500 ms for words of ≥ 3 characters | ✅ varied words p95 445 ms · ❌ 2-character prefix 697 ms |
+| Header counts ≤ 500 ms | ✅ every filter count, including collection + subcollections (119 ms) · ❌ a single folder holding 90 % of the catalog (862 ms) and size + date range (510 ms) — counts only, non-blocking, cancellable |
+| Initial scan ≥ 3,000 files/s, unchanged rescan ≥ 50,000 files/s (SSD, warm) | ✅ 3,735 / 73,507 |
+| Scan memory bounded | ✅ ≤ 20 MiB managed heap above start for 100k files; two 500-file batches at most |
+| Scan cancellation ≤ 250 ms | ✅ max 86 ms |
+| Query cancellation | ✅ interrupted inside SQLite (test asserts < 2 s for an endless query; typically immediate) |
+| No lost records or wrong results | ✅ equivalence tests, benchmark checks, stress convergence, full checks |
+
+## 11. Remaining limitations and follow-ups
+
+- **Substring search is linear** (name-index scan: ≈95 ms floor at 1M; 2-character prefixes ≈0.7 s). Follow-up: a trigram
+  index over `sort_name` as a pre-filter (ADR-063).
+- **A referenced folder holding most of the catalog**: its count takes 862 ms at 1M (≈900,000 distinct item lookups); the
+  first page is 0.2 ms and the count is non-blocking and cancellable. Candidate: a covering `(source_id, item_id)` index.
+- **Combined range filters** (size + "last 90 days": 510 ms at 1M) use one range index and sort by name.
+- **Duplicate candidate count** (≈10 s at 1M) runs only inside the duplicate-analysis job as its progress total; unchanged.
+- **Bulk tag/collection edits** reindex each item (≈0.45 s per 1,000 items at 1M).
+- **Migration 0005 at upgrade**: 3.6 s at 1M including the pre-migration backup; shown as part of startup, no progress UI.
+- **Search during heavy writes** at 1M: p50 660 ms (readers share CPU and cache with the writer; never blocked).
+- Not measured: HDD, network shares, cold OS cache, UI frame times, low-memory conditions (no reliable in-process way to
+  constrain memory; bounded structures are asserted instead), Arm64.

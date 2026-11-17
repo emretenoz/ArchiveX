@@ -1,6 +1,6 @@
 # ArchiveX Architecture
 
-Status: living document. Last updated: 2026-11-17 (Phase 7).
+Status: living document. Last updated: 2026-11-17 (Phase 8).
 
 ArchiveX is a local-first digital asset management and archival application for Windows.
 It manages two kinds of content in one library:
@@ -137,7 +137,9 @@ no blob is registered — ArchiveX never moves stored data on its own — and ma
 - A scan is read-only: directory metadata only, files are never opened (cloud placeholders are not hydrated).
 - Bounded memory: known files are loaded **per directory** (`FileLocations.dir_key`), changes are committed in
   batches of 500, and files not seen in this scan are found through `seen_scan` vs. the source's `scan_number`
-  (migration 0002) — the catalog is never loaded whole.
+  (migration 0002) — the catalog is never loaded whole. Phase 8 (ADR-066): the walk continues while a batch commits (one
+  batch in flight, so at most two in memory); the first scan of a source skips the per-folder lookup; listing stays
+  single-threaded.
 - Links: symbolic links and junctions are never followed (no loops); cloud placeholders (also reparse points) are indexed.
 - Errors are isolated: an unreadable entry is recorded (first 100 kept, all counted); files under an unreadable
   folder become **Inaccessible**, never Missing.
@@ -163,7 +165,7 @@ no blob is registered — ArchiveX never moves stored data on its own — and ma
 File: `<root>\library\archivex.db`. Every connection sets `foreign_keys=ON`, `busy_timeout=5000`,
 `synchronous=FULL` (durability over speed). WAL journal mode is persistent and enabled by the migration runner.
 
-**Schema (migrations 0001–0004, `STRICT` tables):**
+**Schema (migrations 0001–0005, `STRICT` tables; 0005 only adds `IX_LibraryItems_Presence`, ADR-064):**
 
 | Table | Purpose |
 |---|---|
@@ -231,7 +233,18 @@ level, plus an `(trashed_utc, extension)` index for the file-kind filter. A stor
 reported (`FormatException`), never guessed.
 
 **Threading:** `SqliteExecutor` runs every query on the thread pool (Microsoft.Data.Sqlite's async API is synchronous)
-and wraps writes in `BEGIN IMMEDIATE` transactions.
+and wraps writes in `BEGIN IMMEDIATE` transactions. Since Phase 8 a cancelled read is interrupted inside SQLite
+(`sqlite3_interrupt`, registration released before the pooled connection is), and the `Execute`/`Scalar` helpers reuse
+prepared statements for the duration of one write body (`StatementCache`, ADR-065).
+
+**Query shapes (Phase 8, ADR-062):** statements state their access path instead of relying on planner statistics (no
+`ANALYZE`): text search = `m` (FTS hits ∪ name-index scan) `CROSS JOIN` items, bm25 only for relevance pages; counts without
+text start from the membership rows of a tag/collection/folder filter; pages keep walking the sort index with `EXISTS`
+tests; the folder filter uses `+fl.source_id` (the source index made it quadratic); storage filters are value lists served
+by `IX_LibraryItems_Presence`; dashboard and tag/collection counts are totals from covering indexes minus the trashed set.
+`QueryEquivalenceTests` compare every statement with its Phase 7 form; `QueryPlanReport` prints the plans. A new item gets its
+derived state and search document computed directly (`SearchIndexWriter.IndexNewItem`, proven equal to `Reindex`).
+Measurements: `docs/PERFORMANCE.md`.
 
 Enum numeric values that are persisted are pinned by `EnumContractTests`.
 
@@ -244,7 +257,10 @@ Enum numeric values that are persisted are pinned by `EnumContractTests`.
   Tests verify key parity, non-empty values, placeholder parity and that every `x:Uid` has resources.
 - Every sidebar section is implemented (Phase 6 replaced the last placeholders). No fake data anywhere.
 - All Files / Managed Archive use a virtualized `ListView` with keyset pages loaded on demand (`IncrementalCollection`);
-  the details pane lists every physical copy ("where the bytes are stored").
+  the details pane lists every physical copy ("where the bytes are stored"). Phase 8: a refresh cancels the previous one
+  (its statements are interrupted), shows the first page without waiting for the total ("Counting…" until the count
+  arrives), shows an indeterminate progress bar while the first page loads, and re-selects rows that were selected and
+  are still in the first page. The list never holds more than the pages scrolled through.
 - One `LibraryPage` serves All Files, Managed Archive, Favorites, Recent and the view of one collection or tag. The
   navigation parameter is the scope (`AllFiles`, `Managed`, `Favorites`, `Recent`, `Collection:{id}`, `Tag:{id}`);
   scoped views highlight their owning sidebar section, and clicking the selected sidebar item returns to it.
@@ -297,6 +313,10 @@ Enum numeric values that are persisted are pinned by `EnumContractTests`.
   by byte (including RC4-encrypted ones), WAV, text in several encodings, corrupt and mislabelled files. No personal or
   downloaded files are used. `scripts/new-preview-samples.ps1` creates the same kinds of files for manual checks.
 - `PerformanceMeasurements` writes measured timings to the file named by `ARCHIVEX_PERF_OUT`.
+- Phase 8 benchmark and stress suites (`ArchiveX.Integration.Tests/Performance`, `ThumbnailCacheBenchmarks`) are opt-in
+  (`ARCHIVEX_BENCH=1`, `ARCHIVEX_STRESS=1`), use synthetic catalogs (fixed seed, cached templates in `%TEMP%\ArchiveX.Bench`)
+  and generated files in isolated directories, and check their results against direct SQL (ADR-061). `QueryEquivalenceTests`
+  and `NewItemIndexingTests` run on every build. Methodology and results: `docs/PERFORMANCE.md`.
 - Phase 6 failure injection (`ArchiveX.Integration.Tests/Reliability`, `ArchiveX.Infrastructure.Tests/Jobs`): process
   termination is simulated by tearing the service provider down without a graceful stop (`JobScheduler.Dispose` cancels
   handlers and records nothing, like a killed process); a stuck copy has its handle closed as the OS would. Disk full and
@@ -366,7 +386,8 @@ Failures are cached as small negative entries for that identity (transient failu
 out — are not). `ThumbnailCache` stores self-validating entries (`AXTC` header, kind, size, SHA-256 prefix of the
 payload) written via temp file + atomic rename; damaged entries are misses and are deleted; LRU by last-use time
 (file write time, refreshed at most once a minute) with eviction to 90 % of the limit; stray temp files are removed
-at start. All deletions pass one gate: the full path must be inside the cache folder and the name must be a valid
+at start. The usage index (size and time per entry, taken from the directory listing) is built in the background on the
+first request; reads never wait for it (Phase 8), stores, usage and trimming do. All deletions pass one gate: the full path must be inside the cache folder and the name must be a valid
 entry/temp name. Clearing the cache never touches the vault or user files. No thumbnail data is stored in SQLite.
 
 ### 10.6 Recorded facts

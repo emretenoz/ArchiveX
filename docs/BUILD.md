@@ -74,6 +74,18 @@ Manual checks always use an isolated data folder (`ARCHIVEX_DATA_DIR`) and gener
 (`Stop-Process -Force` while a verification runs) are safe there: the next start reconciles the job as interrupted and resumes it.
 A scheduled database restore is applied at the next start; the replaced database is kept in `library\preserved\`.
 
+## Performance benchmarks and stress tests (Phase 8)
+
+Opt-in; ordinary test runs skip them. Synthetic data only (see `docs/PERFORMANCE.md` for methodology and results):
+```powershell
+.\scripts\perf\Invoke-ArchiveXBenchmarks.ps1
+```
+```powershell
+.\scripts\perf\Invoke-ArchiveXBenchmarks.ps1 -Stress -Suites Catalog,Plans,Scan,Thumbnails,Stress
+```
+The report goes to `artifacts\perf\` (ignored by git). Catalog templates are cached in `%TEMP%\ArchiveX.Bench` (synthetic,
+up to ~4 GB with `-Stress`; delete the folder to regenerate or reclaim space).
+
 ## Packaging and release (Phase 7)
 
 Details: `docs/PACKAGING.md` (MSIX, signing), `docs/RELEASE.md` (versions, pipeline, updates), `docs/INSTALLATION.md`

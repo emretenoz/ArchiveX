@@ -110,6 +110,24 @@ Legend: `[x]` done and verified · `[~]` partially done · `[ ]` not started.
 - [ ] Final artwork (current icons are provisional)
 - [ ] Arm64 package
 
+## Phase 8 — Performance and scalability
+- [x] Reproducible opt-in benchmarks (10k/100k/500k/1M synthetic records; real generated files; thumbnail cache) with
+      correctness checks, query-plan report, script and docs/PERFORMANCE.md (ADR-061)
+- [x] Baseline measured on Phase 7 code before optimizing; before/after for every change
+- [x] SQLite: quadratic folder filter fixed; search driven from matches; membership-driven counts; presence index
+      (migration 0005, ADR-064); dashboard and tag/collection counts from covering indexes; explicit query shapes (ADR-062)
+- [x] Query cancellation interrupts SQLite; prepared statements reused within writes (ADR-065)
+- [x] Scan pipeline: walking overlaps batch commits (one in flight), cheaper new-item writes, first-scan lookup skipped (ADR-066)
+- [x] Library list: first page before the count, obsolete queries cancelled, selection kept, loading indicator
+- [x] Thumbnail cache: reads never wait for the usage index; index built from the directory listing
+- [x] Equivalence tests for every rewritten statement and for the new-item path (run on every build)
+- [x] Opt-in stress tests: repeated initialization, high-volume updates with concurrent searches, random scan cancellation,
+      scan memory bound (100k/500k/1M)
+- [~] Search is still linear in catalog size (name substring scan); trigram pre-filter deferred (ADR-063)
+- [~] The count for a referenced folder holding most of the catalog takes ≈0.9 s at 1M (non-blocking, cancellable)
+- [ ] HDD / network share / cold-cache measurements; automated UI frame-time measurements
+- [ ] Version bump for the schema-5 release (0.1.0-preview cannot open a library opened by this build, by ADR-056)
+
 ## MVP acceptance criteria (section 17)
 | # | Criterion | Status |
 |---|---|---|
