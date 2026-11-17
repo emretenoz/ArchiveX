@@ -127,6 +127,7 @@ public partial class App : Microsoft.UI.Xaml.Application
                 _host.Services.GetRequiredService<DataCompatibilityService>().RecordOpened(AppInfo.SemanticVersion, database.SchemaVersion);
                 await RecoverInterruptedImportsAsync();
                 await StartJobsAsync();
+                VerifyRestoredCatalogInBackground();
             }
 
             _window = _host.Services.GetRequiredService<MainWindow>();
@@ -161,8 +162,13 @@ public partial class App : Microsoft.UI.Xaml.Application
             var paths = _host.Services.GetRequiredService<ArchiveX.Application.Abstractions.IAppPaths>();
             var clock = _host.Services.GetRequiredService<ArchiveX.Application.Abstractions.IClock>();
             var logger = _host.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Restore");
-            _host.Services.GetRequiredService<StartupState>().Restore =
-                ArchiveX.Infrastructure.Persistence.DatabaseRestorer.ApplyPendingRestore(paths, clock.UtcNow, logger);
+            var outcome = ArchiveX.Infrastructure.Persistence.DatabaseRestorer.ApplyPendingRestore(paths, clock.UtcNow, logger);
+            _host.Services.GetRequiredService<StartupState>().Restore = outcome;
+            if (outcome is { KeepDatabaseClosed: true })
+            {
+                // Phase 10: an interrupted restore left the original database outside its place; never create an empty one.
+                _host.Services.GetRequiredService<ArchiveX.Infrastructure.Persistence.LibraryDatabase>().RefuseToOpen(outcome.Message, DatabaseFailureKind.Storage);
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
         {
@@ -180,6 +186,13 @@ public partial class App : Microsoft.UI.Xaml.Application
         try
         {
             await _host.Services.GetRequiredService<ArchiveX.Application.Jobs.JobScheduler>().StartAsync();
+            if (_host.Services.GetRequiredService<ILibraryDatabase>().PreviousSessionEndedUnexpectedly)
+            {
+                await _host.Services.GetRequiredService<ArchiveX.Application.Activity.IActivityLog>().RecordAsync(
+                    new ArchiveX.Application.Activity.NewActivity(ArchiveX.Domain.Jobs.ActivityCategory.Recovery, ArchiveX.Domain.Jobs.ActivityResult.Warning,
+                        "recovery.unclean-shutdown", "The previous session ended unexpectedly. The library database passed its start-up check; interrupted work was reconciled."));
+            }
+
             var restore = _host.Services.GetRequiredService<StartupState>().Restore;
             if (restore is not null)
             {
@@ -199,6 +212,31 @@ public partial class App : Microsoft.UI.Xaml.Application
         {
             Log.Error(ex, "The job engine could not start; background tasks will be retried at the next start");
         }
+    }
+
+    /// <summary>
+    /// Phase 10: after a restore, compare the restored catalog with the vault and referenced folders (presence only, read-only)
+    /// so the Recovery page can say what was and was not recovered. Runs off the UI thread; failures are only logged.
+    /// </summary>
+    private void VerifyRestoredCatalogInBackground()
+    {
+        if (_host.Services.GetRequiredService<StartupState>().Restore is not { Succeeded: true })
+        {
+            return;
+        }
+
+        var health = _host.Services.GetRequiredService<IDatabaseHealth>();
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await health.VerifyRestoredCatalogAsync();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.Data.Common.DbException)
+            {
+                Log.Warning(ex, "The restored catalog could not be compared with storage");
+            }
+        });
     }
 
     /// <summary>Cleans up imports interrupted by a previous crash before any new import can start.</summary>
@@ -224,6 +262,9 @@ public partial class App : Microsoft.UI.Xaml.Application
             {
                 await _host.Services.GetRequiredService<ArchiveX.Application.Jobs.JobScheduler>().StopAsync(jobsTimeout.Token);
             }
+
+            // Phase 10: background work has stopped; record the clean end so the next start skips the deep database check.
+            _host.Services.GetRequiredService<ILibraryDatabase>().MarkSessionClosed();
 
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
             await _host.StopAsync(timeout.Token);

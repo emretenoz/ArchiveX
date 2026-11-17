@@ -72,6 +72,14 @@ public sealed class TestLibrary : IDisposable
         return library;
     }
 
+    /// <summary>Opens a library like <see cref="CreateAsync(TestDirectory, Action{IServiceCollection}?)"/> but returns it even when the database is not Ready.</summary>
+    public static async Task<TestLibrary> OpenAsync(TestDirectory directory, Action<IServiceCollection>? configure = null)
+    {
+        var library = new TestLibrary(directory, configure);
+        await library.Database.InitializeAsync();
+        return library;
+    }
+
     /// <summary>A referenced file path inside the test directory (the file itself is not created).</summary>
     public string PathFor(string name) => Directory.Combine("files", name);
 

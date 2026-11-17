@@ -108,11 +108,21 @@ public class DatabaseHealthTests
             stream.Write(garbage);
         }
 
-        using var reopened = await TestLibrary.CreateAsync(lib.Directory, s => { });
+        // Phase 10: the previous session did not close cleanly (no clean shutdown was recorded), so the start-up probe runs
+        // quick_check before anything opens the database for writing: the damage is detected and the file is left alone.
+        var before = DatabaseHealthService.Sha256Of(path);
+        using var reopened = await TestLibrary.OpenAsync(lib.Directory, s => { });
+        Assert.Equal(DatabaseState.Failed, reopened.Database.State);
+        Assert.Equal(DatabaseFailureKind.Damaged, reopened.Database.FailureKind);
+        Assert.Equal(before, DatabaseHealthService.Sha256Of(path));
+
+        // The checks still work on the damaged file (read-only) and report it.
         var report = await reopened.Get<IDatabaseHealth>().CheckAsync(DatabaseCheckLevel.Full, null, Ct);
 
         Assert.Equal(HealthStatus.Error, report.Status);
         Assert.NotEmpty(report.Findings);
+        Assert.True(report.IndicatesPhysicalDamage);
+        Assert.Equal(before, DatabaseHealthService.Sha256Of(path));
     }
 
     [Fact]

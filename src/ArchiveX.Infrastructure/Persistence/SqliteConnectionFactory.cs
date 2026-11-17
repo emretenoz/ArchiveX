@@ -34,6 +34,9 @@ public sealed class SqliteConnectionFactory
 
     public string DatabasePath { get; }
 
+    /// <summary>Test seam (fault injection): runs on every opened connection, e.g. <c>PRAGMA max_page_count</c> to simulate a full drive.</summary>
+    internal Action<SqliteConnection>? OnOpen { get; set; }
+
     public SqliteConnection Open()
     {
         // Created once per factory instead of a file-system call on every pooled open; a folder removed while ArchiveX
@@ -51,6 +54,7 @@ public sealed class SqliteConnectionFactory
             using var command = connection.CreateCommand();
             command.CommandText = "PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA synchronous = FULL;";
             command.ExecuteNonQuery();
+            OnOpen?.Invoke(connection);
             return connection;
         }
         catch

@@ -119,7 +119,7 @@ public class LibraryDatabaseTests
 
         using var database = new LibraryDatabase(factory,
             new MigrationRunner(factory, paths, new FakeClock(TestLibrary.Start), NullLogger<MigrationRunner>.Instance),
-            NullLogger<LibraryDatabase>.Instance);
+            paths, new FakeClock(TestLibrary.Start), NullLogger<LibraryDatabase>.Instance);
 
         await database.InitializeAsync(TestContext.Current.CancellationToken);
 

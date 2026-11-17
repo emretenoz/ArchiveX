@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using ArchiveX.Application.Abstractions;
 using ArchiveX.Application.Catalog;
 using ArchiveX.Application.Integrity;
+using ArchiveX.Application.Persistence;
 using ArchiveX.Application.Security;
 using ArchiveX.Application.Storage;
 using ArchiveX.Domain.Integrity;
@@ -22,6 +23,9 @@ internal sealed class ImporterHooks
 
     /// <summary>Runs after the blob is in place and before the catalog commit (crash simulation).</summary>
     public Action<Guid>? AfterFinalize { get; init; }
+
+    /// <summary>Phase 10: opens the source (read failures, a drive that disappears mid-copy). Null uses the real file.</summary>
+    public Func<string, Stream>? OpenSource { get; init; }
 }
 
 /// <summary>
@@ -132,7 +136,17 @@ public sealed class ManagedImporter : IManagedImporter
 
         progress?.Report(new ImportProgress(ImportStage.Preparing, 0, size));
         var stagingPath = vault.NewStagingPath();
-        var jobId = await _journal.StartAsync(sourcePath, stagingPath, size, request.BackgroundJobId, cancellationToken).ConfigureAwait(false);
+        Guid jobId;
+        try
+        {
+            jobId = await _journal.StartAsync(sourcePath, stagingPath, size, request.BackgroundJobId, cancellationToken).ConfigureAwait(false);
+        }
+        catch (DatabaseFullException ex)
+        {
+            // Phase 10: nothing was written yet — not even the journal row.
+            throw new ImportException(ImportFailure.DiskFull, "The drive that holds the library database is full, so the import was not started. Nothing was copied; the original is untouched.", ex);
+        }
+
         _logger.LogInformation("Import {Job} started: {Source} ({Size} bytes)", jobId, sourcePath, size);
 
         try
@@ -207,6 +221,14 @@ public sealed class ManagedImporter : IManagedImporter
             await AbandonAsync(vault, jobId, stagingPath, JobState.Failed, ex.Message).ConfigureAwait(false);
             throw new ImportException(ImportFailure.UnsafePath, ex.Message, ex);
         }
+        catch (DatabaseFullException ex)
+        {
+            // Phase 10: the catalog transaction was rolled back, so the catalog is unchanged. A blob already finalized is a
+            // complete, verified copy (never a partial one); it stays in the vault and the next import of the file reuses it.
+            await AbandonAsync(vault, jobId, stagingPath, JobState.Failed, "The drive that holds the library database is full; nothing was added to the catalog.").ConfigureAwait(false);
+            throw new ImportException(ImportFailure.DiskFull,
+                "The drive that holds the library database is full, so the file was not added to the catalog. The original is untouched; any verified vault copy is kept and reused when you import again.", ex);
+        }
         catch (IOException ex) when (IsDiskFull(ex))
         {
             await AbandonAsync(vault, jobId, stagingPath, JobState.Failed, "The vault drive is full.").ConfigureAwait(false);
@@ -219,12 +241,82 @@ public sealed class ManagedImporter : IManagedImporter
         }
     }
 
-    private async Task<ContentHash> CopyToStagingAsync(string sourcePath, string stagingPath, long size, DateTime lastWrite, IProgress<ImportProgress>? progress, CancellationToken cancellationToken)
+    /// <summary>
+    /// Phase 10: puts the bytes of <paramref name="expected"/> back into the vault from a copy the user designated. The source is
+    /// opened read-only and never changed. Its content is accepted only when the streamed SHA-256 of the copy equals
+    /// <paramref name="expected"/> and an independent re-read of the staging file agrees; then the normal finalization runs (an
+    /// existing damaged blob is moved to quarantine, never overwritten or deleted). Returns false (nothing changed) when the
+    /// bytes do not match. No catalog row changes here: the blob is already registered.
+    /// </summary>
+    internal async Task<bool> RestoreBlobAsync(string sourcePath, ContentHash expected, long expectedSize, CancellationToken cancellationToken)
     {
-        FileStream source;
+        Interlocked.Increment(ref _active);
         try
         {
-            source = new FileStream(sourcePath, new FileStreamOptions
+            var checkedPath = PathPolicy.Check(sourcePath);
+            if (!checkedPath.IsValid)
+            {
+                throw new ImportException(ImportFailure.UnsafePath, PathPolicy.Describe(checkedPath, "copy"));
+            }
+
+            var path = checkedPath.FullPath!;
+            var source = new FileInfo(path);
+            if (!source.Exists || source.Length != expectedSize || SafeFileSystem.Inspect(path).IsLink)
+            {
+                return false;
+            }
+
+            var vault = new VaultLayout(await _location.GetRootAsync(cancellationToken).ConfigureAwait(false));
+            if (vault.Contains(path) || SafeFileSystem.IsWithinResolved(vault.Root, path))
+            {
+                throw new ImportException(ImportFailure.CatalogRejected, "A copy inside the managed vault cannot be used to restore it.");
+            }
+
+            vault.EnsureCreated();
+            if (_hooks.FreeSpace(vault.Root) is long free && free < expectedSize + FreeSpaceMargin)
+            {
+                throw new ImportException(ImportFailure.InsufficientSpace,
+                    $"Not enough free space in the vault: {expectedSize + FreeSpaceMargin:N0} bytes needed (file plus safety margin), {free:N0} available.");
+            }
+
+            var stagingPath = vault.NewStagingPath();
+            using var staging = vault.OpenStaging();
+            try
+            {
+                var hash = await CopyToStagingAsync(path, stagingPath, expectedSize, source.LastWriteTimeUtc, null, cancellationToken).ConfigureAwait(false);
+                if (hash != expected
+                    || await _hasher.ComputeFileAsync(stagingPath, null, cancellationToken).ConfigureAwait(false) != expected)
+                {
+                    DeleteStaging(staging, stagingPath);
+                    return false;
+                }
+
+                using (await _gate.AcquireAsync(expected, CancellationToken.None).ConfigureAwait(false))
+                {
+                    await FinalizeAsync(vault, staging, stagingPath, expected, expectedSize).ConfigureAwait(false);
+                }
+
+                _logger.LogInformation("Blob {Hash} restored from a user copy after SHA-256 verification", expected);
+                return true;
+            }
+            catch
+            {
+                DeleteStaging(staging, stagingPath);
+                throw;
+            }
+        }
+        finally
+        {
+            Interlocked.Decrement(ref _active);
+        }
+    }
+
+    private async Task<ContentHash> CopyToStagingAsync(string sourcePath, string stagingPath, long size, DateTime lastWrite, IProgress<ImportProgress>? progress, CancellationToken cancellationToken)
+    {
+        Stream source;
+        try
+        {
+            source = _hooks.OpenSource?.Invoke(sourcePath) ?? new FileStream(sourcePath, new FileStreamOptions
             {
                 Mode = FileMode.Open,
                 Access = FileAccess.Read,

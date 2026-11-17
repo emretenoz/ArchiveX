@@ -26,6 +26,16 @@ public sealed record ImportBatchPayload(IReadOnlyList<ImportBatchFile> Files);
 
 public sealed record DatabaseCheckPayload(DatabaseCheckLevel Level);
 
+/// <summary>Phase 10: input of a blob restore job: the folder holding the user's own copy (searched recursively, read-only).</summary>
+public sealed record BlobRestorePayload(string Folder);
+
+/// <summary>Phase 10: outcome of a blob restore job.</summary>
+public sealed record BlobRestoreResult(int Needed, int Restored, int NotFound, int Mismatched, int Failed, long FilesExamined)
+{
+    /// <summary>Up to 50 hashes that could not be restored (no matching copy was found): unrecoverable from this folder.</summary>
+    public IReadOnlyList<string> NotRestoredSample { get; init; } = [];
+}
+
 /// <summary>Deduplication keys: at most one active job per key.</summary>
 public static class JobDedupKeys
 {
@@ -33,6 +43,7 @@ public static class JobDedupKeys
     public const string Duplicates = "duplicates";
     public const string SearchIndex = "database:search-index";
     public const string Cache = "cache:maintenance";
+    public const string BlobRestore = "recovery:blob-restore";
 
     public static string Scan(Guid sourceId) => "scan:" + sourceId.ToString("D");
 
@@ -78,6 +89,15 @@ public static class JobRequests
 
     public static JobRequest RebuildSearchIndex() =>
         new(JobKind.SearchIndexRebuild, JobPriority.User) { DedupKey = JobDedupKeys.SearchIndex };
+
+    /// <summary>Phase 10: restore missing/damaged vault blobs from <paramref name="folder"/> (the user's copy).</summary>
+    public static JobRequest RestoreBlobs(string folder) =>
+        new(JobKind.BlobRestore, JobPriority.User)
+        {
+            PayloadJson = JobJson.Serialize(new BlobRestorePayload(folder)),
+            DedupKey = JobDedupKeys.BlobRestore,
+            Subject = System.IO.Path.GetFileName(folder.TrimEnd('\\', '/')),
+        };
 
     public static JobRequest CacheMaintenance(JobPriority priority = JobPriority.Maintenance) =>
         new(JobKind.CacheMaintenance, priority) { DedupKey = JobDedupKeys.Cache };

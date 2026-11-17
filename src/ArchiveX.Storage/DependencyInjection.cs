@@ -25,6 +25,7 @@ public static class DependencyInjection
         services.AddSingleton<IJobHandler, BlobVerificationJobHandler>();
         services.AddSingleton<IJobHandler, DuplicateAnalysisJobHandler>();
         services.AddSingleton<IJobHandler, ImportBatchJobHandler>();
+        services.AddSingleton<IJobHandler, BlobRestoreJobHandler>();
         services.AddSingleton<ITemporaryArtifactSource, StagingArtifactSource>();
         return services;
     }

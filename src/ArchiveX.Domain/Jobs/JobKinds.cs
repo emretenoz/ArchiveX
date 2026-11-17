@@ -13,6 +13,9 @@ public enum JobKind
     DuplicateAnalysis = 5,
     SearchIndexRebuild = 6,
     CacheMaintenance = 7,
+
+    /// <summary>Phase 10: put missing or damaged vault blobs back from a copy the user designated (SHA-256 verified).</summary>
+    BlobRestore = 8,
 }
 
 /// <summary>Scheduling priority. User-initiated work always runs before maintenance.</summary>

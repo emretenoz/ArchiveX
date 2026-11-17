@@ -1,3 +1,4 @@
+using ArchiveX.Application.Abstractions;
 using ArchiveX.Application.Persistence;
 using ArchiveX.Infrastructure.Persistence.Migrations;
 using Microsoft.Data.Sqlite;
@@ -9,20 +10,24 @@ public sealed class LibraryDatabase : ILibraryDatabase, IDisposable
 {
     private readonly SqliteConnectionFactory _factory;
     private readonly MigrationRunner _runner;
+    private readonly IAppPaths _paths;
+    private readonly IClock _clock;
     private readonly ILogger<LibraryDatabase> _logger;
     private readonly IReadOnlyList<Migration> _migrations;
     private readonly SemaphoreSlim _initGate = new(1, 1);
     private volatile bool _refused;
 
-    public LibraryDatabase(SqliteConnectionFactory factory, MigrationRunner runner, ILogger<LibraryDatabase> logger)
-        : this(factory, runner, logger, EmbeddedMigrations.All)
+    public LibraryDatabase(SqliteConnectionFactory factory, MigrationRunner runner, IAppPaths paths, IClock clock, ILogger<LibraryDatabase> logger)
+        : this(factory, runner, paths, clock, logger, EmbeddedMigrations.All)
     {
     }
 
-    internal LibraryDatabase(SqliteConnectionFactory factory, MigrationRunner runner, ILogger<LibraryDatabase> logger, IReadOnlyList<Migration> migrations)
+    internal LibraryDatabase(SqliteConnectionFactory factory, MigrationRunner runner, IAppPaths paths, IClock clock, ILogger<LibraryDatabase> logger, IReadOnlyList<Migration> migrations)
     {
         _factory = factory ?? throw new ArgumentNullException(nameof(factory));
         _runner = runner ?? throw new ArgumentNullException(nameof(runner));
+        _paths = paths ?? throw new ArgumentNullException(nameof(paths));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _migrations = migrations ?? throw new ArgumentNullException(nameof(migrations));
     }
@@ -30,6 +35,10 @@ public sealed class LibraryDatabase : ILibraryDatabase, IDisposable
     public DatabaseState State { get; private set; }
 
     public string? FailureReason { get; private set; }
+
+    public DatabaseFailureKind FailureKind { get; private set; }
+
+    public bool PreviousSessionEndedUnexpectedly { get; private set; }
 
     public int SchemaVersion { get; private set; }
 
@@ -39,16 +48,17 @@ public sealed class LibraryDatabase : ILibraryDatabase, IDisposable
     public string DatabasePath => _factory.DatabasePath;
 
     /// <summary>
-    /// Marks the database as unavailable without opening the file (data compatibility check failed, ADR-056).
-    /// The database file is not touched; the UI shows <paramref name="reason"/>.
+    /// Marks the database as unavailable without opening the file (data compatibility check failed, ADR-056, or an interrupted
+    /// restore that could not be resolved). The database file is not touched; the UI shows <paramref name="reason"/>.
     /// </summary>
-    public void RefuseToOpen(string reason)
+    public void RefuseToOpen(string reason, DatabaseFailureKind kind = DatabaseFailureKind.NewerData)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
         _refused = true;
         State = DatabaseState.Failed;
         FailureReason = reason;
-        _logger.LogError("Library database not opened: {Reason}", reason);
+        FailureKind = kind;
+        _logger.LogError("Library database not opened ({Kind}): {Reason}", kind, reason);
     }
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
@@ -66,22 +76,101 @@ public sealed class LibraryDatabase : ILibraryDatabase, IDisposable
                 return;
             }
 
+            // Phase 10: never write to a damaged database. The cheap probe always runs; the deep one only after an unexpected
+            // end of the previous session or when an earlier check recorded damage.
+            var unclean = LibraryMarkers.SessionMarkerExists(_paths);
+            PreviousSessionEndedUnexpectedly = unclean;
+            var damage = LibraryMarkers.ReadDamage(_paths);
+            if (damage?.AcceptedUtc is null)
+            {
+                DatabaseCheckLevel? deep = damage is not null ? damage.Level : unclean ? DatabaseCheckLevel.Quick : null;
+                var probe = await Task.Run(() => DatabaseProbe.Probe(_factory.DatabasePath, deep, cancellationToken), cancellationToken).ConfigureAwait(false);
+                if (probe.Kind == DatabaseFailureKind.Damaged)
+                {
+                    TryMark(() => LibraryMarkers.WriteDamage(_paths, new DatabaseDamageRecord(damage?.DetectedUtc ?? _clock.UtcNow, damage?.Source ?? "startup", deep ?? DatabaseCheckLevel.Quick, probe.Findings)));
+                    Fail(DatabaseFailureKind.Damaged,
+                        "The library database is damaged and was not opened, so nothing can make the damage worse. Restore it from a verified backup on the Recovery page; the damaged file is kept unchanged. "
+                        + "Details: " + string.Join(" ", probe.Findings.Take(3)));
+                    return;
+                }
+
+                if (probe.Kind == DatabaseFailureKind.Storage)
+                {
+                    Fail(DatabaseFailureKind.Storage, string.Join(" ", probe.Findings));
+                    return;
+                }
+
+                if (damage is not null)
+                {
+                    _logger.LogWarning("Damage recorded on {Detected} ({Source}) was not confirmed by a {Level} check at start-up; the record is cleared",
+                        damage.DetectedUtc, damage.Source, deep);
+                    TryMark(() => LibraryMarkers.DeleteDamage(_paths));
+                }
+            }
+
+            if (unclean)
+            {
+                _logger.LogWarning("The previous ArchiveX session did not close the library cleanly; the database passed its start-up check");
+            }
+
             var result = await Task.Run(() => _runner.Run(_migrations), cancellationToken).ConfigureAwait(false);
             SchemaVersion = result.ToVersion;
             FailureReason = null;
+            FailureKind = DatabaseFailureKind.None;
             State = DatabaseState.Ready;
+            TryMark(() => LibraryMarkers.WriteSessionMarker(_paths, _clock.UtcNow, null));
             _logger.LogInformation("Library database ready at schema version {Version}", SchemaVersion);
         }
-        catch (Exception ex) when (ex is DatabaseSchemaException or SqliteException or IOException or UnauthorizedAccessException)
+        catch (DatabaseSchemaException ex)
         {
-            State = DatabaseState.Failed;
-            FailureReason = ex.Message;
-            _logger.LogError(ex, "Library database could not be initialized");
+            Fail(DatabaseFailureKind.Schema, ex.Message, ex);
+        }
+        catch (SqliteException ex) when (ex.SqliteErrorCode is 11 or 26)
+        {
+            TryMark(() => LibraryMarkers.WriteDamage(_paths, new DatabaseDamageRecord(_clock.UtcNow, "startup", DatabaseCheckLevel.Quick, [ex.Message])));
+            Fail(DatabaseFailureKind.Damaged, "The library database is damaged and was not opened: " + ex.Message, ex);
+        }
+        catch (SqliteException ex) when (ex.SqliteErrorCode == 13)
+        {
+            Fail(DatabaseFailureKind.Storage, "The library database could not be opened because its drive is full. Free some space and restart ArchiveX; nothing was changed.", ex);
+        }
+        catch (Exception ex) when (ex is SqliteException or IOException or UnauthorizedAccessException)
+        {
+            Fail(DatabaseFailureKind.Storage, ex.Message, ex);
         }
         finally
         {
             _initGate.Release();
         }
+    }
+
+    public void MarkSessionClosed()
+    {
+        if (State == DatabaseState.Ready)
+        {
+            LibraryMarkers.DeleteSessionMarker(_paths);
+        }
+    }
+
+    /// <summary>The markers only steer the next start-up check; failing to write one must never fail the library.</summary>
+    private void TryMark(Action write)
+    {
+        try
+        {
+            write();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(ex, "A library marker file could not be written");
+        }
+    }
+
+    private void Fail(DatabaseFailureKind kind, string reason, Exception? ex = null)
+    {
+        State = DatabaseState.Failed;
+        FailureKind = kind;
+        FailureReason = reason;
+        _logger.LogError(ex, "Library database could not be initialized ({Kind}): {Reason}", kind, reason);
     }
 
     public Task<DatabaseIntegrityReport> CheckIntegrityAsync(CancellationToken cancellationToken = default)
@@ -144,7 +233,8 @@ public sealed class LibraryDatabase : ILibraryDatabase, IDisposable
             () =>
             {
                 using var connection = _factory.Open();
-                DatabaseBackup.Write(connection, destinationPath);
+                var partial = DatabaseBackup.WritePartial(connection, destinationPath, null, null, null, cancellationToken);
+                DatabaseBackup.Publish(partial, destinationPath, null);
                 _logger.LogInformation("Database backed up to {Path}", destinationPath);
             },
             cancellationToken);

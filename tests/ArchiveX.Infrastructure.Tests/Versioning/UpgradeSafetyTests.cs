@@ -38,7 +38,7 @@ public sealed class UpgradeSafetyTests : IDisposable
     {
         factory = new SqliteConnectionFactory(_paths);
         var runner = new MigrationRunner(factory, _paths, _clock, NullLogger<MigrationRunner>.Instance);
-        return new LibraryDatabase(factory, runner, NullLogger<LibraryDatabase>.Instance, migrations);
+        return new LibraryDatabase(factory, runner, _paths, _clock, NullLogger<LibraryDatabase>.Instance, migrations);
     }
 
     private static string Sha256(string path) => Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path)));
@@ -82,7 +82,7 @@ public sealed class UpgradeSafetyTests : IDisposable
         await File.WriteAllTextAsync(_paths.SettingsFile, "{\"Theme\":\"Dark\"}", TestContext.Current.CancellationToken);
         var blobHash = Sha256(blob);
         var settingsHash = Sha256(_paths.SettingsFile);
-        var backupsBefore = Directory.GetFiles(_paths.DatabaseBackupsDirectory).Length;
+        var backupsBefore = Directory.GetFiles(_paths.DatabaseBackupsDirectory, "*.db").Length;
 
         // "Newer build": every migration.
         using (var db = Open(EmbeddedMigrations.All, out var f))
@@ -97,7 +97,10 @@ public sealed class UpgradeSafetyTests : IDisposable
 
         Assert.Equal(blobHash, Sha256(blob));
         Assert.Equal(settingsHash, Sha256(_paths.SettingsFile));
-        Assert.Equal(backupsBefore + 1, Directory.GetFiles(_paths.DatabaseBackupsDirectory).Length);
+        var backups = Directory.GetFiles(_paths.DatabaseBackupsDirectory, "*.db");
+        Assert.Equal(backupsBefore + 1, backups.Length);
+        Assert.All(backups, b => Assert.True(File.Exists(b + ".manifest.json"), "Phase 10: a pre-migration backup is described by a manifest"));
+        Assert.Empty(Directory.GetFiles(_paths.DatabaseBackupsDirectory, "*.partial"));
     }
 
     [Fact]

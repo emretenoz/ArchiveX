@@ -68,17 +68,29 @@ public sealed class SqliteExecutor
                 using var connection = _factory.Open();
                 using var transaction = connection.BeginTransaction(deferred: false);
                 T result;
-                using (StatementCache.Begin(connection))
+                try
                 {
-                    result = work(connection, transaction);
+                    using (StatementCache.Begin(connection))
+                    {
+                        result = work(connection, transaction);
+                    }
+
+                    cancellationToken.ThrowIfCancellationRequested();
+                    transaction.Commit();
+                }
+                catch (SqliteException ex) when (ex.SqliteErrorCode == Full)
+                {
+                    // Phase 10: the transaction is rolled back (disposed uncommitted); callers see a classified disk-full error.
+                    throw new DatabaseFullException("The library database could not be written because its drive is full. The change was rolled back.", ex);
                 }
 
-                cancellationToken.ThrowIfCancellationRequested();
-                transaction.Commit();
                 return result;
             },
             cancellationToken);
     }
+
+    /// <summary>SQLITE_FULL.</summary>
+    private const int Full = 13;
 
     public Task WriteAsync(Action<SqliteConnection, SqliteTransaction> work, CancellationToken cancellationToken) =>
         WriteAsync<bool>(
