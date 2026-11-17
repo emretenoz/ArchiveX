@@ -13,6 +13,7 @@ namespace ArchiveX.Preview.Tests.Security;
 /// decoders ArchiveX already uses. The decoders are the Windows ones (in process, ADR-037): this proves ArchiveX's bounds and
 /// error handling around them, not that the Windows codecs themselves are free of bugs.
 /// </summary>
+[Collection(nameof(SerialDecoderTests))]
 public class MalformedCorpusTests
 {
     private static readonly CancellationToken Ct = TestContext.Current.CancellationToken;

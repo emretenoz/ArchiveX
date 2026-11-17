@@ -754,3 +754,27 @@ Scripted start → close, then `vault\staging` replaced by a junction to a separ
 
 ### Next recommended milestone
 Phase 10 — Reliability and recovery 2.0 (after approval to push/merge Phase 9).
+
+### 2026-11-17 — Phase 9 UI verification, push/merge and first CI run
+- **UI-driven real-app check** (Debug build, isolated `%TEMP%\ArchiveX.Phase9UI`, synthetic files, UI Automation):
+  import of `belge.txt` (with Mark-of-the-Web zone 3), `fatura.pdf` (PE bytes) and `araç.ps1` through the file picker →
+  "3 imported, 0 failed"; folder registration through the folder picker and scan (3 files); `rapor.txt` renamed on disk to
+  `rapor.bat`, Rescan → "1 moved". "Open with the default app": disabled for `script.bat`, `fatura.pdf` and `araç.ps1`;
+  enabled (UI hint) for the renamed `rapor.txt`, and clicking it was **refused** ("The file on disk is a program, script or
+  shortcut…", logged as refused; no `cmd.exe` and no child process started). `notlar.txt` (referenced) and `belge.txt`
+  (vault copy) opened in Notepad; the vault copy was read-only and carried `ZoneId=3` without the URL. Diagnostics → Export
+  report wrote a redacted report with no file/folder names, user name, hashes or URLs. Originals and the source's
+  Mark-of-the-Web were unchanged; the app exited with "ArchiveX stopped" and no errors in the log.
+- Mistake during that check: the first export attempt set the save dialog's file-name box with `WM_SETTEXT`, which the dialog
+  ignored, so it saved under the suggested name into the user's OneDrive Documents
+  (`archivex-diagnostics-20261117-125329.json`, a redacted report of the synthetic library; verified to contain no names, no
+  user name and no hashes). It was not deleted without the user's consent. The retry typed the path and checked it before
+  confirming.
+- Pushed `phase-9-security-privacy`; `main` fast-forwarded `099ed2c..d5bbdac` and pushed (no force).
+- **CI run 44060224801 failed**: 898 tests, 884 passed, 1 failed, 13 skipped —
+  `PdfPreviewTests.Large_documents_open_quickly_and_render_any_page` (unchanged since Phase 5): open 26.9 s against a 10 s
+  budget. The Preview test assembly took 82 s instead of the earlier 30–36 s: the new malformed-corpus and log-privacy tests
+  (hostile PDFs through Windows.Data.Pdf, up to the 30 s operation timeout) ran in parallel with the timing test on the
+  runner. Locally every test passes in seconds. Fix: those two classes run in a non-parallel collection
+  (`SerialDecoderTests`); the timing budget is unchanged. Local Release run after the fix: 898 total, 883 passed, 0 failed,
+  15 skipped. CI on the fix is pending a push.

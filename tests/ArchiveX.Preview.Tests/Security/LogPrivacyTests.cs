@@ -13,6 +13,7 @@ namespace ArchiveX.Preview.Tests.Security;
 /// Phase 9 acceptance: logs contain operational metadata only — never PDF passwords or other secrets, and never file contents —
 /// at every level, including Trace. Every log event written by every component is captured and searched.
 /// </summary>
+[Collection(nameof(SerialDecoderTests))]
 public class LogPrivacyTests
 {
     private static readonly CancellationToken Ct = TestContext.Current.CancellationToken;
