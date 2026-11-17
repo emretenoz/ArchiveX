@@ -576,7 +576,7 @@ The first run on `windows-2025` built cleanly but failed at the test stage: 653 
 
 ## 2026-11-17 — Milestone: Phase 8 (Performance and scalability)
 
-Branch `phase-8-performance-scalability` (from `main` at `20982c2`). Not pushed, not merged.
+Branch `phase-8-performance-scalability` (from `main` at `20982c2`). Pushed and fast-forward merged into `main` at `05bbaef` (2026-11-17, together with the shutdown fix below).
 
 ### Approach
 Baseline first: opt-in benchmark suites were written and run on the unchanged Phase 7 code (10k/100k/500k/1M synthetic
@@ -637,7 +637,8 @@ The Phase 7 build from `main` behaves the same with an empty data folder, so it 
   (5), thumbnail-cache test adjusted. Skipped: the 5 earlier environment/opt-in skips plus 8 new opt-in benchmark/stress tests.
 - Opt-in runs (all passed): catalog benchmarks at 10k/100k/500k/1M (before on `20982c2`, after on this branch), query plans,
   scans at 20k and 100k files, thumbnail cache at 100k entries, stress tests at 100k/500k/1M.
-- CI itself not run (nothing pushed).
+- CI: GitHub Actions run 44042402194 on `main` at `05bbaef` passed (build, test and package; verify uploaded artifacts):
+  tests total=686, failed=0, succeeded=673, skipped=13; artifacts verified.
 
 ### Known problems / not done
 - Search remains linear in catalog size (no trigram index, ADR-063); 2-character searches ≈0.7 s at 1M.
