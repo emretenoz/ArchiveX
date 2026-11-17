@@ -1247,4 +1247,5 @@
   <data name="Activity_database_search_names" xml:space="preserve"><value>{0} öğe için ad arama dizini oluşturuldu.</value></data>
   <data name="Activity_content_indexed" xml:space="preserve"><value>Belge metni: {0} dosya dizinlendi, {1} değişmedi, {2} atlandı.</value></data>
   <data name="Activity_content_cleared" xml:space="preserve"><value>Saklanan belge metni kitaplık veritabanından kaldırıldı.</value></data>
+  <data name="Similar_RelatedNote" xml:space="preserve"><value>Yalnızca ilişkili: aynı klasörde. İçerik hakkında bir şey söylemez.</value></data>
 </root>

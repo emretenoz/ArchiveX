@@ -314,7 +314,9 @@ public sealed partial class LibraryViewModel
             foreach (var s in found)
             {
                 SimilarItems.Add(new SimilarRow(s.Item.Id, UntrustedText.ForDisplay(s.Item.DisplayName), _l.GetString("Similar_" + s.Kind), s.IsExact,
-                    s.IsExact ? _l.GetString("Similar_ExactNote") : _l.Format("Similar_ApproximateNote", (s.Score * 100).ToString("0", CultureInfo.CurrentCulture))));
+                    s.IsExact ? _l.GetString("Similar_ExactNote")
+                    : s.Kind == SimilarityKind.SameFolder ? _l.GetString("Similar_RelatedNote")
+                    : _l.Format("Similar_ApproximateNote", (s.Score * 100).ToString("0", CultureInfo.CurrentCulture))));
             }
 
             HasSimilarResult = true;

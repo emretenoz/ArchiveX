@@ -545,20 +545,9 @@
               <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.HasMatchText, Mode=OneWay}">
                 <TextBlock Text="{x:Bind ViewModel.MatchText, Mode=OneWay}" AutomationProperties.AutomationId="MatchExplanation"
                            Style="{StaticResource CardLabelStyle}" TextWrapping="Wrap" />
-                <ItemsControl ItemsSource="{x:Bind ViewModel.Snippet}" AutomationProperties.AutomationId="MatchSnippet"
-                              Visibility="{x:Bind ViewModel.HasSnippet, Mode=OneWay}">
-                  <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                      <StackPanel Orientation="Horizontal" />
-                    </ItemsPanelTemplate>
-                  </ItemsControl.ItemsPanel>
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:SnippetPart">
-                      <TextBlock Text="{x:Bind Text}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" MaxWidth="300"
-                                 FontWeight="{x:Bind services:Ui.Bold(IsMatch)}" />
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <!-- Runs are filled by RenderSnippet (code-behind): matched words bold, wrapping as one text -->
+                <TextBlock x:Name="SnippetText" AutomationProperties.AutomationId="MatchSnippet" Style="{StaticResource CaptionTextBlockStyle}"
+                           TextWrapping="Wrap" IsTextSelectionEnabled="True" Visibility="{x:Bind ViewModel.HasSnippet, Mode=OneWay}" />
               </StackPanel>
 
               <!-- Phase 12: similar files (exact vs approximate clearly labelled) -->

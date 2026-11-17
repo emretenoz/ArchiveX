@@ -155,7 +155,8 @@ internal sealed class SearchExpressionSql
                 return;
             case SearchField.Path:
                 // One pass over the referenced copies, materialized once (a per-item EXISTS read every copy row per catalog row: 7.8 s at 1M).
-                sb.Append("i.id IN (SELECT fl.item_id FROM FileLocations fl WHERE fl.kind = 2 AND instr(fl.path_key, ")
+                // The partial path-key index is scanned (keys only); the location row is read for matches alone.
+                sb.Append("i.id IN (SELECT fl.item_id FROM FileLocations fl INDEXED BY UX_FileLocations_PathKey WHERE fl.kind = 2 AND instr(fl.path_key, ")
                     .Append(Parameter(PathNeedle(t.Text))).Append(") > 0)");
                 return;
             case SearchField.Extension:

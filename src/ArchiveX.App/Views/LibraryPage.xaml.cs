@@ -43,6 +43,7 @@ public sealed partial class LibraryPage : Page
         Overlay.CloseRequested += async (_, _) => await ClosePreviewAsync();
         Overlay.NavigateRequested += async (_, delta) => await NavigatePreviewAsync(delta);
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
+        ViewModel.Snippet.CollectionChanged += (_, _) => RenderSnippet();
     }
 
     public LibraryViewModel ViewModel { get; }
@@ -404,6 +405,16 @@ public sealed partial class LibraryPage : Page
     private async void OnFindSimilarClick(object sender, RoutedEventArgs e) => await ViewModel.FindSimilarAsync();
 
     private void OnCancelSimilarClick(object sender, RoutedEventArgs e) => ViewModel.CancelFindSimilar();
+
+    /// <summary>The excerpt as one wrapping text: matched words bold (display only; the parts come from the view model).</summary>
+    private void RenderSnippet()
+    {
+        SnippetText.Inlines.Clear();
+        foreach (var part in ViewModel.Snippet)
+        {
+            SnippetText.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = part.Text, FontWeight = Services.Ui.Bold(part.IsMatch) });
+        }
+    }
 
     private void OnEmptyClearClick(object sender, RoutedEventArgs e) => ViewModel.ClearSearchAndFilters();
 

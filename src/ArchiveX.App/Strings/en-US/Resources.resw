@@ -1247,4 +1247,5 @@
   <data name="Activity_database_search_names" xml:space="preserve"><value>Name search index built for {0} item(s).</value></data>
   <data name="Activity_content_indexed" xml:space="preserve"><value>Document text: {0} file(s) indexed, {1} unchanged, {2} skipped.</value></data>
   <data name="Activity_content_cleared" xml:space="preserve"><value>Stored document text was removed from the library database.</value></data>
+  <data name="Similar_RelatedNote" xml:space="preserve"><value>Related only: in the same folder. Says nothing about the contents.</value></data>
 </root>
