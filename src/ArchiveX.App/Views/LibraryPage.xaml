@@ -59,11 +59,11 @@
     <!-- Search is always visible; filters open on demand. -->
     <Grid Grid.Row="1" ColumnSpacing="8">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" MinWidth="280" MaxWidth="560" />
+        <ColumnDefinition Width="3*" MinWidth="280" MaxWidth="560" />
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="Auto" />
-        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="*" MinWidth="48" />
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
@@ -224,6 +224,7 @@
                   IncrementalLoadingTrigger="Edge" DataFetchSize="2"
                   ContainerContentChanging="OnItemContainerContentChanging"
                   DoubleTapped="OnItemsDoubleTapped" ContextRequested="OnItemsContextRequested"
+                  CanDragItems="True" DragItemsStarting="OnItemsDragStarting" DragItemsCompleted="OnItemsDragCompleted"
                   Visibility="{x:Bind ViewModel.IsGridView, Mode=OneWay, Converter={StaticResource InverseVisibility}}">
           <ListView.KeyboardAccelerators>
             <KeyboardAccelerator Key="C" Modifiers="Control" Invoked="OnCopyInvoked" />
@@ -279,6 +280,7 @@
                   IncrementalLoadingTrigger="Edge" DataFetchSize="2"
                   ContainerContentChanging="OnItemContainerContentChanging"
                   DoubleTapped="OnItemsDoubleTapped" ContextRequested="OnItemsContextRequested"
+                  CanDragItems="True" DragItemsStarting="OnItemsDragStarting" DragItemsCompleted="OnItemsDragCompleted"
                   Visibility="{x:Bind ViewModel.IsGridView, Mode=OneWay}">
           <GridView.KeyboardAccelerators>
             <KeyboardAccelerator Key="C" Modifiers="Control" Invoked="OnCopyInvoked" />
@@ -326,6 +328,40 @@
           </StackPanel>
         </StackPanel>
       </Grid>
+
+      <!-- Phase 11: while library items are dragged, manual collections become drop targets (catalog only; files untouched).
+           Placed over the right edge so it also works in narrow windows where the details pane is hidden. -->
+      <Border x:Name="CollectionDropPanel" Grid.ColumnSpan="2" Canvas.ZIndex="10" Width="300" HorizontalAlignment="Right"
+              Visibility="Collapsed" Padding="12" CornerRadius="{StaticResource OverlayCornerRadius}" BorderThickness="1"
+              BorderBrush="{ThemeResource AccentFillColorDefaultBrush}" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}">
+        <Grid RowSpacing="8">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+          </Grid.RowDefinitions>
+          <TextBlock x:Uid="CollectionDrop_Title" Style="{StaticResource BodyStrongTextBlockStyle}" />
+          <TextBlock Grid.Row="1" x:Uid="CollectionDrop_Hint" Style="{StaticResource CardLabelStyle}" />
+          <TextBlock Grid.Row="2" x:Name="CollectionDropEmpty" x:Uid="CollectionDrop_None" Style="{StaticResource MutedBodyStyle}" Visibility="Collapsed" />
+          <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+            <ItemsControl x:Name="CollectionDropTargets">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:FilterOption">
+                  <Border Margin="0,0,0,6" Padding="12,10" CornerRadius="{StaticResource ControlCornerRadius}" BorderThickness="1"
+                          BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                          AllowDrop="True" Tag="{x:Bind Id}" DragOver="OnCollectionTargetDragOver" DragLeave="OnCollectionTargetDragLeave"
+                          Drop="OnCollectionTargetDrop" AutomationProperties.Name="{x:Bind Label}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <FontIcon Glyph="&#xE8F1;" FontSize="14" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                      <TextBlock Text="{x:Bind Label}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Label}" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Grid>
+      </Border>
 
       <!-- Details -->
       <ScrollViewer Grid.Column="1" x:Name="DetailsPane" VerticalScrollBarVisibility="Auto">

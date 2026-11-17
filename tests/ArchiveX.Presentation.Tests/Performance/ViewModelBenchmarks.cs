@@ -31,6 +31,8 @@ public class ViewModelBenchmarks
         Bench.Line(string.Empty);
         Bench.Line($"### Phase 11 view-model timings, {label} records{(seed is { } s ? $" (template generated in {s.TotalSeconds:N0} s)" : string.Empty)}");
         Bench.Line(string.Empty);
+        Bench.Line(Bench.Placement());
+        Bench.Line(string.Empty);
         Bench.Line("| Catalog | Scenario | p50 ms | p95 ms | max ms | Result |");
         Bench.Line("|---:|---|---:|---:|---:|---|");
 

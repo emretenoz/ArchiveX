@@ -35,6 +35,11 @@ public class UiThreadDisciplineTests
             await vm.SetFavoriteAsync(true);
             await vm.CreateAndAssignTagAsync("Tag", null);
             await vm.CreateCollectionAndAddAsync("Collection");
+            var target = vm.ManualCollections[0].Id!.Value;
+            if (await vm.PlanCollectionDropAsync(target, vm.BeginItemDrag(vm.Items.ToList())) is { } drop)
+            {
+                await vm.DropOnCollectionAsync(drop);
+            }
             vm.SearchText = string.Empty;
             await vm.SearchNowAsync();
             await vm.Items.EnsureLoadedAsync(2);

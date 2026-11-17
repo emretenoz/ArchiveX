@@ -23,7 +23,7 @@ internal static class FrameTimeProbe
     public static bool IsEnabled => OutputPath is not null;
 
     /// <summary>Runs once per process: measures <paramref name="list"/>, switches to the grid, measures <paramref name="grid"/>.</summary>
-    public static async Task RunOnceAsync(ListViewBase list, ListViewBase grid, Action<bool> setGrid, Func<int> loadedRows, string label)
+    public static async Task RunOnceAsync(ListViewBase list, ListViewBase grid, Action<bool> setGrid, Func<int> loadedRows, string label, Func<string, Task<double>>? searchFirstPageMs = null)
     {
         if (!IsEnabled || _started)
         {
@@ -43,6 +43,23 @@ internal static class FrameTimeProbe
         await Task.Delay(1500);
         rows.AppendLine(await MeasureAsync("Grid", grid, loadedRows));
         setGrid(false);
+        if (searchFirstPageMs is not null)
+        {
+            // Search in the real app (foreground window): time from submitting the text to the first page shown.
+            string[] words = ["tatil", "invoice", "beach", "rapor", "concert", "backup", "design"];
+            var times = new List<double>();
+            await searchFirstPageMs(words[0]); // warm-up
+            foreach (var word in words)
+            {
+                times.Add(await searchFirstPageMs(word));
+            }
+
+            await searchFirstPageMs(string.Empty);
+            times.Sort();
+            rows.AppendLine();
+            rows.AppendLine(string.Create(CultureInfo.InvariantCulture, $"Search, first page shown (real app, {times.Count} words): p50 {times[times.Count / 2]:N0} ms, max {times[^1]:N0} ms."));
+        }
+
         File.AppendAllText(OutputPath!, rows.ToString(), Encoding.UTF8);
     }
 

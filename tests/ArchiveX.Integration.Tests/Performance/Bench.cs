@@ -59,9 +59,24 @@ internal static class Bench
         Line(string.Empty);
         Line($"### {title}");
         Line(string.Empty);
+        Line(Placement());
+        Line(string.Empty);
         Line("| Catalog | Scenario | p50 ms | p95 ms | max ms | alloc/op KiB | Result |");
         Line("|---:|---|---:|---:|---:|---:|---|");
     }
+
+    /// <summary>
+    /// Where the measuring process may run (Phase 11 finding, docs/PERFORMANCE.md §14.4): on hybrid CPUs Windows may schedule a
+    /// background process's threads on efficiency cores, which made CPU-bound queries about twice as slow. Recorded with every
+    /// table so results from different runs can be compared; pin with <c>start /affinity</c> for comparable numbers.
+    /// </summary>
+    public static string Placement()
+    {
+        using var p = Process.GetCurrentProcess();
+        return string.Create(CultureInfo.InvariantCulture,
+            $"Process affinity 0x{(long)p.ProcessorAffinity:X} ({Environment.ProcessorCount} logical CPUs), priority {p.PriorityClass}.");
+    }
+
 
     public static long PeakWorkingSetMiB()
     {

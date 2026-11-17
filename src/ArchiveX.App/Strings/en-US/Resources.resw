@@ -156,7 +156,7 @@
   <data name="Dashboard_RecoveryNotice" xml:space="preserve"><value>{0} import(s) were interrupted when ArchiveX last closed. {1} temporary file(s) were removed; original files were never modified. Import them again to finish.</value></data>
   <data name="Common_PickerFailed" xml:space="preserve"><value>The system file dialog could not be opened: {0}</value></data>
   <data name="Nav_Favorites.Content" xml:space="preserve"><value>Favorites</value></data>
-  <data name="Library_SearchBox.PlaceholderText" xml:space="preserve"><value>Search by name, path, tag or collection (Ctrl+F)</value></data>
+  <data name="Library_SearchBox.PlaceholderText" xml:space="preserve"><value>Search names, paths, tags, collections</value></data>
   <data name="Library_SearchBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Search the library</value></data>
   <data name="Library_FiltersButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Show or hide filters</value></data>
   <data name="Library_FiltersButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Filters: type, size, date, folder, storage, tag, collection</value></data>
@@ -1176,4 +1176,15 @@
   <data name="Leave_BackupTitle" xml:space="preserve"><value>Leave while the backup is being created?</value></data>
   <data name="Leave_BackupText" xml:space="preserve"><value>Leaving this page cancels the backup. Nothing is lost: an unfinished backup is removed and your library is unchanged. You can start the backup again later.</value></data>
   <data name="Leave_Leave" xml:space="preserve"><value>Cancel backup and leave</value></data>
+  <data name="CollectionDrop_Title.Text" xml:space="preserve"><value>Drop on a collection</value></data>
+  <data name="CollectionDrop_Hint.Text" xml:space="preserve"><value>Adds the dragged items to the collection. Files are not copied or moved.</value></data>
+  <data name="CollectionDrop_None.Text" xml:space="preserve"><value>There is no manual collection yet. Create one on the Collections page.</value></data>
+  <data name="CollectionDrop_Caption" xml:space="preserve"><value>Add to “{0}”</value></data>
+  <data name="CollectionDrop_TooMany" xml:space="preserve"><value>Drag at most {0} items at a time.</value></data>
+  <data name="CollectionDrop_NotItems" xml:space="preserve"><value>Only items dragged from this ArchiveX window can be added to a collection.</value></data>
+  <data name="CollectionDrop_TargetGone" xml:space="preserve"><value>That collection no longer exists.</value></data>
+  <data name="CollectionDrop_Smart" xml:space="preserve"><value>“{0}” is a smart collection: it lists what matches its filter, so items cannot be added by hand.</value></data>
+  <data name="CollectionDrop_NothingLeft" xml:space="preserve"><value>None of the dragged items is in the library any more.</value></data>
+  <data name="CollectionDrop_SkippedNote" xml:space="preserve"><value>{0} item(s) were left out because they are no longer in the library.</value></data>
+  <data name="Library_SearchBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Search by name, path, tag or collection (Ctrl+F)</value></data>
 </root>

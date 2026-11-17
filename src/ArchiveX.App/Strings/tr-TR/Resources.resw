@@ -156,7 +156,7 @@
   <data name="Dashboard_RecoveryNotice" xml:space="preserve"><value>ArchiveX son kapandığında {0} aktarma yarıda kaldı. {1} geçici dosya kaldırıldı; özgün dosyalar hiç değiştirilmedi. Tamamlamak için yeniden aktarın.</value></data>
   <data name="Common_PickerFailed" xml:space="preserve"><value>Sistem dosya penceresi açılamadı: {0}</value></data>
   <data name="Nav_Favorites.Content" xml:space="preserve"><value>Favoriler</value></data>
-  <data name="Library_SearchBox.PlaceholderText" xml:space="preserve"><value>Ad, yol, etiket veya koleksiyonla ara (Ctrl+F)</value></data>
+  <data name="Library_SearchBox.PlaceholderText" xml:space="preserve"><value>Ad, yol, etiket, koleksiyon ara</value></data>
   <data name="Library_SearchBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Kütüphanede ara</value></data>
   <data name="Library_FiltersButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Filtreleri göster veya gizle</value></data>
   <data name="Library_FiltersButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Filtreler: tür, boyut, tarih, klasör, depolama, etiket, koleksiyon</value></data>
@@ -1176,4 +1176,15 @@
   <data name="Leave_BackupTitle" xml:space="preserve"><value>Yedek oluşturulurken sayfadan ayrılınsın mı?</value></data>
   <data name="Leave_BackupText" xml:space="preserve"><value>Bu sayfadan ayrılmak yedeklemeyi iptal eder. Hiçbir şey kaybolmaz: tamamlanmamış yedek kaldırılır ve kitaplığınız değişmez. Yedeklemeyi daha sonra yeniden başlatabilirsiniz.</value></data>
   <data name="Leave_Leave" xml:space="preserve"><value>Yedeği iptal et ve ayrıl</value></data>
+  <data name="CollectionDrop_Title.Text" xml:space="preserve"><value>Bir koleksiyona bırakın</value></data>
+  <data name="CollectionDrop_Hint.Text" xml:space="preserve"><value>Sürüklenen öğeleri koleksiyona ekler. Dosyalar kopyalanmaz veya taşınmaz.</value></data>
+  <data name="CollectionDrop_None.Text" xml:space="preserve"><value>Henüz el ile oluşturulmuş koleksiyon yok. Koleksiyonlar sayfasında bir tane oluşturun.</value></data>
+  <data name="CollectionDrop_Caption" xml:space="preserve"><value>“{0}” koleksiyonuna ekle</value></data>
+  <data name="CollectionDrop_TooMany" xml:space="preserve"><value>Tek seferde en fazla {0} öğe sürükleyin.</value></data>
+  <data name="CollectionDrop_NotItems" xml:space="preserve"><value>Koleksiyona yalnızca bu ArchiveX penceresinden sürüklenen öğeler eklenebilir.</value></data>
+  <data name="CollectionDrop_TargetGone" xml:space="preserve"><value>Bu koleksiyon artık yok.</value></data>
+  <data name="CollectionDrop_Smart" xml:space="preserve"><value>“{0}” akıllı bir koleksiyon: filtresine uyanları listeler, bu yüzden öğeler elle eklenemez.</value></data>
+  <data name="CollectionDrop_NothingLeft" xml:space="preserve"><value>Sürüklenen öğelerin hiçbiri artık kitaplıkta değil.</value></data>
+  <data name="CollectionDrop_SkippedNote" xml:space="preserve"><value>{0} öğe artık kitaplıkta olmadığı için dışarıda bırakıldı.</value></data>
+  <data name="Library_SearchBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Ad, yol, etiket veya koleksiyonla ara (Ctrl+F)</value></data>
 </root>

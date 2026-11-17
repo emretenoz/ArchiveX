@@ -71,7 +71,28 @@ public sealed partial class LibraryPage : Page
         // Opt-in measurement tool only (ARCHIVEX_FRAME_PROBE): times frames while the list and the grid scroll.
         if (FrameTimeProbe.IsEnabled)
         {
-            await FrameTimeProbe.RunOnceAsync(ItemsList, ItemsGrid, grid => ViewModel.IsGridView = grid, () => ViewModel.Items.Count, ViewModel.CountText);
+            await FrameTimeProbe.RunOnceAsync(ItemsList, ItemsGrid, grid => ViewModel.IsGridView = grid, () => ViewModel.Items.Count, ViewModel.CountText,
+                async text =>
+                {
+                    var watch = System.Diagnostics.Stopwatch.StartNew();
+                    var shown = new TaskCompletionSource();
+                    void OnChanged(object? s, System.ComponentModel.PropertyChangedEventArgs a)
+                    {
+                        if (a.PropertyName == nameof(LibraryViewModel.IsLoadingList) && !ViewModel.IsLoadingList)
+                        {
+                            shown.TrySetResult();
+                        }
+                    }
+
+                    ViewModel.PropertyChanged += OnChanged;
+                    ViewModel.SearchText = text;
+                    var search = ViewModel.SearchNowAsync();
+                    await shown.Task;
+                    var ms = watch.Elapsed.TotalMilliseconds;
+                    ViewModel.PropertyChanged -= OnChanged;
+                    await search;
+                    return ms;
+                });
         }
     }
 
@@ -820,5 +841,94 @@ public sealed partial class LibraryPage : Page
         {
             await ViewModel.ImportAsync(plan.Files);
         }
+    }
+
+    // ------------------------------------------------------------------ drag items onto a collection
+
+    /// <summary>
+    /// A drag of library items carries only this session's token and item ids (never paths), so Explorer and other apps
+    /// cannot receive or forge it. While it runs, the manual collections are shown as drop targets.
+    /// </summary>
+    private void OnItemsDragStarting(object sender, DragItemsStartingEventArgs e)
+    {
+        if (IsPreviewOpen || ViewModel.BeginItemDrag(e.Items.OfType<ItemRow>().ToList()) is not { } payload)
+        {
+            e.Cancel = true;
+            return;
+        }
+
+        e.Data.SetData(ItemDragPayload.Format, payload);
+        e.Data.RequestedOperation = DataPackageOperation.Link; // membership in a list; nothing is copied or moved
+        var targets = ViewModel.ManualCollections;
+        CollectionDropTargets.ItemsSource = targets;
+        CollectionDropEmpty.Visibility = targets.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        CollectionDropPanel.Visibility = Visibility.Visible;
+    }
+
+    private void OnItemsDragCompleted(ListViewBase sender, DragItemsCompletedEventArgs args) =>
+        CollectionDropPanel.Visibility = Visibility.Collapsed;
+
+    private void OnCollectionTargetDragOver(object sender, DragEventArgs e)
+    {
+        if (!e.DataView.Contains(ItemDragPayload.Format) || sender is not Border { Tag: Guid } target)
+        {
+            e.AcceptedOperation = DataPackageOperation.None; // files from Explorer are imported on the page, not here
+            return;
+        }
+
+        e.AcceptedOperation = DataPackageOperation.Link;
+        e.DragUIOverride.Caption = _localizer.Format("CollectionDrop_Caption", (target.DataContext as FilterOption)?.Label.Trim() ?? string.Empty);
+        e.DragUIOverride.IsCaptionVisible = true;
+        target.BorderBrush = (Brush)Microsoft.UI.Xaml.Application.Current.Resources["AccentFillColorDefaultBrush"];
+        e.Handled = true;
+    }
+
+    private void OnCollectionTargetDragLeave(object sender, DragEventArgs e)
+    {
+        if (sender is Border target)
+        {
+            target.BorderBrush = (Brush)Microsoft.UI.Xaml.Application.Current.Resources["CardStrokeColorDefaultBrush"];
+        }
+    }
+
+    private async void OnCollectionTargetDrop(object sender, DragEventArgs e)
+    {
+        OnCollectionTargetDragLeave(sender, e);
+        CollectionDropPanel.Visibility = Visibility.Collapsed;
+        e.Handled = true;
+        if (sender is not Border { Tag: Guid collectionId } || !e.DataView.Contains(ItemDragPayload.Format))
+        {
+            return;
+        }
+
+        string? payload;
+        var deferral = e.GetDeferral();
+        try
+        {
+            payload = await e.DataView.GetDataAsync(ItemDragPayload.Format) as string;
+        }
+        catch (System.Runtime.InteropServices.COMException ex)
+        {
+            ViewModel.ReportError(ErrorText.Describe(ex, _localizer));
+            return;
+        }
+        finally
+        {
+            deferral.Complete();
+        }
+
+        // The view model re-checks everything: payload from this session, target still a manual collection, items still there.
+        if (await ViewModel.PlanCollectionDropAsync(collectionId, payload) is not { } plan)
+        {
+            return;
+        }
+
+        if (ViewModel.DescribeCollectionDrop(plan) is { } confirmation
+            && !await Dialogs.ConfirmAsync(XamlRoot, _localizer, confirmation.Title, confirmation.Text, confirmation.Primary))
+        {
+            return;
+        }
+
+        await ViewModel.DropOnCollectionAsync(plan);
     }
 }
