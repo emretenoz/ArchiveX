@@ -1,5 +1,6 @@
 using ArchiveX.Application.Abstractions;
 using ArchiveX.Application.Preview;
+using ArchiveX.Application.Security;
 using ArchiveX.Domain.Library;
 using Microsoft.Extensions.Logging;
 
@@ -151,6 +152,35 @@ public sealed class PreviewService : IPreviewService
         if (resolution is not { Status: SourceStatus.Available, Source: { } source })
         {
             throw new PreviewException(PreviewFailure.Unreadable, "No copy of this item can be read right now.");
+        }
+
+        // Decided now, on the copy that will really be launched (Phase 9): the path's own extension, the item's name and
+        // the bytes. A referenced file renamed in place (report.txt -> report.bat, same size and time) keeps its item and
+        // name, so a check made earlier from the item alone is not enough.
+        var launchName = source.Kind == StorageKind.Referenced ? source.Path : TemporaryCopies.SafeFileName(source.DisplayName);
+        var refused = LaunchPolicy.WhyRefused(source.Kind == StorageKind.Referenced ? source.Path : Path.Combine(_copies.Root, launchName), source.DisplayName);
+        if (refused is null)
+        {
+            FileTypeInfo type;
+            try
+            {
+                type = await _detector.DetectAsync(source.Path, source.Extension, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (SafeFile.IsIo(ex))
+            {
+                throw SafeFile.Unreadable(ex);
+            }
+
+            if (type.Category == ContentCategory.Executable)
+            {
+                refused = "The file contains a program. ArchiveX does not start programs or scripts.";
+            }
+        }
+
+        if (refused is not null)
+        {
+            _logger.LogWarning("Open with the default app refused for item {ItemId}: {Reason}", itemId, refused);
+            throw new PreviewException(PreviewFailure.NotSupported, refused);
         }
 
         if (source.Kind == StorageKind.Referenced)
