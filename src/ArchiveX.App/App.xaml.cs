@@ -235,7 +235,19 @@ public partial class App : Microsoft.UI.Xaml.Application
         finally
         {
             Log.Information("ArchiveX stopped");
-            _host.Dispose();
+            try
+            {
+                _host.Dispose();
+            }
+            catch (Exception ex)
+            {
+                // This handler is async void on the UI thread: an exception escaping it is stowed and fail-fasts the
+                // process (0xC000027B) after an otherwise clean shutdown. Record it instead. The host owns (and has just
+                // disposed) the Serilog logger, so write to a fresh one.
+                using var fallback = LoggingSetup.CreateLogger(AppPaths.FromEnvironment());
+                fallback.Error(ex, "Disposing services failed during shutdown");
+            }
+
             await Log.CloseAndFlushAsync();
         }
     }

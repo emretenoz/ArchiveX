@@ -55,6 +55,7 @@ public sealed class JobScheduler : IJobScheduler, IAsyncDisposable, IDisposable
     private readonly Channel<bool> _wake = Channel.CreateBounded<bool>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite });
     private CancellationTokenSource? _stop;
     private Task? _loop;
+    private int _disposed;
 
     public JobScheduler(IJobStore store, IEnumerable<IJobHandler> handlers, IClock clock, IActivityLog activity, ILogger<JobScheduler> logger, JobSchedulerOptions options)
     {
@@ -133,7 +134,7 @@ public sealed class JobScheduler : IJobScheduler, IAsyncDisposable, IDisposable
     /// </summary>
     public async Task StopAsync(CancellationToken cancellationToken = default)
     {
-        if (_stop is null || _loop is null)
+        if (_stop is null || _loop is null || Volatile.Read(ref _disposed) != 0)
         {
             return;
         }
@@ -155,11 +156,27 @@ public sealed class JobScheduler : IJobScheduler, IAsyncDisposable, IDisposable
         }
     }
 
+    /// <summary>
+    /// Idempotent: the DI container tracks this instance twice (as <see cref="JobScheduler"/> and through the
+    /// <see cref="IJobScheduler"/> forward), so host disposal calls this more than once. A second call used to cancel the
+    /// already-disposed stop source and throw, which crashed the app on exit (0xC000027B).
+    /// </summary>
     public async ValueTask DisposeAsync()
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        await StopAsync(timeout.Token).ConfigureAwait(false);
-        _stop?.Dispose();
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            return;
+        }
+
+        using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10)))
+        {
+            await StopAsync(timeout.Token).ConfigureAwait(false);
+        }
+
+        if (Interlocked.Exchange(ref _disposed, 1) == 0)
+        {
+            _stop?.Dispose();
+        }
     }
 
     /// <summary>

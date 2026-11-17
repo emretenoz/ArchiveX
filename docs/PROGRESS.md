@@ -626,7 +626,8 @@ because UI Automation reports text changes with a delay of up to ~2 s.
 
 ### Pre-existing issue found (not caused by Phase 8)
 Closing the window with `WM_CLOSE` ends the process with `0xC000027B` (stowed exception) after "ArchiveX stopped" is logged.
-The Phase 7 build from `main` behaves the same with an empty data folder, so it predates this phase. Not fixed here.
+The Phase 7 build from `main` behaves the same with an empty data folder, so it predates this phase. Fixed afterwards
+(double `JobScheduler` disposal; see "Exit code 0xC000027B after closing the main window; fixed" below).
 
 ### Build and tests
 - `scripts\release\Build-ArchiveXRelease.ps1` (the CI command, unsigned): clean Release build with `-warnaserror` →
@@ -645,7 +646,29 @@ The Phase 7 build from `main` behaves the same with an empty data folder, so it 
 - Not measured: HDD, network shares, cold OS cache, UI frame times, low-memory conditions.
 - Schema 5: a library opened by this build is refused by the installed 0.1.0-preview package (ADR-056); the version should be
   bumped before the next release. Version, signing and CI configuration were not changed.
-- Pre-existing shutdown exit code `0xC000027B` (see above).
+- ~~Pre-existing shutdown exit code `0xC000027B`~~ — fixed (see the note below this milestone).
 
 ### Next recommended milestone
-Trigram pre-filter for name search, then the HDD/cold-cache measurement pass; investigate the shutdown stowed exception.
+Trigram pre-filter for name search, then the HDD/cold-cache measurement pass.
+
+### 2026-11-17 — Exit code 0xC000027B after closing the main window; fixed
+Closing the window (WM_CLOSE / `Process.CloseMainWindow()`) ended the process with `0xC000027B` (STATUS_STOWED_EXCEPTION)
+even right after a start on an empty data folder, although the log ended with "ArchiveX stopped". Present on `main`
+(20982c2) as well, so not caused by Phase 8.
+- Evidence: Event Viewer "Application Error" 1000 — faulting module `CoreMessagingXP.dll`, `0xc000027b`; WER APPCRASH
+  bucket P4 `combase.dll`, P7 `80000013` (RO_E_CLOSED, the HRESULT CsWinRT uses for `ObjectDisposedException`). Bisecting
+  the Closed handler: skipping `_host.Dispose()` → exit 0; with it → crash. A first-chance exception trace showed
+  `ObjectDisposedException: The CancellationTokenSource has been disposed` at `JobScheduler.StopAsync` ←
+  `JobScheduler.DisposeAsync` ← `OnMainWindowClosed`.
+- Root cause: `Host.Dispose()` async-disposes the container, which tracks the scheduler **twice** (`JobScheduler` and the
+  `IJobScheduler` factory forward to the same instance). The first `DisposeAsync` disposed the stop source; the second
+  called `CancelAsync()` on it and threw. The exception escaped the `finally` of the async-void Closed handler on the UI
+  thread, was stowed by WinUI and fail-fasted by CoreMessaging.
+- Fix: `JobScheduler.StopAsync`/`DisposeAsync` are idempotent (disposed flag); the Closed handler catches and logs (to a
+  fresh logger, since the host owns the Serilog logger) any exception from `_host.Dispose()` so a disposal bug can no
+  longer crash the process at exit. New test `JobSchedulerTests.Stop_and_dispose_are_idempotent` (failed with the same
+  stack before the fix).
+- Ruled out: `MainWindow` is registered as a DI singleton, but the container does not track it as disposable (checked by
+  listing the root scope's disposables), so it is not part of the problem.
+- Verified: Debug build, `ARCHIVEX_DATA_DIR=%TEMP%\ArchiveX.CloseProbe`, start → 3 s → `CloseMainWindow()`: 10/10 runs exit
+  code 0, each logging "ArchiveX stopped", no warnings/errors, no new Application Error event.

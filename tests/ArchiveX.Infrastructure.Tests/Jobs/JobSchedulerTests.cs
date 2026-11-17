@@ -65,6 +65,24 @@ public class JobSchedulerTests
     }
 
     [Fact]
+    public async Task Stop_and_dispose_are_idempotent()
+    {
+        // The app stops the scheduler, then the host disposes the container, which tracks the same instance twice
+        // (JobScheduler and its IJobScheduler forward) and so calls DisposeAsync twice. A throw here escaped the window's
+        // Closed handler and ended the process with 0xC000027B (ObjectDisposedException → RO_E_CLOSED, stowed).
+        using var lib = await JobTestKit.CreateAsync(JobTestKit.FastOptions());
+        var scheduler = lib.Get<JobScheduler>();
+        await scheduler.StartAsync(Ct);
+
+        await scheduler.StopAsync(Ct);
+        await scheduler.StopAsync(Ct);
+        await scheduler.DisposeAsync();
+        await scheduler.DisposeAsync();
+        scheduler.Dispose();
+        await scheduler.StopAsync(Ct);
+    }
+
+    [Fact]
     public async Task Enqueue_refuses_kinds_without_a_handler()
     {
         using var lib = await JobTestKit.CreateAsync(JobTestKit.FastOptions());
