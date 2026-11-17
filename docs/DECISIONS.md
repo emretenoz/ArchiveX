@@ -687,5 +687,6 @@ and whether it can be undone; Delete removes from a manual collection only and i
 Explorer never moves anything (`DataPackageOperation.Copy`): files are imported by the durable import job (copies, verified,
 originals untouched), folders are offered for registration through `ISourceService` (Phase 9 path checks) and never expanded
 into file imports. `DropImportPlanner` only sorts the dropped paths and refuses links, device paths, streams, duplicates,
-missing entries and more than 5,000 entries. Dropping onto a collection is not implemented in Phase 11.
+missing entries and more than 5,000 entries. Library items dragged onto a manual collection carry a per-process token and item ids
+only (`ItemDragPayload`); each drop is re-validated against the catalog and confirmed with the count when it adds several items.
 **Consequences:** No drag-and-drop path bypasses validation; large drops are refused rather than queued.

@@ -64,6 +64,11 @@ decisions: ADR-081…085 in `docs/DECISIONS.md`. User-visible text is in `src/Ar
   managed import (copies, verified; originals untouched) and dropped folders can be registered as referenced folders —
   each after a confirmation. Links (junctions, symbolic links), device paths, alternate data streams, duplicates, missing
   entries and more than 5,000 entries are refused with a reason. The import and registration services validate again.
+- **Drag onto a collection**: dragging selected rows (list or grid) shows the manual collections as drop targets over the right
+  edge of the page (also in narrow windows). The drag carries only this session's token and item ids, never paths, so File
+  Explorer cannot receive it and other programs cannot forge it. Every drop is checked again: the target must still exist and be
+  a manual collection (smart collections are refused with an explanation), only items still in the library are added, several
+  items are confirmed with the count, and "already there" / "left out" counts are reported. Only catalog data changes.
 - **Narrow windows** (< 1100 px) hide the details pane; the preview and the context menu still reach every action.
 - **Empty state**: "No matches" offers to clear search and filters; an empty library offers to import.
 
@@ -121,7 +126,13 @@ standard text editing keys keep working there) and while a dialog is open.
 | View models and interaction logic | Real SQLite library, real storage/indexing/preview/job services, real `.resw` strings; plain .NET fakes only for the WinUI seams (`IUiDispatcher`, `IImageFactory`, `IIncrementalCollectionFactory`) | `tests/ArchiveX.Presentation.Tests` (every build, CI) |
 | UI-thread rule | View models on a single-threaded test "UI thread"; `UiThreadGuard` reports any SQLite connection opened on it | `UiThreadDisciplineTests` |
 | Timings through the view models | Phase 8 synthetic catalogs (opt-in `ARCHIVEX_BENCH=1`) | `ViewModelBenchmarks`, `docs/PERFORMANCE.md` |
-| XAML, input routing, rendering | Real app with an isolated `ARCHIVEX_DATA_DIR`, driven by UI Automation scripts; frame-time probe (`ARCHIVEX_FRAME_PROBE`) | manual/scripted, recorded in `docs/PROGRESS.md` |
+| XAML, input routing, rendering, drag and drop | Real app with an isolated `ARCHIVEX_DATA_DIR`, driven by UI Automation and injected mouse input (`mouse_event`); frame-time and search probe (`ARCHIVEX_FRAME_PROBE`) | scripted, recorded in `docs/PROGRESS.md` |
 
 What the automated tests do **not** cover: XAML bindings, keyboard accelerator routing, drag data from File Explorer,
 `ContentDialog` rendering. Those were exercised in the real app where stated in `docs/PROGRESS.md`, and nowhere else.
+
+Drag and drop in the real app (2026-11-18): dragging rows onto a collection was verified end to end with injected mouse input
+(panel shown, count confirmation, "2 added", a repeated drop "2 already there"). A real File Explorer drag reached the page once
+(the planner classified the dropped item and the confirmation appeared; it was cancelled), but the **Explorer → managed import**
+path was not completed with a real drag: automating Explorer by screen position proved unsafe on this desktop (the drag picked
+up a different window's item), so those attempts were stopped. The planner and the import job it calls are covered by tests.

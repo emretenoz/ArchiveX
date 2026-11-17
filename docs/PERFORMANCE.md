@@ -303,8 +303,8 @@ twice, back to back: once on `main` (`3fb0bd0`, a separate worktree) and once on
 | filter referenced folder: count | — | 1,842.4 | 1,831.4 |
 
 **Reading:** Phase 11 is equal to `main` within noise for every catalog scenario. Both are about 2× the Phase 8 record for
-search and statistics on this machine today; that difference already exists on `main` and is not caused by Phase 11 (its cause —
-machine state or a Phase 9/10 change — was not investigated in this phase and is recorded as a follow-up).
+search and statistics in these runs; that difference already exists on `main` and is not caused by Phase 11. Its cause was
+investigated afterwards: see §14.4 (CPU core placement of the benchmark process, not code).
 
 ### 14.2 What a page waits for (view models, `ViewModelBenchmarks`)
 | Scenario at 1M | p50 ms | p95 ms | Note |
@@ -335,3 +335,34 @@ Release build, 1M-record catalog copy in an isolated data folder, default window
 
 Not measured: frame times on a 60 Hz display or a slower GPU, with thumbnails decoding for real image files (the synthetic catalog
 has no files), and at 125–200 % scaling.
+
+### 14.4 Why search at 1M measured ≈ 2× the Phase 8 record (investigation, 2026-11-18)
+Same dataset in every run: the cached 1M template (`SyntheticCatalog` generator version 2, fixed seed — the generator and the
+benchmark code are unchanged since Phase 8), Release, warm OS cache (template copied right before each run, one warm-up).
+
+1. **Code since Phase 8** — no catalog query changed between `18e4eef` (Phase 8 tip) and `main`: the only edits on the read path
+   are a fault-injection hook in `SqliteConnectionFactory` and a disk-full `catch` around write transactions.
+2. **Phase 8 code on today's machine** — `CatalogBenchmarks` built from `18e4eef` in a separate worktree, 1M: search common word
+   first page **902.7 ms**, 20 different words 834.8 ms, statistics 294.0 ms, count all 22.0 ms. So the Phase 8 code itself is
+   ≈ 2× its own record today: the difference is not in the code.
+3. **CPU core placement** — the i9-14900KF has 8 performance cores (logical CPUs 0–15) and 16 efficiency cores (16–31). The same
+   `ServiceCostBreakdown` at 1M, pinned with `start /affinity`:
+
+| Affinity | search 'tatil' relevance | search 'tatil' name | statistics | count all |
+|---|---:|---:|---:|---:|
+| P-cores only (`FFFF`) | **449.7** | 348.7 | 146.2 | 21.8 |
+| E-cores only (`FFFF0000`) | 883.4 | 684.9 | 268.6 | 42.0 |
+| all cores (how the runs in §14.1–14.2 ran) | 911.2 | 696.3 | 146.5 | 40.6 |
+
+   With all cores allowed, Windows placed the long single-threaded queries of the test host (started from a background shell,
+   no foreground window) on efficiency cores. Pinned to performance cores, search returns to the Phase 8 record (426 ms).
+4. **The real app** — in the foreground Release app at 1M, a search's first page took **p50 559 ms, max 756 ms** over 7 words
+   (frame-time probe, includes the count query that starts in parallel): performance-core speed. Users of a focused window are
+   not affected.
+
+**Conclusion:** root cause verified — scheduling of the benchmark process on efficiency cores, not a code regression. No query was
+changed. Fix applied to the measurement: every benchmark table now records the process affinity (`Bench.Placement()`); for numbers
+comparable with Phase 8, run the suites pinned, for example
+`start /affinity FFFF /wait /b dotnet test --project tests\ArchiveX.Integration.Tests -c Release -- --filter-class *CatalogBenchmarks`.
+Not measured: a minimized or background ArchiveX window (Windows may then use efficiency cores; searches are user-started from a
+focused window).

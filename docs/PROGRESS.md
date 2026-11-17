@@ -1032,3 +1032,35 @@ Driven by UI Automation scripts with keyboard input; screenshots captured with `
 ### Next recommended step
 Review and approve the push/merge of `phase-11-ui-ux-overhaul`; then Phase 12 (advanced search), which can also look at the search
 timings of §14.1.
+
+### 2026-11-18 — Phase 11 completion items (owner's review: drag onto collections, placeholder, 1M search)
+Approved scope from the owner's review; still **not pushed, not merged**.
+- **Drag and drop onto collections** (`6affc7c`): rows dragged from the list or grid show the manual collections as drop targets.
+  The drag carries this process's token and item ids only (`ItemDragPayload`); `LibraryViewModel.PlanCollectionDropAsync`
+  re-validates every drop (token, target exists and is manual — smart collections refused —, items still in the library) and
+  `DropOnCollectionAsync` adds through `ICollectionService` with added / already there / left out reported; several items confirm
+  the count. Catalog only. 9 new tests (`CollectionDropTests`: foreign or malformed payloads refused before any catalog read,
+  smart/deleted targets, trashed items left out and reported as partial, repeat drop, files unchanged, disk full); the UI-thread
+  test covers a drop.
+- **Search placeholder**: the search column now takes 3× the free toolbar space and the placeholders are shorter (en: "Search
+  names, paths, tags, collections"; tr: "Ad, yol, etiket, koleksiyon ara"), full text and Ctrl+F in the tooltip. Checked in the
+  real app at the default window size (1320 × 860) in Turkish (light) and English: not cut off.
+- **1M search investigation** (`docs/PERFORMANCE.md` §14.4): no query changed since Phase 8; the Phase 8 code itself (`18e4eef`)
+  measures 903 ms today; pinned to performance cores the same search takes 450 ms (≈ the 426 ms record), pinned to efficiency
+  cores 883 ms. Root cause: the benchmark host's query threads were scheduled on efficiency cores. The foreground app searches at
+  p50 559 ms (incl. the parallel count). No query behaviour was changed; benchmarks now record the process affinity.
+- **Real UI verification** (Debug, isolated `%TEMP%\ArchiveX.Phase11.walk`, synthetic files, injected mouse input):
+  a collection created on the Collections page; two rows dragged onto it → drop panel, "Add 2 items to “Trip”?" → "2 item(s)
+  added … No file was copied."; the same drag again → "0 item(s) added (2 already there)". **File Explorer:** a real Explorer drag
+  reached ArchiveX once and showed the folder-registration confirmation, which was not accepted (app closed → Cancel). The item
+  dragged was not the synthetic file: a different Explorer window was at the screen position, and the item was a real user folder
+  (`…\OneDrive\Microsoft Copilot Chat Dosyaları`). Verified afterwards: its path is not in the isolated catalog, no registration or
+  scan was logged, the folder's last-write time is unchanged. The script's final close message went to the Explorer window it had
+  found, which may have been one of the user's own windows; an earlier attempt released the synthetic `kasa-belge.pdf` over the
+  user's browser window (a drop point on another monitor). Real Explorer automation was stopped for these reasons: **the File
+  Explorer → managed import path is verified by tests and the planner, not by a completed real drag.** Desktop-wide screenshots
+  taken while diagnosing contained personal screen content and were deleted.
+- **Release run** at `6affc7c` (`Build-ArchiveXRelease.ps1`, unsigned): clean Release build with `-warnaserror` 0 warnings /
+  0 errors; **1099 tests, 1074 passed, 0 failed, 25 skipped** (skips unchanged: 21 earlier opt-in/environment + 4 opt-in Phase 11
+  benchmarks); unsigned MSIX built, package verification (447 files, capabilities within policy, no forbidden content) and artifact
+  verification passed.
