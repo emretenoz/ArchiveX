@@ -39,6 +39,13 @@ public sealed class SqliteConnectionFactory
 
     public SqliteConnection Open()
     {
+        // Phase 11: a connection opened on the UI thread means a database call that blocks it (reported, not refused).
+        ArchiveX.Application.Abstractions.UiThreadGuard.Check("database connection");
+        return OpenCore();
+    }
+
+    private SqliteConnection OpenCore()
+    {
         // Created once per factory instead of a file-system call on every pooled open; a folder removed while ArchiveX
         // runs makes the open fail with an error instead of silently creating an empty database.
         if (!_directoryReady)

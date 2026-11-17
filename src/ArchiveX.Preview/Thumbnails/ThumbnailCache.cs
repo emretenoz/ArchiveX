@@ -158,7 +158,11 @@ public sealed class ThumbnailCache : IThumbnailCache, IDisposable
         }
     }
 
-    public async Task<int> TrimAsync(CancellationToken cancellationToken = default)
+    /// <remarks>Audit AUD-018: runs on the thread pool. Once the index is loaded, every step below is synchronous file work, and the
+    /// callers are page handlers on the UI thread (Settings: smaller limit, Diagnostics: clear).</remarks>
+    public Task<int> TrimAsync(CancellationToken cancellationToken = default) => Task.Run(() => TrimCoreAsync(cancellationToken), cancellationToken);
+
+    private async Task<int> TrimCoreAsync(CancellationToken cancellationToken)
     {
         await EnsureIndexAsync(cancellationToken).ConfigureAwait(false);
         var limit = LimitBytes;
@@ -199,7 +203,10 @@ public sealed class ThumbnailCache : IThumbnailCache, IDisposable
         return removed;
     }
 
-    public async Task<int> ClearAsync(CancellationToken cancellationToken = default)
+    /// <remarks>Audit AUD-018: runs on the thread pool (deletes every cache file).</remarks>
+    public Task<int> ClearAsync(CancellationToken cancellationToken = default) => Task.Run(() => ClearCoreAsync(cancellationToken), cancellationToken);
+
+    private async Task<int> ClearCoreAsync(CancellationToken cancellationToken)
     {
         await EnsureIndexAsync(cancellationToken).ConfigureAwait(false);
         var removed = 0;

@@ -11,6 +11,12 @@ public sealed class SingleThreadContext : SynchronizationContext
 {
     private readonly BlockingCollection<(SendOrPostCallback Callback, object? State)> _queue = [];
 
+    [ThreadStatic]
+    private static bool _isUiThread;
+
+    /// <summary>True on a thread created by <see cref="RunAsync"/> (the predicate given to UiThreadGuard).</summary>
+    public static bool IsUiThread => _isUiThread;
+
     public override void Post(SendOrPostCallback d, object? state) => _queue.Add((d, state));
 
     public override void Send(SendOrPostCallback d, object? state) => throw new NotSupportedException();
@@ -21,6 +27,7 @@ public sealed class SingleThreadContext : SynchronizationContext
         var done = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
         var thread = new Thread(() =>
         {
+            _isUiThread = true;
             var context = new SingleThreadContext();
             SetSynchronizationContext(context);
             var id = Environment.CurrentManagedThreadId;

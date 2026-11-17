@@ -109,6 +109,16 @@ public partial class App : Microsoft.UI.Xaml.Application
 
     protected override async void OnLaunched(LaunchActivatedEventArgs args)
     {
+        // Phase 11: report any database connection opened on the UI thread (it would block the window).
+        ArchiveX.Application.Abstractions.UiThreadGuard.IsUiThread = static () => Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread() is not null;
+        ArchiveX.Application.Abstractions.UiThreadGuard.Violation += static (_, v) =>
+        {
+            if (ArchiveX.Application.Abstractions.UiThreadGuard.Count <= 20)
+            {
+                Log.Warning("A {Operation} was opened on the UI thread (it blocks the window). Stack: {Stack}", v.Operation, v.StackTrace);
+            }
+        };
+
         try
         {
             await _host.StartAsync();
