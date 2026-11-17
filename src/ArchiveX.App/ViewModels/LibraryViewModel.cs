@@ -318,7 +318,7 @@ public sealed partial class LibraryViewModel : ObservableObject
                         break;
                     }
 
-                    Title = collection.Name;
+                    Title = Domain.Search.UntrustedText.ForDisplay(collection.Name);
                     if (collection.IsSmart)
                     {
                         IsSmartScope = true;
@@ -338,7 +338,7 @@ public sealed partial class LibraryViewModel : ObservableObject
                 case LibraryScopeKind.Tag when scope.Id is { } tagId:
                 {
                     var tag = AllTags.FirstOrDefault(t => t.Id == tagId);
-                    Title = tag?.Name ?? _l.GetString("Library_ScopeMissing");
+                    Title = tag is null ? _l.GetString("Library_ScopeMissing") : Domain.Search.UntrustedText.ForDisplay(tag.Name);
                     Subtitle = _l.GetString("Library_TagSubtitle");
                     defaults = new ItemQuery { TagId = tagId };
                     break;
@@ -796,7 +796,7 @@ public sealed partial class LibraryViewModel : ObservableObject
                 return; // selection moved on while loading
             }
 
-            SelectedName = item.DisplayName;
+            SelectedName = Domain.Search.UntrustedText.ForDisplay(item.DisplayName);
             SelectedDescription = item.Description ?? string.Empty;
             SelectedHasDescription = !string.IsNullOrWhiteSpace(item.Description);
             SelectedIsFavorite = item.IsFavorite;

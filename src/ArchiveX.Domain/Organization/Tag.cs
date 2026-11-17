@@ -23,7 +23,7 @@ public sealed record Tag
             throw new ArgumentException($"Tag name must be 1-{MaxNameLength} characters.", nameof(name));
         }
 
-        return trimmed;
+        return Search.UntrustedText.RequireSafeName(trimmed, "tag name", nameof(name));
     }
 
     /// <summary>Validates and normalizes a <c>#RRGGBB</c> color. Null or empty means "no color".</summary>

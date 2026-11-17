@@ -47,7 +47,7 @@ public static class ZoneIdentifier
 
         foreach (var raw in text.Split('\n', 64))
         {
-            var line = raw.Trim().TrimStart('﻿');
+            var line = raw.Trim().TrimStart((char)0xFEFF);
             if (line.StartsWith("ZoneId=", StringComparison.OrdinalIgnoreCase)
                 && int.TryParse(line.AsSpan(7).Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var zone)
                 && zone is >= 0 and <= Restricted)

@@ -36,6 +36,6 @@ public sealed record LibraryCollection
             throw new ArgumentException($"Collection name must be 1-{MaxNameLength} characters.", nameof(name));
         }
 
-        return trimmed;
+        return Search.UntrustedText.RequireSafeName(trimmed, "collection name", nameof(name));
     }
 }

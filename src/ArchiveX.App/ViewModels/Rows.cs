@@ -4,6 +4,7 @@ using ArchiveX.Application.Sources;
 using ArchiveX.Application.Storage;
 using ArchiveX.Domain.Jobs;
 using ArchiveX.Domain.Library;
+using ArchiveX.Domain.Search;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace ArchiveX.App.ViewModels;
@@ -73,7 +74,7 @@ public sealed partial class ItemRow : ObservableObject
         return new ItemRow
         {
             Id = item.Id,
-            Name = item.DisplayName,
+            Name = UntrustedText.ForDisplay(item.DisplayName), // Phase 9: bidi/control characters shown, never applied
             KindGlyph = Labels.KindGlyph(item.Extension),
             StorageGlyph = Labels.StorageGlyph(item.Storage),
             StorageText = Labels.Storage(item.Storage, l),
@@ -106,13 +107,22 @@ public sealed record DateOption(string Label, int? Days, bool IsCustom = false)
 }
 
 /// <summary>A tag shown on an item. <see cref="Color"/> is <c>#RRGGBB</c> or null for the default color.</summary>
-public sealed record TagChip(Guid Id, string Name, string? Color);
+public sealed record TagChip(Guid Id, string Name, string? Color)
+{
+    public string Name { get; init; } = UntrustedText.ForDisplay(Name);
+}
 
 /// <summary>A manual collection that contains the selected item.</summary>
-public sealed record CollectionChip(Guid Id, string Name);
+public sealed record CollectionChip(Guid Id, string Name)
+{
+    public string Name { get; init; } = UntrustedText.ForDisplay(Name);
+}
 
 /// <summary>One physical copy of the selected item: where its bytes actually are.</summary>
-public sealed record LocationRow(string KindText, string Path, string AvailabilityText);
+public sealed record LocationRow(string KindText, string Path, string AvailabilityText)
+{
+    public string Path { get; init; } = UntrustedText.ForDisplay(Path, 4096);
+}
 
 public sealed record SourceRow(Guid Id, string Name, string RootPath, string AvailabilityText, string ItemsText, string SizeText, string LastScanText)
 {
@@ -122,8 +132,8 @@ public sealed record SourceRow(Guid Id, string Name, string RootPath, string Ava
         var s = summary.Source;
         return new SourceRow(
             s.Id,
-            s.DisplayName,
-            s.RootPath,
+            UntrustedText.ForDisplay(s.DisplayName),
+            UntrustedText.ForDisplay(s.RootPath, 4096),
             Labels.Availability(s.Availability, l),
             l.Format("Sources_ItemCount", summary.ItemCount.ToString("N0", culture)),
             ByteSizeFormatter.Format(summary.TotalBytes, culture),

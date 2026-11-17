@@ -211,7 +211,7 @@ public sealed partial class PreviewViewModel : ObservableObject
         _referencedPath = null;
         IsOpen = true;
         Mode = PreviewMode.Loading;
-        Title = name;
+        Title = Domain.Search.UntrustedText.ForDisplay(name);
         Subtitle = string.Empty;
         SourceNote = string.Empty;
         ZoomText = string.Empty;
