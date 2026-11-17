@@ -65,7 +65,7 @@ public static partial class DatabaseRestorer
         {
             var resolved = CompleteInterrupted(paths, ReadJournal(paths), now, logger, migrations);
             DeleteMarker(paths); // a marker can only be left over from the interrupted attempt itself
-            WriteOutcome(paths, resolved);
+            TryWriteOutcome(paths, resolved, logger);
             return resolved;
         }
 
@@ -76,7 +76,7 @@ public static partial class DatabaseRestorer
             {
                 DeleteMarker(paths); // unreadable or oversized: never acted upon
                 var unreadable = new RestoreOutcome(false, "?", null, "The scheduled restore could not be read. The current database was not changed.", now);
-                WriteOutcome(paths, unreadable);
+                TryWriteOutcome(paths, unreadable, logger);
                 return unreadable;
             }
 
@@ -84,8 +84,24 @@ public static partial class DatabaseRestorer
         }
 
         var outcome = Apply(paths, marker, now, logger, migrations, hooks);
-        WriteOutcome(paths, outcome);
+        TryWriteOutcome(paths, outcome, logger);
         return outcome;
+    }
+
+    /// <summary>
+    /// The outcome file only feeds the Recovery page of later sessions. Failing to write it (a full drive, for example) must
+    /// not turn a finished restore or rollback into an exception: the outcome is still returned and shown in this session.
+    /// </summary>
+    private static void TryWriteOutcome(IAppPaths paths, RestoreOutcome outcome, ILogger logger)
+    {
+        try
+        {
+            WriteOutcome(paths, outcome);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning(ex, "The restore outcome could not be saved; it is reported for this session only");
+        }
     }
 
     internal static string LibraryDirectory(IAppPaths paths) => Path.GetDirectoryName(Path.GetFullPath(paths.DatabaseFile))!;
@@ -178,6 +194,7 @@ public static partial class DatabaseRestorer
 
         SqliteConnection.ClearAllPools();
         var moved = new List<string>();
+        var renamed = false;
         OwnedDirectory? library = null;
         OwnedDirectory? keep = null;
         try
@@ -208,21 +225,36 @@ public static partial class DatabaseRestorer
             SqliteConnection.ClearAllPools();
             hooks?.At?.Invoke("verified");
             library.MoveFile(Path.GetFileName(incoming), library, Path.GetFileName(database), replace: false);
-            hooks?.At?.Invoke("renamed");
-            LibraryMarkers.WriteJson(paths, JournalName, journal with { Phase = RestorePhase.Committed });
-            hooks?.At?.Invoke("committed");
+            renamed = true;
+
+            // Point of no return: the verified copy is the live database. What follows is bookkeeping, and its failure (a full
+            // drive, a locked marker file) must never run the rollback below — that would move the previous database's -wal and
+            // -shm next to a different database file, which SQLite would then replay into it. A journal left at "Copying" is
+            // resolved at the next start from the files on disk (restored copy in place and verified → restore complete).
+            try
+            {
+                hooks?.At?.Invoke("renamed");
+                LibraryMarkers.WriteJson(paths, JournalName, journal with { Phase = RestorePhase.Committed });
+                hooks?.At?.Invoke("committed");
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                logger.LogWarning(ex, "The restore journal could not be updated after the restored database was put in place; the restore stands");
+            }
+
             logger.LogWarning("Database restored from {Backup}; the previous database was preserved in {Preserved}", name, preserved);
             var outcome = new RestoreOutcome(true, name, preserved,
                 "The library database was restored from the backup. The previous database was kept in the preserved folder.", now);
-            WriteOutcome(paths, outcome);
+            TryWriteOutcome(paths, outcome, logger);
             LibraryMarkers.Delete(paths, JournalName);
             LibraryMarkers.DeleteDamage(paths); // a damage record described the database that was just replaced
             return outcome;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or SqliteException)
+        catch (Exception ex) when (!renamed && ex is IOException or UnauthorizedAccessException or InvalidDataException or SqliteException)
         {
-            // Put everything back exactly as it was.
+            // Put everything back exactly as it was. Only reachable before the rename: the live name is still free.
             SqliteConnection.ClearAllPools();
+            TryRemoveIncoming(library, Path.GetFileName(database) + RestoringSuffix, logger);
             var restoredAll = true;
             if (library is not null && keep is not null)
             {
@@ -360,6 +392,27 @@ public static partial class DatabaseRestorer
             }
 
             return new RestoreOutcome(false, journal?.BackupFileName ?? "?", null, message, now) { ResumedAfterInterruption = true, KeepDatabaseClosed = keepClosed };
+        }
+    }
+
+    /// <summary>
+    /// Removes the copy of the backup left under the temporary name by a failed attempt (it can be as large as the database,
+    /// and the usual reason for the failure is a full drive). The backup itself is never touched.
+    /// </summary>
+    private static void TryRemoveIncoming(OwnedDirectory? library, string incomingName, ILogger logger)
+    {
+        if (library is null)
+        {
+            return;
+        }
+
+        try
+        {
+            library.DeleteFile(incomingName);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning(ex, "The temporary copy {File} of a failed restore could not be removed; the next restore removes it", incomingName);
         }
     }
 
