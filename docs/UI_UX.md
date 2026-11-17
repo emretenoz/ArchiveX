@@ -136,3 +136,17 @@ Drag and drop in the real app (2026-11-18): dragging rows onto a collection was 
 (the planner classified the dropped item and the confirmation appeared; it was cancelled), but the **Explorer → managed import**
 path was not completed with a real drag: automating Explorer by screen position proved unsafe on this desktop (the drag picked
 up a different window's item), so those attempts were stopped. The planner and the import job it calls are covered by tests.
+
+## 10. Search and discovery (Phase 12)
+- **Conditions box** in the filter panel (AutomationId `AdvancedSearchBox`): the search language of `docs/SEARCH_DISCOVERY.md`,
+  with the field list under it. Typing applies after 400 ms, Enter at once, Esc clears. Errors (`AdvancedSearchError`) say what
+  and where (character position) in the UI language; the list keeps the last valid results. The active-filter badge counts each
+  condition. Saved searches show their conditions with current names; deleted references read "(deleted)".
+- **Details pane:** "Matched in: …" (`MatchExplanation`) and an excerpt with the matched words in bold (`MatchSnippet`) for the
+  selected item; *Find similar files* (`FindSimilar`) with a cancel button, a status line and one row per file giving the reason
+  and whether it is exact ("the content hashes are equal") or approximate ("not proof that the contents are the same"). A new
+  selection clears both, so results never belong to another item.
+- **Settings → Document text search:** an off-by-default toggle (`ContentIndexToggle`), supported types, limits, status
+  (`ContentIndexStatus`), a notice when indexing is off but text is still stored, *Index now*, *Remove stored text…* (confirmation,
+  Cancel is the default button).
+- Every new text exists in en-US and tr-TR (parity tests).

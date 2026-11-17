@@ -690,3 +690,69 @@ into file imports. `DropImportPlanner` only sorts the dropped paths and refuses 
 missing entries and more than 5,000 entries. Library items dragged onto a manual collection carry a per-process token and item ids
 only (`ItemDragPayload`); each drop is re-validated against the catalog and confirmed with the count when it adds several items.
 **Consequences:** No drag-and-drop path bypasses validation; large drops are refused rather than queued.
+
+### ADR-086 — Compound searches are a structured expression tree; saved searches store it (refines ADR-032/033)
+**Date:** 2026-11-18 · **Status:** Accepted (Phase 12)
+**Context:** Phase 12 needs AND / OR / NOT with grouping over every filter field, saved in smart collections, without losing
+the Phase 8 statement shapes (ADR-062) or any Phase 4 saved search.
+**Decision:** `ItemQuery.Where` (`SearchExpression`: All / Any / Not / Term; fields, comparisons and node kinds have pinned
+values) is AND-combined with the existing flat filters, which keep their Phase 8 SQL unchanged. `SearchExpressionSql` compiles
+the tree to one parenthesized predicate over `i`; every value is a bound parameter, full-text leaves reuse the sanitized match
+builder (letters and digits only, every term quoted) and FTS column filters are fixed strings. Limits: 32 terms, 8 levels,
+256 characters per value, 2,000 characters of typed text. The search language (`SearchSyntax`, English and Turkish field
+names, capital keywords) is only an input method: what is stored is the tree, with tag/collection/folder **ids** (names are
+resolved when typed, shown with current names, "(deleted)" when gone). Smart filter JSON version 2 adds `where`; a filter without
+conditions is still written as version 1. A collection condition may name a smart collection: its filter is evaluated in place
+(at most 4 levels); cycles are refused when saving and match nothing if found while evaluating (tampered data). The flat
+`CollectionId` keeps the ADR-033 rule (manual collections only).
+**Consequences:** One validated representation for typed, saved and code-built searches; equivalence with a reference evaluator
+is tested on random expressions; older ArchiveX versions refuse version 2 filters (FormatException → the collection is shown as
+unreadable, the app keeps running).
+
+### ADR-087 — Name trigram pre-filter adopted, filled by a background job (supersedes the "no trigram yet" part of ADR-063)
+**Date:** 2026-11-18 · **Status:** Accepted (Phase 12)
+**Context:** Measured before any change (raw SQL, 1,000,000 synthetic items, performance cores pinned, `TrigramEvaluation`): the
+name-index scan costs ≈ 100 ms for every "name contains" test, whatever the needle; an FTS5 trigram table over `sort_name`
+(`case_sensitive 1`, phrase match = exactly `instr(sort_name, needle) > 0`) answers the same candidate set in 0.0–0.6 ms for rare
+or absent needles, 7 ms for a 12-character phrase and 40–44 ms for needles in 5 % of the names (`detail=none` cannot answer
+phrases). Cost: +118 MiB (+7 %) database, 22 s to fill at 1M, ≈ 9 µs per new item.
+**Decision:** Schema 6 adds `ItemNameTrigram` (rowid = `IndexDocuments.doc_id`, stable across VACUUM). `SearchIndexWriter`
+writes it with the item's search row (ADR-014). Name search uses it only when `Settings['search.trigram.state'] = 'ready'` and the
+needle has ≥ 3 characters (and no NUL); otherwise the Phase 8 scan runs, so results are identical in both states (tested). An
+upgraded library starts `pending`; the maintenance planner queues a resumable backfill job (`SearchIndexScope.NameTrigrams`, batches
+of 5,000). Target: name-substring candidates ≤ 50 ms at 1M for needles of ≥ 3 characters (met; see PERFORMANCE §15).
+**Consequences:** 1–2-character needles keep the linear scan; the index is derived data — the database check verifies its row
+count and the rebuild recreates it.
+
+### ADR-088 — Content indexing: opt-in, local, plain-text formats only, bounded job; text stored in Metadata
+**Date:** 2026-11-18 · **Status:** Accepted (Phase 12)
+**Decision:** Off by default (library setting `content.index.enabled`). Supported: txt, text, md, markdown, json, csv, tsv, log,
+xml, yaml, yml, ini, toml, rst, srt, vtt — decoded as text (BOM, UTF-8, UTF-16, legacy code page), never parsed or executed. PDF,
+Office and images are not supported (Windows.Data.Pdf renders but does not extract text; no parser dependency added; no OCR).
+The `ContentIndex` job (JobKind 9) resolves the copy previews read (managed first; cloud placeholders, links, offline and missing
+copies are never opened), reads ≤ 8 MiB per file with full sharing, keeps ≤ 200,000 characters, allows 10 s per file, one file at
+a time, saves every 25 files with a checkpoint (pause, shutdown and resume), stores `content.text` / `content.state` /
+`content.stamp` (bytes identity: blob hash or path+size+time) and reindexes the item in the same short transaction. Unchanged
+stamps are skipped; transient failures keep the last text. Turning it off cancels extraction (takes effect within 25 files) and
+leaves stored text, which the UI reports; "Remove stored text" turns it off and clears in batches. Job errors carry the item id
+only; logs and diagnostics never contain content.
+**Consequences:** The catalog (and backups made meanwhile) contain document text while it is stored; documented in PRIVACY.
+
+### ADR-089 — Similar files: four labelled, bounded, deterministic reasons; no media similarity before Phase 13
+**Date:** 2026-11-18 · **Status:** Accepted (Phase 12)
+**Decision:** `ISimilarItemsService` lists, each item once under its strongest reason: identical content (item hash or a
+referenced copy's hash that is still valid per ADR-049 — exact), similar name (full-text name candidates, ≤ 300, then trigram
+Jaccard of the folded name without extension and copy markers ≥ 0.5 — approximate), same extension + size within 5 % + added within
+7 days (size index range — approximate) and the same referenced folder (path-key range — related). At most 20 per reason; no file
+is opened. The UI labels exact and approximate results and says that a similar name is not proof of identical content.
+**Consequences:** Perceptual image/audio similarity stays in Phase 13.
+
+### ADR-090 — The search-index rebuild runs in batches (audit AUD-021); folder counts use a covering index
+**Date:** 2026-11-18 · **Status:** Accepted (Phase 12)
+**Decision:** A full rebuild first drops and recreates both FTS tables (a damaged FTS index cannot always be emptied row by row;
+dropping is instant) and records `search.rebuild.after`; then it reindexes 1,000 items per write transaction with a job checkpoint
+after each (pausable, resumes after a restart; the planner requeues an unfinished rebuild). Other writers wait for at most one
+batch. While unfinished, full-text results are incomplete (the database check says so) but name matches stay complete (scan).
+Schema 6 also adds `IX_FileLocations_SourceItem (source_id, item_id) WHERE kind = 2`; a count of one referenced folder with no
+other filter is answered as "the folder's items minus its trashed items" (measured 880 → 100 ms at 1M, one folder holding 90 %).
+**Consequences:** AUD-021 closed; the rebuild is no longer atomic, which is acceptable for derived data.

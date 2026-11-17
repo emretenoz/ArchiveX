@@ -179,7 +179,7 @@ no blob is registered — ArchiveX never moves stored data on its own — and ma
 File: `<root>\library\archivex.db`. Every connection sets `foreign_keys=ON`, `busy_timeout=5000`,
 `synchronous=FULL` (durability over speed). WAL journal mode is persistent and enabled by the migration runner.
 
-**Schema (migrations 0001–0005, `STRICT` tables; 0005 only adds `IX_LibraryItems_Presence`, ADR-064):**
+**Schema (migrations 0001–0006, `STRICT` tables; 0005 only adds `IX_LibraryItems_Presence`, ADR-064; 0006 adds `ItemNameTrigram` and `IX_FileLocations_SourceItem`, ADR-087/090):**
 
 | Table | Purpose |
 |---|---|
@@ -190,7 +190,7 @@ File: `<root>\library\archivex.db`. Every connection sets `foreign_keys=ON`, `bu
 | `Collections`, `CollectionItems` | Nested virtual groups; memberships cascade, items never do. Smart collections (`is_smart`, `smart_query_json`) have a stored filter and no members (triggers from migration 0003). |
 | `Tags`, `ItemTags` | Tags with case-insensitive unique `name_key` and `#RRGGBB` color. |
 | `FileVersions`, `Metadata` | Retained versions (future) and key/value metadata (`content.text` feeds search). |
-| `IndexDocuments`, `ItemSearch` | `doc_id` ↔ item map and the FTS5 table (`unicode61 remove_diacritics 2`, prefix 2/3). |
+| `IndexDocuments`, `ItemSearch`, `ItemNameTrigram` | `doc_id` ↔ item map, the FTS5 table (`unicode61 remove_diacritics 2`, prefix 2/3) and (schema 6) the FTS5 trigram table over `sort_name` used as the "name contains" pre-filter once `Settings[search.trigram.state] = ready`. |
 | `ImportJobs`, `BackgroundJobs`, `JobErrors`, `IntegrityChecks`, `ActivityLog`, `Settings` | Per-file import journal (linked to its batch job), persistent jobs and their structured errors, integrity runs, activity history (category/result/job), library-scoped settings. Migration 0004 also adds `ManagedBlobs.verify_*` and `FileLocations.content_hash` + the size/time it was computed for. |
 | `schema_migrations` | Applied migrations with SHA-256 checksums. |
 
@@ -259,6 +259,23 @@ by `IX_LibraryItems_Presence`; dashboard and tag/collection counts are totals fr
 `QueryEquivalenceTests` compare every statement with its Phase 7 form; `QueryPlanReport` prints the plans. A new item gets its
 derived state and search document computed directly (`SearchIndexWriter.IndexNewItem`, proven equal to `Reindex`).
 Measurements: `docs/PERFORMANCE.md`.
+
+**Advanced search and discovery (Phase 12, details: `docs/SEARCH_DISCOVERY.md`):**
+- `ItemQuery.Where` holds a `SearchExpression` (Domain: All/Any/Not/Term, pinned values, limits). `SearchSyntax` (Domain) parses the
+  typed language into it; `SearchReferenceResolver` (Application) turns tag/collection/folder names into ids; `SearchExpressionSql`
+  (Infrastructure) compiles it into one parameterized predicate appended to the Phase 8 statement, so flat filters keep their plans.
+  `ItemQueryContext` (loaded on the reading connection) tells the compiler whether the trigram table may be used and resolves
+  references to smart collections (evaluated in place, ≤ 4 levels, cycles match nothing). Smart filter JSON v2 stores the tree.
+- Name substring: trigram phrase match when `search.trigram.state = ready` and the needle has ≥ 3 characters, otherwise the
+  name-index scan (same rows). A folder-only count is "folder items minus trashed items" from `IX_FileLocations_SourceItem`.
+- `ISearchIndexMaintenance` (implemented by `SqliteCatalogSearch`): begin/batch/complete rebuild and trigram backfill in short
+  transactions, driven by the `SearchIndexRebuild` job (ADR-090); the maintenance planner queues the backfill after the upgrade
+  and requeues an unfinished rebuild.
+- Content indexing (ADR-088): `ContentIndexService`/`ContentIndexCoordinator` (Application: opt-in, queueing after scans and
+  imports), `SqliteContentIndexStore` (Infrastructure: `Metadata` rows + reindex), `ContentIndexJobHandler` and
+  `TextContentExtractor` (Preview: reuse the preview source resolver, `SafeFile` and text decoding).
+- Discovery (ADR-089): `ISimilarItemsService` (`SqliteSimilarItemsService`) and `IMatchExplainer` (`SqliteMatchExplainer`); the
+  library view model calls them for the selected item only, with generation checks against stale results.
 
 Enum numeric values that are persisted are pinned by `EnumContractTests`.
 
@@ -519,7 +536,8 @@ Imports resume only when the user says so (Recovery page): the source drive may 
 | BlobVerification | Disk | yes | automatic | — | keyset by hash; optional throttle (maintenance: 64 MiB/s) |
 | DuplicateAnalysis | Disk | yes | automatic | — | keyset by (size, location id) |
 | DatabaseCheck | CPU | no | automatic | `database` | quick / full |
-| SearchIndexRebuild | CPU | no | automatic | `database` | verified backup first, full check after |
+| SearchIndexRebuild | CPU | yes (Phase 12) | automatic | `database` | full: verified backup first, tables recreated, 1,000 items per transaction, full check after; names: trigram backfill in batches of 5,000 |
+| ContentIndex (Phase 12) | Disk | yes | automatic | `content-index` | opt-in text extraction or clearing; 25 files per save; stops when indexing is turned off |
 | CacheMaintenance | CPU | no | automatic | `cache` | thumbnail trim + old "open with" copies |
 | BlobRestore (Phase 10) | Disk | no | user decision | — | from a user-picked copy, SHA-256 verified (ADR-079); one attempt |
 

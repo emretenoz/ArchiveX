@@ -1,6 +1,6 @@
 # ArchiveX data handling and privacy statement
 
-Status: Phase 10 (2026-11-17). This describes what the current code does; it is checked against the code, not a promise for
+Status: Phase 12 (2026-11-18; content indexing added in §2a). This describes what the current code does; it is checked against the code, not a promise for
 future features. Security model: [SECURITY.md](SECURITY.md).
 
 ## 1. In short
@@ -28,6 +28,8 @@ future features. Security model: [SECURITY.md](SECURITY.md).
 | Logs | Operational events with **full paths and file names**; never file contents, passwords or tokens | `logs\archivex-YYYYMMDD.log` | 14 files, at most 20 MB each |
 | Preferences | Theme, language, thumbnail-cache size | `settings.json` (+ `.bak`) | Until changed |
 | Data version record | ArchiveX versions that opened the library | `archivex-data.json` | With the library |
+| Extracted document text (Phase 12, **only if you turned content indexing on**) | The text of supported plain-text files (≤ 200,000 characters each), its full-text index, an outcome and a stamp (size, time, path or blob hash) per file | database (`Metadata`, `ItemSearch`) — and therefore database backups made while it is stored | Until you choose *Remove stored text* (backups made earlier keep it) |
+| Name trigram index (Phase 12) | Upper-cased item names, for fast "name contains" search | database (`ItemNameTrigram`) | Derived; rebuilt with the search index |
 
 Windows itself may keep thumbnails of media files in its own thumbnail cache when ArchiveX asks the shell for a video frame or
 album art (ARCHITECTURE §10.7). PDF passwords you type are used once and never stored or logged.
@@ -64,3 +66,16 @@ No telemetry or usage statistics; no remote crash reporting; no cloud sync; no a
 browser history or credentials; no upload of files or metadata; no download of anything at run time. Future features that
 would add any network use (planned LAN transfer in Phase 16, optional model downloads in Phase 21) require an ADR, an
 update of this document and explicit user action.
+
+## 2a. Content indexing (Phase 12, ADR-088)
+- **Off by default.** It starts only when you turn on *Settings → Document text search*. All reading and indexing happens on this
+  PC; there is no AI, OCR, cloud service or network call.
+- It reads supported plain-text files (`docs/SEARCH_DISCOVERY.md` §4) read-only, at most 8 MiB and 10 s per file, and never opens
+  cloud placeholders (no download), links, or offline drives. Files are never changed.
+- The text is stored in the library database so that search can find it; it is included in database backups made while it is
+  stored. It is **never** written to logs, job errors (they carry item ids only), activity messages (counts only) or diagnostic
+  reports (the diagnostics code does not read `Metadata`, checked by a test).
+- **Turning it off** stops new extraction; text extracted earlier remains searchable and Settings shows how many files still have
+  stored text. **Remove stored text** (confirmed) deletes it from the database in batches and turns indexing off; your files and
+  library records are not touched. Older backups and preserved databases are not rewritten — delete them if they must not keep
+  the text.

@@ -219,3 +219,21 @@ trusted because of when it runs:
 - Tests: `RecoverySecurityTests` (junction as backups folder, traversal/device/system paths in a scheduled restore, retention and
   partial-cleanup name rules, redaction of recovery diagnostics), `BackupRestoreTests` (untrusted journal), `BlobRestoreTests`
   (links in the copy folder, vault as source).
+
+## 13. Search and content indexing (Phase 12)
+- **Query injection.** Typed conditions are parsed into a `SearchExpression` (ADR-086); no typed text becomes SQL or FTS syntax.
+  The compiler splices only fixed column names, operators and the constant extension lists; every value is a bound parameter.
+  Full-text values pass the Phase 4 sanitizer (letters and digits, each term quoted); the trigram phrase doubles quotes and is not
+  used for text containing NUL. Tests feed SQL/FTS metacharacters, NUL, 1,000,000-character and 5,000-term input through every
+  text field (`CompoundSearchTests`, `PersistentInputSecurityTests`).
+- **Resource limits.** 2,000 typed characters, 32 conditions, 8 levels, 4 levels of smart-collection references (cycles refused
+  when saved, matching nothing when found in tampered data); stored JSON is read with a maximum depth; every query is cancellable
+  (SQLite interrupt). Similar-file queries read at most 300 candidates per reason.
+- **Tampered saved searches** (version, unknown field, wrong comparison/value, mixed node kinds, empty groups, deep nesting) are
+  refused as `FormatException`; the collection list and other searches keep working (`SavedSearchTests`).
+- **Untrusted document content** (ADR-088): only plain-text formats, decoded and never interpreted; ≤ 8 MiB, ≤ 200,000
+  characters, 10 s per file, one file at a time; read-only with full sharing; changed-while-read detected; cloud placeholders,
+  links and offline copies never opened (the Phase 5 source resolver). Control, bidi, zero-width and private-use characters are
+  removed before storing, and snippets are neutralized again for display (`UntrustedText`). Referenced originals are never written.
+- **Information exposure.** Extracted text is personal data stored in the catalog (PRIVACY §2a); it is excluded from logs, job
+  errors, activity text and diagnostics.
