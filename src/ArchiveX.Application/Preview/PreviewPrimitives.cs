@@ -62,6 +62,12 @@ public sealed record PreviewLimits
     /// <summary>Animated images are shown animated only up to this file size; larger ones show their first frame.</summary>
     public long MaxAnimationBytes { get; init; } = 32L * 1024 * 1024;
 
+    /// <summary>
+    /// Animations with more frames are shown as a still picture (audit AUD-017: the renderer decodes every frame; together with
+    /// the per-frame and canvas checks against <see cref="PreviewMaxPixels"/> this bounds what it is handed).
+    /// </summary>
+    public int MaxAnimationFrames { get; init; } = 2000;
+
     public int SmallThumbnailEdge { get; init; } = 96;
 
     public int LargeThumbnailEdge { get; init; } = 512;

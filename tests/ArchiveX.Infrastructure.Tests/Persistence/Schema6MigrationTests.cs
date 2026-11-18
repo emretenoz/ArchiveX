@@ -82,7 +82,7 @@ public class Schema6MigrationTests
 
         using var lib = await TestLibrary.CreateAsync(dir);
 
-        Assert.Equal(6, lib.Database.SchemaVersion);
+        Assert.Equal(EmbeddedMigrations.All.Count, lib.Database.SchemaVersion); // 6, plus later migrations (Phase 13: 7)
         Assert.NotEmpty(Directory.GetFiles(Path.Combine(Path.GetDirectoryName(lib.Paths.DatabaseFile)!, "backups"))); // pre-migration backup
         using (var c = lib.Connections.Open())
         {

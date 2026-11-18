@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using ArchiveX.Domain.Library;
+using ArchiveX.Domain.Media;
 
 namespace ArchiveX.Domain.Search;
 
@@ -78,6 +79,24 @@ public static class SearchSyntax
         ["offline"] = AvailabilityStatus.Offline, ["cevrimdisi"] = AvailabilityStatus.Offline,
         ["inaccessible"] = AvailabilityStatus.Inaccessible, ["erisilemez"] = AvailabilityStatus.Inaccessible,
         ["deleted"] = AvailabilityStatus.Deleted, ["silindi"] = AvailabilityStatus.Deleted,
+    };
+
+    private static readonly Dictionary<string, MediaOrientation> OrientationValues = new(StringComparer.Ordinal)
+    {
+        ["landscape"] = MediaOrientation.Landscape, ["wide"] = MediaOrientation.Landscape, ["yatay"] = MediaOrientation.Landscape,
+        ["portrait"] = MediaOrientation.Portrait, ["tall"] = MediaOrientation.Portrait, ["dikey"] = MediaOrientation.Portrait,
+        ["square"] = MediaOrientation.Square, ["kare"] = MediaOrientation.Square,
+    };
+
+    private static readonly Dictionary<string, MediaAnalysisState> MediaStateValues = new(StringComparer.Ordinal)
+    {
+        ["analyzed"] = MediaAnalysisState.Analyzed, ["incelendi"] = MediaAnalysisState.Analyzed, ["analizedildi"] = MediaAnalysisState.Analyzed,
+        ["unsupported"] = MediaAnalysisState.Unsupported, ["desteklenmiyor"] = MediaAnalysisState.Unsupported,
+        ["damaged"] = MediaAnalysisState.Damaged, ["corrupt"] = MediaAnalysisState.Damaged, ["bozuk"] = MediaAnalysisState.Damaged, ["hasarli"] = MediaAnalysisState.Damaged,
+        ["toolarge"] = MediaAnalysisState.TooLarge, ["large"] = MediaAnalysisState.TooLarge, ["buyuk"] = MediaAnalysisState.TooLarge, ["cokbuyuk"] = MediaAnalysisState.TooLarge,
+        ["timedout"] = MediaAnalysisState.TimedOut, ["timeout"] = MediaAnalysisState.TimedOut, ["zamanasimi"] = MediaAnalysisState.TimedOut,
+        ["pending"] = MediaAnalysisState.NotAnalyzed, ["notanalyzed"] = MediaAnalysisState.NotAnalyzed, ["none"] = MediaAnalysisState.NotAnalyzed,
+        ["bekliyor"] = MediaAnalysisState.NotAnalyzed, ["yok"] = MediaAnalysisState.NotAnalyzed,
     };
 
     /// <summary>Parses <paramref name="text"/>; dates are interpreted in <paramref name="zone"/> (default: local time).</summary>
@@ -228,6 +247,66 @@ public static class SearchSyntax
             case SearchField.Availability:
                 sb.Append("availability:").Append(((AvailabilityStatus)(t.Number ?? 0)).ToString().ToLowerInvariant());
                 return;
+            case SearchField.Width:
+                sb.Append("width").Append(Operator(t.Comparison)).Append((t.Number ?? 0).ToString(CultureInfo.InvariantCulture));
+                return;
+            case SearchField.Height:
+                sb.Append("height").Append(Operator(t.Comparison)).Append((t.Number ?? 0).ToString(CultureInfo.InvariantCulture));
+                return;
+            case SearchField.FrameRate:
+                sb.Append("fps").Append(Operator(t.Comparison)).Append((t.Number ?? 0).ToString(CultureInfo.InvariantCulture));
+                return;
+            case SearchField.Duration:
+                sb.Append("duration").Append(Operator(t.Comparison)).Append(FormatDuration(t.Number ?? 0));
+                return;
+            case SearchField.Taken:
+                if (t.Comparison == SearchComparison.WithinDays)
+                {
+                    sb.Append("taken:").Append(t.Number?.ToString(CultureInfo.InvariantCulture)).Append('d');
+                    return;
+                }
+
+                // Camera clock values are wall-clock times: formatted without any time-zone conversion.
+                sb.Append("taken").Append(Operator(t.Comparison)).Append(FormatDate(t.Number ?? 0, TimeZoneInfo.Utc));
+                return;
+            case SearchField.Orientation:
+                sb.Append("orientation:").Append(((MediaOrientation)(t.Number ?? 0)).ToString().ToLowerInvariant());
+                return;
+            case SearchField.Camera:
+                sb.Append("camera:").Append(Quote(t.Text!));
+                return;
+            case SearchField.Artist:
+                sb.Append("artist:").Append(Quote(t.Text!));
+                return;
+            case SearchField.Album:
+                sb.Append("album:").Append(Quote(t.Text!));
+                return;
+            case SearchField.Genre:
+                sb.Append("genre:").Append(Quote(t.Text!));
+                return;
+            case SearchField.Codec:
+                sb.Append("codec:").Append(Quote(t.Text!));
+                return;
+            case SearchField.Location:
+                sb.Append("location:").Append(t.Number == 1 ? "yes" : "no");
+                return;
+            case SearchField.VisuallySimilar:
+                sb.Append("similar:").Append(t.Number == 1 ? "yes" : "no");
+                return;
+            case SearchField.Burst:
+                sb.Append("burst:").Append(t.Number == 1 ? "yes" : "no");
+                return;
+            case SearchField.MediaState:
+                sb.Append("media:").Append((MediaAnalysisState)(t.Number ?? 0) switch
+                {
+                    MediaAnalysisState.Analyzed => "analyzed",
+                    MediaAnalysisState.Unsupported => "unsupported",
+                    MediaAnalysisState.Damaged => "damaged",
+                    MediaAnalysisState.TooLarge => "toolarge",
+                    MediaAnalysisState.TimedOut => "timedout",
+                    _ => "pending",
+                });
+                return;
             default:
                 throw new ArgumentOutOfRangeException(nameof(t), "Unknown field.");
         }
@@ -254,6 +333,20 @@ public static class SearchSyntax
         }
 
         return value.ToString(CultureInfo.InvariantCulture) + (unit == 0 ? string.Empty : units[unit]);
+    }
+
+    /// <summary>Milliseconds as the largest whole unit (h, m, s) that divides them, else as milliseconds.</summary>
+    private static string FormatDuration(long ms)
+    {
+        var c = CultureInfo.InvariantCulture;
+        return ms switch
+        {
+            0 => "0s",
+            _ when ms % 3_600_000 == 0 => (ms / 3_600_000).ToString(c) + "h",
+            _ when ms % 60_000 == 0 => (ms / 60_000).ToString(c) + "m",
+            _ when ms % 1000 == 0 => (ms / 1000).ToString(c) + "s",
+            _ => ms.ToString(c) + "ms",
+        };
     }
 
     private static string FormatDate(long unixMs, TimeZoneInfo zone)
@@ -340,6 +433,23 @@ public static class SearchSyntax
         Add(new FieldSpec(SearchField.Availability), "availability", "status", "erisim", "durum");
         Add(new FieldSpec(SearchField.Content), "content", "icerik");
         Add(new FieldSpec(SearchField.Description), "description", "desc", "aciklama");
+
+        // Phase 13 media fields (Turkish aliases are folded: ç→c, ğ→g, ı/İ→i, ö→o, ş→s, ü→u).
+        Add(new FieldSpec(SearchField.Width), "width", "genislik");
+        Add(new FieldSpec(SearchField.Height), "height", "yukseklik");
+        Add(new FieldSpec(SearchField.Duration), "duration", "length", "sure");
+        Add(new FieldSpec(SearchField.Orientation), "orientation", "yon", "yonlendirme");
+        Add(new FieldSpec(SearchField.Taken), "taken", "captured", "cekilme", "cekim");
+        Add(new FieldSpec(SearchField.Camera), "camera", "kamera", "makine");
+        Add(new FieldSpec(SearchField.Artist), "artist", "sanatci");
+        Add(new FieldSpec(SearchField.Album), "album");
+        Add(new FieldSpec(SearchField.Genre), "genre", "tarz");
+        Add(new FieldSpec(SearchField.Codec), "codec", "kodek");
+        Add(new FieldSpec(SearchField.FrameRate), "fps", "framerate", "karehizi");
+        Add(new FieldSpec(SearchField.Location), "location", "gps", "konum");
+        Add(new FieldSpec(SearchField.MediaState), "media", "medya", "analysis", "analiz");
+        Add(new FieldSpec(SearchField.VisuallySimilar), "similar", "benzer");
+        Add(new FieldSpec(SearchField.Burst), "burst", "seri");
         return map;
     }
 
@@ -649,9 +759,26 @@ public static class SearchSyntax
             var folded = Fold(value.Trim());
             switch (spec.Field)
             {
-                case SearchField.Text or SearchField.Name or SearchField.Path or SearchField.Content or SearchField.Description:
+                case SearchField.Text or SearchField.Name or SearchField.Path or SearchField.Content or SearchField.Description
+                    or SearchField.Camera or SearchField.Artist or SearchField.Album or SearchField.Genre or SearchField.Codec:
                     RequireColon(t, colon);
                     return TextTerm(spec.Field, value, t);
+                case SearchField.Width or SearchField.Height or SearchField.FrameRate:
+                    return NumberTerm(spec.Field, t, value.Trim(), ParseCount);
+                case SearchField.Duration:
+                    return NumberTerm(SearchField.Duration, t, value.Trim(), ParseDuration);
+                case SearchField.Taken:
+                    return TakenTerm(t, value.Trim());
+                case SearchField.Orientation:
+                    RequireColon(t, colon);
+                    return Lookup(OrientationValues, folded, t, o => new SearchTerm(SearchField.Orientation, SearchComparison.Equals) { Number = (long)o });
+                case SearchField.Location or SearchField.VisuallySimilar or SearchField.Burst:
+                    RequireColon(t, colon);
+                    return Lookup(BooleanValues, folded, t, n => new SearchTerm(spec.Field, SearchComparison.Equals) { Number = n });
+                case SearchField.MediaState:
+                    RequireColon(t, colon);
+                    return Lookup(MediaStateValues, folded.Replace(" ", string.Empty, StringComparison.Ordinal).Replace("-", string.Empty, StringComparison.Ordinal), t,
+                        st => new SearchTerm(SearchField.MediaState, SearchComparison.Equals) { Number = (long)st });
                 case SearchField.Extension:
                     RequireColon(t, colon);
                     var ext = folded.TrimStart('.');
@@ -726,6 +853,144 @@ public static class SearchSyntax
 
             var bytes = ParseSize(value, t);
             return SearchExpression.Of(new SearchTerm(SearchField.Size, ComparisonOf(t.Operator)) { Number = bytes });
+        }
+
+        /// <summary>A number condition ("width>=1920", "duration:1m..5m"); a range is inclusive at both ends.</summary>
+        private static SearchExpression NumberTerm(SearchField field, Token t, string value, Func<string, Token, long> parse)
+        {
+            var range = value.IndexOf("..", StringComparison.Ordinal);
+            if (range >= 0)
+            {
+                if (t.Operator is not (":" or "="))
+                {
+                    throw Error(SearchSyntaxErrorCode.InvalidValue, t.Position, value);
+                }
+
+                var low = parse(value[..range], t);
+                var high = parse(value[(range + 2)..], t);
+                if (low > high)
+                {
+                    throw Error(SearchSyntaxErrorCode.InvalidValue, t.Position, value);
+                }
+
+                return SearchExpression.All(
+                    SearchExpression.Of(new SearchTerm(field, SearchComparison.GreaterOrEqual) { Number = low }),
+                    SearchExpression.Of(new SearchTerm(field, SearchComparison.LessOrEqual) { Number = high }));
+            }
+
+            return SearchExpression.Of(new SearchTerm(field, ComparisonOf(t.Operator)) { Number = parse(value, t) });
+        }
+
+        /// <summary>A whole number of pixels or frames ("1920", "1920px").</summary>
+        private static long ParseCount(string text, Token t)
+        {
+            var s = Fold(text.Trim());
+            if (s.EndsWith("px", StringComparison.Ordinal))
+            {
+                s = s[..^2];
+            }
+
+            return long.TryParse(s, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n <= SearchExpression.MaxMediaNumber
+                ? n
+                : throw Error(SearchSyntaxErrorCode.InvalidValue, t.Position, text);
+        }
+
+        /// <summary>
+        /// A playing time: "90" or "90s" (seconds), "500ms", "5m"/"5dk" (minutes), "2h"/"2sa" (hours), decimals allowed
+        /// ("1.5h"), or a clock form "m:ss" / "h:mm:ss".
+        /// </summary>
+        private static long ParseDuration(string text, Token t)
+        {
+            var s = Fold(text.Trim()).Replace(',', '.');
+            if (s.Contains(':', StringComparison.Ordinal))
+            {
+                var parts = s.Split(':');
+                if (parts.Length is < 2 or > 3 || parts.Any(p => p.Length == 0 || !p.All(char.IsAsciiDigit)) || parts[1..].Any(p => p.Length != 2 || int.Parse(p, CultureInfo.InvariantCulture) > 59))
+                {
+                    throw Error(SearchSyntaxErrorCode.InvalidValue, t.Position, text);
+                }
+
+                long total = 0;
+                foreach (var p in parts)
+                {
+                    total = checked(total * 60 + long.Parse(p, CultureInfo.InvariantCulture));
+                }
+
+                return Clamp(total * 1000, text, t);
+            }
+
+            var digits = 0;
+            while (digits < s.Length && (char.IsAsciiDigit(s[digits]) || s[digits] == '.'))
+            {
+                digits++;
+            }
+
+            var unit = s[digits..].Trim();
+            decimal multiplier = unit switch
+            {
+                "" or "s" or "sec" or "sn" => 1000m,
+                "ms" => 1m,
+                "m" or "min" or "dk" => 60_000m,
+                "h" or "hr" or "sa" or "saat" => 3_600_000m,
+                _ => -1m,
+            };
+            if (digits == 0 || multiplier < 0
+                || !decimal.TryParse(s[..digits], NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var number)
+                || number * multiplier > SearchExpression.MaxMediaNumber)
+            {
+                throw Error(SearchSyntaxErrorCode.InvalidValue, t.Position, text);
+            }
+
+            return (long)decimal.Round(number * multiplier);
+        }
+
+        private static long Clamp(long ms, string text, Token t) =>
+            ms <= SearchExpression.MaxMediaNumber ? ms : throw Error(SearchSyntaxErrorCode.InvalidValue, t.Position, text);
+
+        /// <summary>Like "added", but the dates are camera clock times: parsed as wall-clock values without a time zone.</summary>
+        private static SearchExpression TakenTerm(Token t, string value)
+        {
+            var colon = t.Operator is ":" or "=";
+            var folded = Fold(value);
+            if (folded.Length >= 2 && folded[^1] is 'd' or 'g' && long.TryParse(folded[..^1], NumberStyles.None, CultureInfo.InvariantCulture, out var days))
+            {
+                if (!colon || days is < 1 or > 36_500)
+                {
+                    throw Error(SearchSyntaxErrorCode.InvalidValue, t.Position, value);
+                }
+
+                return SearchExpression.Of(new SearchTerm(SearchField.Taken, SearchComparison.WithinDays) { Number = days });
+            }
+
+            var wallClock = new Parser([], TimeZoneInfo.Utc);
+            SearchExpression Taken(SearchComparison c, long ms) => SearchExpression.Of(new SearchTerm(SearchField.Taken, c) { Number = ms });
+            var range = value.IndexOf("..", StringComparison.Ordinal);
+            if (range >= 0)
+            {
+                if (!colon)
+                {
+                    throw Error(SearchSyntaxErrorCode.InvalidValue, t.Position, value);
+                }
+
+                var (from, _) = wallClock.ParseDate(value[..range], t);
+                var (_, to) = wallClock.ParseDate(value[(range + 2)..], t);
+                if (from >= to)
+                {
+                    throw Error(SearchSyntaxErrorCode.InvalidValue, t.Position, value);
+                }
+
+                return SearchExpression.All(Taken(SearchComparison.GreaterOrEqual, from), Taken(SearchComparison.Less, to));
+            }
+
+            var (start, end) = wallClock.ParseDate(value, t);
+            return t.Operator switch
+            {
+                ">" => Taken(SearchComparison.GreaterOrEqual, end),
+                ">=" => Taken(SearchComparison.GreaterOrEqual, start),
+                "<" => Taken(SearchComparison.Less, start),
+                "<=" => Taken(SearchComparison.Less, end),
+                _ => SearchExpression.All(Taken(SearchComparison.GreaterOrEqual, start), Taken(SearchComparison.Less, end)),
+            };
         }
 
         private static SearchComparison ComparisonOf(string op) => op switch

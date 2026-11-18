@@ -207,6 +207,12 @@ internal sealed class SearchExpressionSql
             case SearchField.Availability:
                 sb.Append("i.availability = ").Append(Parameter(t.Number));
                 return;
+            case SearchField.Width or SearchField.Height or SearchField.Duration or SearchField.FrameRate
+                or SearchField.Orientation or SearchField.Taken or SearchField.Camera or SearchField.Artist or SearchField.Album
+                or SearchField.Genre or SearchField.Codec or SearchField.Location or SearchField.VisuallySimilar or SearchField.Burst
+                or SearchField.MediaState:
+                WriteMedia(sb, t);
+                return;
             default:
                 throw new ArgumentException("Unknown search field.", nameof(t));
         }
@@ -260,6 +266,81 @@ internal sealed class SearchExpressionSql
         {
             sb.Append("EXISTS (SELECT 1 FROM CollectionItems ci WHERE ci.item_id = i.id AND ci.collection_id = ").Append(Parameter(id.ToDb())).Append(')');
         }
+    }
+
+    /// <summary>
+    /// Phase 13 media conditions (ADR-091): one pass over <c>MediaInfo</c> materialized once (<c>i.id IN (...)</c>), served by the
+    /// partial indexes on width, height, duration and capture time; text conditions compare upper-invariant key columns. An item
+    /// without a media record matches none of them, except "media: pending" (a media-type item with no record yet).
+    /// </summary>
+    private void WriteMedia(StringBuilder sb, SearchTerm t)
+    {
+        if (t.Field == SearchField.MediaState && t.Number == (long)Domain.Media.MediaAnalysisState.NotAnalyzed)
+        {
+            sb.Append("(i.extension IN (").Append(SqliteMediaCatalog.MediaExtensionList)
+                .Append(") AND NOT EXISTS (SELECT 1 FROM MediaInfo m WHERE m.item_id = i.id))");
+            return;
+        }
+
+        sb.Append("i.id IN (SELECT m.item_id FROM MediaInfo m WHERE ");
+        switch (t.Field)
+        {
+            case SearchField.Width or SearchField.Height or SearchField.Duration:
+                var column = t.Field switch { SearchField.Width => "m.width", SearchField.Height => "m.height", _ => "m.duration_ms" };
+                sb.Append(column).Append(' ').Append(Operator(t.Comparison)).Append(' ').Append(Parameter(t.Number));
+                break;
+            case SearchField.FrameRate:
+                // "fps:30" means a rounded 30 (29.97 counts); comparisons use the exact rate.
+                sb.Append(t.Comparison == SearchComparison.Equals ? "round(m.frame_rate) = " : "m.frame_rate " + Operator(t.Comparison) + " ")
+                    .Append(Parameter(t.Number));
+                break;
+            case SearchField.Orientation:
+                sb.Append("m.width IS NOT NULL AND m.height IS NOT NULL AND ").Append((Domain.Media.MediaOrientation)(t.Number ?? 0) switch
+                {
+                    Domain.Media.MediaOrientation.Landscape => "m.width > m.height",
+                    Domain.Media.MediaOrientation.Portrait => "m.width < m.height",
+                    _ => "m.width = m.height",
+                });
+                break;
+            case SearchField.Taken:
+                if (t.Comparison == SearchComparison.WithinDays)
+                {
+                    // Camera clock values are wall-clock times: compare with the local wall clock now.
+                    var localNow = TimeZoneInfo.ConvertTime(_now, TimeZoneInfo.Local).DateTime;
+                    sb.Append("m.taken_local >= ").Append(Parameter(SqliteMediaCatalog.WallClockMs(localNow.AddDays(-(t.Number ?? 0)))));
+                }
+                else
+                {
+                    sb.Append("m.taken_local ").Append(Operator(t.Comparison)).Append(' ').Append(Parameter(t.Number));
+                }
+
+                break;
+            case SearchField.Camera or SearchField.Artist or SearchField.Album or SearchField.Genre or SearchField.Codec:
+                var key = t.Field switch
+                {
+                    SearchField.Camera => "m.camera_key",
+                    SearchField.Artist => "m.artist_key",
+                    SearchField.Album => "m.album_key",
+                    SearchField.Genre => "m.genre_key",
+                    _ => "m.codec_key",
+                };
+                sb.Append("instr(").Append(key).Append(", ").Append(Parameter(SqliteMediaCatalog.Key(t.Text?.Trim()) ?? string.Empty)).Append(") > 0");
+                break;
+            case SearchField.Location:
+                sb.Append("m.has_location = ").Append(Parameter(t.Number));
+                break;
+            case SearchField.VisuallySimilar:
+                sb.Append(t.Number == 1 ? "m.visual_group IS NOT NULL" : "m.visual_group IS NULL");
+                break;
+            case SearchField.Burst:
+                sb.Append(t.Number == 1 ? "m.burst_group IS NOT NULL" : "m.burst_group IS NULL");
+                break;
+            default:
+                sb.Append("m.state = ").Append(Parameter(t.Number));
+                break;
+        }
+
+        sb.Append(')');
     }
 
     /// <summary>"Name contains": the trigram table when it is complete and the needle has 3+ characters, else the name-index scan.</summary>

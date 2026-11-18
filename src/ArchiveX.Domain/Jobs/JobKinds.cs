@@ -19,6 +19,9 @@ public enum JobKind
 
     /// <summary>Phase 12: opt-in local text extraction into the search index, or clearing the extracted text.</summary>
     ContentIndex = 9,
+
+    /// <summary>Phase 13: local media analysis (technical facts, embedded metadata, fingerprints, groups), or clearing it.</summary>
+    MediaAnalysis = 10,
 }
 
 /// <summary>Scheduling priority. User-initiated work always runs before maintenance.</summary>

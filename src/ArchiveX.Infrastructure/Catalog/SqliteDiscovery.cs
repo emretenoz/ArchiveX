@@ -32,6 +32,8 @@ public sealed class SqliteSimilarItemsService : ISimilarItemsService
                 var seen = new HashSet<Guid> { itemId };
                 var results = new List<SimilarItem>();
                 Add(results, seen, Identical(c, item), SimilarityKind.IdenticalContent);
+                Add(results, seen, VisuallySimilar(c, item), SimilarityKind.VisuallySimilar);
+                Add(results, seen, SameBurst(c, item), SimilarityKind.SameBurst);
                 Add(results, seen, SimilarNames(c, item), SimilarityKind.SimilarName);
                 Add(results, seen, SimilarProperties(c, item), SimilarityKind.SimilarProperties);
                 Add(results, seen, SameFolder(c, item), SimilarityKind.SameFolder);
@@ -136,6 +138,79 @@ public sealed class SqliteSimilarItemsService : ISimilarItemsService
                 return (i, 1.0 - 0.5 * Math.Min(1, size) - 0.5 * Math.Min(1, days));
             })
             .ToList();
+    }
+
+    /// <summary>
+    /// Phase 13 (ADR-093): pictures whose perceptual fingerprints are close. Candidates come from the four pHash band indexes
+    /// (each probed with the 137 band values within distance 2), then both distances are checked exactly. No file is opened.
+    /// </summary>
+    private static List<(LibraryItem, double)> VisuallySimilar(SqliteConnection c, LibraryItem item)
+    {
+        ulong phash;
+        ulong? dhash;
+        using (var command = c.Command(null, "SELECT phash, dhash FROM MediaInfo WHERE item_id = $id AND state = 0 AND phash IS NOT NULL", ("$id", item.Id.ToDb())))
+        using (var reader = command.ExecuteReader())
+        {
+            if (!reader.Read())
+            {
+                return [];
+            }
+
+            phash = Application.Media.PerceptualHash.FromStored(reader.GetInt64(0));
+            dhash = reader.IsDBNull(1) ? null : Application.Media.PerceptualHash.FromStored(reader.GetInt64(1));
+        }
+
+        string Probes(int band) => "[" + string.Join(",", Application.Media.PerceptualHash.BandNeighbors(Application.Media.PerceptualHash.Band(phash, band))) + "]";
+        var candidates = new Dictionary<Guid, (ulong P, ulong? D)>();
+        using (var command = c.Command(null, """
+            SELECT item_id, phash, dhash FROM MediaInfo WHERE state = 0 AND item_id <> $self AND rowid IN (
+                SELECT rowid FROM MediaInfo INDEXED BY IX_MediaInfo_PBand0 WHERE pband0 IN (SELECT value FROM json_each($b0))
+                UNION SELECT rowid FROM MediaInfo INDEXED BY IX_MediaInfo_PBand1 WHERE pband1 IN (SELECT value FROM json_each($b1))
+                UNION SELECT rowid FROM MediaInfo INDEXED BY IX_MediaInfo_PBand2 WHERE pband2 IN (SELECT value FROM json_each($b2))
+                UNION SELECT rowid FROM MediaInfo INDEXED BY IX_MediaInfo_PBand3 WHERE pband3 IN (SELECT value FROM json_each($b3)))
+            LIMIT $limit
+            """, ("$self", item.Id.ToDb()), ("$b0", Probes(0)), ("$b1", Probes(1)), ("$b2", Probes(2)), ("$b3", Probes(3)), ("$limit", CandidateLimit * 10)))
+        using (var reader = command.ExecuteReader())
+        {
+            while (reader.Read())
+            {
+                var p = Application.Media.PerceptualHash.FromStored(reader.GetInt64(1));
+                ulong? d = reader.IsDBNull(2) ? null : Application.Media.PerceptualHash.FromStored(reader.GetInt64(2));
+                if (Application.Media.PerceptualHash.AreSimilar(phash, p, dhash, d))
+                {
+                    candidates[reader.GetString(0).ToGuid()] = (p, d);
+                }
+            }
+        }
+
+        return ItemsById(c, candidates.Keys.OrderBy(id => Application.Media.PerceptualHash.Distance(phash, candidates[id].P)).ThenBy(id => id).Take(CandidateLimit))
+            .Select(i => (i, Application.Media.PerceptualHash.Score(phash, candidates[i.Id].P)))
+            .ToList();
+    }
+
+    /// <summary>Phase 13 (ADR-095): other pictures of the same burst (same camera, taken seconds apart) — related, not similar.</summary>
+    private static List<(LibraryItem, double)> SameBurst(SqliteConnection c, LibraryItem item) =>
+        Items(c, $"""
+                SELECT {ItemRows.Columns} FROM LibraryItems i
+                WHERE i.trashed_utc IS NULL AND i.id <> $self AND i.id IN (
+                    SELECT m.item_id FROM MediaInfo m INDEXED BY IX_MediaInfo_BurstGroup
+                    WHERE m.burst_group = (SELECT burst_group FROM MediaInfo WHERE item_id = $self) LIMIT $limit)
+                """, ("$self", item.Id.ToDb()), ("$limit", CandidateLimit))
+            .Select(i => (i, 0.5))
+            .ToList();
+
+    private static List<LibraryItem> ItemsById(SqliteConnection c, IEnumerable<Guid> ids)
+    {
+        var list = new List<LibraryItem>();
+        foreach (var id in ids)
+        {
+            if (ItemRows.GetItem(c, null, id) is { TrashedUtc: null } found)
+            {
+                list.Add(found);
+            }
+        }
+
+        return list;
     }
 
     private static List<(LibraryItem, double)> SameFolder(SqliteConnection c, LibraryItem item)

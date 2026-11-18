@@ -50,6 +50,7 @@ public static class DependencyInjection
         services.AddSingleton<ITagService, SqliteTagService>();
         services.AddSingleton<IItemMetadataStore, SqliteItemMetadataStore>();
         services.AddSingleton<Application.Search.IContentIndexStore, SqliteContentIndexStore>();
+        services.AddSingleton<Application.Media.IMediaCatalog, SqliteMediaCatalog>();
         services.AddSingleton<Application.Search.ISimilarItemsService, SqliteSimilarItemsService>();
         services.AddSingleton<Application.Search.IMatchExplainer, SqliteMatchExplainer>();
 

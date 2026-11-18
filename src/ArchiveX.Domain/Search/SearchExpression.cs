@@ -1,5 +1,6 @@
 using System.Globalization;
 using ArchiveX.Domain.Library;
+using ArchiveX.Domain.Media;
 
 namespace ArchiveX.Domain.Search;
 
@@ -52,6 +53,57 @@ public enum SearchField
 
     /// <summary>The item's description (full-text index, description column only).</summary>
     Description = 14,
+
+    // Phase 13: facts recorded by media analysis (MediaInfo table). An item without an analysis record never matches these,
+    // except MediaState = NotAnalyzed. Nothing here is derived from the file name.
+
+    /// <summary>Displayed width in pixels (rotation applied).</summary>
+    Width = 15,
+
+    /// <summary>Displayed height in pixels (rotation applied).</summary>
+    Height = 16,
+
+    /// <summary>Playing time in milliseconds (audio and video).</summary>
+    Duration = 17,
+
+    /// <summary>Landscape, portrait or square (<see cref="MediaOrientation"/>), from the displayed width and height.</summary>
+    Orientation = 18,
+
+    /// <summary>
+    /// When the picture or video was taken, as the camera's own clock recorded it (milliseconds of that wall-clock time
+    /// counted as if it were UTC; no time-zone conversion), or "within N days".
+    /// </summary>
+    Taken = 19,
+
+    /// <summary>Camera make or model contains the text.</summary>
+    Camera = 20,
+
+    /// <summary>The embedded artist tag contains the text.</summary>
+    Artist = 21,
+
+    /// <summary>The embedded album tag contains the text.</summary>
+    Album = 22,
+
+    /// <summary>The embedded genre tag contains the text.</summary>
+    Genre = 23,
+
+    /// <summary>The video or audio codec name contains the text.</summary>
+    Codec = 24,
+
+    /// <summary>Video frames per second (rounded to a whole number for "equals").</summary>
+    FrameRate = 25,
+
+    /// <summary>The file declares a location (1) or not (0). Only the presence is searchable, never coordinates.</summary>
+    Location = 26,
+
+    /// <summary>The state of the item's media analysis (<see cref="MediaAnalysisState"/>).</summary>
+    MediaState = 27,
+
+    /// <summary>The picture is in a group of visually similar pictures (1) or not (0) — an estimate, never proof.</summary>
+    VisuallySimilar = 28,
+
+    /// <summary>The picture belongs to a burst (same camera, taken seconds apart) (1) or not (0).</summary>
+    Burst = 29,
 }
 
 /// <summary>How a term compares its field with its value. Values are persisted and must never change.</summary>
@@ -114,6 +166,9 @@ public sealed class SearchExpression : IEquatable<SearchExpression>
     public const int MaxDepth = 8;
     public const int MaxTerms = 32;
     public const int MaxTextLength = 256;
+
+    /// <summary>Largest number a media condition accepts (pixels, milliseconds, frames per second): about 31 years of playing time.</summary>
+    public const long MaxMediaNumber = 1_000_000_000_000;
 
     private SearchExpression(SearchExpressionKind kind, IReadOnlyList<SearchExpression> children, SearchTerm? term)
     {
@@ -246,9 +301,29 @@ public sealed class SearchExpression : IEquatable<SearchExpression>
 
         switch (term.Field)
         {
-            case SearchField.Text or SearchField.Name or SearchField.Path or SearchField.Content or SearchField.Description:
+            case SearchField.Text or SearchField.Name or SearchField.Path or SearchField.Content or SearchField.Description
+                or SearchField.Camera or SearchField.Artist or SearchField.Album or SearchField.Genre or SearchField.Codec:
                 Require(term.Comparison == SearchComparison.Contains, term);
                 RequireText(term);
+                break;
+            case SearchField.Width or SearchField.Height or SearchField.Duration or SearchField.FrameRate:
+                Require(term.Comparison is not (SearchComparison.Contains or SearchComparison.WithinDays), term);
+                Require(term.Number is >= 0 and <= MaxMediaNumber, term);
+                break;
+            case SearchField.Taken:
+                Require(term.Comparison != SearchComparison.Contains, term);
+                Require(term.Comparison == SearchComparison.WithinDays
+                    ? term.Number is >= 1 and <= 36_500
+                    : term.Number is { } taken && taken >= DateTimeOffset.MinValue.ToUnixTimeMilliseconds() && taken <= DateTimeOffset.MaxValue.ToUnixTimeMilliseconds(), term);
+                break;
+            case SearchField.Orientation:
+                Require(term.Comparison == SearchComparison.Equals && term.Number is { } o && Enum.IsDefined((MediaOrientation)o), term);
+                break;
+            case SearchField.Location or SearchField.VisuallySimilar or SearchField.Burst:
+                Require(term.Comparison == SearchComparison.Equals && term.Number is 0 or 1, term);
+                break;
+            case SearchField.MediaState:
+                Require(term.Comparison == SearchComparison.Equals && term.Number is { } st && Enum.IsDefined((MediaAnalysisState)st), term);
                 break;
             case SearchField.Extension:
                 Require(term.Comparison == SearchComparison.Equals, term);

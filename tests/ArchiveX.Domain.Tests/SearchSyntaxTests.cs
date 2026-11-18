@@ -301,10 +301,12 @@ public class SearchSyntaxTests
     [Fact]
     public void Field_comparison_and_kind_values_are_stable()
     {
-        Assert.Equal(Enumerable.Range(0, 15), Enum.GetValues<SearchField>().Select(v => (int)v));
+        Assert.Equal(Enumerable.Range(0, 30), Enum.GetValues<SearchField>().Select(v => (int)v)); // Phase 13 appended 15-29
         Assert.Equal(Enumerable.Range(0, 7), Enum.GetValues<SearchComparison>().Select(v => (int)v));
         Assert.Equal(Enumerable.Range(0, 4), Enum.GetValues<SearchExpressionKind>().Select(v => (int)v));
         Assert.Equal(13, (int)SearchField.Content);
+        Assert.Equal(19, (int)SearchField.Taken);
+        Assert.Equal(29, (int)SearchField.Burst);
         Assert.Equal(6, (int)SearchComparison.WithinDays);
     }
 

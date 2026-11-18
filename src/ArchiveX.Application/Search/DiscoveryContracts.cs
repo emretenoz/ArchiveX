@@ -16,6 +16,12 @@ public enum SimilarityKind
 
     /// <summary>Another file in the same referenced folder (related, not similar).</summary>
     SameFolder = 3,
+
+    /// <summary>Phase 13: the pictures look alike by their perceptual fingerprints (approximate; never proof of identical content).</summary>
+    VisuallySimilar = 4,
+
+    /// <summary>Phase 13: taken by the same camera seconds apart (related, not necessarily alike).</summary>
+    SameBurst = 5,
 }
 
 /// <param name="Score">0–1; 1 for identical content. Approximate kinds only: how alike the names or properties are.</param>

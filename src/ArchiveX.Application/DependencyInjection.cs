@@ -22,6 +22,8 @@ public static class DependencyInjection
         services.AddSingleton<TemporaryArtifactService>();
         services.AddSingleton<Search.ContentIndexService>();
         services.AddSingleton<Search.ContentIndexCoordinator>();
+        services.AddSingleton<Media.MediaAnalysisService>();
+        services.AddSingleton<Media.MediaAnalysisCoordinator>();
         return services;
     }
 
