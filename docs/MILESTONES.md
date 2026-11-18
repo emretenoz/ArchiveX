@@ -468,7 +468,8 @@ dashboard tiles.
 ---
 
 ## Phase 12 — Advanced search and discovery
-Status: `[x]` implemented and verified on branch `phase-12-advanced-search-discovery` (2026-11-18), **not pushed, not merged**.
+Status: `[x]` implemented and verified on branch `phase-12-advanced-search-discovery` (2026-11-18). Merged to `main` 2026-11-18
+(fast-forward, approved); CI run 44252820468 passed.
 Details: `docs/SEARCH_DISCOVERY.md`, ADR-086…090, `docs/PERFORMANCE.md` §15, `docs/PROGRESS.md`. Not done: new sort orders
 (name / date added / size / relevance are unchanged), PDF and Office text, a visual condition builder, search history (optional).
 

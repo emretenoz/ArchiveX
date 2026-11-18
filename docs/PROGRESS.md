@@ -1162,3 +1162,13 @@ the UI (benchmarks only), the trigram backfill job in the UI (tests and benchmar
 
 ### Next recommended step
 Review and approve push/merge of `phase-12-advanced-search-discovery`; raise the package version before distributing; Phase 13.
+
+### 2026-11-18 — Phase 12 push/merge and CI run
+- Approved by the owner after review. Before pushing: clean working tree, 7 commits on top of `5c45aa5`, `origin/main` an ancestor
+  of the branch (0 behind).
+- Pushed `phase-12-advanced-search-discovery`; `main` fast-forwarded `5c45aa5..4a76bb8` and pushed (no force, no merge commit).
+- **CI run 44252820468 on `4a76bb8` passed** (both jobs): clean Release build; **1,235 tests, 1,209 passed, 0 failed,
+  26 skipped** (the runner can create symbolic links, so two link tests that skip locally ran and passed; the skips are the opt-in
+  benchmark/stress/endurance/fixture tests and the WebP codec test); unsigned MSIX built, package verification and the separate
+  artifact-verification job passed. No fix was needed.
+- Still open: the package version bump before distribution (schema 6, version `0.1.0-preview`); Phase 13 next.
