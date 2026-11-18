@@ -1172,3 +1172,9 @@ Review and approve push/merge of `phase-12-advanced-search-discovery`; raise the
   benchmark/stress/endurance/fixture tests and the WebP codec test); unsigned MSIX built, package verification and the separate
   artifact-verification job passed. No fix was needed.
 - Still open: the package version bump before distribution (schema 6, version `0.1.0-preview`); Phase 13 next.
+- **CI run 44325394678 on the docs commit `887e41d` failed**: 1,235 tests, 1,208 passed, 1 failed, 26 skipped. The failure was the
+  Phase 11 test `IncrementalCollectionTests.Waiting_for_a_row_beyond_the_loaded_ones_completes_while_a_page_is_in_flight`
+  (timeout). Cause: a race in the test, not in `IncrementalCollection` — the test stopped releasing pages the first time none was
+  pending, but the follow-up page is requested from a thread-pool continuation that can arrive a moment later on a busy runner; the
+  test's page queue was also not thread-safe. Fixed in the test (locked queue; keep releasing until the wait completes or 5 s);
+  the method passed 20 of 20 runs locally and the Presentation tests pass (116; 112 passed, 4 skipped).

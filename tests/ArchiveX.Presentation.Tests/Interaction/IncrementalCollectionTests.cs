@@ -9,15 +9,21 @@ public class IncrementalCollectionTests
     /// <summary>Pages of <c>size</c> numbers; each request waits for the test to release it.</summary>
     private sealed class ControlledPages(int size, int total)
     {
+        // Requests can arrive on thread-pool threads (continuations run asynchronously), so the queue is locked.
         private readonly Queue<TaskCompletionSource> _waiting = new();
+        private int _requests;
 
-        public int Requests { get; private set; }
+        public int Requests => Volatile.Read(ref _requests);
 
         public PageLoader<int> Loader => async (cursor, ct) =>
         {
-            Requests++;
+            Interlocked.Increment(ref _requests);
             var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            _waiting.Enqueue(gate);
+            lock (_waiting)
+            {
+                _waiting.Enqueue(gate);
+            }
+
             await gate.Task.WaitAsync(ct);
             var start = cursor is null ? 0 : int.Parse(cursor, System.Globalization.CultureInfo.InvariantCulture);
             var items = Enumerable.Range(start, Math.Min(size, total - start)).ToArray();
@@ -25,9 +31,27 @@ public class IncrementalCollectionTests
             return (items, next);
         };
 
-        public void ReleaseOne() => _waiting.Dequeue().SetResult();
+        public void ReleaseOne()
+        {
+            TaskCompletionSource gate;
+            lock (_waiting)
+            {
+                gate = _waiting.Dequeue();
+            }
 
-        public int Pending => _waiting.Count;
+            gate.SetResult();
+        }
+
+        public int Pending
+        {
+            get
+            {
+                lock (_waiting)
+                {
+                    return _waiting.Count;
+                }
+            }
+        }
     }
 
     [Fact]
@@ -59,11 +83,17 @@ public class IncrementalCollectionTests
         var next = list.EnsureLoadedAsync(10);
         pages.ReleaseOne();
         await scroll;
-        await Task.Yield();
-        while (!next.IsCompleted && pages.Pending > 0)
+        // The follow-up page is requested from a thread-pool continuation, possibly after a moment: keep releasing pages until
+        // the wait completes (or the deadline), instead of stopping the first time nothing is pending (flaky on a busy CI runner).
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (!next.IsCompleted && DateTime.UtcNow < deadline)
         {
-            pages.ReleaseOne();
-            await Task.Yield();
+            if (pages.Pending > 0)
+            {
+                pages.ReleaseOne();
+            }
+
+            await Task.Delay(1, TestContext.Current.CancellationToken);
         }
 
         Assert.True(await next.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
