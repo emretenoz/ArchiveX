@@ -41,6 +41,8 @@
     <ProjectReference Include="..\ArchiveX.Storage\ArchiveX.Storage.csproj" />
     <ProjectReference Include="..\ArchiveX.Indexing\ArchiveX.Indexing.csproj" />
     <ProjectReference Include="..\ArchiveX.Preview\ArchiveX.Preview.csproj" />
+    <!-- Phase 13.1: the decoder worker exe (with its runtimeconfig/deps) is copied next to ArchiveX.exe and into the MSIX. -->
+    <ProjectReference Include="..\ArchiveX.MediaWorker\ArchiveX.MediaWorker.csproj" />
     <ProjectReference Include="..\ArchiveX.Presentation\ArchiveX.Presentation.csproj" />
   </ItemGroup>
 

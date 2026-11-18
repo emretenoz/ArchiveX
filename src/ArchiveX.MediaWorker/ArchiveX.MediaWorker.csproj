@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Phase 13.1 decoder worker (docs/MEDIA_WORKER.md): a console-less process started by ArchiveX that decodes untrusted media
+    through the Windows decoders and answers over anonymous pipes. It has no UI, no database, no settings and no network code;
+    it only reads file handles ArchiveX duplicated into it. Shipped next to ArchiveX.exe (MSIX and unpackaged builds).
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <RootNamespace>ArchiveX.MediaWorker</RootNamespace>
+    <AssemblyName>ArchiveX.MediaWorker</AssemblyName>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <SelfContained>false</SelfContained>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ArchiveX.Preview\ArchiveX.Preview.csproj" />
+  </ItemGroup>
+</Project>
