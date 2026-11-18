@@ -1178,3 +1178,98 @@ Review and approve push/merge of `phase-12-advanced-search-discovery`; raise the
   pending, but the follow-up page is requested from a thread-pool continuation that can arrive a moment later on a busy runner; the
   test's page queue was also not thread-safe. Fixed in the test (locked queue; keep releasing until the wait completes or 5 s);
   the method passed 20 of 20 runs locally and the Presentation tests pass (116; 112 passed, 4 skipped).
+
+## 2026-11-18 — Milestone: Phase 13 (Media intelligence, non-AI)
+
+Branch `phase-13-media-intelligence` from `main` = `origin/main` = `8dc47be` (Phase 12 merged, CI passed). **Not pushed, not merged,
+nothing published.** Details: `docs/MEDIA_INTELLIGENCE.md`; decisions ADR-091 … ADR-098; numbers `docs/PERFORMANCE.md` §16.
+
+### Baseline
+Debug build 0 warnings / 0 errors; **1,235 tests, 1,207 passed, 0 failed, 28 skipped** locally (CI run 44252820468 on the Phase 12
+head: 1,209 / 26 — the runner can create symbolic links). Schema 6, version `0.1.0-preview`. The worktree
+`claude/gifted-knuth-629236` was not touched.
+
+### Implemented
+- **Model and schema 7** (ADR-091): `MediaInfo` (typed, nullable facts, CHECK ranges, cascade), 11 partial indexes, settings
+  `media.analysis.enabled` = 1 / `media.location.store` = 0 (existing values kept); stamp-based incremental analysis.
+- **Bounded metadata readers** (ADR-092, no new package): EXIF/TIFF incl. GPS, offsets and sub-seconds; XMP (no DTD/resolver);
+  IPTC-IIM; JPEG/PNG/WebP/TIFF/GIF/BMP containers (bit depth, alpha, ICC name); ID3v2.2–2.4 (+ unsynchronisation) and ID3v1; FLAC;
+  Ogg Vorbis/Opus (duration from the last page); RIFF INFO; MP4/QuickTime (duration, rotation, creation time, iTunes tags, QuickTime
+  keys, ISO 6709 location, cover).
+- **Analyzer** (`MediaAnalyzer`): WIC for images (declared size checked first, 32×32 decode for fingerprints), Media Foundation for
+  streams, one read-only shared open, changed-during-read → nothing recorded; explained failure states.
+- **Fingerprints and similarity** (ADR-093): pHash + dHash, band index, measured detection/false positives; similar files gains
+  *Looks similar* (approximate) and *Same burst* (related) (ADR-095 grouping).
+- **Job** `MediaAnalysis` (JobKind 10): pages of 48, bounded parallelism, checkpoints, pause/resume, stop when turned off, clear mode,
+  regrouping; queued after scans/imports and at start-up.
+- **Search**: 15 media fields (English/Turkish), smart collections, folded "contains" keys, wall-clock capture dates.
+- **Privacy** (ADR-094): coordinates only after opt-in, removed when turned off; nothing in logs, job errors or diagnostics.
+- **AUD-017** fixed (ADR-096); **covers** for vault audio (ADR-098); **UI**: Settings → Media analysis, details-pane media rows,
+  similar labels; 94 strings in en-US and tr-TR.
+
+### Found and fixed during the phase
+- AUD-017 check: WIC throws an arithmetic overflow when asked to describe a 60,000² GIF frame; the first version of the check failed
+  the whole preview → such a frame now disables animation (regression test).
+- `camera:istanbul` did not find "İstanbul" (upper-invariant İ ≠ I) → media keys folded like full-text search (ı/İ, diacritics).
+- Settings view model: an action's error was cleared by the reload that followed it → the error is reset when the next action
+  starts (test with a disk-full fault). The Phase 12 content-index view model has the same pattern (not changed here; follow-up).
+- Similar-files test: an unrelated picture of similar size appeared (Phase 12 "similar properties" reason) — correct behaviour; the
+  test now only requires that it is never labelled "looks similar".
+- Benchmarks at 100k/1M found four performance defects, all fixed and re-measured (PERFORMANCE §16): candidate pages re-sorted
+  every media item (unchanged re-run 214.7 s → 33.1 s at 100k); media conditions materialized large text-id lists that spilled to
+  disk (first pages 5–20 s → 10–700 ms at 1M); range conditions were estimated per half (now combined); visual grouping was
+  dominated by dictionary overhead (388.7 s → 53.0 s compute at 1M).
+- Disk full: the job fails (not retried on its own, ADR-077 classification) and a user retry completes without duplicates — the
+  documentation first claimed an automatic retry; corrected after the test showed the real behaviour.
+- Real-app walkthrough: the English search hint was corrupted by an editing step (`&` in a replacement), media toggles showed
+  Windows' own "Açık/Kapalı", and the details pane had two "Analysed" labels — all fixed (`94f334d`).
+
+### Verified with the real app (Debug, `ARCHIVEX_DATA_DIR=%TEMP%\ArchiveX.Phase13.walk\data`, 14 + 1 synthetic files, 2 vault items)
+Seeded by the opt-in `MediaWalkFixture` (folder registered and scanned, two imports; analysis left to the app). Driven by UI Automation
+on the ArchiveX process only, window-only `PrintWindow` captures, no File Explorer, no desktop capture:
+- first start → media analysis ran by itself: "15 of 16 media file(s) analysed; 1 damaged … 3 in groups of similar pictures, 3 in bursts";
+- details pane of `deniz.jpg`: capture time with UTC+03:00 and source, Canon EOS R6, lens, exposure, "contains a location; coordinates
+  are not stored", fingerprint and group; the vault MP3 shows its embedded cover as thumbnail;
+- *Find similar files*: the resized and recompressed copies as "Looks similar (approximate)", Phase 12 reasons unchanged;
+- conditions `camera:canon`, `similar:yes`, `burst:yes`, `orientation:portrait` (incl. the 90°-rotated MP4), `duration>1m`,
+  `artist:grup`, `location:yes`, `media:damaged`, `taken:2023`, `width>=640 type:image -similar:yes` — expected rows; an invalid value
+  shows the error and keeps the rows; Turkish `çekim:2023 kamera:nikon`, `yön:dikey`, `sanatçı:"örnek grup"`, `süre>1dk`,
+  `benzer:evet`, `seri:evet`;
+- *Save as smart collection* "Camera 2023" (4 items) → a synthetic copy added to the folder and *Rescan* → the coordinator queued
+  analysis and the collection showed 5 items without any further action;
+- *Store GPS coordinates* on → *Analyse all again* → coordinates in the details pane; off → "0 stored", details say "not stored";
+- language → Türkçe (UI), restart: Turkish texts, records and the smart collection kept; back to English, restart; three normal
+  closes, each logged "ArchiveX stopped"; the log has no coordinates or camera names (searched); the only warnings are the two caused
+  by seeding (no data-version record, no clean-exit marker of the seed). Screenshots: `docs/images/phase-13-*.png`.
+- **Not exercised in the real app:** media import through the file picker (seeded instead), video facts from a real encoded video (no
+  synthetic encoder: containers only; Media Foundation stream facts are covered by WAV), *Remove media records* (tests), cancellation
+  in the UI (tests and benchmark), 100k/1M libraries in the UI (benchmarks only). Some Turkish condition attempts received stray
+  keystrokes from the desktop while the window was in front; keyboard input was then no longer used (conditions apply without Enter).
+
+### Build and tests
+- `scripts\release\Build-ArchiveXRelease.ps1 -OutputDirectory %TEMP%\ArchiveX.Phase13.release` (unsigned) at `d56120f`, clean tree:
+  clean Release build **0 warnings, 0 errors**; **1,361 tests: 1,329 passed, 0 failed, 32 skipped**; MSIX
+  `ArchiveX_0.1.0.0_x64_unsigned.msix` built and verified (unpack, manifest policy, 447 files, no forbidden content), checksums and
+  artifacts verified. Not installed, not signed, not published.
+- Skipped: the 28 of the baseline (opt-in benchmarks/stress/fixtures, symbolic links without Developer Mode) plus 4 new opt-in ones
+  (`MediaBenchmarks` ×2, `MediaQueryPlans`, `MediaWalkFixture`).
+- New tests (≈ 126): `MediaSearchSyntaxTests`, `MediaAlgorithmTests`, `Schema7MigrationTests` (schemas 1–6, refusal by schema 6),
+  `MediaCatalogTests` (typed storage, privacy, search, both query forms equal), `MediaAnalyzerTests` (29), `MediaAnalysisJobTests` (10),
+  `MediaAnalysisFailureTests`, `MediaSimilarityMeasurements`, `AnimationLimitTests` (AUD-017), `MediaPresentationTests`, diagnostics
+  privacy for embedded metadata.
+- Benchmarks (PERFORMANCE §16): 334 files/s first analysis and 3,021 files/s unchanged re-run at 100k; Phase 8 suite on this branch
+  equals `main` measured in the same session (§16.6).
+
+### Known problems / not done
+- **Decoder isolation (ADR-073) not implemented** (ADR-097) — the main open item of the official milestone; MILESTONES keeps it open.
+- Counts of broad media conditions at 1M take 6–11 s (a 64 MiB page cache measured 2.2 s; not adopted — affects all statements).
+- *Find similar files* ≈ 1.5–2 s per item at 1M on the unpinned run (Phase 12 reasons; +5 % from Phase 13).
+- No video poster frames for vault copies; no duration badges in rows; MKV/ASF tags, HEIF EXIF, compressed PNG XMP not read; no map.
+- Raw camera files, real encoded videos and real photo libraries were not tested (synthetic data only).
+- The Phase 12 content-index settings view model clears an action's error on the following reload (same pattern fixed in the media
+  view model) — follow-up.
+- Package version still `0.1.0-preview` with schema 7 (ADR-058 bump before any distribution).
+
+### Next recommended step
+Owner review of the branch; then the decoder worker process (ADR-073/097) before or alongside Phase 14, and the page-cache decision
+for large counts measured against the Phase 8 suite.
