@@ -1189,7 +1189,7 @@
   <data name="Library_SearchBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Search by name, path, tag or collection (Ctrl+F)</value></data>
   <data name="Search_AdvancedBox.Header" xml:space="preserve"><value>Conditions</value></data>
   <data name="Search_AdvancedBox.PlaceholderText" xml:space="preserve"><value>For example: type:document (tag:Vergi OR content:fatura) -ext:tmp size&gt;1MB added:2025</value></data>
-  <data name="Search_AdvancedHint.Text" xml:space="preserve"><value>Fields: name, ext, type, path, size, added, tag, collection, under, folder, storage, favorite, availability, content, description; media: width, height, orientation, duration, fps, taken, camera, artist, album, genre, codec, location, similar, burst, media (for example: type:image widthstorage, favorite, availability, content, description. Conditions nextgt;=3000 taken:2024 or duration:1m..5m). Conditions next to each other must all match; OR needs one of them; NOT or a leading - excludes; parentheses group. Press Enter to apply.</value></data>
+  <data name="Search_AdvancedHint.Text" xml:space="preserve"><value>Fields: name, ext, type, path, size, added, tag, collection, under, folder, storage, favorite, availability, content, description; media: width, height, orientation, duration, fps, taken, camera, artist, album, genre, codec, location, similar, burst, media (for example: type:image width&gt;=3000 taken:2024 or duration:1m..5m). Conditions next to each other must all match; OR needs one of them; NOT or a leading - excludes; parentheses group. Press Enter to apply.</value></data>
   <data name="Search_Deleted" xml:space="preserve"><value>(deleted)</value></data>
   <data name="Search_Error_TooLong" xml:space="preserve"><value>The conditions are too long (at most 2,000 characters).</value></data>
   <data name="Search_Error_TooComplex" xml:space="preserve"><value>Too many conditions or levels of parentheses (at most 32 conditions, 8 levels).</value></data>
@@ -1278,7 +1278,7 @@
   <data name="Similar_VisualNote" xml:space="preserve"><value>Approximate: the pictures' fingerprints are {0} % alike. Not proof that the files are the same.</value></data>
   <data name="Similar_BurstNote" xml:space="preserve"><value>Related only: taken in quick succession with the same camera. Says nothing about how alike the pictures are.</value></data>
   <data name="Media_Analysis" xml:space="preserve"><value>Media analysis</value></data>
-  <data name="Media_AnalyzedOn" xml:space="preserve"><value>Analysed</value></data>
+  <data name="Media_AnalyzedOn" xml:space="preserve"><value>Analysed on</value></data>
   <data name="Media_AnalyzedCurrent" xml:space="preserve"><value>{0} (this version of the file)</value></data>
   <data name="Media_AnalyzedEarlier" xml:space="preserve"><value>{0} (an earlier version or another copy; analysed again in the background)</value></data>
   <data name="Media_Taken" xml:space="preserve"><value>Taken</value></data>
@@ -1334,4 +1334,10 @@
   <data name="MediaIssue_ExtensionMismatch" xml:space="preserve"><value>The name's extension does not match the content.</value></data>
   <data name="MediaIssue_NoFingerprint" xml:space="preserve"><value>No visual fingerprint could be made.</value></data>
   <data name="MediaIssue_NoStreamFacts" xml:space="preserve"><value>Windows could not read the audio/video stream; only container facts and tags are shown.</value></data>
+  <data name="ContentIndex_Toggle.OnContent" xml:space="preserve"><value>On</value></data>
+  <data name="ContentIndex_Toggle.OffContent" xml:space="preserve"><value>Off</value></data>
+  <data name="Media_Toggle.OnContent" xml:space="preserve"><value>On</value></data>
+  <data name="Media_Toggle.OffContent" xml:space="preserve"><value>Off</value></data>
+  <data name="Media_LocationToggle.OnContent" xml:space="preserve"><value>On</value></data>
+  <data name="Media_LocationToggle.OffContent" xml:space="preserve"><value>Off</value></data>
 </root>

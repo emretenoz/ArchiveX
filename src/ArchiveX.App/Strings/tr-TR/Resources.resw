@@ -1278,7 +1278,7 @@
   <data name="Similar_VisualNote" xml:space="preserve"><value>Yaklaşık: resimlerin parmak izleri %{0} benzer. Dosyaların aynı olduğunu kanıtlamaz.</value></data>
   <data name="Similar_BurstNote" xml:space="preserve"><value>Yalnızca ilişkili: aynı kamerayla art arda çekilmiş. Resimlerin ne kadar benzediği hakkında bir şey söylemez.</value></data>
   <data name="Media_Analysis" xml:space="preserve"><value>Medya analizi</value></data>
-  <data name="Media_AnalyzedOn" xml:space="preserve"><value>Analiz</value></data>
+  <data name="Media_AnalyzedOn" xml:space="preserve"><value>Analiz tarihi</value></data>
   <data name="Media_AnalyzedCurrent" xml:space="preserve"><value>{0} (dosyanın bu sürümü)</value></data>
   <data name="Media_AnalyzedEarlier" xml:space="preserve"><value>{0} (daha eski bir sürüm veya başka bir kopya; arka planda yeniden analiz edilir)</value></data>
   <data name="Media_Taken" xml:space="preserve"><value>Çekim</value></data>
@@ -1334,4 +1334,10 @@
   <data name="MediaIssue_ExtensionMismatch" xml:space="preserve"><value>Adın uzantısı içerikle uyuşmuyor.</value></data>
   <data name="MediaIssue_NoFingerprint" xml:space="preserve"><value>Görsel parmak izi oluşturulamadı.</value></data>
   <data name="MediaIssue_NoStreamFacts" xml:space="preserve"><value>Windows ses/video akışını okuyamadı; yalnızca kapsayıcı bilgileri ve etiketler gösteriliyor.</value></data>
+  <data name="ContentIndex_Toggle.OnContent" xml:space="preserve"><value>Açık</value></data>
+  <data name="ContentIndex_Toggle.OffContent" xml:space="preserve"><value>Kapalı</value></data>
+  <data name="Media_Toggle.OnContent" xml:space="preserve"><value>Açık</value></data>
+  <data name="Media_Toggle.OffContent" xml:space="preserve"><value>Kapalı</value></data>
+  <data name="Media_LocationToggle.OnContent" xml:space="preserve"><value>Açık</value></data>
+  <data name="Media_LocationToggle.OffContent" xml:space="preserve"><value>Kapalı</value></data>
 </root>
