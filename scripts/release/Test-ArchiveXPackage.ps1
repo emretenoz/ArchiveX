@@ -41,7 +41,9 @@ try {
     $problems = Test-ArchiveXManifestXml -ManifestPath (Join-Path $work 'AppxManifest.xml') -ExpectedVersion $ExpectedVersion `
         -ExpectedPublisher $ExpectedPublisher -PackageRoot $work
     foreach ($bad in (Test-ForbiddenPackageContent -PackageRoot $work)) { $problems.Add("Forbidden file in package: $bad") }
-    foreach ($required in @('ArchiveX.exe', 'ArchiveX.dll', 'resources.pri', 'Microsoft.WindowsAppRuntime.dll', 'e_sqlite3.dll')) {
+    # Phase 13.1: the decoder worker and its runtime configuration must ship next to ArchiveX.exe.
+    foreach ($required in @('ArchiveX.exe', 'ArchiveX.dll', 'resources.pri', 'Microsoft.WindowsAppRuntime.dll', 'e_sqlite3.dll',
+            'ArchiveX.MediaWorker.exe', 'ArchiveX.MediaWorker.dll', 'ArchiveX.MediaWorker.runtimeconfig.json')) {
         if (-not (Test-Path -LiteralPath (Join-Path $work $required))) { $problems.Add("Required file missing: $required") }
     }
 

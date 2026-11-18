@@ -189,7 +189,9 @@ function Test-ForbiddenPackageContent {
     <# Files that must never ship in a package: signing material, user data, local configuration. #>
     param([Parameter(Mandatory)][string]$PackageRoot)
     $patterns = @('*.pfx', '*.p12', '*.pvk', '*.snk', '*.key', '*.pem', '*.db', '*.db-wal', '*.db-shm', '*.sqlite', 'settings.json',
-        'archivex-data.json', '*.env', '.env', '*.pdb', '*.log')
+        'archivex-data.json', '*.env', '.env', '*.pdb', '*.log',
+        # Phase 13.1: test-only executables and test assemblies never ship (the fault-injection worker host above all).
+        'ArchiveX.MediaWorker.TestHost*', 'ArchiveX.CrashHelper*', '*.Tests.dll', 'xunit*.dll')
     $found = foreach ($p in $patterns) { Get-ChildItem -LiteralPath $PackageRoot -Recurse -Force -Filter $p -File -ErrorAction SilentlyContinue }
     @($found | ForEach-Object { $_.FullName.Substring($PackageRoot.Length).TrimStart('\') } | Sort-Object -Unique)
 }
