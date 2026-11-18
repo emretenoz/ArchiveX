@@ -1310,7 +1310,7 @@ security review `docs/SECURITY.md` §15.
   up to the 1 s grace — test waits for it.
 
 ### Verification
-- Process-level tests (`WorkerContainmentTests` 22, `IsolatedProviderTests` 10, `IsolatedPdfPreviewTests` 10, smoke 2): integrity RID,
+- Process-level tests (`WorkerContainmentTests` 23 cases, `IsolatedProviderTests` 9, `IsolatedPdfPreviewTests` 10, smoke 2): integrity RID,
   job membership, child process refused, write into user folder denied, environment, crash, hang, 9 protocol violations, memory limit,
   cancellation, breaker, pool dispose, concurrency, unknown operation, missing executable, decoder crash/hang on a real operation.
   The symbolic-link test is skipped on this machine (no symlink privilege); offline-attribute refusal is tested instead.
