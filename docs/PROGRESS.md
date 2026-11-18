@@ -1273,3 +1273,61 @@ on the ArchiveX process only, window-only `PrintWindow` captures, no File Explor
 ### Next recommended step
 Owner review of the branch; then the decoder worker process (ADR-073/097) before or alongside Phase 14, and the page-cache decision
 for large counts measured against the Phase 8 suite.
+
+## 2026-11-19 — Milestone: Phase 13.1 (Decoder isolation and media security hardening)
+
+Branch `phase-13-1-decoder-isolation` from the validated Phase 13 head `2cd66f7`. **Not pushed, not merged, nothing published or
+installed.** Details: `docs/MEDIA_WORKER.md`; decisions ADR-099 … ADR-103 (ADR-097 superseded); numbers `docs/PERFORMANCE.md` §17;
+security review `docs/SECURITY.md` §15.
+
+### Call-site inventory (before → after)
+| Decoder call site | Before | After |
+| --- | --- | --- |
+| `ImagePreviewProvider` (facts, preview, thumbnails, GIF frames) | in-process | worker (`IsolatedImageProvider`) |
+| `MediaPreviewProvider` (Media Foundation facts, shell properties, shell thumbnails, posters) | in-process | worker (`IsolatedMediaProvider`) |
+| `EmbeddedCover` (APIC / FLAC PICTURE / `covr` via WIC) | in-process | worker (inside media/thumbnail operations) |
+| `MediaAnalyzer` (background analysis) | in-process | worker (`IsolatedMediaAnalyzer`) |
+| `PdfPreviewProvider` (page count, sizes, renders, thumbnails) | in-process | worker (`IsolatedPdfProvider`, one request per page) |
+| XAML `BitmapImage` for animations | original GIF bytes | ArchiveX-encoded GIF from worker frames |
+| XAML thumbnails / `WriteableBitmap` | ArchiveX-encoded / raw pixels | unchanged |
+| `MediaPlayerElement` playback | in-process | in-process, user-started only (ADR-102) |
+| `FileTypeDetector`, text/code previews, text content extraction | managed, in-process | unchanged (no native parsing) |
+
+### Implemented
+- `ArchiveX.MediaWorker.exe`: Low integrity, job object (kill on close, 1.5 GiB commit, UI limits), no child processes,
+  mitigations, minimal environment, `DETACHED_PROCESS`; anonymous pipes, protocol v1 with closed operations and hard limits;
+  duplicated read-only handles opened without following links; deadlines by termination; breaker; idle exit; no in-process fallback.
+- `MediaWorkerPool` + isolated providers + `WorkerResults` validation; DI default `MediaDecoding.Worker`; app and MSIX ship the worker.
+- Fault-injection host `tests/Helpers/ArchiveX.MediaWorker.TestHost` (test-only; package check forbids it).
+
+### Problems found and fixed during the phase
+- Worker died with 0xC0000142: job UI limits *desktop/handles* break user32; child-process policy blocks conhost (→ `DETACHED_PROCESS`);
+  parent kept the child pipe ends open (EOF never seen).
+- Cancellation kill never fired: the cancel registration could be disposed before its callback ran (await resumed inline) — kill is
+  now scheduled in the catch; a nulled captured variable in the continuation fixed at the same time.
+- The production worker decoded the payload before refusing an unknown operation — now refused first.
+- `Rapid_selection_changes_cancel_cleanly` assumed no handle survives cancellation; a cancelled worker may hold its shared read handle
+  up to the 1 s grace — test waits for it.
+
+### Verification
+- Process-level tests (`WorkerContainmentTests` 22, `IsolatedProviderTests` 10, `IsolatedPdfPreviewTests` 10, smoke 2): integrity RID,
+  job membership, child process refused, write into user folder denied, environment, crash, hang, 9 protocol violations, memory limit,
+  cancellation, breaker, pool dispose, concurrency, unknown operation, missing executable, decoder crash/hang on a real operation.
+  The symbolic-link test is skipped on this machine (no symlink privilege); offline-attribute refusal is tested instead.
+- Release run at `86221f5`: clean Release build **0 warnings, 0 errors**; **1,408 tests: 1,373 passed, 0 failed, 35 skipped**;
+  `ArchiveX_0.1.0.0_x64_unsigned.msix` verified (451 files, worker present, no test executables), checksums verified. Not signed,
+  not installed, not published.
+- Real app (Debug, unpackaged, isolated synthetic data `%TEMP%\ArchiveX.Phase13.walk`, UIA select/invoke only, window-only captures):
+  4 workers at Low integrity in a job; thumbnails, covers (vault MP3), GIF/JPEG/MP4/MP3 details, corrupt JPEG; all workers killed from
+  outside → ArchiveX stayed up and started new ones on the next selection; GIF preview overlay opened; normal close → no worker left.
+  The fixture GIF's frames differ by one pixel, so animation itself could not be judged visually (frame count verified in tests).
+
+### Known problems / not done
+- The worker can still read files the user can read (no AppContainer, ADR-101).
+- User-started playback parses the original file in ArchiveX (ADR-102).
+- The worker was not exercised inside an installed MSIX (installing was out of scope); package contents verified only.
+- A PDF session reloads the document for every rendered page (no measured problem; 1,500-page test passes its bound).
+
+### Next recommended step
+Owner review of `phase-13-media-intelligence` and `phase-13-1-decoder-isolation`; a signed dev install to check the worker in the
+MSIX; then Phase 14.
