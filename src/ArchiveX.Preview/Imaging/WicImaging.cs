@@ -67,6 +67,80 @@ internal static class WicImaging
         return new RasterImage(source.PixelWidth, source.PixelHeight, pixels);
     }
 
+    /// <summary>
+    /// Frame 0 as <paramref name="size"/>×<paramref name="size"/> luma values (row-major) for fingerprints: decoded downsampled by
+    /// WIC (never at full resolution), EXIF orientation applied, sRGB, transparent areas composited over white. Call
+    /// <see cref="EnsureWithinLimits"/> first.
+    /// </summary>
+    public static async Task<byte[]> DecodeLumaAsync(BitmapDecoder decoder, int size, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(decoder);
+        var transform = new BitmapTransform { ScaledWidth = (uint)size, ScaledHeight = (uint)size, InterpolationMode = BitmapInterpolationMode.Fant };
+        var provider = await decoder.GetPixelDataAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied, transform,
+            ExifOrientationMode.RespectExifOrientation, ColorManagementMode.ColorManageToSRgb).AsTask(cancellationToken).ConfigureAwait(false);
+        var bgra = provider.DetachPixelData();
+        if (bgra.Length < size * size * 4)
+        {
+            throw new PreviewException(PreviewFailure.Corrupt, "The decoder returned fewer pixels than requested.");
+        }
+
+        var luma = new byte[size * size];
+        for (var i = 0; i < luma.Length; i++)
+        {
+            var o = i * 4;
+            var white = 255 - bgra[o + 3]; // premultiplied: adding (1 - alpha) × white composites over white
+            var b = bgra[o] + white;
+            var g = bgra[o + 1] + white;
+            var r = bgra[o + 2] + white;
+            luma[i] = (byte)Math.Clamp((int)Math.Round(0.299 * r + 0.587 * g + 0.114 * b), 0, 255);
+        }
+
+        return luma;
+    }
+
+    /// <summary>
+    /// What an animated image asks of a renderer that decodes every frame itself (XAML): the frame count (counting stops after
+    /// <paramref name="maxFrames"/> + 1), the largest frame's declared pixel count, and the canvas (GIF logical screen) when stated.
+    /// Only headers are read; no frame is decoded (audit AUD-017).
+    /// </summary>
+    public static async Task<(int Frames, long LargestFramePixels, long CanvasPixels)> InspectFramesAsync(BitmapDecoder decoder, int maxFrames, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(decoder);
+        var frames = (int)Math.Min(decoder.FrameCount, (uint)maxFrames + 1);
+        long largest = (long)decoder.PixelWidth * decoder.PixelHeight;
+        for (var i = 1; i < frames; i++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                var frame = await decoder.GetFrameAsync((uint)i).AsTask(cancellationToken).ConfigureAwait(false);
+                largest = Math.Max(largest, (long)frame.PixelWidth * frame.PixelHeight);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // A frame the decoder cannot even describe (seen: arithmetic overflow for a 60000×60000 frame) is never animated.
+                return (int.MaxValue, long.MaxValue, 0);
+            }
+        }
+
+        long canvas = 0;
+        try
+        {
+            var values = await decoder.BitmapContainerProperties.GetPropertiesAsync(["/logscrdesc/Width", "/logscrdesc/Height"]).AsTask(cancellationToken).ConfigureAwait(false);
+            if (values.TryGetValue("/logscrdesc/Width", out var w) && values.TryGetValue("/logscrdesc/Height", out var h)
+                && w.Value is ushort width && h.Value is ushort height)
+            {
+                canvas = (long)width * height;
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // not a GIF, or no logical screen descriptor: the frames decide
+        }
+
+        return ((int)decoder.FrameCount, largest, canvas);
+    }
+
     /// <summary>EXIF orientation (1–8) when the image declares one; null otherwise or when the format has no metadata.</summary>
     public static async Task<int?> ReadOrientationAsync(BitmapDecoder decoder, CancellationToken cancellationToken)
     {

@@ -37,9 +37,12 @@ public sealed class MediaPreviewProvider : IPreviewProvider, IThumbnailProvider
     public bool CanHandle(FileTypeInfo type) =>
         type is not null && Formats.Contains(type.Format) && type.Category is ContentCategory.Audio or ContentCategory.Video;
 
-    /// <summary>Shell thumbnails need the real file name (extension), so only referenced copies get one.</summary>
+    /// <summary>
+    /// Audio with an embedded cover (MP3, FLAC, M4A) gets one for every copy, vault blobs included (Phase 13). Shell thumbnails
+    /// (video frames, other covers) need the real file name (extension), so only referenced copies get one.
+    /// </summary>
     public bool CanCreateThumbnail(PreviewSource source, FileTypeInfo type) =>
-        source is not null && CanHandle(type) && source.Kind == StorageKind.Referenced && source.Extension.Length > 0;
+        source is not null && CanHandle(type) && (EmbeddedCover.CanHave(type) || (source.Kind == StorageKind.Referenced && source.Extension.Length > 0));
 
     public async Task<MediaFacts> ExtractFactsAsync(PreviewSource source, FileTypeInfo type, CancellationToken cancellationToken)
     {
@@ -69,9 +72,20 @@ public sealed class MediaPreviewProvider : IPreviewProvider, IThumbnailProvider
     public Task<RasterImage> CreateThumbnailAsync(PreviewSource source, FileTypeInfo type, int maxEdge, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(type);
         return Guard.RunAsync(
             async ct =>
             {
+                if (EmbeddedCover.CanHave(type) && await EmbeddedCover.ReadAsync(source, type, maxEdge, _limits, ct).ConfigureAwait(false) is { } cover)
+                {
+                    return cover;
+                }
+
+                if (source.Kind != StorageKind.Referenced || source.Extension.Length == 0)
+                {
+                    throw new PreviewException(PreviewFailure.NotSupported, "The file embeds no cover picture.");
+                }
+
                 var file = await StorageFile.GetFileFromPathAsync(source.Path).AsTask(ct).ConfigureAwait(false);
                 using var thumbnail = await file.GetThumbnailAsync(ThumbnailMode.SingleItem, (uint)maxEdge, ThumbnailOptions.ResizeThumbnail)
                     .AsTask(ct).ConfigureAwait(false);
@@ -133,7 +147,7 @@ public sealed class MediaPreviewProvider : IPreviewProvider, IThumbnailProvider
         return (merged, technical is not null);
     }
 
-    private static async Task<MediaFacts> ReadWithMediaFoundationAsync(PreviewSource source, FileTypeInfo type, CancellationToken ct)
+    internal static async Task<MediaFacts> ReadWithMediaFoundationAsync(PreviewSource source, FileTypeInfo type, CancellationToken ct)
     {
         await using var file = SafeFile.OpenRead(source.Path, sequential: false);
         using var stream = file.AsRandomAccessStream();

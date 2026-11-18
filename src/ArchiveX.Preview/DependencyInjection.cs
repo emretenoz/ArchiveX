@@ -32,6 +32,8 @@ public static class DependencyInjection
         services.AddSingleton<TemporaryCopies>();
         services.AddSingleton<IJobHandler, CacheMaintenanceJobHandler>();
         services.AddSingleton<IJobHandler, Content.ContentIndexJobHandler>();
+        services.AddSingleton<Application.Media.IMediaAnalyzer, MediaAnalyzer>();
+        services.AddSingleton<IJobHandler, MediaAnalysisJobHandler>();
         services.AddSingleton<ITemporaryArtifactSource, OpenCopiesArtifactSource>();
         services.AddSingleton<PreviewService>();
         services.AddSingleton<IPreviewService>(sp => sp.GetRequiredService<PreviewService>());

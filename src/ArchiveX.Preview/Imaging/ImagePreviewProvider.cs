@@ -55,7 +55,7 @@ public sealed class ImagePreviewProvider : IPreviewProvider, IThumbnailProvider
             var frames = (int)decoder.FrameCount;
             var facts = new MediaFacts { Width = width, Height = height, Orientation = orientation, FrameCount = frames > 1 ? frames : null };
             return new ImageSession(source, type, facts, image, width, height,
-                canAnimate: frames > 1 && source.Length <= _limits.MaxAnimationBytes);
+                canAnimate: frames > 1 && source.Length <= _limits.MaxAnimationBytes && await CanAnimateAsync(decoder, ct).ConfigureAwait(false));
         }, cancellationToken).ConfigureAwait(false);
 
         SafeFile.EnsureUnchanged(source); // never show (or cache) pixels from a file that changed mid-read
@@ -71,6 +71,17 @@ public sealed class ImagePreviewProvider : IPreviewProvider, IThumbnailProvider
         }, cancellationToken).ConfigureAwait(false);
         SafeFile.EnsureUnchanged(source);
         return image;
+    }
+
+    /// <summary>
+    /// Audit AUD-017: the original bytes of an animation go to the renderer (XAML), which decodes every frame itself, so the
+    /// preview pixel limits are checked here for <i>every</i> frame and for the canvas, not only for frame 0. Above any limit the
+    /// still (downsampled) first frame is shown instead.
+    /// </summary>
+    internal async Task<bool> CanAnimateAsync(BitmapDecoder decoder, CancellationToken ct)
+    {
+        var (frames, largest, canvas) = await WicImaging.InspectFramesAsync(decoder, _limits.MaxAnimationFrames, ct).ConfigureAwait(false);
+        return frames <= _limits.MaxAnimationFrames && largest <= _limits.PreviewMaxPixels && canvas <= _limits.PreviewMaxPixels;
     }
 
     private Task<T> WithDecoderAsync<T>(PreviewSource source, Func<BitmapDecoder, CancellationToken, Task<T>> work, CancellationToken cancellationToken)
