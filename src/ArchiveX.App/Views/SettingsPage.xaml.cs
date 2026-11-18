@@ -23,6 +23,22 @@ public sealed partial class SettingsPage : Page
         await ViewModel.LoadVaultAsync();
         await ViewModel.LoadCacheUsageAsync();
         await ViewModel.ContentIndex.LoadAsync();
+        await ViewModel.MediaAnalysis.LoadAsync();
+    }
+
+    private async void OnAnalyzeMediaClick(object sender, RoutedEventArgs e) => await ViewModel.MediaAnalysis.AnalyzeNowAsync(everything: false);
+
+    private async void OnReanalyzeMediaClick(object sender, RoutedEventArgs e) => await ViewModel.MediaAnalysis.AnalyzeNowAsync(everything: true);
+
+    private async void OnRefreshMediaClick(object sender, RoutedEventArgs e) => await ViewModel.MediaAnalysis.LoadAsync();
+
+    private async void OnClearMediaClick(object sender, RoutedEventArgs e)
+    {
+        var l = App.Services.GetRequiredService<ILocalizer>();
+        if (await Dialogs.ConfirmConsequentialAsync(XamlRoot, l, l.GetString("Media_ClearTitle"), l.GetString("Media_ClearText"), l.GetString("Media_ClearConfirm")))
+        {
+            await ViewModel.MediaAnalysis.ClearAsync();
+        }
     }
 
     private async void OnClearCacheClick(object sender, RoutedEventArgs e) => await ViewModel.ClearCacheAsync();

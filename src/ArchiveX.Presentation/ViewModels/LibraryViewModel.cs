@@ -82,7 +82,8 @@ public sealed partial class LibraryViewModel : ObservableObject
         ISettingsService settings,
         NavigationStateStore state,
         IMatchExplainer explainer,
-        ISimilarItemsService similar)
+        ISimilarItemsService similar,
+        ArchiveX.Application.Media.IMediaCatalog media)
     {
         _catalog = catalog;
         _collections = collections;
@@ -103,7 +104,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         _similar = similar;
         IsGridView = settings.Current.LibraryLayout == LibraryLayout.Grid;
         Preview = previewViewModel;
-        Details = new ItemDetailsPreview(preview, thumbnails, images, localizer, logger);
+        Details = new ItemDetailsPreview(preview, thumbnails, images, localizer, logger, media);
         Items = CreateCollection(new ItemQuery { PageSize = PageSize });
 
         Sizes =

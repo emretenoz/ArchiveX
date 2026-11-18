@@ -1189,7 +1189,7 @@
   <data name="Library_SearchBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Search by name, path, tag or collection (Ctrl+F)</value></data>
   <data name="Search_AdvancedBox.Header" xml:space="preserve"><value>Conditions</value></data>
   <data name="Search_AdvancedBox.PlaceholderText" xml:space="preserve"><value>For example: type:document (tag:Vergi OR content:fatura) -ext:tmp size&gt;1MB added:2025</value></data>
-  <data name="Search_AdvancedHint.Text" xml:space="preserve"><value>Fields: name, ext, type, path, size, added, tag, collection, under, folder, storage, favorite, availability, content, description. Conditions next to each other must all match; OR needs one of them; NOT or a leading - excludes; parentheses group. Press Enter to apply.</value></data>
+  <data name="Search_AdvancedHint.Text" xml:space="preserve"><value>Fields: name, ext, type, path, size, added, tag, collection, under, folder, storage, favorite, availability, content, description; media: width, height, orientation, duration, fps, taken, camera, artist, album, genre, codec, location, similar, burst, media (for example: type:image widthstorage, favorite, availability, content, description. Conditions nextgt;=3000 taken:2024 or duration:1m..5m). Conditions next to each other must all match; OR needs one of them; NOT or a leading - excludes; parentheses group. Press Enter to apply.</value></data>
   <data name="Search_Deleted" xml:space="preserve"><value>(deleted)</value></data>
   <data name="Search_Error_TooLong" xml:space="preserve"><value>The conditions are too long (at most 2,000 characters).</value></data>
   <data name="Search_Error_TooComplex" xml:space="preserve"><value>Too many conditions or levels of parentheses (at most 32 conditions, 8 levels).</value></data>
@@ -1248,4 +1248,90 @@
   <data name="Activity_content_indexed" xml:space="preserve"><value>Document text: {0} file(s) indexed, {1} unchanged, {2} skipped.</value></data>
   <data name="Activity_content_cleared" xml:space="preserve"><value>Stored document text was removed from the library database.</value></data>
   <data name="Similar_RelatedNote" xml:space="preserve"><value>Related only: in the same folder. Says nothing about the contents.</value></data>
+  <data name="Common_Yes" xml:space="preserve"><value>Yes</value></data>
+  <data name="Common_No" xml:space="preserve"><value>No</value></data>
+  <data name="Media_Header.Text" xml:space="preserve"><value>Media analysis</value></data>
+  <data name="Media_Note.Text" xml:space="preserve"><value>ArchiveX reads technical facts (dimensions, duration, codecs), embedded metadata (capture time, camera, lens, music tags, keywords) and visual fingerprints of your pictures, videos and audio files on this PC and stores them in the library database for search and "similar" discovery. Nothing is uploaded and no AI is used; files are only read, never changed; cloud placeholders are never downloaded. The stored facts are also part of database backups made while they are stored.</value></data>
+  <data name="Media_Toggle.Header" xml:space="preserve"><value>Analyse media files</value></data>
+  <data name="Media_LocationToggle.Header" xml:space="preserve"><value>Store GPS coordinates found in files (off: only "has a location" is recorded)</value></data>
+  <data name="Media_Limits" xml:space="preserve"><value>Limits: pictures up to {0} MB and 300 megapixels are decoded, {1} seconds per file, a few files at a time. Pictures are decoded at reduced size only.</value></data>
+  <data name="Media_Status" xml:space="preserve"><value>{0} of {1} media file(s) analysed; {2} not supported on this PC, {3} damaged, {4} too large or too slow. {5} picture(s) have a visual fingerprint, {6} are in groups of similar pictures, {7} in bursts.</value></data>
+  <data name="Media_Running" xml:space="preserve"><value>Analysis is running in Background tasks.</value></data>
+  <data name="Media_Clearing" xml:space="preserve"><value>Removing the media records…</value></data>
+  <data name="Media_LocationsWithheld" xml:space="preserve"><value>{0} file(s) contain a location. Coordinates are not stored ({1} stored).</value></data>
+  <data name="Media_LocationsStored" xml:space="preserve"><value>{0} file(s) contain a location; coordinates of {1} are stored in the library database and shown in the details pane. Turning this off removes them.</value></data>
+  <data name="Media_Leftover" xml:space="preserve"><value>Analysis is off, but the facts of {0} file(s) are still stored and searchable. Remove them with "Remove media records".</value></data>
+  <data name="Media_LeftoverInfo.Title" xml:space="preserve"><value>Media records remain</value></data>
+  <data name="Media_AnalyzeNow.Content" xml:space="preserve"><value>Analyse now</value></data>
+  <data name="Media_Reanalyze.Content" xml:space="preserve"><value>Analyse all again</value></data>
+  <data name="Media_Clear.Content" xml:space="preserve"><value>Remove media records…</value></data>
+  <data name="Media_Refresh.Content" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Media_ErrorInfo.Title" xml:space="preserve"><value>Media analysis</value></data>
+  <data name="Media_ClearTitle" xml:space="preserve"><value>Remove all media records?</value></data>
+  <data name="Media_ClearText" xml:space="preserve"><value>The analysed facts, fingerprints and groups are removed from the library database and analysis is turned off. Your files, descriptions, tags and collections are not changed. Database backups made earlier still contain the records they had.</value></data>
+  <data name="Media_ClearConfirm" xml:space="preserve"><value>Remove records</value></data>
+  <data name="JobKind_MediaAnalysis" xml:space="preserve"><value>Media analysis</value></data>
+  <data name="Activity_media_analyzed" xml:space="preserve"><value>Media analysis: {0} file(s) analysed, {1} unchanged, {2} not decodable or unsupported, {3} not reachable.</value></data>
+  <data name="Activity_media_cleared" xml:space="preserve"><value>Media records were removed from the library database. Files, descriptions and tags were not changed.</value></data>
+  <data name="Similar_VisuallySimilar" xml:space="preserve"><value>Looks similar (visual fingerprint, approximate)</value></data>
+  <data name="Similar_SameBurst" xml:space="preserve"><value>Same burst: same camera, taken seconds apart (related)</value></data>
+  <data name="Similar_VisualNote" xml:space="preserve"><value>Approximate: the pictures' fingerprints are {0} % alike. Not proof that the files are the same.</value></data>
+  <data name="Similar_BurstNote" xml:space="preserve"><value>Related only: taken in quick succession with the same camera. Says nothing about how alike the pictures are.</value></data>
+  <data name="Media_Analysis" xml:space="preserve"><value>Media analysis</value></data>
+  <data name="Media_AnalyzedOn" xml:space="preserve"><value>Analysed</value></data>
+  <data name="Media_AnalyzedCurrent" xml:space="preserve"><value>{0} (this version of the file)</value></data>
+  <data name="Media_AnalyzedEarlier" xml:space="preserve"><value>{0} (an earlier version or another copy; analysed again in the background)</value></data>
+  <data name="Media_Taken" xml:space="preserve"><value>Taken</value></data>
+  <data name="Media_TakenOffset" xml:space="preserve"><value>(UTC{0})</value></data>
+  <data name="Media_TakenNoZone" xml:space="preserve"><value>(device clock, time zone not recorded)</value></data>
+  <data name="Media_Camera" xml:space="preserve"><value>Camera</value></data>
+  <data name="Media_Lens" xml:space="preserve"><value>Lens</value></data>
+  <data name="Media_Exposure" xml:space="preserve"><value>Exposure</value></data>
+  <data name="Media_Equivalent" xml:space="preserve"><value>({0} mm equiv.)</value></data>
+  <data name="Media_Location" xml:space="preserve"><value>Location</value></data>
+  <data name="Media_LocationWithheld" xml:space="preserve"><value>The file contains a location; coordinates are not stored (Settings › Media analysis).</value></data>
+  <data name="Media_Rotation" xml:space="preserve"><value>Rotation</value></data>
+  <data name="Media_AudioTrack" xml:space="preserve"><value>Audio track</value></data>
+  <data name="Media_Picture" xml:space="preserve"><value>Picture</value></data>
+  <data name="Media_Bits" xml:space="preserve"><value>{0} bits per pixel</value></data>
+  <data name="Media_Transparency" xml:space="preserve"><value>transparency</value></data>
+  <data name="Media_Profile" xml:space="preserve"><value>color profile: {0}</value></data>
+  <data name="Media_Genre" xml:space="preserve"><value>Genre</value></data>
+  <data name="Media_Track" xml:space="preserve"><value>Track</value></data>
+  <data name="Media_Year" xml:space="preserve"><value>Year</value></data>
+  <data name="Media_Cover" xml:space="preserve"><value>Embedded cover</value></data>
+  <data name="Media_Keywords" xml:space="preserve"><value>Embedded keywords</value></data>
+  <data name="Media_Similarity" xml:space="preserve"><value>Similarity</value></data>
+  <data name="Media_Fingerprint" xml:space="preserve"><value>Visual fingerprint recorded</value></data>
+  <data name="Media_NoFingerprint" xml:space="preserve"><value>No visual fingerprint (too little detail)</value></data>
+  <data name="Media_InVisualGroup" xml:space="preserve"><value>in a group of similar pictures</value></data>
+  <data name="Media_InBurst" xml:space="preserve"><value>part of a burst</value></data>
+  <data name="MediaState_Analyzed" xml:space="preserve"><value>Analysed</value></data>
+  <data name="MediaState_Unsupported" xml:space="preserve"><value>Not supported on this PC</value></data>
+  <data name="MediaState_Damaged" xml:space="preserve"><value>Damaged or not decodable</value></data>
+  <data name="MediaState_TooLarge" xml:space="preserve"><value>Too large to analyse</value></data>
+  <data name="MediaState_TimedOut" xml:space="preserve"><value>Took too long</value></data>
+  <data name="MediaState_NotAnalyzed" xml:space="preserve"><value>Not analysed yet</value></data>
+  <data name="MediaDetail_not_media" xml:space="preserve"><value>the content is not a picture, video or audio file</value></data>
+  <data name="MediaDetail_file_too_large" xml:space="preserve"><value>the file is larger than the analysis limit</value></data>
+  <data name="MediaDetail_no_pixels" xml:space="preserve"><value>the picture declares no pixels</value></data>
+  <data name="MediaDetail_pixels_over_limit" xml:space="preserve"><value>the picture declares more pixels than the limit; it was not decoded</value></data>
+  <data name="MediaDetail_pixels_not_decoded" xml:space="preserve"><value>the header could be read, the pixels could not</value></data>
+  <data name="MediaDetail_no_decoder" xml:space="preserve"><value>Windows has no decoder for this format or codec (some are optional Microsoft Store extensions)</value></data>
+  <data name="MediaDetail_too_large" xml:space="preserve"><value>a resource limit was reached</value></data>
+  <data name="MediaDetail_timeout" xml:space="preserve"><value>reading did not finish in time</value></data>
+  <data name="MediaDetail_protected" xml:space="preserve"><value>the file is protected</value></data>
+  <data name="MediaDetail_not_decodable" xml:space="preserve"><value>the decoder rejected the content</value></data>
+  <data name="TakenSource_ExifOriginal" xml:space="preserve"><value>EXIF</value></data>
+  <data name="TakenSource_ExifDigitized" xml:space="preserve"><value>EXIF (digitized)</value></data>
+  <data name="TakenSource_Xmp" xml:space="preserve"><value>XMP</value></data>
+  <data name="TakenSource_ContainerUtc" xml:space="preserve"><value>video container (UTC)</value></data>
+  <data name="TakenSource_ContainerLocal" xml:space="preserve"><value>video creation-date tag</value></data>
+  <data name="TakenSource_Iptc" xml:space="preserve"><value>IPTC</value></data>
+  <data name="MediaIssue_MalformedMetadata" xml:space="preserve"><value>Some embedded metadata was malformed and ignored.</value></data>
+  <data name="MediaIssue_TruncatedMetadata" xml:space="preserve"><value>Embedded metadata ends early (truncated file?).</value></data>
+  <data name="MediaIssue_MetadataLimitReached" xml:space="preserve"><value>Embedded metadata exceeded a size limit; the rest was not read.</value></data>
+  <data name="MediaIssue_ExtensionMismatch" xml:space="preserve"><value>The name's extension does not match the content.</value></data>
+  <data name="MediaIssue_NoFingerprint" xml:space="preserve"><value>No visual fingerprint could be made.</value></data>
+  <data name="MediaIssue_NoStreamFacts" xml:space="preserve"><value>Windows could not read the audio/video stream; only container facts and tags are shown.</value></data>
 </root>

@@ -246,6 +246,12 @@ public partial class App : Microsoft.UI.Xaml.Application
             var content = _host.Services.GetRequiredService<ArchiveX.Application.Search.ContentIndexCoordinator>();
             content.QueueFailed += (_, ex) => Log.Warning(ex, "Content indexing could not be queued; it is tried again after the next scan or start");
             content.Start();
+
+            // Phase 13: media analysis (on by default) follows scans and imports, and catches up with the library at start-up.
+            var media = _host.Services.GetRequiredService<ArchiveX.Application.Media.MediaAnalysisCoordinator>();
+            media.QueueFailed += (_, ex) => Log.Warning(ex, "Media analysis could not be queued; it is tried again after the next scan or start");
+            media.Start();
+            await _host.Services.GetRequiredService<ArchiveX.Application.Media.MediaAnalysisService>().QueueIfEnabledAsync();
             var queued = await _host.Services.GetRequiredService<ArchiveX.Application.Integrity.MaintenancePlanner>().PlanAsync();
             Log.Information("Maintenance planned: {Queued} job(s) queued", queued);
         }

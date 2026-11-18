@@ -22,15 +22,18 @@ public sealed partial class ItemDetailsPreview : ObservableObject
     private readonly IImageFactory _images;
     private readonly ILocalizer _l;
     private readonly ILogger _logger;
+    private readonly ArchiveX.Application.Media.IMediaCatalog? _media;
     private CancellationTokenSource? _cts;
 
-    public ItemDetailsPreview(IPreviewService preview, IThumbnailService thumbnails, IImageFactory images, ILocalizer localizer, ILogger logger)
+    public ItemDetailsPreview(IPreviewService preview, IThumbnailService thumbnails, IImageFactory images, ILocalizer localizer, ILogger logger,
+        ArchiveX.Application.Media.IMediaCatalog? media = null)
     {
         _preview = preview;
         _thumbnails = thumbnails;
         _images = images;
         _l = localizer;
         _logger = logger;
+        _media = media;
     }
 
     [ObservableProperty]
@@ -90,6 +93,7 @@ public sealed partial class ItemDetailsPreview : ObservableObject
 
         var thumbnailTask = Task.Run(() => _thumbnails.GetAsync(item.Id, ThumbnailSize.Large, ct), ct);
         var infoTask = Task.Run(() => _preview.DescribeAsync(item.Id, ct), ct);
+        var mediaTask = _media is null ? Task.FromResult<ArchiveX.Application.Media.MediaRecord?>(null) : Task.Run(() => _media.GetAsync(item.Id, ct), ct);
         try
         {
             var info = await infoTask;
@@ -99,6 +103,12 @@ public sealed partial class ItemDetailsPreview : ObservableObject
             }
 
             ShowInfo(item, locations, info);
+            if (await mediaTask is { } media && !ct.IsCancellationRequested)
+            {
+                // Phase 13: the stored media analysis, labelled as current only when it describes the bytes resolved just now.
+                var current = info.Resolution.Source is { } source && media.Stamp == "m1|" + source.ContentIdentity;
+                Add(MediaText.Rows(media, current, _l));
+            }
             await ShowThumbnailAsync(await thumbnailTask, ct);
         }
         catch (OperationCanceledException)

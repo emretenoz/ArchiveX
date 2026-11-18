@@ -1189,7 +1189,7 @@
   <data name="Library_SearchBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Ad, yol, etiket veya koleksiyonla ara (Ctrl+F)</value></data>
   <data name="Search_AdvancedBox.Header" xml:space="preserve"><value>Koşullar</value></data>
   <data name="Search_AdvancedBox.PlaceholderText" xml:space="preserve"><value>Örnek: tür:belge (etiket:Vergi VEYA içerik:fatura) -uzantı:tmp boyut&gt;1MB eklenme:2025</value></data>
-  <data name="Search_AdvancedHint.Text" xml:space="preserve"><value>Alanlar: ad, uzantı, tür, yol, boyut, eklenme, etiket, koleksiyon, altında, klasör, depo, favori, erişim, içerik, açıklama (İngilizce adlar da geçerli). Yan yana yazılan koşulların hepsi sağlanmalıdır; VEYA birini yeterli kılar; DEĞİL ya da başa - koymak hariç tutar; parantez gruplar. Uygulamak için Enter'a basın.</value></data>
+  <data name="Search_AdvancedHint.Text" xml:space="preserve"><value>Alanlar: ad, uzantı, tür, yol, boyut, eklenme, etiket, koleksiyon, altında, klasör, depo, favori, erişim, içerik, açıklama; medya: genişlik, yükseklik, yön, süre, fps, çekim, kamera, sanatçı, albüm, tarz, kodek, konum, benzer, seri, medya (örnek: tür:resim genişlik&gt;=3000 çekim:2024 veya süre:1dk..5dk) (İngilizce adlar da geçerli). Yan yana yazılan koşulların hepsi sağlanmalıdır; VEYA birini yeterli kılar; DEĞİL ya da başa - koymak hariç tutar; parantez gruplar. Uygulamak için Enter'a basın.</value></data>
   <data name="Search_Deleted" xml:space="preserve"><value>(silindi)</value></data>
   <data name="Search_Error_TooLong" xml:space="preserve"><value>Koşullar çok uzun (en fazla 2.000 karakter).</value></data>
   <data name="Search_Error_TooComplex" xml:space="preserve"><value>Çok fazla koşul veya parantez düzeyi var (en fazla 32 koşul, 8 düzey).</value></data>
@@ -1248,4 +1248,90 @@
   <data name="Activity_content_indexed" xml:space="preserve"><value>Belge metni: {0} dosya dizinlendi, {1} değişmedi, {2} atlandı.</value></data>
   <data name="Activity_content_cleared" xml:space="preserve"><value>Saklanan belge metni kitaplık veritabanından kaldırıldı.</value></data>
   <data name="Similar_RelatedNote" xml:space="preserve"><value>Yalnızca ilişkili: aynı klasörde. İçerik hakkında bir şey söylemez.</value></data>
+  <data name="Common_Yes" xml:space="preserve"><value>Evet</value></data>
+  <data name="Common_No" xml:space="preserve"><value>Hayır</value></data>
+  <data name="Media_Header.Text" xml:space="preserve"><value>Medya analizi</value></data>
+  <data name="Media_Note.Text" xml:space="preserve"><value>ArchiveX, resim, video ve ses dosyalarınızın teknik bilgilerini (boyutlar, süre, kodekler), gömülü meta verilerini (çekim zamanı, kamera, objektif, müzik etiketleri, anahtar sözcükler) ve görsel parmak izlerini bu bilgisayarda okur ve arama ile "benzer" keşfi için kitaplık veritabanında saklar. Hiçbir şey yüklenmez, yapay zekâ kullanılmaz; dosyalar yalnızca okunur, asla değiştirilmez; bulut yer tutucuları asla indirilmez. Saklanan bilgiler, saklandıkları sürece alınan veritabanı yedeklerinde de yer alır.</value></data>
+  <data name="Media_Toggle.Header" xml:space="preserve"><value>Medya dosyalarını analiz et</value></data>
+  <data name="Media_LocationToggle.Header" xml:space="preserve"><value>Dosyalardaki GPS koordinatlarını sakla (kapalı: yalnızca "konum var" bilgisi kaydedilir)</value></data>
+  <data name="Media_Limits" xml:space="preserve"><value>Sınırlar: {0} MB ve 300 megapiksele kadar resimler çözülür, dosya başına {1} saniye, aynı anda birkaç dosya. Resimler yalnızca küçültülmüş boyutta çözülür.</value></data>
+  <data name="Media_Status" xml:space="preserve"><value>{1} medya dosyasından {0} tanesi analiz edildi; {2} tanesi bu bilgisayarda desteklenmiyor, {3} tanesi hasarlı, {4} tanesi çok büyük veya çok yavaş. {5} resmin görsel parmak izi var; {6} tanesi benzer resim gruplarında, {7} tanesi serilerde.</value></data>
+  <data name="Media_Running" xml:space="preserve"><value>Analiz Arka plan görevleri içinde çalışıyor.</value></data>
+  <data name="Media_Clearing" xml:space="preserve"><value>Medya kayıtları kaldırılıyor…</value></data>
+  <data name="Media_LocationsWithheld" xml:space="preserve"><value>{0} dosya konum bilgisi içeriyor. Koordinatlar saklanmıyor ({1} saklı).</value></data>
+  <data name="Media_LocationsStored" xml:space="preserve"><value>{0} dosya konum bilgisi içeriyor; {1} tanesinin koordinatları kitaplık veritabanında saklanıyor ve ayrıntılar bölmesinde gösteriliyor. Bunu kapatmak koordinatları siler.</value></data>
+  <data name="Media_Leftover" xml:space="preserve"><value>Analiz kapalı, ancak {0} dosyanın bilgileri hâlâ saklanıyor ve aranabiliyor. "Medya kayıtlarını kaldır" ile silebilirsiniz.</value></data>
+  <data name="Media_LeftoverInfo.Title" xml:space="preserve"><value>Medya kayıtları duruyor</value></data>
+  <data name="Media_AnalyzeNow.Content" xml:space="preserve"><value>Şimdi analiz et</value></data>
+  <data name="Media_Reanalyze.Content" xml:space="preserve"><value>Hepsini yeniden analiz et</value></data>
+  <data name="Media_Clear.Content" xml:space="preserve"><value>Medya kayıtlarını kaldır…</value></data>
+  <data name="Media_Refresh.Content" xml:space="preserve"><value>Yenile</value></data>
+  <data name="Media_ErrorInfo.Title" xml:space="preserve"><value>Medya analizi</value></data>
+  <data name="Media_ClearTitle" xml:space="preserve"><value>Tüm medya kayıtları kaldırılsın mı?</value></data>
+  <data name="Media_ClearText" xml:space="preserve"><value>Analiz edilen bilgiler, parmak izleri ve gruplar kitaplık veritabanından kaldırılır ve analiz kapatılır. Dosyalarınız, açıklamalarınız, etiketleriniz ve koleksiyonlarınız değişmez. Daha önce alınan veritabanı yedekleri o zamanki kayıtları içermeye devam eder.</value></data>
+  <data name="Media_ClearConfirm" xml:space="preserve"><value>Kayıtları kaldır</value></data>
+  <data name="JobKind_MediaAnalysis" xml:space="preserve"><value>Medya analizi</value></data>
+  <data name="Activity_media_analyzed" xml:space="preserve"><value>Medya analizi: {0} dosya analiz edildi, {1} değişmedi, {2} çözülemedi veya desteklenmiyor, {3} erişilemedi.</value></data>
+  <data name="Activity_media_cleared" xml:space="preserve"><value>Medya kayıtları kitaplık veritabanından kaldırıldı. Dosyalar, açıklamalar ve etiketler değişmedi.</value></data>
+  <data name="Similar_VisuallySimilar" xml:space="preserve"><value>Benzer görünüyor (görsel parmak izi, yaklaşık)</value></data>
+  <data name="Similar_SameBurst" xml:space="preserve"><value>Aynı seri: aynı kamera, saniyeler arayla çekilmiş (ilişkili)</value></data>
+  <data name="Similar_VisualNote" xml:space="preserve"><value>Yaklaşık: resimlerin parmak izleri %{0} benzer. Dosyaların aynı olduğunu kanıtlamaz.</value></data>
+  <data name="Similar_BurstNote" xml:space="preserve"><value>Yalnızca ilişkili: aynı kamerayla art arda çekilmiş. Resimlerin ne kadar benzediği hakkında bir şey söylemez.</value></data>
+  <data name="Media_Analysis" xml:space="preserve"><value>Medya analizi</value></data>
+  <data name="Media_AnalyzedOn" xml:space="preserve"><value>Analiz</value></data>
+  <data name="Media_AnalyzedCurrent" xml:space="preserve"><value>{0} (dosyanın bu sürümü)</value></data>
+  <data name="Media_AnalyzedEarlier" xml:space="preserve"><value>{0} (daha eski bir sürüm veya başka bir kopya; arka planda yeniden analiz edilir)</value></data>
+  <data name="Media_Taken" xml:space="preserve"><value>Çekim</value></data>
+  <data name="Media_TakenOffset" xml:space="preserve"><value>(UTC{0})</value></data>
+  <data name="Media_TakenNoZone" xml:space="preserve"><value>(cihaz saati, saat dilimi kaydedilmemiş)</value></data>
+  <data name="Media_Camera" xml:space="preserve"><value>Kamera</value></data>
+  <data name="Media_Lens" xml:space="preserve"><value>Objektif</value></data>
+  <data name="Media_Exposure" xml:space="preserve"><value>Pozlama</value></data>
+  <data name="Media_Equivalent" xml:space="preserve"><value>({0} mm karşılığı)</value></data>
+  <data name="Media_Location" xml:space="preserve"><value>Konum</value></data>
+  <data name="Media_LocationWithheld" xml:space="preserve"><value>Dosya konum bilgisi içeriyor; koordinatlar saklanmıyor (Ayarlar › Medya analizi).</value></data>
+  <data name="Media_Rotation" xml:space="preserve"><value>Döndürme</value></data>
+  <data name="Media_AudioTrack" xml:space="preserve"><value>Ses izi</value></data>
+  <data name="Media_Picture" xml:space="preserve"><value>Resim</value></data>
+  <data name="Media_Bits" xml:space="preserve"><value>piksel başına {0} bit</value></data>
+  <data name="Media_Transparency" xml:space="preserve"><value>saydamlık</value></data>
+  <data name="Media_Profile" xml:space="preserve"><value>renk profili: {0}</value></data>
+  <data name="Media_Genre" xml:space="preserve"><value>Tarz</value></data>
+  <data name="Media_Track" xml:space="preserve"><value>Parça</value></data>
+  <data name="Media_Year" xml:space="preserve"><value>Yıl</value></data>
+  <data name="Media_Cover" xml:space="preserve"><value>Gömülü kapak</value></data>
+  <data name="Media_Keywords" xml:space="preserve"><value>Gömülü anahtar sözcükler</value></data>
+  <data name="Media_Similarity" xml:space="preserve"><value>Benzerlik</value></data>
+  <data name="Media_Fingerprint" xml:space="preserve"><value>Görsel parmak izi kaydedildi</value></data>
+  <data name="Media_NoFingerprint" xml:space="preserve"><value>Görsel parmak izi yok (ayrıntı çok az)</value></data>
+  <data name="Media_InVisualGroup" xml:space="preserve"><value>benzer resimler grubunda</value></data>
+  <data name="Media_InBurst" xml:space="preserve"><value>bir serinin parçası</value></data>
+  <data name="MediaState_Analyzed" xml:space="preserve"><value>Analiz edildi</value></data>
+  <data name="MediaState_Unsupported" xml:space="preserve"><value>Bu bilgisayarda desteklenmiyor</value></data>
+  <data name="MediaState_Damaged" xml:space="preserve"><value>Hasarlı veya çözülemiyor</value></data>
+  <data name="MediaState_TooLarge" xml:space="preserve"><value>Analiz için çok büyük</value></data>
+  <data name="MediaState_TimedOut" xml:space="preserve"><value>Çok uzun sürdü</value></data>
+  <data name="MediaState_NotAnalyzed" xml:space="preserve"><value>Henüz analiz edilmedi</value></data>
+  <data name="MediaDetail_not_media" xml:space="preserve"><value>içerik bir resim, video veya ses dosyası değil</value></data>
+  <data name="MediaDetail_file_too_large" xml:space="preserve"><value>dosya analiz sınırından büyük</value></data>
+  <data name="MediaDetail_no_pixels" xml:space="preserve"><value>resim hiç piksel bildirmiyor</value></data>
+  <data name="MediaDetail_pixels_over_limit" xml:space="preserve"><value>resim sınırdan fazla piksel bildiriyor; çözülmedi</value></data>
+  <data name="MediaDetail_pixels_not_decoded" xml:space="preserve"><value>başlık okunabildi, pikseller okunamadı</value></data>
+  <data name="MediaDetail_no_decoder" xml:space="preserve"><value>Windows'ta bu biçim veya kodek için çözücü yok (bazıları isteğe bağlı Microsoft Store uzantılarıdır)</value></data>
+  <data name="MediaDetail_too_large" xml:space="preserve"><value>bir kaynak sınırına ulaşıldı</value></data>
+  <data name="MediaDetail_timeout" xml:space="preserve"><value>okuma zamanında bitmedi</value></data>
+  <data name="MediaDetail_protected" xml:space="preserve"><value>dosya korumalı</value></data>
+  <data name="MediaDetail_not_decodable" xml:space="preserve"><value>çözücü içeriği reddetti</value></data>
+  <data name="TakenSource_ExifOriginal" xml:space="preserve"><value>EXIF</value></data>
+  <data name="TakenSource_ExifDigitized" xml:space="preserve"><value>EXIF (sayısallaştırma)</value></data>
+  <data name="TakenSource_Xmp" xml:space="preserve"><value>XMP</value></data>
+  <data name="TakenSource_ContainerUtc" xml:space="preserve"><value>video kapsayıcısı (UTC)</value></data>
+  <data name="TakenSource_ContainerLocal" xml:space="preserve"><value>video oluşturma tarihi etiketi</value></data>
+  <data name="TakenSource_Iptc" xml:space="preserve"><value>IPTC</value></data>
+  <data name="MediaIssue_MalformedMetadata" xml:space="preserve"><value>Gömülü meta verilerin bir kısmı bozuktu ve yok sayıldı.</value></data>
+  <data name="MediaIssue_TruncatedMetadata" xml:space="preserve"><value>Gömülü meta veriler erken bitiyor (kesik dosya?).</value></data>
+  <data name="MediaIssue_MetadataLimitReached" xml:space="preserve"><value>Gömülü meta veriler bir boyut sınırını aştı; geri kalanı okunmadı.</value></data>
+  <data name="MediaIssue_ExtensionMismatch" xml:space="preserve"><value>Adın uzantısı içerikle uyuşmuyor.</value></data>
+  <data name="MediaIssue_NoFingerprint" xml:space="preserve"><value>Görsel parmak izi oluşturulamadı.</value></data>
+  <data name="MediaIssue_NoStreamFacts" xml:space="preserve"><value>Windows ses/video akışını okuyamadı; yalnızca kapsayıcı bilgileri ve etiketler gösteriliyor.</value></data>
 </root>

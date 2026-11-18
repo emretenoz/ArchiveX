@@ -316,6 +316,8 @@ public sealed partial class LibraryViewModel
                 SimilarItems.Add(new SimilarRow(s.Item.Id, UntrustedText.ForDisplay(s.Item.DisplayName), _l.GetString("Similar_" + s.Kind), s.IsExact,
                     s.IsExact ? _l.GetString("Similar_ExactNote")
                     : s.Kind == SimilarityKind.SameFolder ? _l.GetString("Similar_RelatedNote")
+                    : s.Kind == SimilarityKind.SameBurst ? _l.GetString("Similar_BurstNote")
+                    : s.Kind == SimilarityKind.VisuallySimilar ? _l.Format("Similar_VisualNote", (s.Score * 100).ToString("0", CultureInfo.CurrentCulture))
                     : _l.Format("Similar_ApproximateNote", (s.Score * 100).ToString("0", CultureInfo.CurrentCulture))));
             }
 
