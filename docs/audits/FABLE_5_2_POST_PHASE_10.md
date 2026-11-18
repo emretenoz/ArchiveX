@@ -318,3 +318,12 @@ Recorded by the Phase 11 work, not by the auditor. Statuses refer to the registe
 | AUD-020, 021, 022, 023, 024, 025 | Open — out of scope for a UI phase | — |
 | AUD-026 | **Fixed**: Recovery reads backups, restore markers, retention and file presence off the UI thread; overlapping loads keep the newest result; Dashboard reads backups off the UI thread | `RecoveryViewModelTests`, `UiThreadDisciplineTests` |
 | AUD-027, 028, 029 | Records — unchanged | — |
+
+## 22. Follow-up in Phase 13 (2026-11-18, branch `phase-13-media-intelligence`)
+Recorded by the Phase 13 work, not by the auditor.
+
+| ID | Phase 13 status | Evidence |
+|---|---|---|
+| AUD-017 | **Bypass confirmed by reading and fixed** (ADR-096): the pre-Phase-13 code checked only "more than one frame" and "≤ 32 MiB" before handing the original bytes to XAML; now every frame's declared size, the GIF logical screen and the frame count are checked, and a frame WIC cannot describe disables animation (found while writing the test: a 60,000² frame makes WIC throw an arithmetic overflow). **Effect inside XAML not reproduced** (no real-app run with the old code), so the original severity stays unverified | `AnimationLimitTests` (3) |
+| AUD-016 | **Partly addressed**: thumbnail generator version 2 retires all earlier negative entries once (so a codec installed since then is picked up); the rule that environment-dependent failures are cached permanently is unchanged — open | `ThumbnailService.GeneratorVersion` |
+| Others | Unchanged by Phase 13 | — |

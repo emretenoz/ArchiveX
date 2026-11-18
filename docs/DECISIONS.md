@@ -756,3 +756,89 @@ batch. While unfinished, full-text results are incomplete (the database check sa
 Schema 6 also adds `IX_FileLocations_SourceItem (source_id, item_id) WHERE kind = 2`; a count of one referenced folder with no
 other filter is answered as "the folder's items minus its trashed items" (measured 880 → 100 ms at 1M, one folder holding 90 %).
 **Consequences:** AUD-021 closed; the rebuild is no longer atomic, which is acceptable for derived data.
+
+### ADR-091 — Media facts in a typed MediaInfo table (schema 7), beside the Phase 5 `media.*` facts
+**Date:** 2026-11-18 · **Status:** Accepted (Phase 13)
+**Context:** Phase 13 needs searchable, indexable media facts (dimensions, duration, capture time, camera, tags, fingerprints)
+for hundreds of thousands of items. The Phase 5 key/value `Metadata` rows (`media.*`) are text and cannot be range-queried or
+indexed per field.
+**Decision:** Migration 0007 adds `MediaInfo` (one row per item, typed nullable columns with CHECK ranges, `ON DELETE CASCADE`),
+11 partial indexes and two library settings. Text conditions compare upper-invariant, ı/İ- and diacritic-folded `*_key` columns.
+Media conditions use bound parameters (ADR-086 rules) and choose their form by an index-bounded count (`LIMIT 50,001`, cached per
+query): ≤ 50,000 matching rows → an id set `i.id IN (SELECT item_id FROM MediaInfo …)`, also used as the driver set of a page; more → a
+per-row probe `EXISTS (… m.item_id = i.id AND …)` (the first form spilled large temporary id lists to disk at 1M items: 5–20 s per
+page; both forms are checked for equal results). Each row carries a
+stamp (`m1|` + content identity) so unchanged bytes are never analysed twice. The Phase 5 `media.*` rows are not migrated or changed.
+**Consequences:** Additive and derived (clearing it loses nothing user-authored). Older builds refuse a schema-7 library (ADR-056);
+the version bump of ADR-058 is still open before any distribution.
+
+### ADR-092 — Metadata by bounded managed structure walking; pixels and streams only through Windows decoders; no new dependency
+**Date:** 2026-11-18 · **Status:** Accepted (Phase 13)
+**Context:** EXIF/XMP/IPTC, ID3, Vorbis comments and MP4 atoms must be read for managed (extension-less) blobs and referenced files
+alike, deterministically, with explicit time-zone semantics and without the shell (Phase 5 read tags through the shell, for
+referenced files only). Third-party metadata libraries would add dependencies and licence review; LGPL tag libraries were not wanted.
+**Decision:** Small managed readers walk the container structures with hard bounds (1 MiB per block, 4,096 entries per file, loop and
+offset checks, 256-character text, XML without DTD or resolver). They never decode pixels or audio: WIC and Media Foundation (ADR-036)
+remain the only decoders. Serial numbers, owner names, maker notes, captions and descriptions are not read. Nothing is ever written
+to a file.
+**Consequences:** No package added (DEPENDENCIES unchanged). Formats without a reader (MKV/ASF tags, HEIF EXIF, compressed PNG XMP)
+are listed as limitations.
+
+### ADR-093 — Visual similarity: pHash + dHash on a bounded 32×32 decode, Hamming thresholds, band index
+**Date:** 2026-11-18 · **Status:** Accepted (Phase 13)
+**Context:** The milestone requires deterministic conventional similarity with measured detection and false-positive rates.
+**Decision:** The decoder renders the oriented picture at 32×32 (WIC downsampling; the 300 MP declared-size limit is checked first);
+pHash (8×8 DCT vs. median) and dHash (9×8 gradient) are stored. Rule: pHash ≤ 10 and dHash ≤ 16 bits. Flat pictures (luma σ < 2) get
+no fingerprint. Four 16-bit pHash bands are indexed; probing radius 2 per band finds every pair within 11 bits. Measured on 120
+synthetic pictures: resize and recompression 100 %, crop 5 % 97.5 %, crop 10 % 72.5 %, 0 false positives in 7,140 unrelated pairs.
+**Consequences:** Results are labelled approximate ("looks similar", likeness %); SHA-256 identity stays the only exact match.
+Mirrored/rotated/heavily cropped copies are not found.
+
+### ADR-094 — Media analysis on by default; GPS coordinates stored only after opting in; clearing is a job
+**Date:** 2026-11-18 · **Status:** Accepted (Phase 13)
+**Context:** Technical facts (and Phase 5 tag facts) were already stored without an opt-in; content text (ADR-088) is opt-in because
+it copies document contents. Locations are the most sensitive media metadata.
+**Decision:** Analysis is on by default (setting `media.analysis.enabled`), local only, and can be turned off; *Remove media records*
+turns it off and clears `MediaInfo` in batches. Coordinates are written only while `media.location.store` = 1 (off by default; only
+`has_location` otherwise); turning it off deletes stored coordinates at once. Only presence of a location is searchable. Logs, job
+errors and diagnostic reports never contain embedded metadata.
+**Consequences:** Upgraded libraries are analysed in the background after the first start (maintenance priority). Database backups
+contain `MediaInfo` while it exists (documented).
+
+### ADR-095 — Media grouping: visual components and bursts, recomputed from stored facts
+**Date:** 2026-11-18 · **Status:** Accepted (Phase 13)
+**Decision:** At the end of each analysis job, visual groups (connected components of the ADR-093 rule) and bursts (same make+model,
+camera-clock gaps ≤ 2 s) are recomputed in memory from stored rows (bounded at 2,000,000 fingerprints; a crowded band value is
+compared with its 256 newest members only, so pathological data cannot make the work quadratic) and only changed rows are
+written. Bursts are shown as related, never as similar.
+**Consequences:** Groups are transitive; group values carry no meaning beyond membership.
+
+### ADR-096 — Animations are checked frame by frame before the renderer gets them (audit AUD-017)
+**Date:** 2026-11-18 · **Status:** Accepted (Phase 13)
+**Context:** AUD-017: the original bytes of multi-frame images ≤ 32 MiB were handed to XAML, which decodes every frame itself; only
+frame 0 had been checked against the preview limits. A synthetic GIF with a 60,000×60,000 second frame was accepted for animation
+(by the pre-Phase-13 code, whose only checks were "more than one frame" and "≤ 32 MiB"; frame 0 decodes normally). Asking WIC to describe that frame raises an arithmetic overflow; the first version of the new
+check failed the whole preview on it (found by the regression test); it now treats such a frame as "not animatable".
+**Decision:** Before `CanAnimate` is set, every frame's declared size, the GIF logical screen and the frame count (≤ 2,000) are checked
+against `PreviewMaxPixels`; a frame the decoder cannot describe disables animation. Otherwise the downsampled first frame is shown.
+**Consequences:** Regression tests (`AnimationLimitTests`). What XAML would have done with the hostile frame was not reproduced in the
+real app; the bypass itself is closed.
+
+### ADR-097 — Decoder isolation (ADR-073) is not implemented in Phase 13
+**Date:** 2026-11-18 · **Status:** Accepted (Phase 13; ADR-073 remains the target direction)
+**Context:** ADR-073 planned a restricted worker process for background decoding in Phase 13. Phase 13 delivered the analysis engine,
+schema, search and UI; a worker process (job object, lowered integrity, handle passing, bounded IPC, restart with backoff, packaging
+and throughput measurement) could not be built and verified to the required standard in the same phase.
+**Decision:** Analysis runs in-process behind the `IMediaAnalyzer` port (so a worker implementation can replace it without touching the
+job, catalog or UI), with the ADR-037 mitigations: content detection, declared-size refusal before decoding, 32×32 downsampled decodes,
+per-file timeouts, cancellation, read-only shared opens, changed-during-read detection, bounded metadata readers.
+**Consequences:** The residual risk of SECURITY §9 stands and now also applies to background analysis of every media file; the worker
+remains open (recorded in MILESTONES).
+
+### ADR-098 — Embedded audio covers become thumbnails for every copy; no video frames for vault copies yet
+**Date:** 2026-11-18 · **Status:** Accepted (Phase 13)
+**Decision:** MP3 (APIC), FLAC (PICTURE) and MP4/M4A (`covr`) covers are located by the bounded readers and decoded through WIC with the
+image limits (≤ 16 MiB, declared size checked), for vault blobs and referenced files alike. Thumbnail generator version 2 retires
+earlier "not supported" cache entries for such files. Video poster frames still come from the shell for referenced files only:
+extracting frames from extension-less vault blobs needs Media Foundation source-reader interop, deferred.
+**Consequences:** No fake picture is ever shown: a file without an embedded cover keeps the type icon.

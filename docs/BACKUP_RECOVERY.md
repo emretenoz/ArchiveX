@@ -11,7 +11,7 @@ were deleted or are unreachable, and damage that happened before the last good b
 
 | Kind | Contains | Does **not** contain | Where |
 |---|---|---|---|
-| **Catalog backup** (database backup) | The library database: items, file locations, managed-blob records, tags, collections, smart-collection filters, metadata, settings stored in the library, job/activity/integrity history | The bytes of any file — neither files in the managed vault nor files in your referenced folders; `settings.json`; logs; the thumbnail cache | `<data>\library\backups\archivex-v<schema>-<reason>-<UTC>.db` + `.db.manifest.json` |
+| **Catalog backup** (database backup) | The library database: items, file locations, managed-blob records, tags, collections, smart-collection filters, metadata (incl. extracted document text and, since Phase 13, media-analysis records — with GPS coordinates only if you chose to store them), settings stored in the library, job/activity/integrity history | The bytes of any file — neither files in the managed vault nor files in your referenced folders; `settings.json`; logs; the thumbnail cache | `<data>\library\backups\archivex-v<schema>-<reason>-<UTC>.db` + `.db.manifest.json` |
 | **Vault content** | — (no full archive backup exists in ArchiveX) | — | Your own copy of the vault folder (`<data>\vault` or the folder you chose), made with a backup tool you trust |
 
 A catalog backup lets you return the catalog to an earlier state. It cannot bring back a file whose bytes are gone. For managed
@@ -178,6 +178,11 @@ backups…** proposes; nothing is deleted automatically. The cleanup:
   Failed ("no handler"), as for any unknown kind.
 - No application version change is required by Phase 10 itself (no schema or data-format change). The open item "version bump
   for the schema-5 release" (Phase 8) is unchanged: it must happen before any package is distributed.
+
+- Phase 13 (schema 7, migration 0007, additive): a backup made by an earlier schema restores into this build and is upgraded after
+  the restore (pre-migration backup first); its items then show as "not analysed yet" and are analysed again in the background. A
+  schema-7 backup is refused by schema-6 builds. `JobKind.MediaAnalysis = 10` is appended (older builds mark such a job Failed,
+  "no handler"). Restoring a backup brings back the media records (and any coordinates) it contained.
 
 ## 10. Guarantees and limitations
 

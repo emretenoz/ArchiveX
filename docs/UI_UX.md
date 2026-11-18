@@ -150,3 +150,20 @@ up a different window's item), so those attempts were stopped. The planner and t
   (`ContentIndexStatus`), a notice when indexing is off but text is still stored, *Index now*, *Remove stored text…* (confirmation,
   Cancel is the default button).
 - Every new text exists in en-US and tr-TR (parity tests).
+
+## 11. Media intelligence (Phase 13)
+- **Details pane:** after the Phase 5 facts, the stored media analysis: state (with the reason when not analysed successfully),
+  when it was analysed and whether that matches the bytes resolved now, capture time with its UTC offset or "device clock, time
+  zone not recorded", camera, lens, exposure, location (coordinates only when stored, otherwise "the file contains a location;
+  coordinates are not stored"), picture/audio/video facts, keywords, fingerprint and group membership, and notes about malformed
+  or truncated metadata. Missing values produce no row (never a placeholder); tag text is neutralized for display (ADR-071).
+- **Find similar files:** two more reasons — *Looks similar (visual fingerprint, approximate)* with the fingerprint likeness in %
+  and the note that it is not proof, and *Same burst* marked as related only. *Identical content* remains the only exact reason.
+- **Settings → Media analysis:** the analysis toggle (`MediaAnalysisToggle`, on by default), limits, status (`MediaAnalysisStatus`:
+  analysed / not supported / damaged / too large, fingerprints, groups, bursts), the separate *Store GPS coordinates* toggle
+  (`MediaLocationToggle`, off) with how many files contain a location, a notice when analysis is off but records remain,
+  *Analyse now*, *Analyse all again*, *Remove media records…* (confirmation). Errors stay visible after the reload that follows.
+- **Thumbnails:** audio files with an embedded cover show it (also vault copies); others keep the type icon — no fake pictures.
+- **Search:** the conditions hint lists the media fields in both languages.
+- Not done: duration/dimension badges in list and grid rows; a grouped "similar pictures" page; a map.
+- All new strings exist in en-US and tr-TR (94 keys; parity and "every key exists" tests).

@@ -1,6 +1,6 @@
 # ArchiveX data handling and privacy statement
 
-Status: Phase 12 (2026-11-18; content indexing added in §2a). This describes what the current code does; it is checked against the code, not a promise for
+Status: Phase 13 (2026-11-18; content indexing in §2a, media analysis in §2b). This describes what the current code does; it is checked against the code, not a promise for
 future features. Security model: [SECURITY.md](SECURITY.md).
 
 ## 1. In short
@@ -29,6 +29,7 @@ future features. Security model: [SECURITY.md](SECURITY.md).
 | Preferences | Theme, language, thumbnail-cache size | `settings.json` (+ `.bak`) | Until changed |
 | Data version record | ArchiveX versions that opened the library | `archivex-data.json` | With the library |
 | Extracted document text (Phase 12, **only if you turned content indexing on**) | The text of supported plain-text files (≤ 200,000 characters each), its full-text index, an outcome and a stamp (size, time, path or blob hash) per file | database (`Metadata`, `ItemSearch`) — and therefore database backups made while it is stored | Until you choose *Remove stored text* (backups made earlier keep it) |
+| Media analysis records (Phase 13, on by default — can be turned off and removed) | Technical facts, capture time (+ offset), camera make/model, lens, exposure, embedded title/artist/album/genre/keywords (≤ 256 characters each), whether the file has a location, picture fingerprints and group membership. **GPS coordinates only if you turned on *Store GPS coordinates*** (off by default). Never: serial numbers, owner names, captions | database (`MediaInfo`) — and therefore database backups made while it is stored | Until you choose *Remove media records* or turn coordinate storage off (removes coordinates at once); backups made earlier keep what they had |
 | Name trigram index (Phase 12) | Upper-cased item names, for fast "name contains" search | database (`ItemNameTrigram`) | Derived; rebuilt with the search index |
 
 Windows itself may keep thumbnails of media files in its own thumbnail cache when ArchiveX asks the shell for a video frame or
@@ -79,3 +80,17 @@ update of this document and explicit user action.
   stored text. **Remove stored text** (confirmed) deletes it from the database in batches and turns indexing off; your files and
   library records are not touched. Older backups and preserved databases are not rewritten — delete them if they must not keep
   the text.
+
+## 2b. Media analysis (Phase 13, ADR-094)
+- **On by default**, local only: technical facts, embedded metadata and picture fingerprints of image, video and audio files are
+  read on this PC (no AI, no cloud, no network) and stored in the library database for search and similar-file discovery. Turn it
+  off in *Settings -> Media analysis*; *Remove media records* (confirmed) deletes them in batches and turns analysis off. Files,
+  descriptions, tags and collections are never changed, and nothing is written into media files.
+- **Locations**: by default only the fact that a file contains a location is recorded (searchable as `location:yes`); coordinates
+  are stored only after you turn on *Store GPS coordinates*, are shown only in the details pane, and are deleted from the database
+  as soon as you turn that setting off. Coordinates are never searchable by value.
+- Serial numbers, camera owner names, maker notes, captions and descriptions embedded in files are never read.
+- Embedded metadata is **never** written to logs, job errors (item ids and reason codes only), activity messages (counts only) or
+  diagnostic reports (the diagnostics code does not read `MediaInfo`; a test checks both redacted and detailed exports).
+- Database backups and preserved databases made while media records exist contain them (including stored coordinates); delete old
+  backups if they must not keep them.

@@ -25,3 +25,8 @@ Phase 5 added **no NuGet packages**. Previews use components that ship with Wind
 Windows SDK projection of the `net10.0-windows10.0.19041.0` target framework: Windows Imaging Component
 (`Windows.Graphics.Imaging`), `Windows.Data.Pdf`, Media Foundation (`Windows.Media.Core`, `Windows.Media.Playback`)
 and the shell property system (`Windows.Storage`). They are part of the operating system; nothing is redistributed.
+
+Phase 13 added **no NuGet packages** (dependency review 2026-11-18: `Directory.Packages.props` unchanged). Embedded metadata
+(EXIF/TIFF, XMP, IPTC-IIM, ID3, Vorbis comments, FLAC, Ogg, MP4/QuickTime, RIFF INFO) is read by ArchiveX's own bounded readers
+(ADR-092); pixels and audio/video streams are decoded only by the Windows components listed above. No AI component, model file or
+inference library is present.

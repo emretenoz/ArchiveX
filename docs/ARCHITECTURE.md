@@ -1,6 +1,6 @@
 # ArchiveX Architecture
 
-Status: living document. Last updated: 2026-11-17 (Phase 10).
+Status: living document. Last updated: 2026-11-18 (Phase 13: §10.7 decoders, §13 media intelligence).
 
 ArchiveX is a local-first digital asset management and archival application for Windows.
 It manages two kinds of content in one library:
@@ -433,7 +433,7 @@ user) and to tell audio from video in containers that hold either. Unknown conte
 |---|---|---|---|
 | Image (WIC) | JPEG, PNG, GIF, BMP, TIFF, ICO; WebP and HEIF/AVIF when the Windows codec is installed | decoded once, downsampled to ≤ 4096 px and ≤ 16.7 MP, EXIF orientation applied, sRGB; animated GIFs ≤ 32 MiB play | 96 / 512 px |
 | PDF (`Windows.Data.Pdf`) | PDF | page by page at the current zoom (≤ 16.7 MP per page), password prompt | first page |
-| Media | MP3, WAV, FLAC, Ogg, MP4/MOV/M4A, MKV/WebM, AVI, WMV/WMA | facts (duration, size, frame rate, codecs, channels, sample rate, bit rate; tags for referenced files) + explicit playback | shell frame/cover (referenced files only) |
+| Media | MP3, WAV, FLAC, Ogg, MP4/MOV/M4A, MKV/WebM, AVI, WMV/WMA | facts (duration, size, frame rate, codecs, channels, sample rate, bit rate; tags for referenced files) + explicit playback | embedded audio cover for every copy (Phase 13); shell frame/cover for referenced files |
 | Text | any content that decodes as text (incl. empty files) | read-only, chunked (1 MiB, ≤ 16 MiB in memory), long lines split at 8000 chars, syntax coloring for C-like, JS/TS, JSON, XML/HTML, CSS, Python, Markdown, INI/TOML, YAML, PowerShell, shell, SQL, CSV | — |
 
 Resource limits (`PreviewLimits`): image files > 512 MiB and images declaring > 300 MP are refused before decoding;
@@ -466,9 +466,9 @@ version" or "recorded on … — not reachable now". `content.text` (search) is 
   PDF JavaScript/forms, or shell verbs. HTML and Markdown are shown as source.
 - **Decoders run inside the ArchiveX process** (WIC, Windows.Data.Pdf, Media Foundation, shell property handlers).
   There is no separate sandbox process (ADR-037; re-decided in ADR-073: background decoding moves to a restricted worker
-  process in Phase 13); mitigations are signature checks, header-based size limits, downsampled decoding, timeouts and
+  process — accepted direction, but not implemented in Phase 13, ADR-097; background media analysis also decodes in-process); mitigations are signature checks, header-based size limits, downsampled decoding, timeouts and
   cancellation. A decoder bug in Windows could still crash ArchiveX. Phase 9 adds a malformed-input corpus test and clips
-  text facts from file tags to 1024 characters.
+  text facts from file tags to 1024 characters. Phase 13 checks every frame of an animation before XAML gets it (AUD-017, ADR-096).
 - Shell thumbnails (video frames, album art) may populate Windows' own thumbnail cache; nothing else is written.
 - "Open with the default app" needs a click. Programs and scripts (by extension or by content) are never launched; since
   Phase 9 the decision is made at launch time on the launched path, the shown name and the bytes, plus `AssocIsDangerous`
@@ -709,3 +709,29 @@ token and re-verifies the uploaded artifacts in a second job (ADR-060). No updat
 Settings → About shows version, file version/configuration/commit, .NET and Windows App SDK runtime, OS, package identity and
 signature kind (or "development build"), database schema version, the data-compatibility outcome, an honest "updates are not
 checked" line, license notes and a link to the installation guide (`AppInfo`, `SettingsViewModel`).
+
+## 13. Media intelligence (Phase 13, non-AI)
+Details, formats and measurements: `docs/MEDIA_INTELLIGENCE.md`; decisions ADR-091…098.
+
+```
+MediaAnalysisCoordinator (scan/import completed) ─┐   App start-up ─┐   Settings (analyse now / clear)
+                                                   ▼                 ▼
+                         MediaAnalysisService ──► JobScheduler ──► MediaAnalysisJobHandler (JobKind 10, Preview)
+                                                                     │ IPreviewSourceResolver (managed first, never opens links,
+                                                                     │   offline or cloud-only copies) · IFileTypeDetector
+                                                                     │ IMediaAnalyzer = MediaAnalyzer (in-process, ADR-097)
+                                                                     │   ├ Metadata/* bounded readers (EXIF, XMP, IPTC, ID3, FLAC, Ogg, MP4, RIFF)
+                                                                     │   ├ WIC: size, frames, 32×32 luma → PerceptualHash (Application)
+                                                                     │   └ Media Foundation: stream facts
+                                                                     ▼
+                                       IMediaCatalog = SqliteMediaCatalog (MediaInfo, schema 7) ──► MediaGrouping (Application)
+Search: SearchExpressionSql.WriteMedia · Discovery: SqliteSimilarItemsService (VisuallySimilar, SameBurst)
+UI: MediaAnalysisSettingsViewModel · ItemDetailsPreview + MediaText · thumbnails: EmbeddedCover (MediaPreviewProvider)
+```
+
+- Layering is unchanged: Domain (enums, search fields), Application (contracts, fingerprints, grouping, service), Infrastructure
+  (catalog, SQL), Preview (readers, analyzer, job), Presentation (view models). No new project and no new package.
+- The analyzer is a port so that the decoder worker of ADR-073 can replace the in-process implementation without touching the job,
+  catalog or UI.
+- Writes: only `MediaInfo` rows and two library settings, in short transactions (one page of ≤ 48 results, groups in batches of
+  2,000). Files are never written.

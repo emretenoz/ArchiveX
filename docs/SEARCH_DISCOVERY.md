@@ -100,7 +100,18 @@ it is neutralized for display (no bidi or invisible characters).
 | Same type, similar size and date | approximate | same extension, size within 5 % (≥ 1 KiB), added within 7 days |
 | In the same folder | related | direct children of a referenced copy's folder |
 Each item appears once, under its strongest reason, at most 20 per reason; cancellable; no file is opened. Image/audio
-similarity is Phase 13.
+similarity: §6a (Phase 13).
+
+## 6a. Media fields and media similarity (Phase 13, ADR-091/093/095)
+- Media conditions (`width`, `height`, `duration`, `fps`, `orientation`, `taken`, `camera`, `artist`, `album`, `genre`, `codec`,
+  `location`, `similar`, `burst`, `media`; Turkish names `genişlik`, `yükseklik`, `süre`, `yön`, `çekim`, `kamera`, `sanatçı`,
+  `tarz`, `kodek`, `konum`, `benzer`, `seri`, `medya`) read the media-analysis records; an item without a record matches none of
+  them except `media:pending`. Full list, units and semantics: `docs/MEDIA_INTELLIGENCE.md` §7. They are stored in smart
+  collections like every other condition (new field numbers 15–29; saved searches of Phase 4/12 are unchanged).
+- `taken` compares the camera's wall-clock time (no time-zone conversion); `camera`/`artist`/`album`/`genre`/`codec` are
+  "contains" tests folded like full-text search (ı/İ, diacritics, case).
+- Similar files gains two reasons, checked after identical content: **Looks similar** (approximate; pHash ≤ 10 and dHash ≤ 16 bits,
+  candidates from the four pHash band indexes) and **Same burst** (related: same camera, seconds apart). Still no file is opened.
 
 ## 7. Index maintenance
 - New items, renames, tag/collection changes and content updates write the full-text and trigram rows in the same transaction.
@@ -124,3 +135,4 @@ distributed the version must be increased (ADR-058; open since Phase 8, recorded
 - No PDF/Office text, no OCR, no semantic or natural-language search (Phase 21 or later), no search history.
 - The advanced conditions are typed text; there is no visual condition builder.
 - Match explanations are computed for the selected item, not for every row.
+- Media conditions are not explained in *Matched in* (they are structured facts, not text matches).

@@ -154,7 +154,8 @@ encryption is deferred with a design sketch and its costs in ADR-072. Incomplete
 ## 9. Residual risks and limitations (accepted, documented)
 
 1. **In-process decoders** (WIC, Windows.Data.Pdf, Media Foundation, shell property handlers): a codec bug can crash or, in the
-   worst case, compromise the ArchiveX process. Mitigated by limits and timeouts; isolation is planned (ADR-073, Phase 13).
+   worst case, compromise the ArchiveX process. Mitigated by limits and timeouts. Isolation (ADR-073) was planned for Phase 13 but
+   is **not** implemented (ADR-097); since Phase 13 the background media analysis also decodes every media file in-process.
 2. **Launch block list**: an unusual extension with a code-running handler that neither the list nor `AssocIsDangerous`
    knows could still be launched after a click. Windows SmartScreen and the handler's own protections remain. The independent
    audit probed `AssocIsDangerous` on Windows 11 and added the types neither side refused that connect to, or run commands
@@ -237,3 +238,23 @@ trusted because of when it runs:
   removed before storing, and snippets are neutralized again for display (`UntrustedText`). Referenced originals are never written.
 - **Information exposure.** Extracted text is personal data stored in the catalog (PRIVACY §2a); it is excluded from logs, job
   errors, activity text and diagnostics.
+
+## 14. Media analysis (Phase 13)
+- **Input**: every media file is untrusted. Embedded metadata is parsed by ArchiveX's own bounded readers (ADR-092): offsets and
+  lengths bounds-checked against the block, at most 1 MiB per block and 4,096 visited entries per file, IFD loop detection,
+  refusal of impossible counts, 256-character text with control characters removed, XML with DTD processing prohibited and no
+  resolver (a billion-laughs packet is refused: `MediaAnalyzerTests`). Nothing embedded is executed, rendered or followed.
+- **Decoding**: only WIC and Media Foundation, as for previews; the declared file size (≤ 512 MiB) and pixel count (≤ 300 MP) are
+  checked before any pixel is decoded; fingerprints decode at 32×32; 20 s per file; cancellation.
+- **Files**: opened once per analysis, read-only with full sharing; never written; links, offline and cloud-only copies are never
+  opened; a file whose size or time changed during the read records nothing (`A_file_replaced_during_analysis_records_nothing`).
+  Path handling goes through the Phase 9 resolver (`PreviewSourceResolver`) unchanged.
+- **Hostile corpus**: decompression-bomb PNG (40,000² declared), truncated JPEG, garbage GIF/WebP/MP4/FLAC/Ogg/WAV, looping EXIF,
+  a 65,000² GIF frame, malformed ID3 sizes — the job completes with an explained state per file and no crash
+  (`A_hostile_corpus_completes_with_an_explained_state_per_file`).
+- **AUD-017 (multi-frame limit bypass)**: fixed (ADR-096). Before Phase 13 an animated image ≤ 32 MiB was handed to XAML after
+  checking only frame 0; now every frame, the GIF canvas and the frame count are checked and above any limit the still frame is
+  shown. Regression tests: `AnimationLimitTests` (a 60,000² second frame; a 65,000² canvas). The effect inside XAML of the old
+  behaviour was not reproduced in the real app, so the original impact remains unmeasured.
+- **Privacy of results**: see PRIVACY §2b — coordinates only after opt-in, never in logs, job errors or diagnostic reports.
+- **Residual**: no decoder isolation (§9 item 1, ADR-097); Media Foundation and WIC run with the user's rights inside ArchiveX.

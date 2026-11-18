@@ -1,17 +1,204 @@
 # ArchiveX
 
-Local-first digital asset management and archival application for Windows (WinUI 3, .NET 10).
+**A local-first archive and digital asset manager for Windows.** ArchiveX keeps one searchable catalog of your files —
+whether you copy them into its verified vault or leave them where they are — and never sends anything to the cloud.
 
-ArchiveX combines a **managed archive** (files copied into a verified, content-addressed vault) with a
-**referenced library** (files indexed where they already are) in one searchable catalog.
-User data safety takes precedence over everything else.
+Windows 10 (2004) / Windows 11 · x64 · C# / .NET 10 · WinUI 3 · SQLite
 
-**Current status:** Phase 0 (foundation) and Phase 1 (desktop shell) complete. No library features yet —
-see [docs/MILESTONES.md](docs/MILESTONES.md).
+> **Development status: preview.** ArchiveX is under active development (roadmap Phases 0–13 implemented). There is no
+> stable release, no download and no update channel yet; the package version is still `0.1.0-preview`. Build it from source
+> as described below, and keep copies of anything important elsewhere.
 
-- Build & run: [docs/BUILD.md](docs/BUILD.md)
-- Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- Decisions: [docs/DECISIONS.md](docs/DECISIONS.md)
-- Progress: [docs/PROGRESS.md](docs/PROGRESS.md)
-- Dependencies & licenses: [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md)
-- Coding standards: [docs/CODING_STANDARDS.md](docs/CODING_STANDARDS.md)
+<p align="center">
+  <img src="docs/images/phase-13-library-media.png" alt="ArchiveX library with the details pane showing media facts of a synthetic photo" width="860">
+</p>
+
+## Contents
+[Key features](#key-features) · [Screenshots](#screenshots) · [Requirements](#requirements) · [Getting started](#getting-started) ·
+[How ArchiveX works](#how-archivex-works) · [Privacy and security](#privacy-and-security) · [Development status](#development-status) ·
+[Testing](#testing) · [Architecture](#architecture) · [Documentation](#documentation) · [Known limitations](#known-limitations) ·
+[License](#license)
+
+## Key features
+Everything listed here is implemented and covered by automated tests. Planned work is listed under
+[Development status](#development-status).
+
+**Two kinds of storage, one catalog**
+- **Managed vault** — imported files are copied into a content-addressed store, verified with SHA-256 and staged so an
+  interrupted import never leaves a half-written file.
+- **Referenced folders** — existing folders are indexed in place and **only read**; ArchiveX never moves, renames or deletes
+  your files there.
+- Availability tracking (offline drives, missing files, cloud placeholders that are never downloaded without your consent).
+
+**Organize and find**
+- Tags, nested collections, favourites, descriptions, trash with restore.
+- Fast search over names, paths, tags, collections and descriptions (SQLite FTS5 plus a trigram index for "name contains").
+- An advanced search language in English and Turkish: `type:image width>=3000 taken:2024 -tag:taslak`, `(rapor OR fatura) size>1MB`,
+  `duration:1m..5m artist:"…"` — AND / OR / NOT, grouping, ranges.
+- **Saved searches** as smart collections, and "similar files" with clearly labelled reasons.
+- Optional, off-by-default **content indexing** of plain-text documents (local only, bounded, removable).
+
+**Previews and media**
+- Previews and thumbnails for images (JPEG, PNG, GIF, BMP, TIFF, ICO; WebP/HEIF with the Windows codecs), PDF, audio/video
+  facts and playback, and text/source code — decoded with components that ship with Windows.
+- **Media intelligence (Phase 13, no AI)**: technical facts, EXIF/XMP/IPTC and audio tags, capture time, camera and lens,
+  visual fingerprints (pHash/dHash), "looks similar" and burst groups, media search fields, embedded album covers as
+  thumbnails — all computed locally. See [docs/MEDIA_INTELLIGENCE.md](docs/MEDIA_INTELLIGENCE.md).
+
+**Reliability**
+- A persistent background job engine (scans, imports, verification, duplicate analysis, indexing, media analysis) with
+  progress, pause/resume, cancellation and recovery after a crash or restart.
+- Exact duplicate detection by SHA-256, vault verification, an Integrity Center and activity history.
+- Verified catalog backups, staged restore with journaling, damaged-database detection, disk-full handling.
+- Redacted diagnostic reports that you export yourself.
+
+**Desktop experience**
+- WinUI 3 interface in English and Turkish, light and dark themes, virtualized list and grid views for large libraries,
+  keyboard shortcuts, multi-selection and batch actions, drag and drop into the library and onto collections.
+
+## Screenshots
+All screenshots show synthetic test data in an isolated data folder.
+
+| Library and media details (Phase 13) | Media analysis settings (Phase 13) |
+|---|---|
+| <img src="docs/images/phase-13-library-media.png" alt="Library list with media facts in the details pane" width="420"> | <img src="docs/images/phase-13-media-settings.png" alt="Settings section for media analysis and location storage" width="420"> |
+
+| Advanced search conditions (Phase 12, Turkish UI) | UI overhaul before/after (Phase 11) |
+|---|---|
+| <img src="docs/images/phase-12-conditions-tr.png" alt="Advanced search conditions in the Turkish interface" width="420"> | <img src="docs/images/phase-11-before-after.png" alt="Library page before and after the Phase 11 redesign" width="420"> |
+
+## Requirements
+| | |
+|---|---|
+| Operating system | Windows 11 x64 (developed and tested); Windows 10 x64 version 2004 (build 19041) or later is the minimum target but not yet tested |
+| .NET SDK | 10.0.400 or a later 10.0 feature band (pinned in [`global.json`](global.json)) |
+| Windows App SDK | 2.6.4, restored from NuGet and **self-contained** in the app — no separate runtime install |
+| Visual Studio | not required (the Windows SDK build tools come from NuGet) |
+| First build | internet access for the NuGet restore; afterwards everything works offline |
+| Optional codecs | WebP, HEIF/HEIC, AVIF, HEVC, VP9 and some Ogg decoding need the corresponding Microsoft Store extensions; without them those files are reported as "not supported on this PC". ArchiveX never downloads codecs |
+| Packaging (optional) | Windows PowerShell 5.1 and `git` for the release script ([docs/PACKAGING.md](docs/PACKAGING.md)) |
+
+## Getting started
+Clone and build:
+```powershell
+git clone https://github.com/emretenoz/ArchiveX.git
+cd ArchiveX
+dotnet build ArchiveX.sln
+```
+
+Run with an **isolated data folder** (recommended while developing — your real `%LOCALAPPDATA%\ArchiveX` is never touched):
+```powershell
+$env:ARCHIVEX_DATA_DIR = "$env:TEMP\ArchiveX.Dev"; & "src\ArchiveX.App\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\ArchiveX.exe"
+```
+
+Without `ARCHIVEX_DATA_DIR` the app keeps its data in `%LOCALAPPDATA%\ArchiveX`. Each data folder can be open in one
+ArchiveX process at a time. More build options, the MSIX package and the release pipeline: [docs/BUILD.md](docs/BUILD.md),
+[docs/PACKAGING.md](docs/PACKAGING.md), [docs/INSTALLATION.md](docs/INSTALLATION.md).
+
+## How ArchiveX works
+- **Catalog.** Every file is a *library item* with its own id, name, description, tags and collections, plus one or more
+  *locations*: a vault blob (`blob:<sha256>`) and/or referenced paths. The catalog is a SQLite database
+  (`<data>\library\archivex.db`, WAL mode) with versioned, additive migrations; a newer catalog is never opened by an older build.
+- **Managed vault vs. referenced folders.** Importing copies bytes into the vault through a staging area and records the hash;
+  the vault is the only place ArchiveX writes file contents. Referenced folders are scanned (incrementally) and read; changes on
+  disk are detected by size and time.
+- **Search and discovery.** Names, paths, tags, collections and descriptions are indexed with FTS5; structured conditions compile
+  to parameterized SQL; saved searches store the condition tree. Similar-file discovery uses recorded facts only (hashes, names,
+  sizes, folders, picture fingerprints) and never opens a file.
+- **Optional content extraction.** When you turn it on, plain-text files are read (bounded, read-only) and their text is indexed.
+- **Media metadata.** A background job reads technical facts, embedded metadata and fingerprints of image, video and audio files
+  with bounded parsers and the Windows decoders, and stores them in the catalog for search and grouping. GPS coordinates are
+  stored only if you opt in.
+- **Backups.** Catalog backups contain the database only (names, paths, tags, facts, extracted text and media records while they
+  are stored) — **not your files**. Back up your vault and folders with your usual backup tool. Details:
+  [docs/BACKUP_RECOVERY.md](docs/BACKUP_RECOVERY.md).
+
+## Privacy and security
+- **Local-first and offline.** No account, telemetry, analytics, crash upload or cloud processing; ArchiveX contains no network
+  code. Nothing leaves your computer unless you export a diagnostic report or copy files yourself.
+- **Read-only reference folders.** Referenced files are never modified, moved or deleted. Previews and analysis open files
+  read-only with sharing, and cloud placeholders are never downloaded without your explicit consent.
+- **Your choices.** Content indexing is off by default. Media analysis is on by default but can be turned off and its records
+  removed; storing GPS coordinates is a separate opt-in (off by default). Logs, job errors and diagnostic reports never contain
+  document text or embedded media metadata.
+- **Defensive handling of untrusted files.** Content-based type detection, size and pixel limits checked before decoding,
+  downsampled decoding, timeouts, bounded metadata parsers, no execution of embedded content, path validation and link
+  handling for ArchiveX's own folders, launch checks before "open with". Decoders run inside the ArchiveX process (no sandbox
+  process yet).
+- ArchiveX has **not** been through an external security certification. Threat model and residual risks:
+  [docs/SECURITY.md](docs/SECURITY.md); data handling: [docs/PRIVACY.md](docs/PRIVACY.md).
+
+## Development status
+Development follows a phased roadmap ([docs/MILESTONES.md](docs/MILESTONES.md)); progress and verification evidence are logged
+in [docs/PROGRESS.md](docs/PROGRESS.md).
+
+| Phases | Area | Status |
+|---|---|---|
+| 0–8 | Foundation, shell, catalog, hybrid storage, search and organization, previews, reliability, MSIX packaging, performance | done |
+| 9–12 | Security and privacy, recovery 2.0, UI/UX overhaul, advanced search and discovery | done (merged into `main`) |
+| 13 | Media intelligence (non-AI) | implemented on branch `phase-13-media-intelligence`, pending review |
+| 14–20 | Automation, multi-storage, device sync, plugins, accessibility, advanced file operations, power tools | planned |
+| Check #2 | Independent final audit and release readiness | planned |
+| 21 | Local AI features | planned, after Check #2 only |
+
+No phase is a release; a stable release depends on Check #2.
+
+## Testing
+```powershell
+dotnet test --solution ArchiveX.sln
+```
+At the end of Phase 13 the suite had 1,361 tests across six test projects (1,329 passed, 32 skipped on the development machine; see [docs/PROGRESS.md](docs/PROGRESS.md) for the
+record of each run; the number grows with every phase). Some tests are environment-specific and skip themselves (for example symbolic
+links need Developer Mode, WebP/HEIF need the optional codecs). Benchmarks and stress tests are opt-in:
+```powershell
+$env:ARCHIVEX_BENCH = "1"; dotnet test --project tests\ArchiveX.Integration.Tests\ArchiveX.Integration.Tests.csproj -- --filter-class "*MediaBenchmarks"
+```
+Methodology and results: [docs/PERFORMANCE.md](docs/PERFORMANCE.md). Full release validation (clean Release build with warnings
+as errors, all tests, MSIX build and checks): `scripts\release\Build-ArchiveXRelease.ps1` ([docs/RELEASE.md](docs/RELEASE.md)).
+
+## Architecture
+```
+src/ArchiveX.Domain          entities, value objects, search expression model (no dependencies)
+src/ArchiveX.Application     use cases and ports: catalog, jobs, search, media analysis, recovery, diagnostics
+src/ArchiveX.Infrastructure  SQLite catalog, migrations, settings, logging, job store, backups
+src/ArchiveX.Storage         managed vault, hashing, staged import, verification
+src/ArchiveX.Indexing        referenced-folder scanning
+src/ArchiveX.Preview         type detection, previews, thumbnails, content and media analysis (Windows decoders)
+src/ArchiveX.Presentation    view models (no WinUI), tested against real services
+src/ArchiveX.App             WinUI 3 app, composition root, views
+```
+Layer rules are enforced by tests. Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); decisions: [docs/DECISIONS.md](docs/DECISIONS.md).
+
+## Documentation
+| Topic | Document |
+|---|---|
+| Roadmap and acceptance criteria | [docs/MILESTONES.md](docs/MILESTONES.md) |
+| Progress log and verification evidence | [docs/PROGRESS.md](docs/PROGRESS.md) |
+| Architecture | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| Architecture decisions (ADRs) | [docs/DECISIONS.md](docs/DECISIONS.md) |
+| Search and discovery | [docs/SEARCH_DISCOVERY.md](docs/SEARCH_DISCOVERY.md) |
+| Media intelligence | [docs/MEDIA_INTELLIGENCE.md](docs/MEDIA_INTELLIGENCE.md) |
+| UI and interaction | [docs/UI_UX.md](docs/UI_UX.md) |
+| Performance | [docs/PERFORMANCE.md](docs/PERFORMANCE.md) |
+| Security | [docs/SECURITY.md](docs/SECURITY.md) |
+| Privacy | [docs/PRIVACY.md](docs/PRIVACY.md) |
+| Backup and recovery | [docs/BACKUP_RECOVERY.md](docs/BACKUP_RECOVERY.md) |
+| Build, packaging, installation, release | [docs/BUILD.md](docs/BUILD.md), [docs/PACKAGING.md](docs/PACKAGING.md), [docs/INSTALLATION.md](docs/INSTALLATION.md), [docs/RELEASE.md](docs/RELEASE.md), [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) |
+| Dependencies and licences of third-party packages | [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md) |
+| Coding standards | [docs/CODING_STANDARDS.md](docs/CODING_STANDARDS.md) |
+| Independent audit (after Phase 10) | [docs/audits/FABLE_5_2_POST_PHASE_10.md](docs/audits/FABLE_5_2_POST_PHASE_10.md) |
+
+## Known limitations
+- **Preview status**: no signed public release, no updater; Windows 10 and clean-VM installs are not yet tested; the package
+  version has not been raised since the catalog schema moved to 5, 6 and 7 (must happen before any distribution).
+- **Optional codecs**: WebP, HEIF/HEIC, AVIF, HEVC and others depend on Microsoft Store extensions being installed.
+- **Content extraction** covers plain-text formats only (no PDF/Office text, no OCR).
+- **Media analysis**: no decoder sandbox process; no video poster frames for vault copies; MKV/WebM and WMA/WMV tags and HEIF EXIF
+  are not read; visual similarity does not match mirrored, rotated or heavily cropped copies; no duration badges in list rows yet;
+  measurements so far use synthetic files.
+- Dragging files from the real File Explorer into the library is verified by tests and the drop planner, not yet end to end.
+- Backups cover the catalog only, not file contents.
+
+## License
+No license has been specified for this repository yet. Until one is added, no rights to use, copy, modify or distribute the
+code are granted beyond what GitHub's terms allow for viewing.

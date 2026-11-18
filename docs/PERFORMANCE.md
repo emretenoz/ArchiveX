@@ -439,3 +439,93 @@ tag counts 89.2 (90.4), statistics 134.2 (128.3), favorite toggle 63.0 (63.8) �
 - Compound conditions without a full-text/trigram part (OR of names, tags, sizes) walk the sort index for pages and every item for
   counts, like Phase 8 flat filters; counts are cancellable and run after the first page.
 - The rebuild trades duration for responsiveness (pauses); it is a rare, user-started repair.
+
+## 16. Phase 13 (media intelligence)
+
+Measured 2026-11-18 on the same machine (i9-14900KF, 32 logical CPUs, NVMe, Debug test build, **not pinned** to the performance
+cores unless stated), synthetic data only. Suites: `MediaBenchmarks` (opt-in, `ARCHIVEX_BENCH=1`, `ARCHIVEX_STRESS=1` for 100k files and
+the 500k/1M catalogs), `MediaQueryPlans` (plans and raw-SQL alternatives), `MediaSimilarityMeasurements` (§16.4).
+
+### 16.1 Media analysis throughput (real files, real job)
+1,000 distinct generated files (50 % JPEG 640×480, 30 % PNG 256×256, 10 % WAV 1 s, 10 % tagged MP3) exposed as N items through NTFS hard
+links (no extra disk; every item is resolved, detected, read, decoded and saved separately; OS file cache warm). Folder scan first, then
+the `MediaAnalysis` job (parallelism 3 on this machine).
+
+| | 10k files | 100k files |
+|---|---:|---:|
+| first analysis (every file, incl. grouping) | 26.5 s — 377 files/s | 299.5 s — **334 files/s** |
+| re-run, nothing changed (the start-up case) — before the candidate-query fix | 2.4 s | 214.7 s (O(N²): every page re-sorted all media items) |
+| re-run, nothing changed — after (candidate pages walk the primary key) | — | **33.1 s — 3,021 files/s** |
+| process peak working set | 115 → 184 MiB | 123 → 219 MiB |
+| cancellation (request → job settled) | 13 / max 45 ms | 11 / max 212 ms |
+
+The re-run still resolves every copy on disk (one metadata read per file) to detect changes; that is the cost of not missing a changed
+file. At 334 files/s an upgraded library of 100,000 media files is analysed in about 5 minutes of background work.
+
+### 16.2 Search with media conditions (synthetic MediaInfo rows; p50 ms, first page / count)
+One MediaInfo row per item (≈ 60 % images, 25 % video, 15 % audio; random facts; random 64-bit fingerprints with planted near-copies).
+Forms (ADR-091): an index-bounded count decides between an id set / driver (≤ 5,000 matches) and a per-row probe (`EXISTS`).
+
+| Condition (matches at 1M) | 100k | 1M — first form (`IN` list) | 1M — final |
+|---|---:|---:|---:|
+| `width>=6000` (145k) | 13.6 / 650 | 2,510 / 8,589 | **18.0** / 9,056 |
+| `orientation:portrait` (423k) | 226 / 869 | 14,335 / 22,150 | **681** / 10,700 |
+| `taken:2024-05` (10k) | 44.8 / 44.8 | 14,838 / 19,847 | **184** / 9,864 |
+| `camera:"cam 7"` (0, text scan) | 74 / 74 | 598 / 533 | 632 / 647 |
+| `duration:1m..2m` (40k) | 178 / 174 | 9,827 / 18,844 | **54.5** / 9,926 |
+| `type:image width>=3000 -similar:yes` (264k) | 7.7 / 580 | 12,433 / 14,293 | **10.7** / 5,821 |
+| `media:pending` (0) | 428 / 416 | 17,378 / 2,232 | 4,046 / 4,183 |
+
+- The first form materialized every matching item id (36-byte text) in a temporary B-tree that spilled to disk at 1M (5–20 s per page).
+- **First pages are fast** for rare and common conditions alike (10–700 ms at 1M). **Counts of broad media conditions at 1M take 6–11 s**:
+  they probe MediaInfo once per catalog item at random and are I/O bound with SQLite's default 2 MiB page cache. Measured alternative
+  (`MediaQueryPlans`, raw SQL): the same count takes **2.2 s with a 64 MiB page cache** (10.6 s default); walking in id order or counting
+  from the MediaInfo side does not help (7–10 s). A larger page cache is a connection-wide change that also affects the Phase 8 statements and
+  memory; it is recorded as a follow-up, not adopted in Phase 13. Counts run after the first page and are cancellable (unchanged behaviour).
+- `media:pending` has to check every media-type item for a missing record (4 s at 1M); it is meant for the transition after an upgrade.
+
+### 16.3 Similar files and grouping
+| | 100k | 1M |
+|---|---:|---:|
+| similar files, 20 pictures (all reasons) | 4.1 s (205 ms/item) | 39 s (1.95 s/item) |
+| similar files, 20 videos (Phase 12 reasons only) | 4.1 s | 39 s |
+| same 20 items before / after MediaInfo rows exist (`MediaQueryPlans`) | — | 30.0 s / 31.4 s (+5 %) |
+| regroup (≈ 60 % of items fingerprinted): read / compute / write — first version | 1.1 / 5.7 / 0.0 s | 14.1 / 388.7 / 2.9 s |
+| regroup — final (compressed band arrays, pairs once, 256-member cap per band value) | **1.1 / 0.9 / 0.2 s** | **14.1 / 53.0 / 2.6 s** |
+| peak working set during regroup | 123 MiB | 289 MiB |
+
+- The visual reason adds about 5 % to *Find similar files*; the lookup itself is < 1 ms (band indexes). The ≈ 1.5–2 s per item at 1M is the
+  Phase 12 reasons on this unpinned run (Phase 12 recorded 361 ms pinned to the performance cores, §15.4); not investigated further here.
+- Grouping runs at the end of each analysis job, in the background. An earlier run with degenerate synthetic fingerprints (many sharing
+  a band value) made the first version quadratic (110 s at 500k); the per-band cap bounds that case.
+
+### 16.4 Visual similarity accuracy (`MediaSimilarityMeasurements`, 120 pictures)
+Resize 50 %/25 %, recompression to q=0.5/0.2 and resize + recompression: 100 % detected (max pHash distance 4); centre crop 5 %: 97.5 %;
+10 %: 72.5 %; 20 %: 4.2 %; 0 false positives among 7,140 unrelated pairs (minimum distance 14). Details: `docs/MEDIA_INTELLIGENCE.md` §5.
+
+### 16.5 Storage
+MediaInfo with all indexes at 1M rows: +380 MiB (1,720 → 2,099 MiB file incl. schema-6/7 upgrade); ≈ 2.1 MiB per 10k rows. Inserting rows
+with random fingerprints costs 100–190 µs per row in one large transaction (band indexes are random inserts); the analysis job saves 48 rows
+per transaction.
+
+### 16.6 Phase 8 catalog suite: this branch against `main`, same session (1M, Release, P-cores `start /affinity FFFF`)
+`main` (8dc47be, schema 6) was built in a temporary detached worktree and run directly before/after this branch under identical
+conditions (template migrated, trigram backfill not run, no MediaInfo rows). p50 ms, `main` → branch:
+
+| Scenario | main | branch |
+|---|---:|---:|
+| search common word: first page / count | 618.0 / 475.3 | 591.3 / 436.0 |
+| search rare number: first page / count | 149.7 / 148.0 | 141.6 / 140.2 |
+| search 2-char prefix: first page / count | 993.5 / 700.6 | 953.5 / 728.2 |
+| filter size 1–10 MiB + 90 days: first page / count | 839.3 / 835.3 | 828.8 / 803.1 |
+| filter common tag: first page / count | 4.2 / 218.1 | 4.9 / 252.1 |
+| filter referenced folder: count | 137.9 | 153.4 |
+| tag item counts / collection member counts | 146.5 / 63.1 | 139.8 / 62.8 |
+| catalog statistics | 213.0 | 206.8 |
+| favorite toggle on 1,000 items / tag assign+unassign | 101.1 / 895.9 | 85.1 / 706.0 |
+| duplicate candidate count | 17,202 | 15,489 |
+| open + initialize (deep start-up check, §15.5) | 5,540 | 6,081 |
+
+Every row is within run-to-run noise (differences of up to ±15 % in both directions): **no regression from Phase 13**. Both are about
+45 % slower than the Phase 12 record of §15.5 on this day (e.g. rare number 140–150 vs 96.2 ms, tag counts 140–147 vs 89.2 ms), for rows Phase 13 does not touch
+either; that is machine state, which is why the comparison is made within one session.

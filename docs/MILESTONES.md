@@ -214,8 +214,8 @@ The checklists above are unchanged; this table only assigns each open item to a 
 | FileSystemWatcher as a change hint (3) | Phase 14 |
 | Pausable scans; file-ID based rename detection; unregistering a source with items (3) | Phase 15 |
 | Drag and drop onto collections; editing name/description in the UI (4) | Phase 11 |
-| Decoder isolation process, ADR-037 (5, 6) | Phase 9 (decision), Phase 13 (implementation if accepted) |
-| Video frames / cover art for vault items (5) | Phase 13 |
+| Decoder isolation process, ADR-037 (5, 6) | Phase 9 (decision), Phase 13 (implementation if accepted) — accepted (ADR-073) but not implemented in Phase 13 (ADR-097); still open |
+| Video frames / cover art for vault items (5) | Phase 13 — cover art done (ADR-098); video frames for vault copies still open |
 | Full-text extraction into `content.text` (5, 6) | Phase 12 |
 | Background hashing setting for referenced files (6) | Phase 19 |
 | Restore of individual vault files (6) | Phase 10 |
@@ -519,7 +519,9 @@ search section. Optional: search history.
 ---
 
 ## Phase 13 — Media intelligence (non-AI)
-Status: `[ ]` not started.
+Status: `[~]` implemented on branch `phase-13-media-intelligence` (2026-11-18), **not pushed or merged**; decoder isolation (ADR-073) not done
+(ADR-097). Details: `docs/MEDIA_INTELLIGENCE.md`, ADR-091…098, `docs/PERFORMANCE.md` §16, `docs/PROGRESS.md`. Not done: decoder worker
+process, video poster frames for vault copies, list/grid duration badges, MKV/ASF/HEIF-EXIF tags, map display (optional).
 
 **Objective.** Understand media better with deterministic local processing only. **This phase is explicitly non-AI.**
 
@@ -548,12 +550,16 @@ downloads; editing media; writing metadata back into files.
 excluded from exports unless the user opts in. New facts are additive.
 
 **Acceptance criteria**
-- [ ] Extraction never changes source files (hash, size, timestamps checked in tests)
-- [ ] Perceptual-hash similarity is deterministic; detection rate and false positives on a synthetic transformed-image set
-      (resize, recompress, crop) are measured and documented
-- [ ] A synthetic corrupt-media corpus causes no crash and records an explained state per file
-- [ ] Caches stay within configured limits; extraction throughput at 100k media items documented
-- [ ] No AI component, model file or inference dependency is added (dependency review)
+- [x] Extraction never changes source files (hash, size, timestamps checked in tests) — `Analysis_never_changes_the_file`,
+      `Analysis_is_on_by_default_records_facts_and_never_changes_files`, hostile corpus (snapshots of bytes, times and attributes; handles released)
+- [x] Perceptual-hash similarity is deterministic; detection rate and false positives on a synthetic transformed-image set
+      (resize, recompress, crop) are measured and documented — `MediaSimilarityMeasurements` (120 pictures: resize/recompress 100 %,
+      crop 5 % 97.5 %, 10 % 72.5 %, 20 % 4.2 %; 0 / 7,140 false positives), MEDIA_INTELLIGENCE §5
+- [x] A synthetic corrupt-media corpus causes no crash and records an explained state per file — `A_hostile_corpus_completes_with_an_explained_state_per_file`
+- [x] Caches stay within configured limits; extraction throughput at 100k media items documented — 334 files/s first analysis,
+      3,021 files/s unchanged re-run at 100k (PERFORMANCE §16.1); no new cache (thumbnail cache unchanged, generator v2); peak 219 MiB
+- [x] No AI component, model file or inference dependency is added (dependency review) — DEPENDENCIES: no package added
+- [ ] Decoder isolation (in scope "if accepted by the Phase 9 decision"; ADR-073 accepted it) — **not implemented**, ADR-097
 
 **Required tests.** Extractor tests per format with synthetic files; similarity tests; corrupt-media corpus; limit and
 cancellation tests; benchmark at 100k items.
