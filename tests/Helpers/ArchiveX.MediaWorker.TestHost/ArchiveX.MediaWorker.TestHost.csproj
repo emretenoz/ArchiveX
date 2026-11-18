@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Phase 13.1 fault-injection host: the real decoder worker server plus test-only operations (0x7Fxx) that crash, hang, send
+    malformed or oversized frames, allocate past the memory limit, try to start a child process or write files. Tests start it
+    exactly like the production worker (same restrictions), so they exercise the real containment.
+    Test-only: referenced by ArchiveX.Preview.Tests, never by ArchiveX.App, so it is never in a release build or the MSIX.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <SelfContained>false</SelfContained>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>false</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\ArchiveX.Preview\ArchiveX.Preview.csproj" />
+  </ItemGroup>
+</Project>

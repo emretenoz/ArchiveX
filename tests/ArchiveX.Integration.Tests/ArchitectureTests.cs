@@ -13,12 +13,14 @@ public class ArchitectureTests
         ["ArchiveX.Storage"] = ["ArchiveX.Domain", "ArchiveX.Application"],
         ["ArchiveX.Indexing"] = ["ArchiveX.Domain", "ArchiveX.Application"],
         ["ArchiveX.Preview"] = ["ArchiveX.Domain", "ArchiveX.Application"],
+        // Phase 13.1 decoder worker: only the preview engine (it never sees the database, storage, indexing or UI).
+        ["ArchiveX.MediaWorker"] = ["ArchiveX.Domain", "ArchiveX.Application", "ArchiveX.Preview"],
         // Phase 11 (ADR-081): view models; no Infrastructure (they use Application contracts) and no WinUI package.
         ["ArchiveX.Presentation"] = ["ArchiveX.Domain", "ArchiveX.Application", "ArchiveX.Storage", "ArchiveX.Indexing", "ArchiveX.Preview"],
         ["ArchiveX.App"] =
         [
             "ArchiveX.Domain", "ArchiveX.Application", "ArchiveX.Infrastructure",
-            "ArchiveX.Storage", "ArchiveX.Indexing", "ArchiveX.Preview", "ArchiveX.Presentation",
+            "ArchiveX.Storage", "ArchiveX.Indexing", "ArchiveX.Preview", "ArchiveX.Presentation", "ArchiveX.MediaWorker",
         ],
     };
 

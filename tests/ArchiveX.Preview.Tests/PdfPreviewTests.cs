@@ -9,7 +9,22 @@ namespace ArchiveX.Preview.Tests;
 public class PdfPreviewTests
 {
     private static readonly CancellationToken Ct = TestContext.Current.CancellationToken;
-    private static readonly PdfPreviewProvider Provider = new(PreviewLimits.Default);
+
+    public PdfPreviewTests()
+        : this(new PdfPreviewProvider(PreviewLimits.Default), holdsFile: true)
+    {
+    }
+
+    protected PdfPreviewTests(IPreviewProvider provider, bool holdsFile)
+    {
+        Provider = new PdfUnderTest(provider);
+        HoldsFile = holdsFile;
+    }
+
+    /// <summary>The in-process renderer keeps the file open while a session is open; the worker-backed one does not (Phase 13.1).</summary>
+    private bool HoldsFile { get; }
+
+    private PdfUnderTest Provider { get; }
 
     private static async Task<(PreviewSource Source, FileTypeInfo Type)> FileAsync(TestDirectory dir, string name, byte[] bytes)
     {
@@ -149,7 +164,7 @@ public class PdfPreviewTests
         using var dir = new TestDirectory();
         var (source, type) = await FileAsync(dir, "doc.pdf", Synthetic.Pdf(2));
         var session = (IPdfPreviewSession)await Provider.OpenAsync(source, type, PreviewOptions.Default, Ct);
-        Assert.False(PreviewHost.IsUnlocked(source.Path)); // the renderer reads pages on demand
+        Assert.Equal(!HoldsFile, PreviewHost.IsUnlocked(source.Path)); // the in-process renderer reads pages on demand
 
         using var cts = new CancellationTokenSource();
         await cts.CancelAsync();
@@ -174,5 +189,29 @@ public class PdfPreviewTests
         }
 
         Assert.Equal(before, PreviewHost.Snapshot(dir.Path));
+    }
+}
+
+/// <summary>Both PDF providers behind one shape for the shared tests.</summary>
+internal sealed class PdfUnderTest(IPreviewProvider provider)
+{
+    public Task<IPreviewSession> OpenAsync(PreviewSource source, FileTypeInfo type, PreviewOptions options, CancellationToken ct) =>
+        provider.OpenAsync(source, type, options, ct);
+
+    public Task<RasterImage> CreateThumbnailAsync(PreviewSource source, FileTypeInfo type, int maxEdge, CancellationToken ct) =>
+        ((IThumbnailProvider)provider).CreateThumbnailAsync(source, type, maxEdge, ct);
+
+    public Task<MediaFacts> ExtractFactsAsync(PreviewSource source, FileTypeInfo type, CancellationToken ct) =>
+        provider.ExtractFactsAsync(source, type, ct);
+}
+
+/// <summary>Phase 13.1: the same PDF behaviour through the decoder worker process.</summary>
+public sealed class IsolatedPdfPreviewTests : PdfPreviewTests
+{
+    private static readonly Preview.Isolation.MediaWorkerPool Pool = new(new Preview.Isolation.MediaWorkerOptions());
+
+    public IsolatedPdfPreviewTests()
+        : base(new Preview.Isolation.IsolatedPdfProvider(Pool, PreviewLimits.Default), holdsFile: false)
+    {
     }
 }

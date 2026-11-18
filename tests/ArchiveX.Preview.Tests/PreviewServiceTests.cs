@@ -304,7 +304,14 @@ public class PreviewServiceTests
         await Task.WhenAll(tasks);
         previous?.Dispose();
 
-        // Nothing is left open: every file can be opened exclusively.
+        // Nothing is left open: every file can be opened exclusively. A decoder worker whose request was cancelled may hold its
+        // shared read handle until it finishes or is ended after the cancel grace (1 s; Phase 13.1), so allow a short settle time.
+        var until = DateTime.UtcNow + TimeSpan.FromSeconds(4);
+        while (DateTime.UtcNow < until && !Directory.GetFiles(host.FilesRoot).All(PreviewHost.IsUnlocked))
+        {
+            await Task.Delay(100, Ct);
+        }
+
         Assert.All(Directory.GetFiles(host.FilesRoot), f => Assert.True(PreviewHost.IsUnlocked(f), f));
         var last = await host.Preview.OpenAsync(ids[^1], PreviewOptions.Default, Ct);
         await using (last.Session)

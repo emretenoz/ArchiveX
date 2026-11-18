@@ -39,15 +39,17 @@ public class MediaBenchmarks
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CreateHardLink(string lpFileName, string lpExistingFileName, IntPtr lpSecurityAttributes);
 
-    [Fact]
-    public async Task Media_analysis_throughput_on_real_files()
+    [Theory]
+    [InlineData(MediaDecoding.Worker)]
+    [InlineData(MediaDecoding.InProcess)]
+    public async Task Media_analysis_throughput_on_real_files(MediaDecoding decoding)
     {
         Bench.SkipUnlessEnabled();
         var count = Bench.Stress ? 100_000 : 10_000;
-        var label = Bench.Size(count) + " files";
-        Bench.Header($"Phase 13 media analysis — real files via hard links ({DateTime.UtcNow:yyyy-MM-dd HH:mm} UTC, {Environment.ProcessorCount} logical CPUs, {Bench.Placement()})");
+        var label = Bench.Size(count) + " files, " + (decoding == MediaDecoding.Worker ? "worker" : "in-process");
+        Bench.Header($"Phase 13.1 media analysis ({decoding}) — real files via hard links ({DateTime.UtcNow:yyyy-MM-dd HH:mm} UTC, {Environment.ProcessorCount} logical CPUs, {Bench.Placement()})");
 
-        using var lib = await TestLibrary.CreateAsync(s => s.AddArchiveXStorage().AddArchiveXIndexing().AddArchiveXPreview());
+        using var lib = await TestLibrary.CreateAsync(s => s.AddArchiveXStorage().AddArchiveXIndexing().AddArchiveXPreview(decoding));
         var bases = lib.Directory.Combine("bases");
         var root = lib.Directory.Combine("media");
         var watch = Stopwatch.StartNew();
@@ -87,6 +89,13 @@ public class MediaBenchmarks
         var counts = await lib.Get<IMediaCatalog>().CountAsync(Ct);
         Bench.Line($"| {label} | peak working set (process) | | | | | before {before} MiB, after {Bench.PeakWorkingSetMiB()} MiB; recorded {counts.Recorded:N0}, fingerprinted {counts.Fingerprinted:N0} |");
         Assert.Equal(count, counts.Recorded);
+        if (decoding == MediaDecoding.Worker)
+        {
+            var s = lib.Get<ArchiveX.Preview.Isolation.MediaWorkerPool>().Statistics;
+            Bench.Line(string.Create(CultureInfo.InvariantCulture,
+                $"| {label} | decoder workers | | | | | started {s.Started}, requests {s.Requests:N0}, crashed {s.Crashed}, timed out {s.TimedOut}, peak worker commit {s.PeakWorkerMemoryBytes / 1048576} MiB; {s.Restrictions} |"));
+        }
+
 
         // Cancellation latency: request → job settled, during a forced full re-analysis.
         var latencies = new List<double>();

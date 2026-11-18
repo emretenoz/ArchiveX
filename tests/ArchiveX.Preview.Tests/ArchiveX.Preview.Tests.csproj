@@ -9,6 +9,9 @@
     <ProjectReference Include="..\..\src\ArchiveX.Infrastructure\ArchiveX.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\ArchiveX.Storage\ArchiveX.Storage.csproj" />
     <ProjectReference Include="..\..\src\ArchiveX.Indexing\ArchiveX.Indexing.csproj" />
+    <ProjectReference Include="..\..\src\ArchiveX.MediaWorker\ArchiveX.MediaWorker.csproj" />
+    <!-- Phase 13.1 fault-injection worker (test-only; never referenced by the app). -->
+    <ProjectReference Include="..\Helpers\ArchiveX.MediaWorker.TestHost\ArchiveX.MediaWorker.TestHost.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\SupportDatabase\**\*.cs" Link="SupportDatabase\%(RecursiveDir)%(Filename)%(Extension)" />
