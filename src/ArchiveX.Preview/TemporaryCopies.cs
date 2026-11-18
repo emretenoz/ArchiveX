@@ -50,7 +50,7 @@ public sealed class TemporaryCopies
             target = folder.PathOf(SafeFileName(source.DisplayName));
             try
             {
-                await using (var input = SafeFile.OpenRead(source.Path))
+                await using (var input = SafeFile.OpenRead(source))
                 await using (var output = folder.CreateNew(Path.GetFileName(target), FileAccess.Write, FileOptions.Asynchronous, 1024 * 1024))
                 {
                     await input.CopyToAsync(output, 1024 * 1024, cancellationToken).ConfigureAwait(false);

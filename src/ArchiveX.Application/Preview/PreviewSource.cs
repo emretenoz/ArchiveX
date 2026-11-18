@@ -77,6 +77,12 @@ public sealed record PreviewSource
     /// (immutable). Referenced: path key + size + last write time, so any change produces a new identity.
     /// </summary>
     public required string ContentIdentity { get; init; }
+
+    /// <summary>
+    /// Phase 13.1, decoder worker only: an already open, read-only handle to the file (duplicated into the worker by ArchiveX).
+    /// When set, decoders read through it and never open <see cref="Path"/>; the handle is owned by whoever created the source.
+    /// </summary>
+    public Microsoft.Win32.SafeHandles.SafeFileHandle? FileHandle { get; init; }
 }
 
 /// <summary>Result of resolving an item to a readable copy.</summary>

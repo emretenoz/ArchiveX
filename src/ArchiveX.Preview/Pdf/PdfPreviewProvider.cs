@@ -68,7 +68,7 @@ public sealed class PdfPreviewProvider : IPreviewProvider, IThumbnailProvider
             return await Guard.RunAsync(
                 async ct =>
                 {
-                    file = SafeFile.OpenRead(source.Path, sequential: false);
+                    file = SafeFile.OpenRead(source, sequential: false);
                     stream = file.AsRandomAccessStream();
                     PdfDocument document;
                     try

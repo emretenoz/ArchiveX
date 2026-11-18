@@ -33,7 +33,7 @@ public sealed class TextPreviewProvider : IPreviewProvider
         ArgumentNullException.ThrowIfNull(source);
         try
         {
-            await using var file = SafeFile.OpenRead(source.Path);
+            await using var file = SafeFile.OpenRead(source);
             var header = new byte[Math.Min(file.Length, 8192)];
             await file.ReadExactlyAsync(header, cancellationToken).ConfigureAwait(false);
             var (encoding, fallback) = TextEncodings.Choose(header, complete: header.Length >= file.Length);
@@ -52,7 +52,7 @@ public sealed class TextPreviewProvider : IPreviewProvider
         FileStream? file = null;
         try
         {
-            file = SafeFile.OpenRead(source.Path);
+            file = SafeFile.OpenRead(source);
             var header = new byte[Math.Min(file.Length, 8192)];
             await file.ReadExactlyAsync(header, cancellationToken).ConfigureAwait(false);
             var (encoding, fallback) = TextEncodings.Choose(header, complete: header.Length >= file.Length);

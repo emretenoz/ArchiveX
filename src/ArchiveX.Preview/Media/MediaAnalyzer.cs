@@ -66,7 +66,7 @@ public sealed class MediaAnalyzer : IMediaAnalyzer
 
         return await Guard.RunAsync(async ct =>
         {
-            await using var file = SafeFile.OpenRead(source.Path, sequential: false);
+            await using var file = SafeFile.OpenRead(source, sequential: false);
             try
             {
                 ImageMetadata.Read(new BoundedReader(file), type.Format, b);
@@ -144,7 +144,7 @@ public sealed class MediaAnalyzer : IMediaAnalyzer
         var b = new MetadataBuilder();
         await Guard.RunAsync(async ct =>
         {
-            await using var file = SafeFile.OpenRead(source.Path, sequential: false);
+            await using var file = SafeFile.OpenRead(source, sequential: false);
             try
             {
                 var reader = new BoundedReader(file);

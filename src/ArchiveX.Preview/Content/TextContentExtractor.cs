@@ -31,7 +31,7 @@ internal static class TextContentExtractor
         byte[] bytes;
         try
         {
-            await using var file = SafeFile.OpenRead(source.Path);
+            await using var file = SafeFile.OpenRead(source);
             bytes = new byte[(int)source.Length];
             var read = 0;
             while (read < bytes.Length)

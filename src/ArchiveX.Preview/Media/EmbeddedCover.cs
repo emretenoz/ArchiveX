@@ -23,7 +23,7 @@ internal static class EmbeddedCover
     public static async Task<RasterImage?> ReadAsync(PreviewSource source, FileTypeInfo type, int maxEdge, PreviewLimits limits, CancellationToken ct)
     {
         byte[]? bytes;
-        await using (var file = SafeFile.OpenRead(source.Path, sequential: false))
+        await using (var file = SafeFile.OpenRead(source, sequential: false))
         {
             var reader = new BoundedReader(file);
             (long Offset, int Length)? cover = null;

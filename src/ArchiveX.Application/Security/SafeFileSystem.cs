@@ -100,6 +100,54 @@ public static class SafeFileSystem
         return rr is not null && rc is not null && PathPolicy.IsWithin(rr, rc);
     }
 
+    /// <summary>
+    /// Phase 13.1: opens an existing regular file for reading, for a decoder worker process. The file itself is opened
+    /// (<c>FILE_FLAG_OPEN_REPARSE_POINT</c>), so a link or junction swapped in after earlier checks is not followed: the open handle
+    /// is checked and refused when it is a directory, a reparse point (links, cloud placeholders) or — unless
+    /// <paramref name="allowRecall"/> (the user agreed to download it) — a file whose data is not on this PC. Synchronous, shared
+    /// read/write/delete (another program can still save or delete the file); the caller owns the handle.
+    /// </summary>
+    public static SafeFileHandle OpenFileForReading(string path, bool allowRecall = false)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        var full = Path.GetFullPath(path);
+        const uint GenericRead = 0x8000_0000;
+        var handle = NativeMethods.CreateFile(ExtendedPath(full), GenericRead,
+            NativeMethods.ShareRead | NativeMethods.ShareWrite | NativeMethods.ShareDelete, 0, NativeMethods.OpenExisting,
+            allowRecall ? 0 : NativeMethods.FlagOpenReparsePoint, 0);
+        if (handle.IsInvalid)
+        {
+            var error = Marshal.GetLastPInvokeError();
+            handle.Dispose();
+            throw ToException(error, path);
+        }
+
+        try
+        {
+            var info = Attributes(handle, path);
+            const uint Offline = 0x1000, RecallOnOpen = 0x4_0000, RecallOnDataAccess = 0x40_0000;
+            if ((info.FileAttributes & NativeMethods.AttributeDirectory) != 0
+                || (!allowRecall && (info.FileAttributes & (NativeMethods.AttributeReparsePoint | Offline | RecallOnOpen | RecallOnDataAccess)) != 0))
+            {
+                throw new UnauthorizedAccessException($"'{path}' is not a regular local file (link, placeholder or directory); it is not opened.");
+            }
+
+            return handle;
+        }
+        catch
+        {
+            handle.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>The final path of an open file handle (links resolved, no <c>\\?\</c> prefix).</summary>
+    public static string FinalPathOf(SafeFileHandle handle)
+    {
+        ArgumentNullException.ThrowIfNull(handle);
+        return FinalPath(handle);
+    }
+
     internal static NativeMethods.FileAttributeTagInfo Attributes(SafeFileHandle handle, string pathForErrors)
     {
         if (!NativeMethods.GetFileInformationByHandleEx(handle, NativeMethods.FileAttributeTagInfoClass, out var info,

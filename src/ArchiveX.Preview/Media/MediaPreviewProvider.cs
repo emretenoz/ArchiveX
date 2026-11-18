@@ -86,6 +86,7 @@ public sealed class MediaPreviewProvider : IPreviewProvider, IThumbnailProvider
                     throw new PreviewException(PreviewFailure.NotSupported, "The file embeds no cover picture.");
                 }
 
+                SafeFile.EnsurePathMatchesHandle(source); // worker: the shell opens by path; it must still be the file ArchiveX opened
                 var file = await StorageFile.GetFileFromPathAsync(source.Path).AsTask(ct).ConfigureAwait(false);
                 using var thumbnail = await file.GetThumbnailAsync(ThumbnailMode.SingleItem, (uint)maxEdge, ThumbnailOptions.ResizeThumbnail)
                     .AsTask(ct).ConfigureAwait(false);
@@ -149,7 +150,7 @@ public sealed class MediaPreviewProvider : IPreviewProvider, IThumbnailProvider
 
     internal static async Task<MediaFacts> ReadWithMediaFoundationAsync(PreviewSource source, FileTypeInfo type, CancellationToken ct)
     {
-        await using var file = SafeFile.OpenRead(source.Path, sequential: false);
+        await using var file = SafeFile.OpenRead(source, sequential: false);
         using var stream = file.AsRandomAccessStream();
         using var media = MediaSource.CreateFromStream(stream, type.MimeType);
         await media.OpenAsync().AsTask(ct).ConfigureAwait(false);
@@ -193,6 +194,7 @@ public sealed class MediaPreviewProvider : IPreviewProvider, IThumbnailProvider
 
     private static async Task<MediaFacts> ReadShellPropertiesAsync(PreviewSource source, FileTypeInfo type, CancellationToken ct)
     {
+        SafeFile.EnsurePathMatchesHandle(source); // worker: the shell opens by path; it must still be the file ArchiveX opened
         var file = await StorageFile.GetFileFromPathAsync(source.Path).AsTask(ct).ConfigureAwait(false);
         if (type.Category == ContentCategory.Video)
         {
@@ -258,7 +260,7 @@ public sealed class MediaPreviewProvider : IPreviewProvider, IThumbnailProvider
 
         public bool IsPlayable { get; } = playable;
 
-        public Stream OpenPlaybackStream() => SafeFile.OpenRead(Source.Path, sequential: false);
+        public Stream OpenPlaybackStream() => SafeFile.OpenRead(Source, sequential: false);
 
         public ValueTask DisposeAsync() => ValueTask.CompletedTask; // no handle held; playback streams belong to the caller
     }

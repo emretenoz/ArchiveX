@@ -95,7 +95,7 @@ public sealed class ImagePreviewProvider : IPreviewProvider, IThumbnailProvider
         return Guard.RunAsync(
             async ct =>
             {
-                await using var file = SafeFile.OpenRead(source.Path, sequential: false);
+                await using var file = SafeFile.OpenRead(source, sequential: false);
                 using var stream = file.AsRandomAccessStream();
                 var decoder = await WicImaging.CreateDecoderAsync(stream, ct).ConfigureAwait(false);
                 return await work(decoder, ct).ConfigureAwait(false);
@@ -134,7 +134,7 @@ public sealed class ImagePreviewProvider : IPreviewProvider, IThumbnailProvider
 
             try
             {
-                await using var file = SafeFile.OpenRead(Source.Path);
+                await using var file = SafeFile.OpenRead(Source);
                 var bytes = new byte[Source.Length];
                 await file.ReadExactlyAsync(bytes, cancellationToken).ConfigureAwait(false);
                 SafeFile.EnsureUnchanged(Source);
