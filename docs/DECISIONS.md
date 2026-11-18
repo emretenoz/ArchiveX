@@ -543,7 +543,7 @@ wanted later it gets its own phase with the design above, a threat-model update 
 **Consequences:** No partial or vault-only encryption ships (incomplete encryption would give false assurance).
 
 ### ADR-073 — Decoder isolation (re-decision of ADR-037): accepted as the Phase 13 direction
-**Date:** 2026-11-17 · **Status:** Accepted (implementation planned in Phase 13)
+**Date:** 2026-11-17 · **Status:** Accepted; implemented in Phase 13.1 (ADR-099 … ADR-103)
 **Context:** Decoders (WIC, Windows.Data.Pdf, Media Foundation, shell property handlers) run in the ArchiveX process; Phase 9's
 malformed corpus shows ArchiveX's bounds work, but a codec bug can still crash or compromise the process.
 **Decision:** Move *background* decoding (thumbnails and media facts) to a separate worker process in Phase 13: started by
@@ -825,7 +825,7 @@ against `PreviewMaxPixels`; a frame the decoder cannot describe disables animati
 real app; the bypass itself is closed.
 
 ### ADR-097 — Decoder isolation (ADR-073) is not implemented in Phase 13
-**Date:** 2026-11-18 · **Status:** Accepted (Phase 13; ADR-073 remains the target direction)
+**Date:** 2026-11-18 · **Status:** Superseded by ADR-099 (Phase 13.1, 2026-11-19): the worker exists; this record is kept for history
 **Context:** ADR-073 planned a restricted worker process for background decoding in Phase 13. Phase 13 delivered the analysis engine,
 schema, search and UI; a worker process (job object, lowered integrity, handle passing, bounded IPC, restart with backoff, packaging
 and throughput measurement) could not be built and verified to the required standard in the same phase.
@@ -842,3 +842,56 @@ image limits (≤ 16 MiB, declared size checked), for vault blobs and referenced
 earlier "not supported" cache entries for such files. Video poster frames still come from the shell for referenced files only:
 extracting frames from extension-less vault blobs needs Media Foundation source-reader interop, deferred.
 **Consequences:** No fake picture is ever shown: a file without an embedded cover keeps the type icon.
+
+### ADR-099 — Decoder worker process (implements ADR-073; supersedes ADR-097)
+**Date:** 2026-11-19 · **Status:** Accepted (Phase 13.1)
+**Context:** ADR-073 accepted moving decoding out of ArchiveX; ADR-097 recorded that Phase 13 did not do it. Background analysis made
+the exposure larger: every media file is decoded without the user looking at it.
+**Decision:** `ArchiveX.MediaWorker.exe` decodes images (WIC), audio/video (Media Foundation, shell property store and thumbnails),
+embedded covers, GIF animation frames, PDF (`Windows.Data.Pdf`) and media analysis. ArchiveX opens the file without following links,
+duplicates a read-only handle into the worker and talks over private anonymous pipes with a versioned, length-prefixed protocol
+(closed operation set, request ids, fixed DTOs, size limits, every pixel buffer checked). Interactive previews go through the
+worker too (contrary to ADR-073's "at first in-process"): the WinRT objects the UI needs are produced by ArchiveX from checked
+pixels. `AddArchiveXPreview()` registers the worker providers; `MediaDecoding.InProcess` exists for tests and benchmarks only.
+There is **no in-process fallback**: if the worker cannot run, decoding fails as "not available".
+**Consequences:** A codec crash, hang or memory blow-up ends a worker, not ArchiveX. Cold start ≈ 130 ms once per pool; warm
+latency equal to in-process; analysis throughput 473 files/s vs 362 in-process at 10k (PERFORMANCE §17). A PDF session costs one
+document load per rendered page. Details: docs/MEDIA_WORKER.md.
+
+### ADR-100 — Worker containment: job object, low integrity, no child processes
+**Date:** 2026-11-19 · **Status:** Accepted (Phase 13.1)
+**Decision:** Created suspended, assigned to one job per ArchiveX process (kill on close, die on unhandled exception, 1.5 GiB commit
+per process, active-process limit, UI limits for clipboard, system parameters, display settings, global atoms and log-off), then
+resumed. Low mandatory label on a duplicated token, falling back to the user's level when Windows refuses (recorded in
+`WorkerRestrictions`, logged). Child-process creation blocked by process attribute; extension-point DLLs and remote image loads
+disabled; minimal environment with `DOTNET_EnableDiagnostics=0`; `DETACHED_PROCESS` (a console host would be a child process).
+The job's desktop and handle UI limits are **not** set: user32 cannot initialise under them (status 0xC0000142), and the shell
+thumbnail and Media Foundation paths need user32. Deadlines are enforced by ending the process (operation limit + 5 s); a cancelled
+request may run 1 s more before its worker is ended; 6 failures in 60 s pause decoding for 30 s; idle workers exit after 60 s; pool
+size clamp(CPUs / 4, 2, 4).
+**Consequences:** Verified from outside with Windows APIs in `WorkerContainmentTests`.
+
+### ADR-101 — No AppContainer for the worker (evaluated, not adopted)
+**Date:** 2026-11-19 · **Status:** Accepted (Phase 13.1)
+**Context:** An AppContainer (or a restricted token with deny-only SIDs) would also deny reading the user's other files.
+**Decision:** Not adopted now. Media Foundation sources, the shell property system and Store-installed codec extensions (HEIF, WebP,
+AV1 …) rely on COM activation, registry and file access that an AppContainer without broad capabilities lacks; making them work
+would need capabilities that remove most of the benefit, and could not be verified for every codec extension in this phase.
+**Consequences:** Residual risk SECURITY §9 1.1: a compromised worker can read what the user can read (it cannot write to it or
+start programs). Revisit together with a codec allow-list.
+
+### ADR-102 — Playback stays in ArchiveX; XAML decodes only ArchiveX's own encodings
+**Date:** 2026-11-19 · **Status:** Accepted (Phase 13.1)
+**Decision:** `MediaPlayerElement` needs the stream in the UI process; playback therefore remains in-process and starts only when
+the user presses Play. Everything XAML decodes automatically is produced by ArchiveX: raw BGRA buffers (`WriteableBitmap`),
+thumbnails re-encoded by ArchiveX's WIC encoder, and animated GIFs re-encoded by ArchiveX from frames the worker composited
+(`GifAnimation.EncodeAsync`), so the original file's GIF bytes never reach XAML.
+**Consequences:** Animation fidelity is GIF only (as before); playback is the one remaining in-process parser of original files.
+
+### ADR-103 — How worker failures are recorded
+**Date:** 2026-11-19 · **Status:** Accepted (Phase 13.1)
+**Decision:** A worker crash or protocol violation fails the request as `Corrupt`; media analysis records the file as *Damaged*
+("decoder-crashed") so it is not retried on every start (a re-analysis or a changed file tries again). A deadline records *TimedOut*.
+A worker that cannot be used (breaker open, start refused, executable missing) raises `MediaDecoderUnavailableException`: the job
+skips the file without recording anything. Thumbnails follow the existing negative-cache rules of the thumbnail service.
+**Consequences:** A folder of hostile files costs at most a few worker restarts before the breaker pauses decoding.

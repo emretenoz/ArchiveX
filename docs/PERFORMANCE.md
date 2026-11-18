@@ -529,3 +529,35 @@ conditions (template migrated, trigram backfill not run, no MediaInfo rows). p50
 Every row is within run-to-run noise (differences of up to ±15 % in both directions): **no regression from Phase 13**. Both are about
 45 % slower than the Phase 12 record of §15.5 on this day (e.g. rare number 140–150 vs 96.2 ms, tag counts 140–147 vs 89.2 ms), for rows Phase 13 does not touch
 either; that is machine state, which is why the comparison is made within one session.
+
+## 17. Phase 13.1 (decoder worker)
+
+Measured 2026-11-18 22:09–22:10 UTC (benchmark clock), Debug build, 32 logical CPUs, same session for both modes
+(`WorkerBenchmarks`, `MediaBenchmarks.Media_analysis_throughput_on_real_files(Worker|InProcess)`, `ARCHIVEX_BENCH=1`).
+
+### 17.1 Latency
+
+| Scenario | in-process p50 / p95 ms | worker p50 / p95 ms |
+| --- | ---: | ---: |
+| Cold start of a restricted worker + first 256 px thumbnail (1024×768 JPEG), 5 runs | — | 127.0 (max 188.6) |
+| 256 px thumbnail, 1024×768 JPEG | 12.8 / 18.5 | 11.4 / 13.8 |
+| 256 px thumbnail, 4000×3000 JPEG | 232.0 / 300.4 | 210.2 / 231.1 |
+| Preview open, 4000×3000 JPEG (decoded to ≤ 4096 px) | 241.2 / 308.0 | 260.6 / 283.9 |
+| Request after the worker died (restart + thumbnail), 5 runs | — | 128.2 (max 134.1) |
+
+The worker adds about one copy of the pixel buffer over the pipe (a 4096×3072 preview is 48 MiB: ≈ +20 ms p50). Allocation in
+ArchiveX drops for thumbnails (389 KiB vs 1.6–20 MiB per thumbnail) because decoding buffers live in the worker.
+
+### 17.2 Throughput and memory
+
+| Scenario | in-process | worker |
+| --- | ---: | ---: |
+| 2,000 × 256 px thumbnails, 8 parallel | 198/s | 216/s (4 workers, peak worker commit 27 MiB) |
+| Media analysis, 10k real files, first run | 362 files/s | **473 files/s** (3 workers, peak worker commit 87 MiB, 0 crashes) |
+| Media analysis, unchanged re-run | 6,103 files/s | 5,919 files/s (no decoding: stamps only) |
+| Analysis cancellation (request → settled), p50 / max | 15 / 27 ms | 11 / 22 ms |
+| ArchiveX peak working set during analysis | 191 MiB | 192 MiB (same process ran the in-process case first) |
+
+Analysis is faster through the worker because decoding no longer competes with ArchiveX's own garbage collector and the analysis
+job's parallelism maps onto separate processes. No regression was accepted; PDF sessions now load the document once per rendered
+page (the 1,500-page test document still opens and renders its last page within the 10 s test bound).

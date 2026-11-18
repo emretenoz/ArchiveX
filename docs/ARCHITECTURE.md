@@ -22,7 +22,8 @@ ArchiveX/
 │   ├── ArchiveX.Infrastructure/  SQLite, settings file, logging, paths, clock, OS integration.
 │   ├── ArchiveX.Storage/         Managed blob store, hashing, staged import, recovery journal.
 │   ├── ArchiveX.Indexing/        Discovery, metadata extraction, reconciliation, FTS documents.
-│   ├── ArchiveX.Preview/         Type detection, thumbnails, previews (read-only; in-process, see §10).
+│   ├── ArchiveX.Preview/         Type detection, thumbnails, previews (read-only; decoding in the worker, see §10, §14).
+│   ├── ArchiveX.MediaWorker/     Restricted decoder worker process (Phase 13.1, docs/MEDIA_WORKER.md).
 │   ├── ArchiveX.Presentation/    View models and UI interaction logic, no WinUI (Phase 11, ADR-081).
 │   └── ArchiveX.App/             WinUI 3 desktop app; composition root; views (XAML) and WinUI adapters.
 ├── tests/
@@ -464,10 +465,10 @@ version" or "recorded on … — not reachable now". `content.text` (search) is 
 ### 10.7 Security boundaries (what is and is not promised)
 - Every file is treated as untrusted. Previews decode, they never execute: no scripts, macros, HTML rendering,
   PDF JavaScript/forms, or shell verbs. HTML and Markdown are shown as source.
-- **Decoders run inside the ArchiveX process** (WIC, Windows.Data.Pdf, Media Foundation, shell property handlers).
-  There is no separate sandbox process (ADR-037; re-decided in ADR-073: background decoding moves to a restricted worker
-  process — accepted direction, but not implemented in Phase 13, ADR-097; background media analysis also decodes in-process); mitigations are signature checks, header-based size limits, downsampled decoding, timeouts and
-  cancellation. A decoder bug in Windows could still crash ArchiveX. Phase 9 adds a malformed-input corpus test and clips
+- **Since Phase 13.1 decoders run in the restricted decoder worker** (WIC, Windows.Data.Pdf, Media Foundation, shell property
+  handlers; ADR-099, §14, docs/MEDIA_WORKER.md); only user-started playback parses an original file inside ArchiveX (ADR-102).
+  Before Phase 13.1 they ran in-process (ADR-037, ADR-097). Inside the worker the Phase 5 mitigations still apply: signature checks, header-based size limits, downsampled decoding, timeouts and
+  cancellation. A decoder bug in Windows ends a worker, not ArchiveX. Phase 9 adds a malformed-input corpus test and clips
   text facts from file tags to 1024 characters. Phase 13 checks every frame of an animation before XAML gets it (AUD-017, ADR-096).
 - Shell thumbnails (video frames, album art) may populate Windows' own thumbnail cache; nothing else is written.
 - "Open with the default app" needs a click. Programs and scripts (by extension or by content) are never launched; since
@@ -719,7 +720,7 @@ MediaAnalysisCoordinator (scan/import completed) ─┐   App start-up ─┐   
                          MediaAnalysisService ──► JobScheduler ──► MediaAnalysisJobHandler (JobKind 10, Preview)
                                                                      │ IPreviewSourceResolver (managed first, never opens links,
                                                                      │   offline or cloud-only copies) · IFileTypeDetector
-                                                                     │ IMediaAnalyzer = MediaAnalyzer (in-process, ADR-097)
+                                                                     │ IMediaAnalyzer = IsolatedMediaAnalyzer → worker (ADR-099)
                                                                      │   ├ Metadata/* bounded readers (EXIF, XMP, IPTC, ID3, FLAC, Ogg, MP4, RIFF)
                                                                      │   ├ WIC: size, frames, 32×32 luma → PerceptualHash (Application)
                                                                      │   └ Media Foundation: stream facts
@@ -731,7 +732,28 @@ UI: MediaAnalysisSettingsViewModel · ItemDetailsPreview + MediaText · thumbnai
 
 - Layering is unchanged: Domain (enums, search fields), Application (contracts, fingerprints, grouping, service), Infrastructure
   (catalog, SQL), Preview (readers, analyzer, job), Presentation (view models). No new project and no new package.
-- The analyzer is a port so that the decoder worker of ADR-073 can replace the in-process implementation without touching the job,
-  catalog or UI.
+- The analyzer is a port; since Phase 13.1 `IsolatedMediaAnalyzer` runs `MediaAnalyzer` inside the decoder worker (§14) without
+  changes to the job, catalog or UI.
 - Writes: only `MediaInfo` rows and two library settings, in short transactions (one page of ≤ 48 results, groups in batches of
   2,000). Files are never written.
+
+## 14. Decoder worker (Phase 13.1)
+
+```
+ArchiveX (UI process)                                       ArchiveX.MediaWorker.exe (Low IL, job, no children)
+ PreviewService / ThumbnailService / MediaAnalysisJob
+   └ IsolatedImageProvider · IsolatedMediaProvider ·
+     IsolatedPdfProvider · IsolatedMediaAnalyzer
+        └ MediaWorkerPool ── SafeFileSystem.OpenFileForReading (no links, no offline/recall)
+             │  DuplicateHandle (read-only) ───────────────────────► MediaWorkerServer
+             │  anonymous pipes: framed protocol v1  ◄────────────►   ImagePreviewProvider / MediaPreviewProvider /
+             │  (closed ops, limits, request ids)                      PdfPreviewProvider / MediaAnalyzer / GifAnimation
+             └ WorkerResults.Clean + pixel checks + EnsureUnchanged   (WIC, Media Foundation, shell, Windows.Data.Pdf)
+```
+
+- The providers in `ArchiveX.Preview` are unchanged and run in the worker; the `Isolated*` classes are thin parent-side adapters
+  that send requests and check answers. `MediaDecoding.InProcess` keeps the direct path for tests and benchmarks only.
+- `ArchiveX.MediaWorker` references only `ArchiveX.Preview` (and through it Domain/Application); it has no database, storage,
+  indexing, settings or UI (architecture test).
+- Lifetime: workers start on demand, exit after 60 s idle, die with ArchiveX (job). Failure handling, limits and packaging:
+  docs/MEDIA_WORKER.md.

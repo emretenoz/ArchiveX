@@ -123,8 +123,10 @@ ArchiveX process at a time. More build options, the MSIX package and the release
   document text or embedded media metadata.
 - **Defensive handling of untrusted files.** Content-based type detection, size and pixel limits checked before decoding,
   downsampled decoding, timeouts, bounded metadata parsers, no execution of embedded content, path validation and link
-  handling for ArchiveX's own folders, launch checks before "open with". Decoders run inside the ArchiveX process (no sandbox
-  process yet).
+  handling for ArchiveX's own folders, launch checks before "open with". Images, audio/video and PDF are decoded in a separate restricted helper process
+  (`ArchiveX.MediaWorker.exe`: low integrity, job object, no child processes, read-only file handles, bounded protocol); a codec
+  crash or hang ends that helper, not ArchiveX ([docs/MEDIA_WORKER.md](docs/MEDIA_WORKER.md)). Playback you start yourself still
+  runs inside ArchiveX.
 - ArchiveX has **not** been through an external security certification. Threat model and residual risks:
   [docs/SECURITY.md](docs/SECURITY.md); data handling: [docs/PRIVACY.md](docs/PRIVACY.md).
 
@@ -137,6 +139,7 @@ in [docs/PROGRESS.md](docs/PROGRESS.md).
 | 0–8 | Foundation, shell, catalog, hybrid storage, search and organization, previews, reliability, MSIX packaging, performance | done |
 | 9–12 | Security and privacy, recovery 2.0, UI/UX overhaul, advanced search and discovery | done (merged into `main`) |
 | 13 | Media intelligence (non-AI) | implemented on branch `phase-13-media-intelligence`, pending review |
+| 13.1 | Decoder isolation (restricted worker process) | implemented on branch `phase-13-1-decoder-isolation`, pending review |
 | 14–20 | Automation, multi-storage, device sync, plugins, accessibility, advanced file operations, power tools | planned |
 | Check #2 | Independent final audit and release readiness | planned |
 | 21 | Local AI features | planned, after Check #2 only |
@@ -164,6 +167,7 @@ src/ArchiveX.Infrastructure  SQLite catalog, migrations, settings, logging, job 
 src/ArchiveX.Storage         managed vault, hashing, staged import, verification
 src/ArchiveX.Indexing        referenced-folder scanning
 src/ArchiveX.Preview         type detection, previews, thumbnails, content and media analysis (Windows decoders)
+src/ArchiveX.MediaWorker    restricted decoder worker process (WIC, Media Foundation, PDF run here)
 src/ArchiveX.Presentation    view models (no WinUI), tested against real services
 src/ArchiveX.App             WinUI 3 app, composition root, views
 ```
@@ -178,6 +182,7 @@ Layer rules are enforced by tests. Details: [docs/ARCHITECTURE.md](docs/ARCHITEC
 | Architecture decisions (ADRs) | [docs/DECISIONS.md](docs/DECISIONS.md) |
 | Search and discovery | [docs/SEARCH_DISCOVERY.md](docs/SEARCH_DISCOVERY.md) |
 | Media intelligence | [docs/MEDIA_INTELLIGENCE.md](docs/MEDIA_INTELLIGENCE.md) |
+| Decoder worker (isolation) | [docs/MEDIA_WORKER.md](docs/MEDIA_WORKER.md) |
 | UI and interaction | [docs/UI_UX.md](docs/UI_UX.md) |
 | Performance | [docs/PERFORMANCE.md](docs/PERFORMANCE.md) |
 | Security | [docs/SECURITY.md](docs/SECURITY.md) |
@@ -193,7 +198,9 @@ Layer rules are enforced by tests. Details: [docs/ARCHITECTURE.md](docs/ARCHITEC
   version has not been raised since the catalog schema moved to 5, 6 and 7 (must happen before any distribution).
 - **Optional codecs**: WebP, HEIF/HEIC, AVIF, HEVC and others depend on Microsoft Store extensions being installed.
 - **Content extraction** covers plain-text formats only (no PDF/Office text, no OCR).
-- **Media analysis**: no decoder sandbox process; no video poster frames for vault copies; MKV/WebM and WMA/WMV tags and HEIF EXIF
+- **Decoder isolation**: the helper process can still read files your account can read (no AppContainer); playback runs
+  inside ArchiveX; the helper has not yet been exercised inside an installed MSIX.
+- **Media analysis**: no video poster frames for vault copies; MKV/WebM and WMA/WMV tags and HEIF EXIF
   are not read; visual similarity does not match mirrored, rotated or heavily cropped copies; no duration badges in list rows yet;
   measurements so far use synthetic files.
 - Dragging files from the real File Explorer into the library is verified by tests and the drop planner, not yet end to end.

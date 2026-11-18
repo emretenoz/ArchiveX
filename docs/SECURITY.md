@@ -44,7 +44,7 @@ features); physical theft of an unlocked machine. Encryption at rest is assessed
 |---|---|---|---|---|
 | B1 | User folders → scanner | names, attributes, links, cloud placeholders | Read-only directory listing; links never followed; placeholders never hydrated; root validated by `PathPolicy`; overlap with vault/data checked **as written and as resolved** (junction, `subst`, 8.3) | `FolderScannerTests`, `OwnedFolderSecurityTests.An_alias_of_the_vault…`, `Unsafe_folder_paths_are_refused_at_registration` |
 | B2 | File → importer → vault | source path, bytes, link status, Mark-of-the-Web | `PathPolicy` on the source; links refused; vault containment as written and as resolved; `OwnedDirectory` for staging/blobs/quarantine; copy → flush → independent SHA-256 re-read → rename **by handle** into a pinned folder; zone number recorded (never URLs) | `ManagedImporterTests`, `OwnedFolderSecurityTests` (junction before/during import, quarantine, device paths, ADS, aliases), `ExternalOpenSecurityTests.Mark_of_the_web…` |
-| B3 | File → decoders (preview, thumbnails, facts) | file contents and metadata | Content-signature detection; size and pixel limits before decoding; downsampling; timeouts; cancellation; read-only shared opens; changed-during-read detection; tag text clipped (1024 chars) | Preview test suite, `MalformedCorpusTests` |
+| B3 | File → decoders (preview, thumbnails, facts, analysis) | file contents and metadata | **Since Phase 13.1 image and media decoding runs in the restricted decoder worker (§15, docs/MEDIA_WORKER.md)** (PDF included); user-started playback stays in-process; content-signature detection; size and pixel limits before decoding; downsampling; timeouts; cancellation; read-only shared opens; changed-during-read detection; tag text clipped (1024 chars) | Preview test suite, `MalformedCorpusTests` |
 | B4 | ArchiveX → Windows shell ("Open with") | the path that Windows will launch | Click required; decision **at launch time** on the launched path's extension, the shown name and the bytes (`LaunchPolicy`, PE detection), plus `AssocIsDangerous`; vault blobs never handed out (read-only copy in an owned folder, Mark-of-the-Web restored) | `ExternalOpenSecurityTests` |
 | B5 | Database and state files → ArchiveX | catalog rows, journal rows, restore marker, settings, data-version marker, smart filters | Parameterized SQL only; FTS text reduced to quoted terms; typed `System.Text.Json` (no polymorphic types); journal staging paths deleted only in the exact form ArchiveX creates; restore marker must name a regular `.db` in the backups folder; state files over 1 MiB are not parsed; newer schemas refused untouched (ADR-056) | `SearchTests`, `FilterQueryTests`, `PersistentInputSecurityTests`, `OwnedFolderSecurityTests.Recovery_…`, `…restore_marker…`, `JsonSettingsStoreTests` |
 | B6 | ArchiveX-owned folders ↔ other writers | junctions and files planted in `vault\…`, `cache\…`, `library\backups`, `library\preserved` | `OwnedDirectory`: real folders only below the anchor, folder chain pinned (no rename/replace while in use), delete/rename by handle with a final-path parent check | `OwnedDirectoryTests`, `OwnedFolderSecurityTests` |
@@ -52,8 +52,9 @@ features); physical theft of an unlocked machine. Encryption at rest is assessed
 | B8 | ArchiveX → diagnostic report | paths, names, hashes, secrets in error texts | Redacted by default (ADR-052, ADR-068): known roots → placeholders, nothing user-named below them, other paths → `<path>`, hashes → `<hash>`, user name → `<user>`, secrets always masked; written only where the user picks; never uploaded | `RedactionTests`, `DiagnosticsPrivacyTests`, `CleanupAndDiagnosticsTests` |
 | B9 | Environment → ArchiveX | `ARCHIVEX_DATA_DIR` | Validated by `PathPolicy`; an unusable value fails start-up instead of falling back to the real profile | — (documented; changing process environment in tests is global) |
 | B10 | Package → system | MSIX identity, capabilities | `runFullTrust` + `unvirtualizedResources` only; no protocol or file-type activation, no broad file-system capability, no elevation; development certificate local and non-exportable (ADR-057) | `ReleaseConfigurationTests` |
+| B11 | Decoder worker → ArchiveX (Phase 13.1) | every byte the worker sends back (it may be compromised) | Private anonymous pipes (no named endpoint), Hello with protocol version and process id, framed protocol with fixed limits, closed operation set, fixed DTO types, every picture checked (edge, pixels, exact length, total), text cleaned again, category decided by ArchiveX; any violation ends the worker | `WorkerContainmentTests`, `IsolatedProviderTests` |
 
-There is **no** network code, local IPC (pipes, sockets, COM servers), URI handler, command-line parsing, plugin loading or
+There is **no** network code, local IPC (pipes, sockets, COM servers) other than the private anonymous pipes to ArchiveX's own decoder worker (B11), URI handler, command-line parsing, plugin loading or
 dynamic code execution in ArchiveX (verified by search for the relevant APIs in Phase 9).
 
 ## 4. STRIDE summary
@@ -153,9 +154,12 @@ encryption is deferred with a design sketch and its costs in ADR-072. Incomplete
 
 ## 9. Residual risks and limitations (accepted, documented)
 
-1. **In-process decoders** (WIC, Windows.Data.Pdf, Media Foundation, shell property handlers): a codec bug can crash or, in the
-   worst case, compromise the ArchiveX process. Mitigated by limits and timeouts. Isolation (ADR-073) was planned for Phase 13 but
-   is **not** implemented (ADR-097); since Phase 13 the background media analysis also decodes every media file in-process.
+1. **Decoders.** Since Phase 13.1 WIC, Windows.Data.Pdf, Media Foundation and shell property handlers run for previews, thumbnails,
+   facts and media analysis in the restricted decoder worker (§15, ADR-097 as updated, ADR-099). Remaining: (1.1) the worker runs at Low integrity
+   in a job without child processes, but it can still **read** files the user can read (no AppContainer, ADR-101), so code
+   execution in the worker could read and, through the pipe, try to confuse ArchiveX (B11 validates every answer); (1.2) user-started
+   playback (Media Foundation, `MediaPlayerElement`) still parses the original file inside ArchiveX (ADR-102); (1.3) on a
+   system where Windows refuses the low-integrity token the worker runs at the user's level (recorded, still in the job).
 2. **Launch block list**: an unusual extension with a code-running handler that neither the list nor `AssocIsDangerous`
    knows could still be launched after a click. Windows SmartScreen and the handler's own protections remain. The independent
    audit probed `AssocIsDangerous` on Windows 11 and added the types neither side refused that connect to, or run commands
@@ -257,4 +261,25 @@ trusted because of when it runs:
   shown. Regression tests: `AnimationLimitTests` (a 60,000² second frame; a 65,000² canvas). The effect inside XAML of the old
   behaviour was not reproduced in the real app, so the original impact remains unmeasured.
 - **Privacy of results**: see PRIVACY §2b — coordinates only after opt-in, never in logs, job errors or diagnostic reports.
-- **Residual**: no decoder isolation (§9 item 1, ADR-097); Media Foundation and WIC run with the user's rights inside ArchiveX.
+- **Residual**: since Phase 13.1 analysis decodes in the restricted worker (§15); see §9 item 1 for what remains.
+
+## 15. Decoder worker (Phase 13.1)
+Design and limits: [MEDIA_WORKER.md](MEDIA_WORKER.md). Security review of the change:
+
+| Threat | Control | Evidence |
+| --- | --- | --- |
+| Hostile file crashes or hangs a codec | Codec runs in `ArchiveX.MediaWorker.exe`; crash → request fails, file recorded *Damaged/decoder-crashed*; hang → worker ended at deadline + 5 s | `A_crashing_worker_…`, `A_hanging_worker_…`, `A_decoder_crash_during_analysis_…`, `A_decoder_that_hangs_on_a_thumbnail_…` |
+| Codec memory exhaustion | Job per-process commit limit 1.5 GiB; worker dies, ArchiveX unaffected | `The_memory_limit_stops_…` |
+| Restart storm from a folder of hostile files | Breaker: 6 failures/60 s → 30 s pause, no new workers while paused | `Repeated_failures_pause_decoding_…` |
+| Compromised worker writes to user files / starts programs | Low integrity (no write-up), child-process policy, job active-process limit | `The_worker_runs_at_low_integrity_…` (token RID, write denied, `whoami.exe` refused) |
+| Compromised worker reads user files | **Not prevented** (no AppContainer; ADR-101) | residual §9 1.1 |
+| Compromised worker attacks ArchiveX through the pipe | B11: framed, bounded, closed operation set, request ids, fixed DTOs, picture checks, text re-cleaned, enum ranges; violation ends the worker | protocol-violation theory (9 cases), `An_unknown_operation_…` |
+| Another process impersonates or connects to the worker | Anonymous pipes only, handles inherited by explicit list, Hello with process id | by construction |
+| Worker binary swapped (planted DLL/exe) | Executable resolved next to ArchiveX (MSIX: read-only `WindowsApps`); refused if it is a reparse point; `ImageLoadNoRemote`, extension points disabled | `AcquireAsync` check |
+| Path/handle confusion (TOCTOU) | ArchiveX opens with `OPEN_REPARSE_POINT`, refuses links, offline and recall files; worker gets a read-only duplicate; shell path operations re-check the handle's final path; size/time re-checked after the answer | `A_file_replaced_by_a_link_…` (skipped without symlink privilege), `An_offline_cloud_placeholder_…`, `A_file_changed_since_…` |
+| Orphaned workers after an ArchiveX crash | `KILL_ON_JOB_CLOSE` | `Disposing_the_pool_ends_every_worker` |
+| Debugger/profiler attach to the worker via .NET diagnostics | `DOTNET_EnableDiagnostics=0` in a minimal environment | environment report test |
+| Test host shipped by mistake | Not referenced by the app; package check forbids `ArchiveX.MediaWorker.TestHost*` | `Test-ArchiveXPackage.ps1` |
+| Privacy | Logs and statistics carry no paths or names; the worker has no network code and no database | code review, `ArchitectureTests` |
+
+No new finding of severity medium or higher remained open after the review; the residual items are §9 1.1–1.3.

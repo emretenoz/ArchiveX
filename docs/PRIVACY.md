@@ -94,3 +94,11 @@ update of this document and explicit user action.
   diagnostic reports (the diagnostics code does not read `MediaInfo`; a test checks both redacted and detailed exports).
 - Database backups and preserved databases made while media records exist contain them (including stored coordinates); delete old
   backups if they must not keep them.
+
+## 2c. Decoder worker (Phase 13.1, ADR-099)
+- Image, audio, video and PDF decoding runs in `ArchiveX.MediaWorker.exe`, a helper process ArchiveX starts on this PC and ends
+  when it is idle or when ArchiveX closes. It receives a read-only handle to the file being shown or analysed, its path and type,
+  and — for an encrypted PDF the user unlocked — the password, in memory only, over a private pipe. It has no network code, no
+  database and no settings, writes no files of its own (Windows' shell may use its own thumbnail cache, as before) and keeps
+  nothing after a request.
+- Worker failures are logged as events only ("a decoder worker ended unexpectedly"), never with paths, names or passwords.

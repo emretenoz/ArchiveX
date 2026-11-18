@@ -519,9 +519,9 @@ search section. Optional: search history.
 ---
 
 ## Phase 13 — Media intelligence (non-AI)
-Status: `[~]` implemented on branch `phase-13-media-intelligence` (2026-11-18), **not pushed or merged**; decoder isolation (ADR-073) not done
-(ADR-097). Details: `docs/MEDIA_INTELLIGENCE.md`, ADR-091…098, `docs/PERFORMANCE.md` §16, `docs/PROGRESS.md`. Not done: decoder worker
-process, video poster frames for vault copies, list/grid duration badges, MKV/ASF/HEIF-EXIF tags, map display (optional).
+Status: `[x]` implemented on branch `phase-13-media-intelligence` (2026-11-18); decoder isolation completed in **Phase 13.1** on branch
+`phase-13-1-decoder-isolation` (2026-11-19, ADR-099…103, `docs/MEDIA_WORKER.md`, PERFORMANCE §17). **Neither branch is pushed or merged.**
+Details: `docs/MEDIA_INTELLIGENCE.md`, ADR-091…098, `docs/PERFORMANCE.md` §16, `docs/PROGRESS.md`. Not done: video poster frames for vault copies, list/grid duration badges, MKV/ASF/HEIF-EXIF tags, map display (optional).
 
 **Objective.** Understand media better with deterministic local processing only. **This phase is explicitly non-AI.**
 
@@ -559,7 +559,12 @@ excluded from exports unless the user opts in. New facts are additive.
 - [x] Caches stay within configured limits; extraction throughput at 100k media items documented — 334 files/s first analysis,
       3,021 files/s unchanged re-run at 100k (PERFORMANCE §16.1); no new cache (thumbnail cache unchanged, generator v2); peak 219 MiB
 - [x] No AI component, model file or inference dependency is added (dependency review) — DEPENDENCIES: no package added
-- [ ] Decoder isolation (in scope "if accepted by the Phase 9 decision"; ADR-073 accepted it) — **not implemented**, ADR-097
+- [x] Decoder isolation (in scope "if accepted by the Phase 9 decision"; ADR-073 accepted it) — Phase 13.1: images, audio/video,
+      covers, GIF frames, PDF and media analysis decode in `ArchiveX.MediaWorker.exe` (Low integrity, job object, no child processes,
+      handle passing, bounded protocol; ADR-099…103); verified with real processes (`WorkerContainmentTests`, `IsolatedProviderTests`,
+      `IsolatedPdfPreviewTests`) and in the real app (unpackaged build). Remaining by decision: user-started playback in-process
+      (ADR-102), no AppContainer (ADR-101). Not exercised: the worker inside an installed MSIX (installing was out of scope; the
+      package contents are verified by `Test-ArchiveXPackage.ps1`)
 
 **Required tests.** Extractor tests per format with synthetic files; similarity tests; corrupt-media corpus; limit and
 cancellation tests; benchmark at 100k items.

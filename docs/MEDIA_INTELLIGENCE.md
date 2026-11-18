@@ -63,7 +63,8 @@ impossible counts are refused, text is clipped to 256 characters with control ch
 is parsed with DTDs prohibited and no resolver. Pixels and streams are decoded only by Windows (WIC, Media Foundation) with the
 Phase 5 limits: files over 512 MiB and images declaring over 300 megapixels are refused **before** decoding; fingerprints use a
 32×32 downsampled decode; 20 s per file; the file is opened once, read-only with full sharing; if its size or time changed during
-the read, nothing is recorded (the item is tried again). The worker process of ADR-073 is **not** implemented (ADR-097).
+the read, nothing is recorded (the item is tried again). Since Phase 13.1 all of this runs inside the restricted decoder worker (ADR-099, docs/MEDIA_WORKER.md); a decoder crash
+records the file as damaged ("decoder-crashed") and ends only the worker.
 
 ## 5. Perceptual fingerprints and similarity (ADR-093)
 - 32×32 luma (oriented, sRGB, transparency over white) → **pHash** (8×8 lowest DCT frequencies vs. their median) and **dHash**
@@ -135,7 +136,7 @@ No package was added. Readers are ArchiveX code; decoding uses Windows component
 Foundation). No AI component, model file or inference dependency exists (checked: `Directory.Packages.props` unchanged).
 
 ## 12. Known limitations
-- No decoder isolation process (ADR-073 deferred again, ADR-097): a Windows codec bug could still crash ArchiveX during analysis.
+- Decoder isolation: done in Phase 13.1 (ADR-099); the worker can still read the user's files (no AppContainer, ADR-101).
 - No video poster frames for vault copies (shell frames for referenced files only, as before); no scene analysis.
 - MKV/WebM and ASF tags, HEIF EXIF, compressed PNG XMP and XMP sidecar files are not read.
 - No duration/dimension badges in list and grid rows yet (facts are in the details pane and searchable).
