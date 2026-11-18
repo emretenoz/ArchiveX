@@ -18,6 +18,9 @@ public static class MediaGrouping
     /// <summary>Visual groups are not computed above this many fingerprints (memory and time bound).</summary>
     public const int MaxFingerprints = 2_000_000;
 
+    /// <summary>At most this many members of one band bucket are compared with a new picture (bounded work on skewed data).</summary>
+    public const int MaxBucketComparisons = 256;
+
     public static IReadOnlyList<MediaGroupChange> Compute(
         IReadOnlyList<MediaGroupInput> inputs, IReadOnlyDictionary<long, (long? Visual, long? Burst)> current, CancellationToken cancellationToken = default)
     {
@@ -55,72 +58,96 @@ public static class MediaGrouping
             return result;
         }
 
-        var parent = new int[items.Length];
-        for (var i = 0; i < parent.Length; i++)
+        var n = items.Length;
+        var p = new ulong[n];
+        var d = new ulong[n];
+        var hasD = new bool[n];
+        for (var i = 0; i < n; i++)
+        {
+            p[i] = items[i].PerceptualHash!.Value;
+            hasD[i] = items[i].DifferenceHash is not null;
+            d[i] = items[i].DifferenceHash ?? 0;
+        }
+
+        // Four 16-bit band indexes in compressed form: for each band value, the members in ascending index order.
+        var starts = new int[4][];
+        var members = new int[4][];
+        for (var b = 0; b < 4; b++)
+        {
+            var count = new int[65537];
+            for (var i = 0; i < n; i++)
+            {
+                count[PerceptualHash.Band(p[i], b) + 1]++;
+            }
+
+            for (var v = 0; v < 65536; v++)
+            {
+                count[v + 1] += count[v];
+            }
+
+            var fill = (int[])count.Clone();
+            var list = new int[n];
+            for (var i = 0; i < n; i++)
+            {
+                list[fill[PerceptualHash.Band(p[i], b)]++] = i;
+            }
+
+            starts[b] = count;
+            members[b] = list;
+        }
+
+        var parent = new int[n];
+        for (var i = 0; i < n; i++)
         {
             parent[i] = i;
         }
 
-        var buckets = new Dictionary<int, List<int>>[4];
-        for (var b = 0; b < 4; b++)
-        {
-            buckets[b] = [];
-        }
-
-        for (var i = 0; i < items.Length; i++)
+        var probes = new int[137];
+        for (var i = 0; i < n; i++)
         {
             if ((i & 1023) == 0)
             {
                 cancellationToken.ThrowIfCancellationRequested();
             }
 
-            var hash = items[i].PerceptualHash!.Value;
+            var hash = p[i];
             for (var b = 0; b < 4; b++)
             {
-                foreach (var probe in PerceptualHash.BandNeighbors(PerceptualHash.Band(hash, b)))
+                FillNeighbors(PerceptualHash.Band(hash, b), probes);
+                var bandStarts = starts[b];
+                var bandMembers = members[b];
+                foreach (var value in probes)
                 {
-                    if (!buckets[b].TryGetValue(probe, out var members))
+                    // Only earlier pictures (j < i): each pair is examined once. A crowded band value (many pictures sharing it, e.g.
+                    // near-black frames) is compared with its newest earlier members only — bounded work; pairs beyond the cap may be
+                    // missed (documented).
+                    var lo = bandStarts[value];
+                    var hi = LowerBound(bandMembers, lo, bandStarts[value + 1], i);
+                    for (var k = hi - 1; k >= lo && k >= hi - MaxBucketComparisons; k--)
                     {
-                        continue;
-                    }
-
-                    foreach (var j in members)
-                    {
-                        if (Find(parent, i) != Find(parent, j)
-                            && PerceptualHash.AreSimilar(hash, items[j].PerceptualHash!.Value, items[i].DifferenceHash, items[j].DifferenceHash))
+                        var j = bandMembers[k];
+                        if (System.Numerics.BitOperations.PopCount(hash ^ p[j]) <= PerceptualHash.SimilarPerceptualDistance
+                            && (!hasD[i] || !hasD[j] || System.Numerics.BitOperations.PopCount(d[i] ^ d[j]) <= PerceptualHash.SimilarDifferenceDistance))
                         {
                             Union(parent, i, j);
                         }
                     }
                 }
             }
-
-            for (var b = 0; b < 4; b++)
-            {
-                var band = PerceptualHash.Band(hash, b);
-                if (!buckets[b].TryGetValue(band, out var list))
-                {
-                    buckets[b][band] = list = [];
-                }
-
-                list.Add(i);
-            }
         }
 
         // Group value = smallest row of the component (items are sorted by row, so the smallest index).
-        var smallest = new Dictionary<int, int>();
-        var sizes = new Dictionary<int, int>();
-        for (var i = 0; i < items.Length; i++)
+        var smallest = new int[n];
+        var sizes = new int[n];
+        Array.Fill(smallest, int.MaxValue);
+        for (var i = 0; i < n; i++)
         {
             var root = Find(parent, i);
-            sizes[root] = sizes.GetValueOrDefault(root) + 1;
-            if (!smallest.TryGetValue(root, out var s) || i < s)
-            {
-                smallest[root] = i;
-            }
+            sizes[root]++;
+            smallest[root] = Math.Min(smallest[root], i);
         }
 
-        for (var i = 0; i < items.Length; i++)
+        for (var i = 0; i < n; i++)
         {
             var root = Find(parent, i);
             if (sizes[root] >= 2)
@@ -130,6 +157,43 @@ public static class MediaGrouping
         }
 
         return result;
+    }
+
+    private static void FillNeighbors(int value, int[] target)
+    {
+        var k = 0;
+        target[k++] = value;
+        for (var a = 0; a < 16; a++)
+        {
+            target[k++] = value ^ (1 << a);
+        }
+
+        for (var a = 0; a < 16; a++)
+        {
+            for (var c = a + 1; c < 16; c++)
+            {
+                target[k++] = value ^ (1 << a) ^ (1 << c);
+            }
+        }
+    }
+
+    /// <summary>First position in <paramref name="list"/>[lo, hi) whose value is ≥ <paramref name="value"/> (the list is ascending).</summary>
+    private static int LowerBound(int[] list, int lo, int hi, int value)
+    {
+        while (lo < hi)
+        {
+            var mid = (lo + hi) >>> 1;
+            if (list[mid] < value)
+            {
+                lo = mid + 1;
+            }
+            else
+            {
+                hi = mid;
+            }
+        }
+
+        return lo;
     }
 
     /// <summary>Row → burst value for every picture in a burst of two or more.</summary>

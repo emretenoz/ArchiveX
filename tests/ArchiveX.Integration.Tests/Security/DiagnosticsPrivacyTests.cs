@@ -48,6 +48,39 @@ public class DiagnosticsPrivacyTests
         Assert.Contains("<hash>", report, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Embedded_media_metadata_never_reaches_diagnostic_reports()
+    {
+        // Phase 13: coordinates (stored after opting in), camera, tags and keywords live in MediaInfo; neither export reads it.
+        using var lib = await CreateAsync();
+        var item = await lib.AddReferencedAsync("tatil.jpg");
+        var media = lib.Get<ArchiveX.Application.Media.IMediaCatalog>();
+        await media.SetStoresLocationsAsync(true, Ct);
+        await media.SaveAsync([new ArchiveX.Application.Media.MediaResult(item.Id, "m1|x", new ArchiveX.Application.Media.MediaAnalysis
+        {
+            State = ArchiveX.Domain.Media.MediaAnalysisState.Analyzed,
+            CameraMake = "GizliKameraMarkası",
+            CameraModel = "SeriNo-998877",
+            Title = "Ev adresim",
+            Artist = "Kişisel Ad Soyad",
+            Keywords = ["özelanahtar"],
+            Location = new ArchiveX.Application.Media.GeoPosition(41.0123456, 29.0654321, 77),
+        })], Ct);
+        var diagnostics = lib.Get<DiagnosticsService>();
+
+        foreach (var options in new[] { new DiagnosticExportOptions(), new DiagnosticExportOptions { IncludeAbsolutePaths = true } })
+        {
+            var report = DecodedJson(await diagnostics.BuildReportAsync(options, Ct));
+            foreach (var leak in new[] { "GizliKamera", "SeriNo", "Ev adresim", "Kişisel Ad", "özelanahtar", "41.0123", "29.0654" })
+            {
+                Assert.DoesNotContain(leak, report, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+
+        var source = File.ReadAllText(Path.Combine(RepositoryLayout.Root, "src", "ArchiveX.Application", "Diagnostics", "DiagnosticsService.cs"));
+        Assert.DoesNotContain("MediaInfo", source, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(@"\\.\C:\report.json")]
     [InlineData(@"C:\folder\report.json:stream")]

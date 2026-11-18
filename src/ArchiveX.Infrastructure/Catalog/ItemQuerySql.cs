@@ -416,11 +416,29 @@ internal sealed class ItemQuerySql
             Domain.Search.SearchExpressionKind.All => where.Children,
             _ => [],
         };
+        // Phase 13: the top-level media terms together (a range is two terms; each half alone matches far more rows) drive the query
+        // like a full-text match when their combined match set is small (index-bounded count, SearchExpressionSql.SmallMediaSet).
+        var media = parts.Where(p => p.Term is { } m && SearchExpressionSql.IsMedia(m) && !SearchExpressionSql.IsPending(m)).Select(p => p.Term!).ToArray();
+        if (media.Length > 0 && _context.IsSmallMediaSet(media, _now))
+        {
+            return "SELECT m.item_id FROM MediaInfo m WHERE " + string.Join(" AND ", media.Select(t => "(" + SearchExpressionSql.MediaCondition(t, _now, value =>
+            {
+                var name = "$dx" + _parameters.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                _parameters.Add((name, value));
+                return name;
+            }) + ")"));
+        }
+
         foreach (var part in parts)
         {
             if (part.Term is not { } t)
             {
                 continue;
+            }
+
+            if (SearchExpressionSql.IsPending(t) && _context.IsSmallMediaSet(t, _now))
+            {
+                return SearchExpressionSql.PendingSet();
             }
 
             switch (t.Field)

@@ -144,6 +144,64 @@ public class MediaCatalogTests
     }
 
     [Fact]
+    public async Task Small_set_and_per_row_probe_forms_return_the_same_items()
+    {
+        // The catalog picks the form by an index-bounded count (≤ 50,000 → id set / driver, otherwise a per-row probe). Small test
+        // libraries always take the first form; compiling without database facts forces the probe form. Both must agree.
+        using var lib = await TestLibrary.CreateAsync();
+        var media = lib.Get<IMediaCatalog>();
+        var rng = new Random(5);
+        for (var i = 0; i < 60; i++)
+        {
+            var item = await lib.AddReferencedAsync($"m{i:00}.{(i % 3 == 0 ? "mp3" : "jpg")}");
+            if (i % 7 == 6)
+            {
+                continue; // pending
+            }
+
+            await media.SaveAsync([new MediaResult(item.Id, "s", i % 3 == 0
+                ? new MediaAnalysis { State = MediaAnalysisState.Analyzed, Category = MediaCategory.Audio, Duration = TimeSpan.FromSeconds(rng.Next(30, 400)), Artist = "Sanatçı " + (i % 4) }
+                : Photo(rng.Next(100, 5000), rng.Next(100, 5000), "Cam " + (i % 5), new DateTime(2024, 1 + i % 12, 1 + i % 27), (ulong)rng.NextInt64()))], Ct);
+        }
+
+        foreach (var text in new[] { "width>=2000", "orientation:portrait -camera:\"cam 1\"", "taken:2024-03..2024-07 OR duration>2m", "artist:sanatci media:analyzed", "media:pending", "-media:pending type:image", "similar:no burst:no" })
+        {
+            var q = new ItemQuery { Where = SearchSyntax.Parse(text, TimeZoneInfo.Utc).Expression, PageSize = 500 };
+            var expected = (await lib.Catalog.QueryItemsAsync(q, Ct)).Items.Select(i => i.Id).Order().ToArray();
+            var (pageSql, pageParams, _, _) = ArchiveX.Infrastructure.Catalog.SqliteLibraryCatalog.BuildPageSql(q, lib.Clock.UtcNow);
+            var (countSql, countParams) = ArchiveX.Infrastructure.Catalog.SqliteLibraryCatalog.BuildCountSql(q, lib.Clock.UtcNow);
+            Assert.Contains("EXISTS (SELECT 1 FROM MediaInfo m WHERE m.item_id = i.id", pageSql + text, StringComparison.Ordinal);
+            using var c = lib.Connections.Open();
+            var probed = new List<Guid>();
+            using (var cmd = c.CreateCommand())
+            {
+                cmd.CommandText = pageSql;
+                foreach (var (n, v) in pageParams)
+                {
+                    cmd.Parameters.AddWithValue(n, v ?? DBNull.Value);
+                }
+
+                using var r = cmd.ExecuteReader();
+                while (r.Read())
+                {
+                    probed.Add(Guid.Parse(r.GetString(r.GetOrdinal("id"))));
+                }
+            }
+
+            Assert.True(expected.SequenceEqual(probed.Order()), text);
+            Assert.Equal(expected.Length, await lib.Catalog.CountItemsAsync(q, Ct));
+            using var count = c.CreateCommand();
+            count.CommandText = countSql;
+            foreach (var (n, v) in countParams)
+            {
+                count.Parameters.AddWithValue(n, v ?? DBNull.Value);
+            }
+
+            Assert.Equal((long)expected.Length, (long)count.ExecuteScalar()!);
+        }
+    }
+
+    [Fact]
     public async Task Width_and_capture_conditions_are_answered_from_their_indexes()
     {
         using var lib = await TestLibrary.CreateAsync();

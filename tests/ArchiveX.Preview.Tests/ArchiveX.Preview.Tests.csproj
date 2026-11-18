@@ -8,6 +8,7 @@
     <ProjectReference Include="..\..\src\ArchiveX.Preview\ArchiveX.Preview.csproj" />
     <ProjectReference Include="..\..\src\ArchiveX.Infrastructure\ArchiveX.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\ArchiveX.Storage\ArchiveX.Storage.csproj" />
+    <ProjectReference Include="..\..\src\ArchiveX.Indexing\ArchiveX.Indexing.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\SupportDatabase\**\*.cs" Link="SupportDatabase\%(RecursiveDir)%(Filename)%(Extension)" />

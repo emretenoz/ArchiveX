@@ -163,11 +163,11 @@ public sealed class SqliteSimilarItemsService : ISimilarItemsService
         string Probes(int band) => "[" + string.Join(",", Application.Media.PerceptualHash.BandNeighbors(Application.Media.PerceptualHash.Band(phash, band))) + "]";
         var candidates = new Dictionary<Guid, (ulong P, ulong? D)>();
         using (var command = c.Command(null, """
-            SELECT item_id, phash, dhash FROM MediaInfo WHERE state = 0 AND item_id <> $self AND rowid IN (
-                SELECT rowid FROM MediaInfo INDEXED BY IX_MediaInfo_PBand0 WHERE pband0 IN (SELECT value FROM json_each($b0))
-                UNION SELECT rowid FROM MediaInfo INDEXED BY IX_MediaInfo_PBand1 WHERE pband1 IN (SELECT value FROM json_each($b1))
-                UNION SELECT rowid FROM MediaInfo INDEXED BY IX_MediaInfo_PBand2 WHERE pband2 IN (SELECT value FROM json_each($b2))
-                UNION SELECT rowid FROM MediaInfo INDEXED BY IX_MediaInfo_PBand3 WHERE pband3 IN (SELECT value FROM json_each($b3)))
+            SELECT item_id, phash, dhash FROM MediaInfo WHERE +state = 0 AND +item_id <> $self AND rowid IN (
+                SELECT rowid FROM (SELECT rowid FROM MediaInfo INDEXED BY IX_MediaInfo_PBand0 WHERE pband0 IN (SELECT value FROM json_each($b0)) LIMIT 1000)
+                UNION SELECT rowid FROM (SELECT rowid FROM MediaInfo INDEXED BY IX_MediaInfo_PBand1 WHERE pband1 IN (SELECT value FROM json_each($b1)) LIMIT 1000)
+                UNION SELECT rowid FROM (SELECT rowid FROM MediaInfo INDEXED BY IX_MediaInfo_PBand2 WHERE pband2 IN (SELECT value FROM json_each($b2)) LIMIT 1000)
+                UNION SELECT rowid FROM (SELECT rowid FROM MediaInfo INDEXED BY IX_MediaInfo_PBand3 WHERE pband3 IN (SELECT value FROM json_each($b3)) LIMIT 1000))
             LIMIT $limit
             """, ("$self", item.Id.ToDb()), ("$b0", Probes(0)), ("$b1", Probes(1)), ("$b2", Probes(2)), ("$b3", Probes(3)), ("$limit", CandidateLimit * 10)))
         using (var reader = command.ExecuteReader())

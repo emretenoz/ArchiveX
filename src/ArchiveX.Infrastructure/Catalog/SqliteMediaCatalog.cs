@@ -85,9 +85,9 @@ public sealed class SqliteMediaCatalog : IMediaCatalog
                 var list = new List<MediaCandidate>(limit);
                 using var command = c.Command(null, $"""
                     SELECT i.id, i.extension, m.stamp
-                    FROM LibraryItems i
+                    FROM LibraryItems i INDEXED BY sqlite_autoindex_LibraryItems_1
                     LEFT JOIN MediaInfo m ON m.item_id = i.id
-                    WHERE i.id > $after AND i.trashed_utc IS NULL AND i.extension IN ({MediaExtensionList})
+                    WHERE i.id > $after AND +i.trashed_utc IS NULL AND +i.extension IN ({MediaExtensionList})
                     ORDER BY i.id
                     LIMIT $limit
                     """, ("$after", after?.ToDb() ?? string.Empty), ("$limit", limit));
