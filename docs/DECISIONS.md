@@ -895,3 +895,36 @@ thumbnails re-encoded by ArchiveX's WIC encoder, and animated GIFs re-encoded by
 A worker that cannot be used (breaker open, start refused, executable missing) raises `MediaDecoderUnavailableException`: the job
 skips the file without recording anything. Thumbnails follow the existing negative-cache rules of the thumbnail service.
 **Consequences:** A folder of hostile files costs at most a few worker restarts before the breaker pauses decoding.
+
+### ADR-104 — Video poster frames from the stream (Media Foundation Source Reader)
+**Date:** 2026-11-20 · **Status:** Accepted (Phase 13.2)
+**Context:** Shell thumbnails need a file name with an extension; vault copies are named by their hash, so videos in the vault had no
+poster (Phase 5, ADR-098 did covers only). A named copy (MILESTONES workstream 3) would copy whole videos for one frame.
+**Decision:** The worker decodes a frame with the Media Foundation Source Reader over the handle ArchiveX opened
+(`MFCreateMFByteStreamOnStreamEx`, the detected MIME type as `MF_BYTESTREAM_CONTENT_TYPE`): RGB32 output, software only (DXVA off),
+first video stream only, frame size checked against the image limits before copying, at most 30 samples per position, the thumbnail
+time limit. Position 10 % of the duration (at most 30 s); a frame darker than mean luma 16 is replaced by the middle frame when there
+is one. Pixel aspect ratio and `MF_MT_VIDEO_ROTATION` (clockwise, as `tkhd`; verified against rotated test files) are applied, then
+WIC downsamples. Referenced copies keep the shell thumbnail; when the shell has only a type icon the frame is decoded instead.
+Thumbnail generator version 3 (earlier "not supported" entries are not reused).
+**Consequences:** No copy, no file name, no shell for vault videos; the decoder is the same Media Foundation code that already reads
+facts in the worker. Videos whose codec Windows lacks still have no poster (reported as not supported).
+
+### ADR-105 — Duration and size badges come from stored analysis only
+**Date:** 2026-11-20 · **Status:** Accepted (Phase 13.2)
+**Decision:** List and grid rows show the duration (audio, video) or the pixel size (pictures) of items whose stored media analysis
+state is *Analyzed*. One indexed lookup per loaded page (`IMediaCatalog.GetBadgesAsync`, ≤ 500 ids); no file is opened for a badge.
+A failing lookup costs only the badges (logged at debug level). Rows loaded before an analysis finished show their badge after the
+next list refresh (no live update).
+**Consequences:** Badges never disagree with search (`duration:`, `width:`), which reads the same values.
+
+### ADR-106 — More container metadata: Matroska/WebM, ASF, HEIF items
+**Date:** 2026-11-20 · **Status:** Accepted (Phase 13.2)
+**Decision:** Three more bounded managed walkers (same rules as ADR-092: bounds-checked, ≤ 1 MiB per block, entry budget, text
+clipped): Matroska `Info`/`Tracks`/`Tags` (Tags after the clusters through the `SeekHead`, clusters skipped by size, an unknown-size
+cluster ends the walk); ASF header objects (File/Stream Properties, Content Description, Extended Content Description; dates and
+durations ignored while the broadcast flag is set); HEIF/AVIF `meta` items (`iinf`/`iloc`, file offsets or `idat`) handed to the
+existing EXIF and XMP readers. Container dates (Matroska `DateUTC`, ASF creation date) are recorded as container UTC; `WM/Picture`
+only sets "has a cover".
+**Consequences:** HEIC photos without the HEIF extension installed still get capture time, camera and location (pixels and
+fingerprints still need the codec). They run in the worker like every other reader.

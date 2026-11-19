@@ -49,6 +49,14 @@ public sealed partial class ItemRow : ObservableObject
 
     public bool ShowKindGlyph => Thumbnail is null;
 
+    /// <summary>Phase 13.2: duration (audio, video) or dimensions (pictures) from the stored media analysis; empty when none.</summary>
+    public string BadgeText { get; init; } = string.Empty;
+
+    public bool HasBadge => BadgeText.Length > 0;
+
+    /// <summary>The badge as a suffix for the list row's second line (" · 1:23"), or empty.</summary>
+    public string BadgeSuffix => HasBadge ? " · " + BadgeText : string.Empty;
+
     private CancellationTokenSource? _thumbnailCts;
 
     /// <summary>Starts a thumbnail request for this row, cancelling any earlier one.</summary>
@@ -69,12 +77,13 @@ public sealed partial class ItemRow : ObservableObject
         ThumbnailIsStale = false;
     }
 
-    public static ItemRow From(LibraryItem item, ILocalizer l)
+    public static ItemRow From(LibraryItem item, ILocalizer l, ArchiveX.Application.Media.MediaBadge? badge = null)
     {
         ArgumentNullException.ThrowIfNull(item);
         var culture = CultureInfo.CurrentCulture;
         return new ItemRow
         {
+            BadgeText = Badge(badge, culture),
             Id = item.Id,
             Name = UntrustedText.ForDisplay(item.DisplayName), // Phase 9: bidi/control characters shown, never applied
             KindGlyph = Labels.KindGlyph(item.Extension),
@@ -87,6 +96,26 @@ public sealed partial class ItemRow : ObservableObject
             Availability = item.Availability,
             IsFavorite = item.IsFavorite,
         };
+    }
+
+    /// <summary>"1:23", "1:02:03" for timed media; "4032×3024" for pictures; empty when nothing was recorded or analysis failed.</summary>
+    public static string Badge(ArchiveX.Application.Media.MediaBadge? badge, CultureInfo culture)
+    {
+        if (badge is null || badge.State != ArchiveX.Domain.Media.MediaAnalysisState.Analyzed)
+        {
+            return string.Empty;
+        }
+
+        if (badge.Duration is { } d && d > TimeSpan.Zero && d < TimeSpan.FromDays(100))
+        {
+            var seconds = (long)Math.Floor(d.TotalSeconds);
+            var (h, m, s) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
+            return h > 0
+                ? string.Create(culture, $"{h}:{m:00}:{s:00}")
+                : string.Create(culture, $"{m}:{s:00}");
+        }
+
+        return badge is { Width: > 0 and var w, Height: > 0 and var hh } ? string.Create(culture, $"{w}×{hh}") : string.Empty;
     }
 }
 

@@ -561,3 +561,21 @@ ArchiveX drops for thumbnails (389 KiB vs 1.6–20 MiB per thumbnail) because de
 Analysis is faster through the worker because decoding no longer competes with ArchiveX's own garbage collector and the analysis
 job's parallelism maps onto separate processes. No regression was accepted; PDF sessions now load the document once per rendered
 page (the 1,500-page test document still opens and renders its last page within the 10 s test bound).
+
+## 18. Phase 13.2 (poster frames, badges, container tags)
+
+Measured 2026-11-20 (`VideoPosterMeasurements`, Debug build, 32 logical CPUs). Synthetic 1920×1080 H.264 MP4, 20 s, written by the
+Windows encoder; 10 runs each after one warm-up request.
+
+| Poster frame | p50 ms | max ms |
+| --- | ---: | ---: |
+| Vault copy (Source Reader), worker, 96 px | 48.0 | 50.6 |
+| Vault copy (Source Reader), worker, 256 px | 49.6 | 51.0 |
+| Vault copy (Source Reader), in-process, 256 px | 49.0 | 114.1 |
+| Referenced copy (shell thumbnail), worker, 256 px | 5.0 | 232.2 (first call; the shell keeps its own cache) |
+
+A poster frame is made once per content identity and size and then served from the thumbnail cache like every other thumbnail
+(generator version 3 invalidates the earlier entries once). Badges cost one indexed `MediaInfo` lookup per loaded page of 200 rows
+(primary-key lookups by item id); its cost was **not measured** separately in this phase. The container
+readers read at most the header object (ASF), the `meta` box (HEIF) or the Info/Tracks/Tags elements (Matroska, ≤ 1 MiB each);
+clusters and media data are skipped by size.

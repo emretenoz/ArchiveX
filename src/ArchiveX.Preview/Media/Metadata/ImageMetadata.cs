@@ -78,6 +78,9 @@ internal static class ImageMetadata
             case ContentFormat.Tiff:
                 ExifReader.Read(file.ReadUpTo(0, MaxTiffBytes), b);
                 break;
+            case ContentFormat.Heif:
+                HeifMetadata.Read(file, b); // Phase 13.2: EXIF/XMP items (HEIC, AVIF)
+                break;
             case ContentFormat.Gif:
                 var gif = file.ReadUpTo(0, 13);
                 if (gif.Length == 13 && (gif[10] & 0x80) != 0)

@@ -56,6 +56,16 @@ public class MediaWalkFixture
             Box("trak", Tkhd(90, 1920, 1080), Box("mdia", Hdlr("vide"))),
             QuickTimeMeta(("com.apple.quicktime.creationdate", "2022-07-15T10:30:00+0300"), ("com.apple.quicktime.location.ISO6709", "+38.4237+027.1428/"))));
 
+        // Phase 13.2: a real (encoded) video, a tagged Matroska container and a HEIC with EXIF; the same video also goes to the vault.
+        var realVideo = await SyntheticVideo.WriteAsync(Path.Combine(files, "gercek-klip.mp4"), wmv: false,
+            (SyntheticVideo.Black, TimeSpan.FromSeconds(1)), (SyntheticVideo.Teal, TimeSpan.FromSeconds(9)));
+        Put("etiketli.mkv", ContainerFixtures.Matroska(
+            ContainerFixtures.El(0x1549A966, ContainerFixtures.Float(0x4489, 125_000), ContainerFixtures.Date(0x4461, new DateTime(2023, 8, 14, 18, 30, 5, DateTimeKind.Utc))),
+            ContainerFixtures.El(0x1654AE6B, ContainerFixtures.VideoTrack("V_VP9", 1280, 720)),
+            ContainerFixtures.El(0x1254C367, ContainerFixtures.TagAt(50, ContainerFixtures.SimpleTag("TITLE", "Kapadokya"), ContainerFixtures.SimpleTag("ARTIST", "Gezi Ekibi"))),
+            tagsAfterClusters: true));
+        Put("telefon.heic", ContainerFixtures.Heif(CameraExif(taken: "2024:06:02 08:15:00", offset: "+03:00", make: "Telefon", model: "X1")));
+
         var paths = new AppPaths(Path.Combine(root, "data"));
         paths.EnsureDirectories();
         var services = new ServiceCollection();
@@ -73,6 +83,9 @@ public class MediaWalkFixture
             var vaultPhoto = Synthetic.Write(Path.Combine(originals, "kasadaki-foto.jpg"), await PhotoFixtures.JpegAsync(70));
             await importer.ImportAsync(new ImportRequest(vaultSong), null, ct);
             await importer.ImportAsync(new ImportRequest(vaultPhoto), null, ct);
+            var vaultVideo = await SyntheticVideo.WriteAsync(Path.Combine(originals, "kasadaki-video.mp4"), wmv: false,
+                (SyntheticVideo.Black, TimeSpan.FromSeconds(1)), (Windows.UI.Color.FromArgb(255, 230, 120, 30), TimeSpan.FromSeconds(14)));
+            await importer.ImportAsync(new ImportRequest(vaultVideo), null, ct);
         }
 
         SqliteConnection.ClearAllPools();

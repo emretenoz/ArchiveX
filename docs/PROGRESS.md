@@ -1331,3 +1331,49 @@ security review `docs/SECURITY.md` §15.
 ### Next recommended step
 Owner review of `phase-13-media-intelligence` and `phase-13-1-decoder-isolation`; a signed dev install to check the worker in the
 MSIX; then Phase 14.
+
+## 2026-11-20 — Milestone: Phase 13.2 (Media completion)
+
+Branch `phase-13-2-media-completion` from `main` `01c1e23` (Phase 13 + 13.1 merged). **Not pushed, not merged, nothing published or
+installed.** Decisions ADR-104 … ADR-106; numbers `docs/PERFORMANCE.md` §18; security notes `docs/SECURITY.md` §14.
+
+### What was built
+- **Video poster frames for every copy** (ADR-104): `VideoFrames` decodes one frame with the Media Foundation Source Reader over the
+  handle ArchiveX opened — vault copies (named by hash) now get posters; referenced copies keep the shell thumbnail and fall back to a
+  decoded frame when the shell has only an icon. 10 % in (≤ 30 s), dark frames replaced by the middle one, pixel aspect ratio and
+  rotation applied; runs in the decoder worker. Thumbnail generator version 3.
+- **Duration/size badges** on list rows (second line) and grid tiles (corner) from stored analysis (ADR-105; `GetBadgesAsync`, which
+  existed since Phase 13 but was not used by the UI).
+- **Container metadata** (ADR-106): Matroska/WebM (`MatroskaTags`), ASF (`AsfTags`), EXIF/XMP items inside HEIF/AVIF (`HeifMetadata`).
+- **Bug fix found in the real-app walk**: an image bound through an x:Bind function (`Ui.Image(...)`) kept the previous picture when
+  the new value was null — details pane after selecting an item without a thumbnail, recycled list/grid rows, preview poster. The
+  generated code skips the function call for a null argument. All six image bindings now use `ImageSourceConverter`;
+  `XamlBindingRulesTests` forbids the old pattern. Pre-existing since Phase 11; more visible now that more items have pictures.
+
+### Tests
+New: `VideoPosterTests` (15: in-process and worker, MP4 and WMV vault copies, dark leader, all-dark video, rotation 0/90/180/270
+against the `tkhd` matrix, damaged videos in the worker, cancellation), `ContainerTagTests` (30: Matroska with Tags before/after the
+clusters through the SeekHead, album-level titles, WebM with unknown sizes, 6 hostile Matroska, ASF tags/duration/date/broadcast,
+6 hostile ASF, a real encoder-written WMV, HEIF EXIF from file offsets and `idat`, AVIF without the "Exif" prefix, HEIF XMP,
+6 hostile HEIF, worker = in-process), `MediaBadgeTests` (11), `XamlBindingRulesTests` (1), `VideoPosterMeasurements` (1).
+Real videos are written by the Windows encoders in the test (`SyntheticVideo`, solid colours / a still picture); machines without
+Media Foundation encoders skip those tests.
+
+### Verification
+- Full suite (Debug, `dotnet test --solution ArchiveX.sln`, 2026-11-20): **1,466 tests, 1,431 passed, 0 failed, 35 skipped** (opt-in
+  benchmarks/seeds and symbolic-link tests, as before). Solution build: 0 warnings, 0 errors. Release build and MSIX not re-run in this phase.
+- Real app (Debug x64, unpackaged, isolated synthetic data `%TEMP%\ArchiveX.Phase132.walk` seeded by `MediaWalkFixture`, UIA
+  select/toggle only, window-only captures): list rows show `0:15`, `0:10`, `2:05`, `1:35`, `640×480`, … and nothing for the damaged
+  JPEG and the HEIC without a codec; grid tiles show the same badges; the vault video shows its orange frame (the black first second
+  skipped) in the grid and the details pane; the MKV shows its tag title; after the fix, selecting an item without a picture shows the
+  generic icon instead of the previous picture; normal close, no worker left.
+
+### Known problems / not done
+- Map display (optional deliverable) not built.
+- Compressed PNG XMP, XMP sidecars, Matroska attachments (cover art) and chapters are not read.
+- Container readers and rotation were tested with synthetic files and encoder-written videos only; no real phone/camera files.
+- Badge lookup cost not measured separately; badges appear after a list refresh when analysis finishes later.
+- The grid badge is not in the UI Automation tree (a `Border`); the list row's text includes it.
+
+### Next recommended step
+Owner review of `phase-13-2-media-completion`; then Phase 14.

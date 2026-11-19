@@ -32,6 +32,12 @@ internal static class AudioTags
             case ContentFormat.Wav or ContentFormat.Avi:
                 Riff(file, b);
                 break;
+            case ContentFormat.Matroska:
+                MatroskaTags.Read(file, b); // Phase 13.2 (MKV, WebM)
+                break;
+            case ContentFormat.Asf:
+                AsfTags.Read(file, b); // Phase 13.2 (WMV, WMA)
+                break;
         }
     }
 

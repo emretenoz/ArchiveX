@@ -105,8 +105,6 @@ public static class Ui
 {
     public static InfoBarSeverity Severity(NoticeSeverity severity) => (InfoBarSeverity)(int)severity;
 
-    public static Microsoft.UI.Xaml.Media.ImageSource? Image(object? image) => image as Microsoft.UI.Xaml.Media.ImageSource;
-
     /// <summary>Phase 12: matched words in a snippet are bold.</summary>
     public static Windows.UI.Text.FontWeight Bold(bool bold) => bold ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal;
 }

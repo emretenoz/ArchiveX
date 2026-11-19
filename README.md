@@ -42,8 +42,9 @@ Everything listed here is implemented and covered by automated tests. Planned wo
 - Previews and thumbnails for images (JPEG, PNG, GIF, BMP, TIFF, ICO; WebP/HEIF with the Windows codecs), PDF, audio/video
   facts and playback, and text/source code — decoded with components that ship with Windows.
 - **Media intelligence (Phase 13, no AI)**: technical facts, EXIF/XMP/IPTC and audio tags, capture time, camera and lens,
-  visual fingerprints (pHash/dHash), "looks similar" and burst groups, media search fields, embedded album covers as
-  thumbnails — all computed locally. See [docs/MEDIA_INTELLIGENCE.md](docs/MEDIA_INTELLIGENCE.md).
+  visual fingerprints (pHash/dHash), "looks similar" and burst groups, media search fields, embedded album covers and video poster
+  frames as thumbnails (vault copies included), duration/size badges on list and grid rows, MKV/WebM, WMV/WMA and HEIF metadata —
+  all computed locally. See [docs/MEDIA_INTELLIGENCE.md](docs/MEDIA_INTELLIGENCE.md).
 
 **Reliability**
 - A persistent background job engine (scans, imports, verification, duplicate analysis, indexing, media analysis) with
@@ -138,8 +139,8 @@ in [docs/PROGRESS.md](docs/PROGRESS.md).
 |---|---|---|
 | 0–8 | Foundation, shell, catalog, hybrid storage, search and organization, previews, reliability, MSIX packaging, performance | done |
 | 9–12 | Security and privacy, recovery 2.0, UI/UX overhaul, advanced search and discovery | done (merged into `main`) |
-| 13 | Media intelligence (non-AI) | implemented on branch `phase-13-media-intelligence`, pending review |
-| 13.1 | Decoder isolation (restricted worker process) | implemented on branch `phase-13-1-decoder-isolation`, pending review |
+| 13, 13.1 | Media intelligence (non-AI), decoder isolation (restricted worker process) | done (merged into `main`) |
+| 13.2 | Media completion: video poster frames for vault copies, duration/size badges, MKV/WebM, WMV/WMA and HEIF metadata | implemented on branch `phase-13-2-media-completion`, pending review |
 | 14–20 | Automation, multi-storage, device sync, plugins, accessibility, advanced file operations, power tools | planned |
 | Check #2 | Independent final audit and release readiness | planned |
 | 21 | Local AI features | planned, after Check #2 only |
@@ -150,7 +151,7 @@ No phase is a release; a stable release depends on Check #2.
 ```powershell
 dotnet test --solution ArchiveX.sln
 ```
-At the end of Phase 13 the suite had 1,361 tests across six test projects (1,329 passed, 32 skipped on the development machine; see [docs/PROGRESS.md](docs/PROGRESS.md) for the
+At the end of Phase 13.2 the suite had 1,466 tests across six test projects (1,431 passed, 35 skipped on the development machine; see [docs/PROGRESS.md](docs/PROGRESS.md) for the
 record of each run; the number grows with every phase). Some tests are environment-specific and skip themselves (for example symbolic
 links need Developer Mode, WebP/HEIF need the optional codecs). Benchmarks and stress tests are opt-in:
 ```powershell
@@ -200,8 +201,8 @@ Layer rules are enforced by tests. Details: [docs/ARCHITECTURE.md](docs/ARCHITEC
 - **Content extraction** covers plain-text formats only (no PDF/Office text, no OCR).
 - **Decoder isolation**: the helper process can still read files your account can read (no AppContainer); playback runs
   inside ArchiveX; the helper has not yet been exercised inside an installed MSIX.
-- **Media analysis**: no video poster frames for vault copies; MKV/WebM and WMA/WMV tags and HEIF EXIF
-  are not read; visual similarity does not match mirrored, rotated or heavily cropped copies; no duration badges in list rows yet;
+- **Media analysis**: compressed PNG XMP, XMP sidecar files and Matroska cover attachments are not read; no map display;
+  visual similarity does not match mirrored, rotated or heavily cropped copies; videos whose codec Windows lacks get no poster;
   measurements so far use synthetic files.
 - Dragging files from the real File Explorer into the library is verified by tests and the drop planner, not yet end to end.
 - Backups cover the catalog only, not file contents.

@@ -38,11 +38,15 @@ public sealed class MediaPreviewProvider : IPreviewProvider, IThumbnailProvider
         type is not null && Formats.Contains(type.Format) && type.Category is ContentCategory.Audio or ContentCategory.Video;
 
     /// <summary>
-    /// Audio with an embedded cover (MP3, FLAC, M4A) gets one for every copy, vault blobs included (Phase 13). Shell thumbnails
-    /// (video frames, other covers) need the real file name (extension), so only referenced copies get one.
+    /// Audio with an embedded cover (MP3, FLAC, M4A) gets one for every copy, vault blobs included (Phase 13). Video gets a poster
+    /// frame for every copy (Phase 13.2: decoded from the stream, <see cref="VideoFrames"/>). Shell thumbnails (other covers) need the
+    /// real file name (extension), so only referenced copies get one.
     /// </summary>
     public bool CanCreateThumbnail(PreviewSource source, FileTypeInfo type) =>
-        source is not null && CanHandle(type) && (EmbeddedCover.CanHave(type) || (source.Kind == StorageKind.Referenced && source.Extension.Length > 0));
+        source is not null && CanHandle(type)
+        && (EmbeddedCover.CanHave(type) || type.Category == ContentCategory.Video || HasShellName(source));
+
+    private static bool HasShellName(PreviewSource source) => source.Kind == StorageKind.Referenced && source.Extension.Length > 0;
 
     public async Task<MediaFacts> ExtractFactsAsync(PreviewSource source, FileTypeInfo type, CancellationToken cancellationToken)
     {
@@ -81,24 +85,46 @@ public sealed class MediaPreviewProvider : IPreviewProvider, IThumbnailProvider
                     return cover;
                 }
 
-                if (source.Kind != StorageKind.Referenced || source.Extension.Length == 0)
+                if (!HasShellName(source))
                 {
+                    if (type.Category == ContentCategory.Video)
+                    {
+                        // Vault copies are named by their hash: the shell has nothing to go by, so the frame is decoded from the stream.
+                        return await VideoFrames.ReadPosterAsync(source, type, maxEdge, (long)maxEdge * maxEdge, _limits, ct).ConfigureAwait(false);
+                    }
+
                     throw new PreviewException(PreviewFailure.NotSupported, "The file embeds no cover picture.");
                 }
 
-                SafeFile.EnsurePathMatchesHandle(source); // worker: the shell opens by path; it must still be the file ArchiveX opened
-                var file = await StorageFile.GetFileFromPathAsync(source.Path).AsTask(ct).ConfigureAwait(false);
-                using var thumbnail = await file.GetThumbnailAsync(ThumbnailMode.SingleItem, (uint)maxEdge, ThumbnailOptions.ResizeThumbnail)
-                    .AsTask(ct).ConfigureAwait(false);
-                if (thumbnail is null || thumbnail.Type != ThumbnailType.Image)
+                if (await ShellThumbnailAsync(source, maxEdge, ct).ConfigureAwait(false) is { } shell)
                 {
-                    throw new PreviewException(PreviewFailure.NotSupported, "Windows has no picture for this file (only a type icon).");
+                    return shell;
                 }
 
-                return await WicImaging.DecodeEncodedAsync(thumbnail, maxEdge, (long)maxEdge * maxEdge, ct).ConfigureAwait(false);
+                if (type.Category == ContentCategory.Video)
+                {
+                    // The shell had only a type icon (for example no thumbnail handler for this container): decode a frame instead.
+                    return await VideoFrames.ReadPosterAsync(source, type, maxEdge, (long)maxEdge * maxEdge, _limits, ct).ConfigureAwait(false);
+                }
+
+                throw new PreviewException(PreviewFailure.NotSupported, "Windows has no picture for this file (only a type icon).");
             },
             _limits.ThumbnailTimeout,
             cancellationToken);
+    }
+
+    private static async Task<RasterImage?> ShellThumbnailAsync(PreviewSource source, int maxEdge, CancellationToken ct)
+    {
+        SafeFile.EnsurePathMatchesHandle(source); // worker: the shell opens by path; it must still be the file ArchiveX opened
+        var file = await StorageFile.GetFileFromPathAsync(source.Path).AsTask(ct).ConfigureAwait(false);
+        using var thumbnail = await file.GetThumbnailAsync(ThumbnailMode.SingleItem, (uint)maxEdge, ThumbnailOptions.ResizeThumbnail)
+            .AsTask(ct).ConfigureAwait(false);
+        if (thumbnail is null || thumbnail.Type != ThumbnailType.Image)
+        {
+            return null;
+        }
+
+        return await WicImaging.DecodeEncodedAsync(thumbnail, maxEdge, (long)maxEdge * maxEdge, ct).ConfigureAwait(false);
     }
 
     private async Task<(MediaFacts Facts, bool Playable)> ReadFactsAsync(PreviewSource source, FileTypeInfo type, CancellationToken cancellationToken)

@@ -15,7 +15,8 @@ still decoded inside ArchiveX. Decisions: ADR-097 (updated), ADR-099 … ADR-103
 | Animated GIF frames | worker | composited in the worker (disposal, offsets, delays); ArchiveX re-encodes them as its own GIF |
 | Audio/video facts (duration, codecs, tags) | worker | Media Foundation + shell property store |
 | Audio covers (ID3 APIC, FLAC PICTURE, MP4 `covr`) | worker | bounded readers + WIC |
-| Video poster frames and shell thumbnails | worker | shell (`StorageFile.GetThumbnailAsync`), see §5 |
+| Video poster frames and shell thumbnails | worker | referenced copies: shell (`StorageFile.GetThumbnailAsync`), see §4; vault copies and videos the shell has only an icon for: Media Foundation Source Reader over the passed handle (Phase 13.2, ADR-104) |
+| Matroska, ASF and HEIF container metadata | worker | bounded managed walkers (Phase 13.2, ADR-106) |
 | Media analysis (facts, EXIF/XMP/IPTC, fingerprints) | worker | `IMediaAnalyzer` → `IsolatedMediaAnalyzer` |
 | PDF page count and page sizes | worker | `Windows.Data.Pdf`; the user's password crosses the pipe in memory only |
 | PDF page renders (preview) and PDF thumbnails | worker | one request per page; ArchiveX keeps no parsed document and no file handle between pages |

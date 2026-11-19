@@ -8,6 +8,7 @@
   <svc:InverseVisibilityConverter x:Key="InverseVisibility" />
   <svc:HexColorToBrushConverter x:Key="HexColorToBrush" />
   <svc:IdentityConverter x:Key="Identity" />
+  <svc:ImageSourceConverter x:Key="ImageSource" />
   <svc:SeparatorPrefixConverter x:Key="SeparatorPrefix" />
   <svc:NullToVisibleConverter x:Key="NullToVisible" />
   <svc:NullableBoolToVisibilityConverter x:Key="NullableBoolToVisibility" />

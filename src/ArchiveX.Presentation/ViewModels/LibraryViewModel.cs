@@ -102,6 +102,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         _state = state;
         _explainer = explainer;
         _similar = similar;
+        _media = media;
         IsGridView = settings.Current.LibraryLayout == LibraryLayout.Grid;
         Preview = previewViewModel;
         Details = new ItemDetailsPreview(preview, thumbnails, images, localizer, logger, media);
@@ -794,12 +795,44 @@ public sealed partial class LibraryViewModel : ObservableObject
     private HashSet<Guid> _pendingSelection = [];
     private bool _restoring;
 
+    /// <summary>
+    /// Phase 13.2: duration/dimension badges for one page, read from stored media analysis (one indexed lookup per
+    /// <see cref="ArchiveX.Application.Media.MediaLimits.MaxBadgeItems"/> rows). A failure only costs the badges, never the page.
+    /// </summary>
+    private async Task<IReadOnlyDictionary<Guid, ArchiveX.Application.Media.MediaBadge>> ReadBadgesAsync(IReadOnlyList<LibraryItem> items, CancellationToken ct)
+    {
+        if (items.Count == 0)
+        {
+            return new Dictionary<Guid, ArchiveX.Application.Media.MediaBadge>();
+        }
+
+        try
+        {
+            var result = new Dictionary<Guid, ArchiveX.Application.Media.MediaBadge>();
+            foreach (var chunk in items.Select(i => i.Id).Chunk(ArchiveX.Application.Media.MediaLimits.MaxBadgeItems))
+            {
+                foreach (var (id, badge) in await _media.GetBadgesAsync(chunk, ct))
+                {
+                    result[id] = badge;
+                }
+            }
+
+            return result;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogDebug(ex, "Media badges could not be read for a page");
+            return new Dictionary<Guid, ArchiveX.Application.Media.MediaBadge>();
+        }
+    }
+
     private IncrementalCollection<ItemRow> CreateCollection(ItemQuery query, CancellationToken cancellationToken = default)
     {
         var collection = _lists.Create<ItemRow>(async (cursor, ct) =>
         {
             var page = await _catalog.QueryItemsAsync(query with { Cursor = cursor }, ct);
-            return (page.Items.Select(i => ItemRow.From(i, _l)).ToArray(), page.NextCursor);
+            var badges = await ReadBadgesAsync(page.Items, ct);
+            return (page.Items.Select(i => ItemRow.From(i, _l, badges.GetValueOrDefault(i.Id))).ToArray(), page.NextCursor);
         }, cancellationToken);
         collection.LoadFailed += (_, ex) => ShowMessage(NoticeSeverity.Error, _l.Format("Library_LoadFailed", ErrorText.Describe(ex, _l)));
         collection.PageLoaded += (_, rows) => RestoreFromPage(rows);

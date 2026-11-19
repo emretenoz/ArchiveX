@@ -96,7 +96,7 @@
                       HorizontalScrollMode="Auto" VerticalScrollMode="Auto"
                       HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
                       ViewChanged="OnImageViewChanged" SizeChanged="OnImageScrollerSizeChanged">
-          <Image x:Name="ImageView" Source="{x:Bind services:Ui.Image(ViewModel.Image), Mode=OneWay}" Stretch="Fill"
+          <Image x:Name="ImageView" Source="{x:Bind ViewModel.Image, Mode=OneWay, Converter={StaticResource ImageSource}}" Stretch="Fill"
                  HorizontalAlignment="Center" VerticalAlignment="Center" x:Uid="Preview_ImageView" />
         </ScrollViewer>
 
@@ -112,7 +112,7 @@
               <Border HorizontalAlignment="Center" VerticalAlignment="Top" Background="White"
                       BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1"
                       Width="{x:Bind ViewModel.PageDisplayWidth, Mode=OneWay}" Height="{x:Bind ViewModel.PageDisplayHeight, Mode=OneWay}">
-                <Image Source="{x:Bind services:Ui.Image(ViewModel.PageImage), Mode=OneWay}" Stretch="Uniform" x:Uid="Preview_PageView" />
+                <Image Source="{x:Bind ViewModel.PageImage, Mode=OneWay, Converter={StaticResource ImageSource}}" Stretch="Uniform" x:Uid="Preview_PageView" />
               </Border>
             </Grid>
           </ScrollViewer>
@@ -203,7 +203,7 @@
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
           </Grid.RowDefinitions>
-          <Image Source="{x:Bind services:Ui.Image(ViewModel.Poster), Mode=OneWay}" Stretch="Uniform" MaxWidth="720" x:Uid="Preview_PosterView" />
+          <Image Source="{x:Bind ViewModel.Poster, Mode=OneWay, Converter={StaticResource ImageSource}}" Stretch="Uniform" MaxWidth="720" x:Uid="Preview_PosterView" />
           <FontIcon Glyph="&#xE8D6;" FontSize="72" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
                     Visibility="{x:Bind ViewModel.Poster, Mode=OneWay, Converter={StaticResource NullToVisible}}" />
           <MediaPlayerElement x:Name="Player" AreTransportControlsEnabled="True" AutoPlay="True" Visibility="Collapsed" />

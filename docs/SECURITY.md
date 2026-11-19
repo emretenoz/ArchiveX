@@ -262,6 +262,19 @@ trusted because of when it runs:
   behaviour was not reproduced in the real app, so the original impact remains unmeasured.
 - **Privacy of results**: see PRIVACY §2b — coordinates only after opt-in, never in logs, job errors or diagnostic reports.
 - **Residual**: since Phase 13.1 analysis decodes in the restricted worker (§15); see §9 item 1 for what remains.
+- **Phase 13.2 additions** (ADR-104…106), all inside the worker: three more managed walkers with the same bounds (Matroska EBML:
+  vint checks, element sizes against the parent, unknown sizes end the walk, ≤ 1 MiB per master element, SeekHead targets checked
+  against the segment, at most 8 followed; ASF: object lengths against the header, header ≤ 1 MiB, descriptor lengths checked;
+  HEIF: `iloc` field sizes 0/4/8 only, ≤ 16 extents and ≤ 1 MiB per item, `idat` ranges checked). Hostile variants of each
+  (oversized and zero-length elements, lying sizes and counts, offsets past the end, tag floods, a SeekHead into another element) end
+  with an explained state and read nothing outside the item (`ContainerTagTests`). Video poster frames use the Media Foundation
+  Source Reader over ArchiveX's handle (no path, no shell): software decoding only, the decoder's frame size checked against the image
+  limits and the buffer length against stride × height before copying; damaged videos fail without ending ArchiveX
+  (`VideoPosterTests`). The new code uses `unsafe` COM vtable calls in `VideoFrames.cs` only (pointer use reviewed: every out
+  pointer is pinned, every interface released in `finally`).
+- **UI fix found in the Phase 13.2 walk**: images bound through an x:Bind function kept the previous picture when the new value was null
+  (details pane, recycled rows, preview poster) — a confidentiality-relevant mix-up (one file's picture shown next to another file's
+  name). Now bound through a converter; `XamlBindingRulesTests` forbids the old pattern.
 
 ## 15. Decoder worker (Phase 13.1)
 Design and limits: [MEDIA_WORKER.md](MEDIA_WORKER.md). Security review of the change:

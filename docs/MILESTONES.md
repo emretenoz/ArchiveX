@@ -68,8 +68,8 @@ Legend: `[x]` done and verified · `[~]` partially done · `[ ]` not started.
 - [x] Details pane: thumbnail, format, dates, SHA-256, recorded vs. current facts, capability
 - [x] Settings: cache size and clear; en-US and tr-TR strings
 - [x] Tests (152 new) and real-app verification (isolated data dir, synthetic files, screenshots)
-- [ ] Decoder isolation in a separate restricted process (ADR-037)
-- [ ] Video frames / cover art for vault items (shell needs a real file name)
+- [x] Decoder isolation in a separate restricted process (ADR-037) — Phase 13.1 (ADR-099…103)
+- [x] Video frames / cover art for vault items — covers Phase 13 (ADR-098), video poster frames Phase 13.2 (ADR-104)
 - [x] Full-text extraction into `content.text` — done in Phase 12 for plain-text formats, opt-in (ADR-088); PDF/Office text not supported
 - [ ] Password-protected PDF thumbnails (by design: never bypassed)
 ## Phase 6 — Reliability and diagnostics (job engine, integrity center, activity)
@@ -89,7 +89,7 @@ Legend: `[x]` done and verified · `[~]` partially done · `[ ]` not started.
 - [x] Real-app verification (isolated data dir, synthetic files, UI Automation, forced kill, restore, en/tr, dark/light)
 - [ ] Background hashing setting for referenced files (only user-initiated analysis hashes)
 - [ ] Text/metadata extraction jobs (no extractor yet); thumbnail pre-generation (kept on demand by design, ADR-053)
-- [ ] Decoder isolation process (ADR-037, unchanged)
+- [x] Decoder isolation process (ADR-037) — Phase 13.1
 - [ ] Restore of individual vault files (only the database can be restored; blobs must come from the user's own backup)
 
 ## Phase 7 — Distribution (MSIX)
@@ -214,8 +214,8 @@ The checklists above are unchanged; this table only assigns each open item to a 
 | FileSystemWatcher as a change hint (3) | Phase 14 |
 | Pausable scans; file-ID based rename detection; unregistering a source with items (3) | Phase 15 |
 | Drag and drop onto collections; editing name/description in the UI (4) | Phase 11 |
-| Decoder isolation process, ADR-037 (5, 6) | Phase 9 (decision), Phase 13 (implementation if accepted) — accepted (ADR-073) but not implemented in Phase 13 (ADR-097); still open |
-| Video frames / cover art for vault items (5) | Phase 13 — cover art done (ADR-098); video frames for vault copies still open |
+| Decoder isolation process, ADR-037 (5, 6) | Phase 9 (decision, ADR-073) — implemented in Phase 13.1 (ADR-099…103) |
+| Video frames / cover art for vault items (5) | Phase 13 — cover art (ADR-098); video poster frames for vault copies in Phase 13.2 (ADR-104) |
 | Full-text extraction into `content.text` (5, 6) | Phase 12 |
 | Background hashing setting for referenced files (6) | Phase 19 |
 | Restore of individual vault files (6) | Phase 10 |
@@ -519,9 +519,12 @@ search section. Optional: search history.
 ---
 
 ## Phase 13 — Media intelligence (non-AI)
-Status: `[x]` implemented on branch `phase-13-media-intelligence` (2026-11-18); decoder isolation completed in **Phase 13.1** on branch
-`phase-13-1-decoder-isolation` (2026-11-19, ADR-099…103, `docs/MEDIA_WORKER.md`, PERFORMANCE §17). **Neither branch is pushed or merged.**
-Details: `docs/MEDIA_INTELLIGENCE.md`, ADR-091…098, `docs/PERFORMANCE.md` §16, `docs/PROGRESS.md`. Not done: video poster frames for vault copies, list/grid duration badges, MKV/ASF/HEIF-EXIF tags, map display (optional).
+Status: `[x]` done. Implemented on branch `phase-13-media-intelligence` (2026-11-18); decoder isolation in **Phase 13.1**
+(`phase-13-1-decoder-isolation`, 2026-11-19, ADR-099…103, `docs/MEDIA_WORKER.md`, PERFORMANCE §17) — both merged to `main` on
+2026-11-19. **Phase 13.2** (`phase-13-2-media-completion`, 2026-11-20, ADR-104…106, PERFORMANCE §18): video poster frames for every
+copy (vault included), duration/size badges on list and grid rows, Matroska/WebM and ASF tags, EXIF/XMP inside HEIF/AVIF.
+Details: `docs/MEDIA_INTELLIGENCE.md`, ADR-091…098, `docs/PERFORMANCE.md` §16, `docs/PROGRESS.md`. Not done: map display
+(optional deliverable, not built); compressed PNG XMP and XMP sidecar files are not read.
 
 **Objective.** Understand media better with deterministic local processing only. **This phase is explicitly non-AI.**
 

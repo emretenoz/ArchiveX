@@ -23,7 +23,9 @@ namespace ArchiveX.Preview.Thumbnails;
 public sealed class ThumbnailService : IThumbnailService, IDisposable
 {
     /// <summary>Bump to invalidate every cached thumbnail (for example after changing how they are made).</summary>
-    public const int GeneratorVersion = 2; // 2: Phase 13 (embedded audio covers for every copy; earlier "not supported" entries are not reused)
+    // 2: Phase 13 (embedded audio covers for every copy); 3: Phase 13.2 (video poster frames for vault copies and where the shell has
+    // only an icon). Earlier "not supported" entries are not reused.
+    public const int GeneratorVersion = 3;
 
     private readonly IPreviewSourceResolver _resolver;
     private readonly IFileTypeDetector _detector;

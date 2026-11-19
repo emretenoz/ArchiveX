@@ -1,6 +1,6 @@
 # Media intelligence (Phase 13, non-AI)
 
-Status: implemented on branch `phase-13-media-intelligence` (2026-11-18), not pushed or merged. Decisions: ADR-091…098
+Status: implemented on branch `phase-13-media-intelligence` (2026-11-18, merged); completed in Phase 13.2 (2026-11-20). Decisions: ADR-091…098, ADR-104…106
 (`docs/DECISIONS.md`). Numbers: `docs/PERFORMANCE.md` §16. Everything here is deterministic local processing: no AI model,
 no neural network, no inference API, no network call, no model download (milestone non-goal; dependency review in §11).
 
@@ -11,8 +11,8 @@ no neural network, no inference API, no network call, no model download (milesto
 - It runs as a persistent background job (*Background tasks* → *Media analysis*): after each folder scan or import, at start-up,
   and on request (*Analyse now*, *Analyse all again*). It is incremental: a file whose bytes were analysed before is skipped.
 - **Grouping**: pictures that look alike form *similar groups*; pictures from the same camera taken seconds apart form *bursts*.
-- **Covers**: an audio file's embedded cover becomes its thumbnail — also for vault copies (Phase 5 showed shell covers for
-  referenced files only).
+- **Covers and poster frames**: an audio file's embedded cover becomes its thumbnail, and every video gets a poster frame decoded from the
+  stream (Phase 13.2, ADR-104) — also for vault copies (Phase 5 showed shell pictures for referenced files only).
 
 ## 2. Supported formats (what this build actually does)
 Format detection is by content (ADR-038); the extension only selects which items are candidates (`FileKind` image/video/audio).
@@ -25,13 +25,15 @@ Format detection is by content (ADR-038); the extension only selects which items
 | BMP, ICO | WIC | bit depth (BMP) | yes | built in |
 | TIFF (and TIFF-based camera raw) | WIC | EXIF from IFDs in the first 1 MiB | yes | raw decoding needs the Raw Image Extension; raw files were **not tested** |
 | WebP | WIC | EXIF, XMP, alpha (`VP8X`) | yes | Web Media Extensions (else *not supported*) |
-| HEIF/HEIC/AVIF | WIC | — (EXIF inside HEIF is not read) | yes | HEIF / AV1 extensions (else *not supported*) |
+| HEIF/HEIC/AVIF | WIC | EXIF and XMP items (`iinf`/`iloc`, file offsets or `idat`; Phase 13.2) — read even when the codec is missing | yes | pixels need the HEIF / AV1 extensions (else *not supported*, metadata kept) |
 | MP3 | Media Foundation | ID3v2.2/2.3/2.4 (incl. unsynchronisation), ID3v1, cover (APIC) | — | built in |
 | WAV | Media Foundation | RIFF `LIST/INFO`, `id3 ` chunk | — | built in |
 | FLAC | Media Foundation | STREAMINFO (rate, channels, duration), Vorbis comments, PICTURE | — | built in (Windows 10+) |
 | Ogg Vorbis / Opus | Media Foundation if a decoder is installed | identification header, Vorbis comments / OpusTags, duration from the last page | — | container facts always; stream facts need a codec |
 | MP4, M4A, MOV, 3GP | Media Foundation | `mvhd` duration and creation time, track rotation and size (`tkhd`), track kinds, iTunes tags (`ilst`), QuickTime keys (make, model, creation date with offset, ISO 6709 location), cover (`covr`) | — | H.264/AAC built in; HEVC, VP9, AV1 need extensions |
-| MKV/WebM, AVI, WMV/WMA | Media Foundation | AVI: RIFF INFO; MKV/ASF tags are **not** read | — | per codec |
+| MKV/WebM | Media Foundation | `Info` (duration, title, UTC date), `Tracks` (kinds, codec ids, size, rate, channels), `Tags` (title, artist, album, genre, date, part number; through the `SeekHead` when written after the clusters) — Phase 13.2 | — | per codec |
+| WMV/WMA (ASF) | Media Foundation | File Properties (duration minus preroll, creation date), stream kinds, Content Description (title, author), WM/AlbumTitle, WM/AlbumArtist, WM/Genre, WM/Year, WM/TrackNumber, WM/Picture presence — Phase 13.2 | — | built in |
+| AVI | Media Foundation | RIFF INFO | — | per codec |
 
 When Windows has no decoder the item is recorded as **Not supported on this PC** with the reason; nothing is guessed and no codec
 is downloaded. When the stream cannot be decoded but the container's tags could be read, the item is *Analysed* with the note
@@ -137,11 +139,13 @@ Foundation). No AI component, model file or inference dependency exists (checked
 
 ## 12. Known limitations
 - Decoder isolation: done in Phase 13.1 (ADR-099); the worker can still read the user's files (no AppContainer, ADR-101).
-- No video poster frames for vault copies (shell frames for referenced files only, as before); no scene analysis.
-- MKV/WebM and ASF tags, HEIF EXIF, compressed PNG XMP and XMP sidecar files are not read.
-- No duration/dimension badges in list and grid rows yet (facts are in the details pane and searchable).
+- Poster frames: one frame (10 % in, or the middle when that is dark); no scene analysis. Videos whose codec Windows lacks get none.
+- Compressed PNG XMP (`zTXt`, compressed `iTXt`) and XMP sidecar files are not read; Matroska attachments (cover art) and chapters are not read.
+- Duration/size badges (Phase 13.2, ADR-105) come from stored analysis: rows loaded before an analysis finished show theirs after the next refresh.
 - No map display; locations are a stored flag (and optional coordinates) only.
 - Visual similarity is pHash/dHash only: mirrored, rotated or heavily cropped copies are not matched. When more than 256 pictures
   share a fingerprint band value (for example many near-black frames), grouping compares a new picture with the 256 newest of them
   only, so some similar pairs in such crowds can be missed; "Find similar files" reads at most 1,000 candidates per band.
-- Measurements are on synthetic files; real-library behaviour (especially false positives) may differ.
+- Measurements are on synthetic files; real-library behaviour (especially false positives) may differ. The Phase 13.2 container readers
+  were tested with containers built by the tests and with videos written by the Windows encoders (MP4, WMV); files from real phones and
+  cameras (HEIC, MKV, rotated MP4) were not available and were not tested (no personal files are used).

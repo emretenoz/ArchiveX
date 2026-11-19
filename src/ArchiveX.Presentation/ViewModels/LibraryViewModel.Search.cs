@@ -26,6 +26,7 @@ public sealed partial class LibraryViewModel
 
     private readonly IMatchExplainer _explainer;
     private readonly ISimilarItemsService _similar;
+    private readonly ArchiveX.Application.Media.IMediaCatalog _media;
     private SearchExpression? _advanced;
     private CancellationTokenSource? _advancedCts;
     private CancellationTokenSource? _discoveryCts;

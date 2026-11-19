@@ -111,3 +111,15 @@ public sealed partial class HealthToBrushConverter : IValueConverter
 
     public object ConvertBack(object value, Type targetType, object parameter, string language) => throw new NotSupportedException();
 }
+
+/// <summary>
+/// A view-model image (typed <c>object</c> so view models stay free of XAML types) as an <see cref="Microsoft.UI.Xaml.Media.ImageSource"/>.
+/// Used instead of an x:Bind function: the generated code skips a function call when its argument becomes null, so a cleared image
+/// (another item selected, a recycled row) kept showing the previous picture. A converter is also called for null.
+/// </summary>
+public sealed partial class ImageSourceConverter : IValueConverter
+{
+    public object? Convert(object value, Type targetType, object parameter, string language) => value as Microsoft.UI.Xaml.Media.ImageSource;
+
+    public object ConvertBack(object value, Type targetType, object parameter, string language) => throw new NotSupportedException();
+}
