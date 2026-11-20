@@ -1438,7 +1438,7 @@ visual selection when storage events reloaded it.
 Not exercised in the real app: pausing a scan (tests only: the walk's scans finish in well under a second), a real removable device.
 
 ### Verification
-- Full suite (Debug, `dotnet test --solution ArchiveX.sln`): **1,576 tests, 1,537 passed, 0 failed, 39 skipped** (the 35 of Phase 13.2
+- Full suite (Debug, before the walkthrough fixes): 1,557 tests, 0 failed; final suite in the Release run below: **1,576 tests, 1,537 passed, 0 failed, 39 skipped** (the 35 of Phase 13.2
   plus the opt-in multi-storage benchmarks and walkthrough seed). On this machine the `subst` and loopback-share tests ran (not skipped).
 - Release validation (`scripts\release\Build-ArchiveXRelease.ps1`, unsigned, commit `42b50955`): clean Release build with warnings as
   errors — succeeded; full suite in Release — 1,576 / 1,537 passed / 0 failed / 39 skipped; MSIX `ArchiveX_0.1.0.0_x64_unsigned.msix`
