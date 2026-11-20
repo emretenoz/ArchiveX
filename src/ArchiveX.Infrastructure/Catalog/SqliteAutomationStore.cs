@@ -363,7 +363,9 @@ public sealed class SqliteAutomationStore : IAutomationStore
     {
         var parameters = new List<(string, object?)> { ("$n", request.Limit) };
         var predicate = SearchExpressionSql.Compile(condition, context, request.Now, (n, v) => parameters.Add((n, v)));
-        var sql = new System.Text.StringBuilder("SELECT i.id FROM LibraryItems i WHERE i.trashed_utc IS NULL");
+        // The access path is stated (ADR-062): walk the primary-key index in id order and stop after the batch, whatever the predicate.
+        // Left to the planner, a type or extension condition picked IX_LibraryItems_Extension and sorted every match for every batch.
+        var sql = new System.Text.StringBuilder("SELECT i.id FROM LibraryItems i INDEXED BY sqlite_autoindex_LibraryItems_1 WHERE i.trashed_utc IS NULL");
         if (request.After is { } after)
         {
             sql.Append(" AND i.id > $after");
@@ -698,7 +700,7 @@ public sealed class SqliteAutomationStore : IAutomationStore
 
                 var rows = new List<(long Seq, Guid Item, AutomationActionKind Kind, Guid? Target, bool Before, bool After, long? Added)>();
                 using (var command = c.Command(tx, """
-                    SELECT seq, item_id, action, target_id, before_value, after_value, before_added_utc FROM AutomationChanges
+                    SELECT seq, item_id, action, target_id, before_value, after_value, before_added_utc FROM AutomationChanges INDEXED BY IX_AutomationChanges_State
                     WHERE run_id = $r AND state = 1 ORDER BY seq DESC LIMIT $n
                     """, ("$r", runId.ToDb()), ("$n", Math.Clamp(limit, 1, 5_000))))
                 using (var r = command.ExecuteReader())
