@@ -9,14 +9,28 @@ public sealed record KnownLocation(
     string Path,
     long SizeBytes,
     DateTimeOffset? LastWriteUtc,
-    AvailabilityStatus Availability);
+    AvailabilityStatus Availability)
+{
+    /// <summary>Phase 15: file ID recorded by an earlier scan (local NTFS only), or null.</summary>
+    public string? FileId { get; init; }
+
+    /// <summary>Serial of the volume the file ID belongs to.</summary>
+    public long? VolumeSerial { get; init; }
+}
 
 /// <summary>A regular file found on disk by a scan.</summary>
-public sealed record ScannedFile(string Path, long SizeBytes, DateTimeOffset LastWriteUtc);
+public sealed record ScannedFile(string Path, long SizeBytes, DateTimeOffset LastWriteUtc)
+{
+    /// <summary>Phase 15: the file's ID on its volume (16 hex digits) when the file system provides stable IDs (ADR-110).</summary>
+    public string? FileId { get; init; }
+}
 
 public sealed record LocationUpdate(Guid LocationId, ScannedFile File);
 
 public sealed record LocationStatus(Guid LocationId, AvailabilityStatus Status);
+
+/// <summary>Phase 15: a file ID learned for a known, unchanged location (filled once, then kept current).</summary>
+public sealed record LocationFileId(Guid LocationId, string FileId);
 
 /// <summary>Changes from one part of a scan, applied atomically.</summary>
 public sealed record ScanBatch
@@ -34,10 +48,27 @@ public sealed record ScanBatch
 
     public IReadOnlyList<LocationStatus> StatusChanges { get; init; } = [];
 
-    public int Count => NewFiles.Count + Changed.Count + Moved.Count + Seen.Count + StatusChanges.Count;
+    public IReadOnlyList<LocationFileId> FileIds { get; init; } = [];
+
+    public int Count => NewFiles.Count + Changed.Count + Moved.Count + Seen.Count + StatusChanges.Count + FileIds.Count;
 }
 
-public sealed record ScanSession(Guid SourceId, string RootPath, long ScanNumber, IReadOnlyList<string> Exclusions, bool HadLocations);
+/// <summary>
+/// One scan of one source. Phase 15 adds what the scan needs to stay safe on multi-storage setups: the recorded identity it must
+/// find before it changes anything, the volume serial written with file IDs, and whether the scan resumes an earlier one.
+/// </summary>
+public sealed record ScanSession(Guid SourceId, string RootPath, long ScanNumber, IReadOnlyList<string> Exclusions, bool HadLocations)
+{
+    public StorageIdentity Identity { get; init; } = StorageIdentity.None;
+
+    /// <summary>Set while catalogued paths still name the old root of a relocated source (they are rewritten first).</summary>
+    public string? RelocatingFrom { get; init; }
+
+    /// <summary>True when this session continues a paused or interrupted scan (same scan number).</summary>
+    public bool Resumed { get; init; }
+
+    public SourceState State { get; init; }
+}
 
 public sealed record ScanBatchResult(int Added, int Skipped);
 
@@ -48,8 +79,11 @@ public sealed record ScanBatchResult(int Added, int Skipped);
 /// </summary>
 public interface ISourceCatalog
 {
-    /// <summary>Starts a scan: increments and returns the source's scan number.</summary>
-    Task<ScanSession> BeginScanAsync(Guid sourceId, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Starts a scan: increments and returns the source's scan number — unless <paramref name="resumeScanNumber"/> is still the
+    /// source's current number (a paused or interrupted scan continues; nothing it committed is redone).
+    /// </summary>
+    Task<ScanSession> BeginScanAsync(Guid sourceId, long? resumeScanNumber = null, CancellationToken cancellationToken = default);
 
     /// <summary>Known locations of the source whose parent directory is <paramref name="directory"/>.</summary>
     Task<IReadOnlyList<KnownLocation>> GetKnownInDirectoryAsync(Guid sourceId, string directory, CancellationToken cancellationToken = default);

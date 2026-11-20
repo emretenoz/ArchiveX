@@ -58,6 +58,8 @@ public static class DependencyInjection
         services.AddSingleton<SqliteSourceService>();
         services.AddSingleton<ISourceService>(sp => sp.GetRequiredService<SqliteSourceService>());
         services.AddSingleton<ISourceCatalog>(sp => sp.GetRequiredService<SqliteSourceService>());
+        services.AddSingleton<ISourceStateStore>(sp => sp.GetRequiredService<SqliteSourceService>());
+        services.AddSingleton<IStorageInspector, Storage.WindowsStorageInspector>();
         services.AddSingleton<IImportJournal, SqliteImportJournal>();
         services.AddSingleton<IManagedStorageLocation, SqliteManagedStorageLocation>();
 

@@ -23,6 +23,11 @@ public sealed record NewReferencedLocation(string Path, long SizeBytes) : NewLoc
     public DateTimeOffset? LastWriteUtc { get; init; }
 
     public AvailabilityStatus Availability { get; init; } = AvailabilityStatus.Available;
+
+    /// <summary>Phase 15: the file ID read by the scan (local NTFS only, ADR-110) and the serial of its volume.</summary>
+    public string? FileId { get; init; }
+
+    public long? VolumeSerial { get; init; }
 }
 
 /// <summary>A copy in the managed store. The blob must be registered first.</summary>

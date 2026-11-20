@@ -13,30 +13,46 @@ using Microsoft.Extensions.Logging;
 namespace ArchiveX.Infrastructure.Catalog;
 
 /// <summary>Registered referenced folders and the persistence side of folder scans.</summary>
-public sealed class SqliteSourceService : ISourceService, ISourceCatalog
+public sealed partial class SqliteSourceService : ISourceService, ISourceCatalog
 {
     public const int MaxExclusions = 200;
     public const int MaxExclusionLength = 260;
 
-    private const string SourceColumns = "s.id, s.root_path, s.display_name, s.is_enabled, s.availability, s.added_utc, s.last_scan_utc";
-    private const string KnownColumns = "l.id, l.item_id, l.path, l.size_bytes, l.last_write_utc, l.availability";
+    private const string SourceColumns =
+        "s.id, s.root_path, s.display_name, s.is_enabled, s.availability, s.added_utc, s.last_scan_utc, " +
+        "s.storage_state, s.storage_class, s.volume_serial, s.root_file_id, s.volume_guid, s.file_system, s.resolved_key, s.mount_point, " +
+        "s.state_detail, s.checked_utc, s.total_bytes, s.free_bytes, s.is_read_only, s.candidate_path, s.relocating_from";
+
+    private const int SourceColumnCount = 22;
+
+    private const string KnownColumns = "l.id, l.item_id, l.path, l.size_bytes, l.last_write_utc, l.availability, l.file_id, l.volume_serial";
 
     private readonly SqliteExecutor _db;
     private readonly IAppPaths _paths;
     private readonly IClock _clock;
+    private readonly IStorageInspector _inspector;
     private readonly ILogger<SqliteSourceService> _logger;
 
-    public SqliteSourceService(SqliteExecutor db, IAppPaths paths, IClock clock, ILogger<SqliteSourceService> logger)
+    public SqliteSourceService(SqliteExecutor db, IAppPaths paths, IClock clock, IStorageInspector inspector, ILogger<SqliteSourceService> logger)
     {
         _db = db ?? throw new ArgumentNullException(nameof(db));
         _paths = paths ?? throw new ArgumentNullException(nameof(paths));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+        _inspector = inspector ?? throw new ArgumentNullException(nameof(inspector));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     // ------------------------------------------------------------------ ISourceService
 
-    public Task<Source> RegisterAsync(string rootPath, string? displayName = null, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Registers a folder. Phase 15 (ADR-107, ADR-109): the folder is probed first (bounded by its storage-class timeout, so an
+    /// unreachable share cannot block), its identity is recorded, and it is refused when it is the same place as — or inside, or
+    /// around — a registered folder under <em>any</em> spelling: as written, as Windows resolves it now (<c>subst</c>, mapped
+    /// drives, junctions), as the other folder resolved when it was last reachable, or by volume serial and folder file IDs (a
+    /// UNC path to a local folder, a volume mounted at two places). Adding the path of a folder removed with its items brings that
+    /// folder back instead of creating a second one.
+    /// </summary>
+    public async Task<Source> RegisterAsync(string rootPath, string? displayName = null, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(rootPath);
         var trimmed = rootPath.Trim();
@@ -52,17 +68,30 @@ public sealed class SqliteSourceService : ISourceService, ISourceCatalog
         }
 
         var full = check.FullPath!;
-        if (!Directory.Exists(full))
+        var probe = await _inspector.ProbeAsync(full, cancellationToken).ConfigureAwait(false);
+        switch (probe.Reachability)
         {
-            throw new ArgumentException($"The folder '{full}' does not exist.", nameof(rootPath));
+            case StorageReachability.Reachable:
+                break;
+            case StorageReachability.AccessDenied:
+                throw new ArgumentException($"Access to the folder '{full}' is denied.", nameof(rootPath));
+            case StorageReachability.TimedOut:
+                throw new IOException($"The folder '{full}' did not answer in time. Check the drive or network connection and try again.");
+            case StorageReachability.Unreachable:
+                throw new IOException($"The folder '{full}' cannot be reached ({probe.Detail}).");
+            default:
+                throw new ArgumentException($"The folder '{full}' does not exist.", nameof(rootPath));
         }
 
         var key = PathKey.From(full);
         var name = string.IsNullOrWhiteSpace(displayName)
             ? (Path.GetFileName(full.TrimEnd('\\')) is { Length: > 0 } n ? n : full)
             : displayName.Trim();
+        var newChain = await _inspector.GetFolderChainAsync(full, cancellationToken).ConfigureAwait(false);
+        var existing = await ListRegistrationsAsync(cancellationToken).ConfigureAwait(false);
+        var reverse = await ChainsOfSameVolumeAsync(existing, probe.Identity, key, cancellationToken).ConfigureAwait(false);
 
-        return _db.WriteAsync(
+        return await _db.WriteAsync(
             (c, tx) =>
             {
                 if (LibrarySettings.Overlaps(full, _paths.Root) || LibrarySettings.Overlaps(full, LibrarySettings.VaultRoot(c, tx, _paths)))
@@ -70,42 +99,60 @@ public sealed class SqliteSourceService : ISourceService, ISourceCatalog
                     throw new CatalogConflictException("The folder overlaps ArchiveX's own data or managed vault and cannot be indexed.");
                 }
 
-                using (var command = c.Command(tx, "SELECT root_path FROM Sources"))
-                using (var reader = command.ExecuteReader())
+                Registration? revived = null;
+                foreach (var row in ReadRegistrations(c, tx))
                 {
-                    while (reader.Read())
+                    if (row.State == SourceState.Removed && string.Equals(row.RootKey, key, StringComparison.Ordinal)
+                        && StorageIdentities.Compare(row.Identity, probe.Identity) is IdentityMatch.Verified or IdentityMatch.NotRecorded)
                     {
-                        var existing = reader.GetString(0);
-                        if (LibrarySettings.Overlaps(full, existing))
-                        {
-                            throw new CatalogConflictException($"The folder overlaps the registered folder '{existing}'.");
-                        }
+                        revived = row;
+                        continue;
+                    }
+
+                    if (Overlap(row, full, key, probe.Identity, newChain, reverse.GetValueOrDefault(row.Id)) is { } reason)
+                    {
+                        throw new CatalogConflictException(row.State == SourceState.Removed
+                            ? $"The folder overlaps the removed folder '{row.RootPath}' ({reason}). Add '{row.RootPath}' again to bring it back."
+                            : $"The folder overlaps the registered folder '{row.RootPath}' ({reason}).");
                     }
                 }
 
-                var source = new Source
+                var now = _clock.UtcNow;
+                Guid id;
+                if (revived is not null)
                 {
-                    Id = Guid.CreateVersion7(),
-                    RootPath = full,
-                    DisplayName = name,
-                    Availability = AvailabilityStatus.Available,
-                    AddedUtc = _clock.UtcNow,
-                };
-                c.Execute(tx, """
-                    INSERT INTO Sources (id, root_path, root_key, display_name, is_enabled, availability, added_utc)
-                    VALUES ($id, $root, $key, $name, 1, $a, $t)
-                    """,
-                    ("$id", source.Id.ToDb()), ("$root", full), ("$key", key), ("$name", name),
-                    ("$a", (int)source.Availability), ("$t", source.AddedUtc.ToDb()));
-                ActivityWriter.Insert(c, tx, _clock, new NewActivity(ActivityCategory.Source, ActivityResult.Succeeded, "source.registered",
-                    "Folder registered for referenced indexing: " + full)
+                    id = revived.Id;
+                    c.Execute(tx, """
+                        UPDATE Sources SET storage_state = 1, removed_utc = NULL, is_enabled = 1, state_detail = NULL, candidate_path = NULL
+                        WHERE id = $id
+                        """, ("$id", id.ToDb()));
+                    ActivityWriter.Insert(c, tx, _clock, new NewActivity(ActivityCategory.Source, ActivityResult.Succeeded, "source.restored",
+                        "Removed folder added again (its items stay in Trash until restored): " + full)
+                    {
+                        Arguments = [full],
+                    });
+                }
+                else
                 {
-                    Arguments = [full],
-                });
-                _logger.LogInformation("Source registered: {Root}", full);
-                return source;
+                    id = Guid.CreateVersion7();
+                    c.Execute(tx, """
+                        INSERT INTO Sources (id, root_path, root_key, display_name, is_enabled, availability, added_utc, storage_state)
+                        VALUES ($id, $root, $key, $name, 1, $a, $t, 1)
+                        """,
+                        ("$id", id.ToDb()), ("$root", full), ("$key", key), ("$name", name),
+                        ("$a", (int)AvailabilityStatus.Available), ("$t", now.ToDb()));
+                    ActivityWriter.Insert(c, tx, _clock, new NewActivity(ActivityCategory.Source, ActivityResult.Succeeded, "source.registered",
+                        "Folder registered for referenced indexing: " + full)
+                    {
+                        Arguments = [full],
+                    });
+                }
+
+                WriteFacts(c, tx, id, SourceState.Available, probe.Identity, probe.Facts, null, null, now);
+                _logger.LogInformation("Source registered ({Class}, {FileSystem})", probe.Facts.Class, probe.Facts.FileSystem);
+                return GetSource(c, tx, id)!;
             },
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
     }
 
     public Task<Source?> GetAsync(Guid sourceId, CancellationToken cancellationToken = default) =>
@@ -122,12 +169,12 @@ public sealed class SqliteSourceService : ISourceService, ISourceCatalog
                              WHERE l.source_id = s.id AND i.trashed_utc IS NULL),
                            (SELECT coalesce(sum(l.size_bytes), 0) FROM FileLocations l JOIN LibraryItems i ON i.id = l.item_id
                              WHERE l.source_id = s.id AND i.trashed_utc IS NULL)
-                    FROM Sources s ORDER BY upper(s.display_name), s.id
+                    FROM Sources s WHERE s.storage_state <> 7 ORDER BY upper(s.display_name), s.id
                     """);
                 using var r = command.ExecuteReader();
                 while (r.Read())
                 {
-                    list.Add(new SourceSummary(ReadSource(r), r.GetInt64(7), r.GetInt64(8)));
+                    list.Add(new SourceSummary(ReadSource(r), r.GetInt64(SourceColumnCount), r.GetInt64(SourceColumnCount + 1)));
                 }
 
                 return list;
@@ -139,7 +186,7 @@ public sealed class SqliteSourceService : ISourceService, ISourceCatalog
             c =>
             {
                 var list = new List<Source>();
-                using var command = c.Command(null, $"SELECT {SourceColumns} FROM Sources s ORDER BY upper(s.display_name), s.id");
+                using var command = c.Command(null, $"SELECT {SourceColumns} FROM Sources s WHERE s.storage_state <> 7 ORDER BY upper(s.display_name), s.id");
                 using var r = command.ExecuteReader();
                 while (r.Read())
                 {
@@ -177,7 +224,7 @@ public sealed class SqliteSourceService : ISourceService, ISourceCatalog
                 if (locations > 0)
                 {
                     throw new CatalogConflictException(
-                        $"{locations} catalogued file(s) belong to this folder. Remove them from the library first; files on disk are never deleted.");
+                        $"{locations} catalogued file(s) belong to this folder. Remove the folder with its items (they go to Trash) instead; files on disk are never deleted.");
                 }
 
                 c.Execute(tx, "DELETE FROM Sources WHERE id = $id", ("$id", sourceId.ToDb()));
@@ -191,15 +238,28 @@ public sealed class SqliteSourceService : ISourceService, ISourceCatalog
 
     // ------------------------------------------------------------------ ISourceCatalog
 
-    public Task<ScanSession> BeginScanAsync(Guid sourceId, CancellationToken cancellationToken = default) =>
+    public Task<ScanSession> BeginScanAsync(Guid sourceId, long? resumeScanNumber = null, CancellationToken cancellationToken = default) =>
         _db.WriteAsync(
             (c, tx) =>
             {
-                RequireChanged(c.Execute(tx, "UPDATE Sources SET scan_number = scan_number + 1 WHERE id = $id", ("$id", sourceId.ToDb())), sourceId);
+                var current = c.Scalar<long?>(tx, "SELECT scan_number FROM Sources WHERE id = $id", ("$id", sourceId.ToDb()))
+                    ?? throw new CatalogNotFoundException($"Source {sourceId} does not exist.");
+                var resumed = resumeScanNumber is { } resume && resume == current && current > 0;
+                if (!resumed)
+                {
+                    c.Execute(tx, "UPDATE Sources SET scan_number = scan_number + 1 WHERE id = $id", ("$id", sourceId.ToDb()));
+                    current++;
+                }
+
                 var source = GetSource(c, tx, sourceId)!;
-                var scanNumber = c.Scalar<long>(tx, "SELECT scan_number FROM Sources WHERE id = $id", ("$id", sourceId.ToDb()));
-                var hadLocations = c.Scalar<long>(tx, "SELECT count(*) FROM FileLocations WHERE source_id = $id", ("$id", sourceId.ToDb())) > 0;
-                return new ScanSession(sourceId, source.RootPath, scanNumber, ReadExclusions(c, tx, sourceId), hadLocations);
+                var hadLocations = c.Scalar<long>(tx, "SELECT EXISTS (SELECT 1 FROM FileLocations WHERE source_id = $id)", ("$id", sourceId.ToDb())) > 0;
+                return new ScanSession(sourceId, source.RootPath, current, ReadExclusions(c, tx, sourceId), hadLocations)
+                {
+                    Identity = source.Identity,
+                    RelocatingFrom = source.RelocatingFrom,
+                    Resumed = resumed,
+                    State = source.State,
+                };
             },
             cancellationToken);
 
@@ -217,6 +277,7 @@ public sealed class SqliteSourceService : ISourceService, ISourceCatalog
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(batch);
+        long? serial = session.Identity.VolumeSerial is { } v ? unchecked((long)v) : null;
         return _db.WriteAsync(
             (c, tx) =>
             {
@@ -229,7 +290,13 @@ public sealed class SqliteSourceService : ISourceService, ISourceCatalog
                 {
                     var ok = InSavepoint(c, tx, () => CatalogWriter.AddItem(c, tx, _clock,
                         new NewLibraryItem(Path.GetFileName(file.Path), file.SizeBytes),
-                        new NewReferencedLocation(file.Path, file.SizeBytes) { SourceId = session.SourceId, LastWriteUtc = file.LastWriteUtc },
+                        new NewReferencedLocation(file.Path, file.SizeBytes)
+                        {
+                            SourceId = session.SourceId,
+                            LastWriteUtc = file.LastWriteUtc,
+                            FileId = file.FileId,
+                            VolumeSerial = file.FileId is null ? null : serial,
+                        },
                         session.ScanNumber));
                     if (ok)
                     {
@@ -245,11 +312,12 @@ public sealed class SqliteSourceService : ISourceService, ISourceCatalog
                 {
                     var itemId = ItemOf(c, tx, change.LocationId);
                     c.Execute(tx, """
-                        UPDATE FileLocations SET size_bytes = $size, last_write_utc = $lw, availability = 1, last_seen_utc = $now, seen_scan = $scan
+                        UPDATE FileLocations SET size_bytes = $size, last_write_utc = $lw, availability = 1, last_seen_utc = $now, seen_scan = $scan,
+                            file_id = coalesce($fid, file_id), volume_serial = CASE WHEN $fid IS NULL THEN volume_serial ELSE $vs END
                         WHERE id = $id
                         """,
                         ("$size", change.File.SizeBytes), ("$lw", change.File.LastWriteUtc.ToDb()), ("$now", now),
-                        ("$scan", session.ScanNumber), ("$id", change.LocationId.ToDb()));
+                        ("$scan", session.ScanNumber), ("$fid", change.File.FileId), ("$vs", serial), ("$id", change.LocationId.ToDb()));
                     // A changed referenced file invalidates the content hash of referenced-only items.
                     c.Execute(tx, """
                         UPDATE LibraryItems SET size_bytes = $size, modified_utc = $now,
@@ -268,12 +336,13 @@ public sealed class SqliteSourceService : ISourceService, ISourceCatalog
                     {
                         c.Execute(tx, """
                             UPDATE FileLocations SET path = $path, path_key = $key, dir_key = $dir, size_bytes = $size, last_write_utc = $lw,
-                                availability = 1, last_seen_utc = $now, seen_scan = $scan
+                                availability = 1, last_seen_utc = $now, seen_scan = $scan,
+                                file_id = coalesce($fid, file_id), volume_serial = CASE WHEN $fid IS NULL THEN volume_serial ELSE $vs END
                             WHERE id = $id
                             """,
                             ("$path", move.File.Path), ("$key", PathKey.From(move.File.Path)), ("$dir", CatalogWriter.DirectoryKey(move.File.Path)),
                             ("$size", move.File.SizeBytes), ("$lw", move.File.LastWriteUtc.ToDb()), ("$now", now),
-                            ("$scan", session.ScanNumber), ("$id", move.LocationId.ToDb()));
+                            ("$scan", session.ScanNumber), ("$fid", move.File.FileId), ("$vs", serial), ("$id", move.LocationId.ToDb()));
                         ActivityWriter.Insert(c, tx, _clock, new NewActivity(ActivityCategory.Scan, ActivityResult.Info, "item.moved",
                             $"File moved or renamed: {oldPath} -> {move.File.Path}")
                         {
@@ -297,6 +366,12 @@ public sealed class SqliteSourceService : ISourceService, ISourceCatalog
                 {
                     c.Execute(tx, "UPDATE FileLocations SET seen_scan = $scan, last_seen_utc = $now WHERE id = $id",
                         ("$scan", session.ScanNumber), ("$now", now), ("$id", seen.ToDb()));
+                }
+
+                foreach (var learned in batch.FileIds)
+                {
+                    c.Execute(tx, "UPDATE FileLocations SET file_id = $fid, volume_serial = $vs WHERE id = $id",
+                        ("$fid", learned.FileId), ("$vs", serial), ("$id", learned.LocationId.ToDb()));
                 }
 
                 foreach (var status in batch.StatusChanges)
@@ -330,24 +405,15 @@ public sealed class SqliteSourceService : ISourceService, ISourceCatalog
             cancellationToken);
     }
 
-    public Task<int> MarkAllAsync(Guid sourceId, AvailabilityStatus status, CancellationToken cancellationToken = default) =>
-        _db.WriteAsync(
-            (c, tx) =>
-            {
-                var items = SearchIndexWriter.ItemIds(c, tx,
-                    "SELECT DISTINCT item_id FROM FileLocations WHERE source_id = $s AND kind = 2 AND availability NOT IN (5, $a)",
-                    ("$s", sourceId.ToDb()), ("$a", (int)status));
-                var changed = c.Execute(tx,
-                    "UPDATE FileLocations SET availability = $a WHERE source_id = $s AND kind = 2 AND availability NOT IN (5, $a)",
-                    ("$a", (int)status), ("$s", sourceId.ToDb()));
-                foreach (var item in items)
-                {
-                    CatalogWriter.RefreshDerivedState(c, tx, item);
-                }
-
-                return changed;
-            },
-            cancellationToken);
+    /// <summary>
+    /// Phase 15: in short batches (each its own transaction, so other writers are never blocked for long) with a set-based refresh of
+    /// the items' derived availability. Deleted locations are never touched.
+    /// </summary>
+    public async Task<int> MarkAllAsync(Guid sourceId, AvailabilityStatus status, CancellationToken cancellationToken = default)
+    {
+        AvailabilityStatus[] from = [.. Enum.GetValues<AvailabilityStatus>().Where(a => a != status && a != AvailabilityStatus.Deleted)];
+        return (int)await SetLocationAvailabilityAsync(sourceId, from, status, cancellationToken).ConfigureAwait(false);
+    }
 
     public Task CompleteScanAsync(Guid sourceId, AvailabilityStatus availability, DateTimeOffset? scannedUtc, CancellationToken cancellationToken = default) =>
         _db.WriteAsync(
@@ -397,6 +463,24 @@ public sealed class SqliteSourceService : ISourceService, ISourceCatalog
         Availability = (AvailabilityStatus)r.GetInt32(4),
         AddedUtc = r.GetInt64(5).ToTime(),
         LastScanUtc = r.GetNullableInt64(6)?.ToTime(),
+        State = (SourceState)r.GetInt32(7),
+        StorageClass = (StorageClass)r.GetInt32(8),
+        Identity = new StorageIdentity
+        {
+            VolumeSerial = r.GetNullableInt64(9) is { } serial ? unchecked((ulong)serial) : null,
+            RootFileId = r.GetNullableString(10),
+            VolumeGuid = r.GetNullableString(11),
+            FileSystem = r.GetNullableString(12),
+            ResolvedKey = r.GetNullableString(13),
+        },
+        MountPoint = r.GetNullableString(14),
+        StateDetail = r.GetNullableString(15),
+        CheckedUtc = r.GetNullableInt64(16)?.ToTime(),
+        TotalBytes = r.GetNullableInt64(17),
+        FreeBytes = r.GetNullableInt64(18),
+        IsReadOnly = r.GetNullableInt64(19) is { } ro ? ro == 1 : null,
+        CandidatePath = r.GetNullableString(20),
+        RelocatingFrom = r.GetNullableString(21),
     };
 
     private static List<string> ReadExclusions(SqliteConnection c, SqliteTransaction? tx, Guid sourceId)
@@ -414,7 +498,11 @@ public sealed class SqliteSourceService : ISourceService, ISourceCatalog
         {
             list.Add(new KnownLocation(
                 r.GetString(0).ToGuid(), r.GetString(1).ToGuid(), r.GetString(2), r.GetInt64(3),
-                r.GetNullableInt64(4)?.ToTime(), (AvailabilityStatus)r.GetInt32(5)));
+                r.GetNullableInt64(4)?.ToTime(), (AvailabilityStatus)r.GetInt32(5))
+            {
+                FileId = r.GetNullableString(6),
+                VolumeSerial = r.GetNullableInt64(7),
+            });
         }
 
         return list;

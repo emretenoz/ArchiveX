@@ -17,6 +17,9 @@ public sealed record BlobVerificationPayload
 
 public sealed record FolderScanPayload(Guid SourceId);
 
+/// <summary>Phase 15: input of a source removal job (a folder removed while it still had catalogued files, ADR-111).</summary>
+public sealed record SourceRemovalPayload(Guid SourceId);
+
 public sealed record ImportBatchFile(string Path)
 {
     public Guid? AttachToItemId { get; init; }
@@ -59,6 +62,8 @@ public static class JobDedupKeys
     public const string BlobRestore = "recovery:blob-restore";
 
     public static string Scan(Guid sourceId) => "scan:" + sourceId.ToString("D");
+
+    public static string RemoveSource(Guid sourceId) => "source-removal:" + sourceId.ToString("D");
 
     public static string DatabaseCheck(DatabaseCheckLevel level) => "database:" + level.ToString().ToLowerInvariant();
 }
@@ -123,6 +128,15 @@ public static class JobRequests
             PayloadJson = JobJson.Serialize(new BlobRestorePayload(folder)),
             DedupKey = JobDedupKeys.BlobRestore,
             Subject = System.IO.Path.GetFileName(folder.TrimEnd('\\', '/')),
+        };
+
+    /// <summary>Phase 15: move the items of a removed folder to Trash in batches (files untouched).</summary>
+    public static JobRequest RemoveSource(Guid sourceId, string sourceName) =>
+        new(JobKind.SourceRemoval, JobPriority.User)
+        {
+            PayloadJson = JobJson.Serialize(new SourceRemovalPayload(sourceId)),
+            DedupKey = JobDedupKeys.RemoveSource(sourceId),
+            Subject = sourceName,
         };
 
     public static JobRequest CacheMaintenance(JobPriority priority = JobPriority.Maintenance) =>

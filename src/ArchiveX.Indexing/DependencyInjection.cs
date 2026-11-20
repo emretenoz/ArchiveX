@@ -11,6 +11,7 @@ public static class DependencyInjection
     {
         services.AddSingleton<IFolderScanner, FolderScanner>();
         services.AddSingleton<IJobHandler, FolderScanJobHandler>();
+        services.AddSingleton<IJobHandler, SourceRemovalJobHandler>();
         return services;
     }
 }

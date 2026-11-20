@@ -10,10 +10,10 @@ public class ReliabilityContractTests
     public void JobKind_names_and_values_are_stable()
     {
         // BackgroundJobs.job_type stores the name.
-        // Phase 10 appended BlobRestore (8), Phase 12 ContentIndex (9), Phase 13 MediaAnalysis (10); existing names and values are unchanged.
-        string[] names = ["FolderScan", "ManagedImport", "BlobVerification", "DatabaseCheck", "DuplicateAnalysis", "SearchIndexRebuild", "CacheMaintenance", "BlobRestore", "ContentIndex", "MediaAnalysis"];
+        // Phase 10 appended BlobRestore (8), Phase 12 ContentIndex (9), Phase 13 MediaAnalysis (10), Phase 15 SourceRemoval (11); existing names and values are unchanged.
+        string[] names = ["FolderScan", "ManagedImport", "BlobVerification", "DatabaseCheck", "DuplicateAnalysis", "SearchIndexRebuild", "CacheMaintenance", "BlobRestore", "ContentIndex", "MediaAnalysis", "SourceRemoval"];
         Assert.Equal(names, Enum.GetNames<JobKind>());
-        Assert.Equal([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], Enum.GetValues<JobKind>().Select(v => (int)v));
+        Assert.Equal([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], Enum.GetValues<JobKind>().Select(v => (int)v));
     }
 
     [Fact]

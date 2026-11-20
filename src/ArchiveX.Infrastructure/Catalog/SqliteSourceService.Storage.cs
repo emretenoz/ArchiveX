@@ -1,0 +1,475 @@
+using System.Globalization;
+using System.Text.Json;
+using ArchiveX.Application.Activity;
+using ArchiveX.Application.Catalog;
+using ArchiveX.Application.Security;
+using ArchiveX.Application.Sources;
+using ArchiveX.Domain.Jobs;
+using ArchiveX.Domain.Library;
+using ArchiveX.Infrastructure.Persistence;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Logging;
+
+namespace ArchiveX.Infrastructure.Catalog;
+
+/// <summary>Phase 15: source states, identity, relocation and removal (ADR-107 … ADR-111).</summary>
+public sealed partial class SqliteSourceService : ISourceStateStore
+{
+    /// <summary>Locations changed per transaction when a whole source changes availability (keeps other writers responsive).</summary>
+    public const int AvailabilityBatchSize = 5_000;
+
+    /// <summary>Paths rewritten per transaction during a relocation (each also reindexes the item's search document).</summary>
+    public const int RelocationBatchSize = 2_000;
+
+    /// <summary>
+    /// The item availability <see cref="Availability.Combine"/> computes, as one SQL expression over the item's locations (set-based
+    /// refresh of many items at once; equivalence with <see cref="CatalogWriter.RefreshDerivedState"/> is tested).
+    /// </summary>
+    internal const string CombinedAvailabilitySql = """
+        (SELECT CASE
+                  WHEN count(*) = 0 THEN 0
+                  WHEN sum(l.availability = 5) = count(*) THEN 5
+                  ELSE CASE max(CASE l.availability WHEN 1 THEN 5 WHEN 4 THEN 4 WHEN 3 THEN 3 WHEN 2 THEN 2 WHEN 0 THEN 1 ELSE 0 END)
+                         WHEN 5 THEN 1 WHEN 4 THEN 4 WHEN 3 THEN 3 WHEN 2 THEN 2 ELSE 0 END
+                END
+           FROM FileLocations l WHERE l.item_id = LibraryItems.id)
+        """;
+
+    private sealed record Registration(Guid Id, string RootPath, string RootKey, SourceState State, StorageIdentity Identity, string? RelocatingFromKey);
+
+    // ------------------------------------------------------------------ registration overlap (ADR-109)
+
+    private Task<IReadOnlyList<Registration>> ListRegistrationsAsync(CancellationToken cancellationToken) =>
+        _db.ReadAsync<IReadOnlyList<Registration>>(c => ReadRegistrations(c, null), cancellationToken);
+
+    private static List<Registration> ReadRegistrations(SqliteConnection c, SqliteTransaction? tx)
+    {
+        var list = new List<Registration>();
+        using var command = c.Command(tx, "SELECT id, root_path, root_key, storage_state, volume_serial, root_file_id, resolved_key, relocating_from_key FROM Sources");
+        using var r = command.ExecuteReader();
+        while (r.Read())
+        {
+            list.Add(new Registration(r.GetString(0).ToGuid(), r.GetString(1), r.GetString(2), (SourceState)r.GetInt32(3),
+                new StorageIdentity
+                {
+                    VolumeSerial = r.GetNullableInt64(4) is { } s ? unchecked((ulong)s) : null,
+                    RootFileId = r.GetNullableString(5),
+                    ResolvedKey = r.GetNullableString(6),
+                },
+                r.GetNullableString(7)));
+        }
+
+        return list;
+    }
+
+    /// <summary>
+    /// For registered folders on the same volume as the new one: their folder chains (root and parents), read now with the
+    /// storage-class timeout. Lets "the new folder contains a registered one" be seen through any spelling.
+    /// </summary>
+    private async Task<Dictionary<Guid, IReadOnlyList<FolderIdentity>>> ChainsOfSameVolumeAsync(IReadOnlyList<Registration> existing,
+        StorageIdentity observed, string newKey, CancellationToken cancellationToken)
+    {
+        var result = new Dictionary<Guid, IReadOnlyList<FolderIdentity>>();
+        if (observed.VolumeSerial is not { } serial)
+        {
+            return result;
+        }
+
+        foreach (var row in existing)
+        {
+            if (row.Identity.VolumeSerial is { } s && StorageIdentities.SameSerial(s, serial) && !string.Equals(row.RootKey, newKey, StringComparison.Ordinal))
+            {
+                result[row.Id] = await _inspector.GetFolderChainAsync(row.RootPath, cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>Why the new folder overlaps a registered one, or null.</summary>
+    private static string? Overlap(Registration row, string full, string key, StorageIdentity observed, IReadOnlyList<FolderIdentity> newChain,
+        IReadOnlyList<FolderIdentity>? existingChain)
+    {
+        if (LibrarySettings.Overlaps(full, row.RootPath) || (row.RelocatingFromKey is { } old && PathPolicy.Overlaps(key, old)))
+        {
+            return "same location";
+        }
+
+        if (observed.ResolvedKey is { } resolved && row.Identity.ResolvedKey is { } other && PathPolicy.Overlaps(resolved, other))
+        {
+            return "same location through a drive mapping, subst drive or link";
+        }
+
+        if (row.Identity.VolumeSerial is { } serial && row.Identity.RootFileId is { } rootId
+            && newChain.Any(f => StorageIdentities.SameSerial(f.Serial, serial) && string.Equals(f.FileId, rootId, StringComparison.OrdinalIgnoreCase)))
+        {
+            return "same folder on the same volume under another path";
+        }
+
+        if (existingChain is not null && newChain.Count > 0
+            && existingChain.Any(f => StorageIdentities.SameSerial(f.Serial, newChain[0].Serial) && string.Equals(f.FileId, newChain[0].FileId, StringComparison.OrdinalIgnoreCase)))
+        {
+            return "contains a registered folder under another path";
+        }
+
+        return null;
+    }
+
+    private static void WriteFacts(SqliteConnection c, SqliteTransaction tx, Guid id, SourceState state, StorageIdentity? identity, StorageFacts facts,
+        string? detail, string? candidate, DateTimeOffset checkedUtc)
+    {
+        c.Execute(tx, """
+            UPDATE Sources SET storage_state = $state,
+                storage_class = CASE WHEN $class = 0 THEN storage_class ELSE $class END,
+                volume_serial = CASE WHEN $hasId THEN $serial ELSE volume_serial END,
+                root_file_id = CASE WHEN $hasId THEN $fid ELSE root_file_id END,
+                volume_guid = CASE WHEN $hasId THEN $guid ELSE volume_guid END,
+                file_system = CASE WHEN $hasId THEN $fs ELSE file_system END,
+                resolved_key = CASE WHEN $hasId THEN $resolved ELSE resolved_key END,
+                mount_point = coalesce($mount, mount_point),
+                state_detail = $detail, checked_utc = $t,
+                total_bytes = $total, free_bytes = $free, is_read_only = $ro,
+                candidate_path = $candidate
+            WHERE id = $id
+            """,
+            ("$state", (int)state), ("$class", (int)facts.Class), ("$hasId", identity is null ? 0 : 1),
+            ("$serial", identity?.VolumeSerial is { } s ? unchecked((long)s) : null), ("$fid", identity?.RootFileId),
+            ("$guid", identity?.VolumeGuid), ("$fs", identity?.FileSystem), ("$resolved", identity?.ResolvedKey),
+            ("$mount", state == SourceState.Available ? facts.MountPoint : null),
+            ("$detail", ActivityLimits.Truncate(detail, 200) is { Length: > 0 } d ? d : null), ("$t", checkedUtc.ToDb()),
+            ("$total", facts.TotalBytes), ("$free", facts.FreeBytes), ("$ro", facts.IsReadOnly is { } ro ? (ro ? 1 : 0) : null),
+            ("$candidate", candidate), ("$id", id.ToDb()));
+    }
+
+    // ------------------------------------------------------------------ ISourceStateStore
+
+    public async Task<SourceStateChange> RecordCheckAsync(Guid sourceId, SourceCheck check, DateTimeOffset checkedUtc, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(check);
+        var (previous, name) = await _db.WriteAsync(
+            (c, tx) =>
+            {
+                var source = GetSource(c, tx, sourceId) ?? throw new CatalogNotFoundException($"Source {sourceId} does not exist.");
+                if (source.IsRemoved)
+                {
+                    return (source.State, source.DisplayName);
+                }
+
+                WriteFacts(c, tx, sourceId, check.State, check.Identity, check.Facts, check.Detail, check.CandidatePath, checkedUtc);
+                if (source.State != check.State)
+                {
+                    var (result, kind, text) = StateActivity(source.State, check.State);
+                    ActivityWriter.Insert(c, tx, _clock, new NewActivity(ActivityCategory.Source, result, kind, $"{text}: {source.DisplayName}")
+                    {
+                        Arguments = [source.DisplayName, ((int)check.State).ToString(CultureInfo.InvariantCulture)],
+                        ErrorDetails = check.Detail,
+                    });
+                }
+
+                return (source.State, source.DisplayName);
+            },
+            cancellationToken).ConfigureAwait(false);
+
+        if (previous == SourceState.Removed)
+        {
+            return new SourceStateChange(sourceId, previous, previous, 0);
+        }
+
+        long changed = 0;
+        if (check.LocationAvailability is { } target)
+        {
+            // Source-level problems only ever move files between temporary states; Deleted is never written or overwritten,
+            // and Missing is only set when the registered volume itself says the folder is gone.
+            AvailabilityStatus[] from = target switch
+            {
+                AvailabilityStatus.Missing => [AvailabilityStatus.Available, AvailabilityStatus.Unknown, AvailabilityStatus.Offline, AvailabilityStatus.Inaccessible],
+                AvailabilityStatus.Inaccessible => [AvailabilityStatus.Available, AvailabilityStatus.Unknown, AvailabilityStatus.Offline],
+                _ => [AvailabilityStatus.Available, AvailabilityStatus.Unknown, AvailabilityStatus.Inaccessible],
+            };
+            changed = await SetLocationAvailabilityAsync(sourceId, from, target, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (previous != check.State)
+        {
+            _logger.LogInformation("Source {Name} is now {State} (was {Previous}); {Changed} location(s) updated", name, check.State, previous, changed);
+        }
+
+        return new SourceStateChange(sourceId, previous, check.State, changed);
+    }
+
+    private static (ActivityResult Result, string Kind, string Text) StateActivity(SourceState previous, SourceState current) => current switch
+    {
+        SourceState.Available when previous is SourceState.Unknown => (ActivityResult.Info, "source.checked", "Folder checked and available"),
+        SourceState.Available => (ActivityResult.Succeeded, "source.reconnected", "Folder available again"),
+        SourceState.Offline => (ActivityResult.Warning, "source.offline", "Folder's drive is not connected (nothing was deleted)"),
+        SourceState.Unreachable => (ActivityResult.Warning, "source.unreachable", "Network folder cannot be reached (nothing was deleted)"),
+        SourceState.AccessDenied => (ActivityResult.Warning, "source.access-denied", "Access to folder denied"),
+        SourceState.FolderMissing => (ActivityResult.Warning, "source.folder-missing", "Folder not found on its drive"),
+        SourceState.IdentityMismatch => (ActivityResult.Warning, "source.identity-mismatch", "A different drive or folder answers at this path; nothing was scanned"),
+        _ => (ActivityResult.Info, "source.state", "Folder state changed"),
+    };
+
+    public async Task<long> SetLocationAvailabilityAsync(Guid sourceId, IReadOnlyCollection<AvailabilityStatus> fromStates, AvailabilityStatus target,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(fromStates);
+        var to = target;
+        if (to == AvailabilityStatus.Deleted || fromStates.Contains(AvailabilityStatus.Deleted))
+        {
+            throw new ArgumentException("Source-level availability changes never involve Deleted.", nameof(target));
+        }
+
+        var states = JsonSerializer.Serialize(fromStates.Where(f => f != to).Select(f => (int)f).Distinct().ToArray());
+        long total = 0;
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var changed = await _db.WriteAsync(
+                (c, tx) =>
+                {
+                    var items = new List<string>();
+                    using (var command = c.Command(tx, """
+                        UPDATE FileLocations SET availability = $to
+                        WHERE id IN (SELECT id FROM FileLocations WHERE source_id = $s AND kind = 2
+                                       AND availability IN (SELECT value FROM json_each($from)) LIMIT $n)
+                        RETURNING item_id
+                        """, ("$to", (int)to), ("$s", sourceId.ToDb()), ("$from", states), ("$n", AvailabilityBatchSize)))
+                    using (var r = command.ExecuteReader())
+                    {
+                        while (r.Read())
+                        {
+                            items.Add(r.GetString(0));
+                        }
+                    }
+
+                    if (items.Count > 0)
+                    {
+                        c.Execute(tx, $"UPDATE LibraryItems SET availability = {CombinedAvailabilitySql} WHERE id IN (SELECT value FROM json_each($ids))",
+                            ("$ids", JsonSerializer.Serialize(items.Distinct(StringComparer.Ordinal))));
+                    }
+
+                    return items.Count;
+                },
+                CancellationToken.None).ConfigureAwait(false);
+            total += changed;
+            if (changed < AvailabilityBatchSize)
+            {
+                return total;
+            }
+        }
+    }
+
+    public async Task BeginRelocationAsync(Guid sourceId, string newRoot, StorageIdentity identity, string? mountPoint, bool automatic,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(newRoot);
+        ArgumentNullException.ThrowIfNull(identity);
+        var check = PathPolicy.Check(newRoot.Trim());
+        if (!check.IsValid)
+        {
+            throw new ArgumentException(PathPolicy.Describe(check, "folder path"), nameof(newRoot));
+        }
+
+        var full = check.FullPath!;
+        var key = PathKey.From(full);
+        var chain = await _inspector.GetFolderChainAsync(full, cancellationToken).ConfigureAwait(false);
+        var existing = await ListRegistrationsAsync(cancellationToken).ConfigureAwait(false);
+        var reverse = await ChainsOfSameVolumeAsync(existing.Where(r => r.Id != sourceId).ToList(), identity, key, cancellationToken).ConfigureAwait(false);
+        await _db.WriteAsync(
+            (c, tx) =>
+            {
+                var source = GetSource(c, tx, sourceId) ?? throw new CatalogNotFoundException($"Source {sourceId} does not exist.");
+                if (source.IsRemoved)
+                {
+                    throw new CatalogConflictException("The folder was removed from ArchiveX; add it again first.");
+                }
+
+                if (LibrarySettings.Overlaps(full, _paths.Root) || LibrarySettings.Overlaps(full, LibrarySettings.VaultRoot(c, tx, _paths)))
+                {
+                    throw new CatalogConflictException("The folder overlaps ArchiveX's own data or managed vault and cannot be indexed.");
+                }
+
+                foreach (var row in ReadRegistrations(c, tx).Where(r => r.Id != sourceId))
+                {
+                    if (Overlap(row, full, key, identity, chain, reverse.GetValueOrDefault(row.Id)) is { } reason)
+                    {
+                        throw new CatalogConflictException($"The folder overlaps the registered folder '{row.RootPath}' ({reason}).");
+                    }
+                }
+
+                if (string.Equals(PathKey.From(source.RootPath), key, StringComparison.Ordinal))
+                {
+                    return;
+                }
+
+                // A relocation that is still rewriting keeps its original old root: paths not rewritten yet still start with it.
+                var fromPath = source.RelocatingFrom ?? source.RootPath;
+                c.Execute(tx, """
+                    UPDATE Sources SET root_path = $root, root_key = $key, relocating_from = $from, relocating_from_key = $fromKey,
+                        volume_serial = $serial, root_file_id = $fid, volume_guid = $guid, file_system = $fs, resolved_key = $resolved,
+                        mount_point = coalesce($mount, mount_point), candidate_path = NULL
+                    WHERE id = $id
+                    """,
+                    ("$root", full), ("$key", key), ("$from", fromPath), ("$fromKey", PathKey.From(fromPath)),
+                    ("$serial", identity.VolumeSerial is { } s ? unchecked((long)s) : null), ("$fid", identity.RootFileId),
+                    ("$guid", identity.VolumeGuid), ("$fs", identity.FileSystem), ("$resolved", identity.ResolvedKey),
+                    ("$mount", mountPoint), ("$id", sourceId.ToDb()));
+                ActivityWriter.Insert(c, tx, _clock, new NewActivity(ActivityCategory.Source, ActivityResult.Succeeded, "source.relocated",
+                    (automatic ? "Folder found under another path and re-associated (same drive, verified): " : "Folder moved to another path by the user: ")
+                    + source.RootPath + " -> " + full)
+                {
+                    Arguments = [source.RootPath, full, automatic ? "auto" : "user"],
+                });
+            },
+            cancellationToken).ConfigureAwait(false);
+        _logger.LogInformation("Source {Id} relocated ({How})", sourceId, automatic ? "verified identity" : "user decision");
+    }
+
+    public Task<int> RelocateBatchAsync(Guid sourceId, int limit, CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);
+        return _db.WriteAsync(
+            (c, tx) =>
+            {
+                var source = GetSource(c, tx, sourceId) ?? throw new CatalogNotFoundException($"Source {sourceId} does not exist.");
+                if (source.RelocatingFrom is not { } fromPath)
+                {
+                    return 0;
+                }
+
+                var oldKey = PathKey.From(fromPath);
+                var newKey = PathKey.From(source.RootPath);
+                var oldPrefix = oldKey.EndsWith('\\') ? oldKey : oldKey + "\\";
+                var newPrefix = newKey.EndsWith('\\') ? newKey : newKey + "\\";
+                var newPathPrefix = Path.TrimEndingDirectorySeparator(source.RootPath) + "\\";
+                if (newPathPrefix.EndsWith(@":\\", StringComparison.Ordinal))
+                {
+                    newPathPrefix = newPathPrefix[..^1];
+                }
+
+                var hi = oldPrefix[..^1] + "]"; // ']' follows '\' in code-point order: [lo, hi) is every key below the old root
+                var rows = new List<(string Id, string Item, string Path, string Key, string? Dir)>();
+                using (var command = c.Command(tx, """
+                    SELECT id, item_id, path, path_key, dir_key FROM FileLocations
+                    WHERE source_id = $s AND kind = 2 AND path_key >= $lo AND path_key < $hi AND (seen_scan IS NULL OR seen_scan <> -1) LIMIT $n
+                    """, ("$s", sourceId.ToDb()), ("$lo", oldPrefix), ("$hi", hi), ("$n", limit)))
+                using (var r = command.ExecuteReader())
+                {
+                    while (r.Read())
+                    {
+                        rows.Add((r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetNullableString(4)));
+                    }
+                }
+
+                var items = new HashSet<Guid>();
+                foreach (var row in rows)
+                {
+                    var tail = row.Key[oldPrefix.Length..];
+                    var pathTail = row.Path.Length > oldPrefix.Length ? row.Path[oldPrefix.Length..] : tail;
+                    var dir = row.Dir is null ? null
+                        : string.Equals(row.Dir, oldKey, StringComparison.Ordinal) || row.Dir.Length < oldPrefix.Length ? newKey
+                        : newPrefix + row.Dir[oldPrefix.Length..];
+                    try
+                    {
+                        c.Execute(tx, "UPDATE FileLocations SET path = $p, path_key = $k, dir_key = $d WHERE id = $id",
+                            ("$p", newPathPrefix + pathTail), ("$k", newPrefix + tail), ("$d", dir), ("$id", row.Id));
+                        items.Add(row.Item.ToGuid());
+                    }
+                    catch (SqliteException ex) when (ex.IsUniqueViolation())
+                    {
+                        // The new path is already catalogued by another location: this one keeps its old path and is marked
+                        // "not seen" (seen_scan = -1), so the batch loop skips it and the next complete scan reports it Missing.
+                        // Its item and metadata are kept; two items are never merged.
+                        c.Execute(tx, "UPDATE FileLocations SET availability = CASE WHEN availability = 5 THEN 5 ELSE 3 END, seen_scan = -1 WHERE id = $id",
+                            ("$id", row.Id));
+                        items.Add(row.Item.ToGuid());
+                        _logger.LogWarning("A relocated path is already catalogued; the location keeps its old path");
+                    }
+                }
+
+                foreach (var item in items)
+                {
+                    SearchIndexWriter.Reindex(c, tx, item, _clock);
+                    CatalogWriter.RefreshDerivedState(c, tx, item);
+                }
+
+                if (rows.Count == 0)
+                {
+                    c.Execute(tx, "UPDATE Sources SET relocating_from = NULL, relocating_from_key = NULL WHERE id = $id", ("$id", sourceId.ToDb()));
+                    ActivityWriter.Insert(c, tx, _clock, new NewActivity(ActivityCategory.Source, ActivityResult.Succeeded, "source.relocation-completed",
+                        "Catalogued paths now use the folder's new location: " + source.RootPath)
+                    {
+                        Arguments = [fromPath, source.RootPath],
+                    });
+                }
+
+                return rows.Count;
+            },
+            cancellationToken);
+    }
+
+    public Task BeginRemovalAsync(Guid sourceId, CancellationToken cancellationToken = default) =>
+        _db.WriteAsync(
+            (c, tx) =>
+            {
+                var source = GetSource(c, tx, sourceId) ?? throw new CatalogNotFoundException($"Source {sourceId} does not exist.");
+                if (source.IsRemoved)
+                {
+                    return;
+                }
+
+                c.Execute(tx, "UPDATE Sources SET storage_state = 7, removed_utc = $t, candidate_path = NULL WHERE id = $id",
+                    ("$t", _clock.UtcNow.ToDb()), ("$id", sourceId.ToDb()));
+                ActivityWriter.Insert(c, tx, _clock, new NewActivity(ActivityCategory.Source, ActivityResult.Succeeded, "source.removed-with-items",
+                    "Folder removed from ArchiveX; its catalogued items go to Trash (files untouched): " + source.RootPath)
+                {
+                    Arguments = [source.RootPath],
+                });
+            },
+            cancellationToken);
+
+    public Task<int> RemoveBatchAsync(Guid sourceId, int limit, CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);
+        return _db.WriteAsync(
+            (c, tx) =>
+            {
+                var source = GetSource(c, tx, sourceId) ?? throw new CatalogNotFoundException($"Source {sourceId} does not exist.");
+                if (!source.IsRemoved)
+                {
+                    throw new CatalogConflictException("The folder is not being removed.");
+                }
+
+                var now = _clock.UtcNow.ToDb();
+                return c.Execute(tx, """
+                    UPDATE LibraryItems SET trashed_utc = $now, modified_utc = $now
+                    WHERE id IN (
+                        SELECT DISTINCT l.item_id FROM FileLocations l JOIN LibraryItems i ON i.id = l.item_id
+                        WHERE l.source_id = $s AND l.kind = 2 AND i.trashed_utc IS NULL
+                          AND NOT EXISTS (SELECT 1 FROM FileLocations o WHERE o.item_id = l.item_id AND (o.source_id IS NULL OR o.source_id <> $s))
+                        LIMIT $n)
+                    """, ("$now", now), ("$s", sourceId.ToDb()), ("$n", limit));
+            },
+            cancellationToken);
+    }
+
+    public Task<SourceRemovalPreview> PreviewRemovalAsync(Guid sourceId, CancellationToken cancellationToken = default) =>
+        _db.ReadAsync(
+            c =>
+            {
+                using var command = c.Command(null, """
+                    SELECT
+                      count(*) FILTER (WHERE i.trashed_utc IS NULL AND NOT x.other),
+                      count(*) FILTER (WHERE i.trashed_utc IS NULL AND x.other),
+                      count(*) FILTER (WHERE i.trashed_utc IS NOT NULL)
+                    FROM (SELECT DISTINCT l.item_id,
+                                 EXISTS (SELECT 1 FROM FileLocations o WHERE o.item_id = l.item_id AND (o.source_id IS NULL OR o.source_id <> $s)) AS other
+                          FROM FileLocations l WHERE l.source_id = $s AND l.kind = 2) x
+                    JOIN LibraryItems i ON i.id = x.item_id
+                    """, ("$s", sourceId.ToDb()));
+                using var r = command.ExecuteReader();
+                r.Read();
+                return new SourceRemovalPreview(r.GetInt64(0), r.GetInt64(1), r.GetInt64(2));
+            },
+            cancellationToken);
+}

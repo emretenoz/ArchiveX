@@ -12,6 +12,10 @@ internal static class HybridFixture
     public static Task<TestLibrary> CreateLibraryAsync() =>
         TestLibrary.CreateAsync(s => s.AddArchiveXStorage().AddArchiveXIndexing());
 
+    /// <summary>Phase 15: a library whose storage checks go through <paramref name="inspector"/> (simulated drives and shares).</summary>
+    public static Task<TestLibrary> CreateLibraryAsync(ScriptedStorageInspector inspector) =>
+        TestLibrary.CreateAsync(s => ScriptedStorageInspector.Register(s.AddArchiveXStorage().AddArchiveXIndexing(), inspector));
+
     public static string WriteFile(string path, int size, int seed = 1)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);

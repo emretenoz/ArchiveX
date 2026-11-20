@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Security;
 using ArchiveX.Application.Abstractions;
 using ArchiveX.Application.Sources;
@@ -16,6 +17,9 @@ namespace ArchiveX.Indexing.Scanning;
 /// <item>An unreadable entry is recorded and skipped; files under an unreadable folder become Inaccessible, not Missing.</item>
 /// <item>An unreachable root never marks anything deleted: it is Offline (volume absent) or Missing (folder absent).</item>
 /// <item>Missing files are only determined after a complete, uncancelled walk.</item>
+/// <item>Phase 15: the storage must be the registered one (identity check) before anything changes; if it disappears during the
+/// walk (unplugged drive, dropped share) the scan stops before reconciliation and the files become Offline; the walk can be paused
+/// and resumed from a checkpoint; on local NTFS, file IDs recognise renames and moves to any folder.</item>
 /// </list>
 /// </summary>
 public sealed class FolderScanner : IFolderScanner
@@ -35,40 +39,85 @@ public sealed class FolderScanner : IFolderScanner
     private static readonly Dictionary<string, KnownLocation> NoneKnown = new(StringComparer.Ordinal);
 
     private readonly ISourceCatalog _catalog;
+    private readonly ISourceStateStore _states;
+    private readonly IStorageInspector _inspector;
     private readonly IClock _clock;
     private readonly ILogger<FolderScanner> _logger;
-    private readonly Func<string, bool> _volumeExists;
 
-    public FolderScanner(ISourceCatalog catalog, IClock clock, ILogger<FolderScanner> logger)
-        : this(catalog, clock, logger, Directory.Exists)
-    {
-    }
-
-    internal FolderScanner(ISourceCatalog catalog, IClock clock, ILogger<FolderScanner> logger, Func<string, bool> volumeExists)
+    public FolderScanner(ISourceCatalog catalog, ISourceStateStore states, IStorageInspector inspector, IClock clock, ILogger<FolderScanner> logger)
     {
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+        _states = states ?? throw new ArgumentNullException(nameof(states));
+        _inspector = inspector ?? throw new ArgumentNullException(nameof(inspector));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        _volumeExists = volumeExists ?? throw new ArgumentNullException(nameof(volumeExists));
     }
 
-    public async Task<ScanResult> ScanAsync(Guid sourceId, IProgress<ScanProgress>? progress = null, CancellationToken cancellationToken = default)
-    {
-        var session = await _catalog.BeginScanAsync(sourceId, cancellationToken).ConfigureAwait(false);
-        var run = new Run(session, progress);
-        _logger.LogInformation("Scan {Number} of {Root} started", session.ScanNumber, session.RootPath);
+    /// <summary>Test seam: called after each listed folder (simulate a drive disappearing mid-walk).</summary>
+    internal Action<string>? AfterDirectory { get; set; }
 
-        if (!Directory.Exists(session.RootPath))
+    /// <summary>Test seam: forces the .NET enumerator (no file IDs), as on file systems without the directory ID class.</summary>
+    internal bool DisableNativeListing { get; set; }
+
+    public Task<ScanResult> ScanAsync(Guid sourceId, IProgress<ScanProgress>? progress = null, CancellationToken cancellationToken = default) =>
+        RunAsync(sourceId, new ScanControl { Progress = progress }, cancellationToken);
+
+    public async Task<ScanResult> RunAsync(Guid sourceId, ScanControl control, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(control);
+        var session = await _catalog.BeginScanAsync(sourceId, control.ResumeFrom?.ScanNumber, cancellationToken).ConfigureAwait(false);
+        var run = new Run(session, control);
+        if (session.State == SourceState.Removed)
         {
-            return await HandleUnreachableRootAsync(run, cancellationToken).ConfigureAwait(false);
+            return run.Result(ScanOutcome.SourceRemoved);
+        }
+
+        _logger.LogInformation("Scan {Number} of source {Id} started{Resumed}", session.ScanNumber, sourceId, session.Resumed ? " (resumed)" : string.Empty);
+
+        // Phase 15: the folder must be reachable and must be the registered storage before anything is changed.
+        var probe = await _inspector.ProbeAsync(session.RootPath, cancellationToken).ConfigureAwait(false);
+        var source = new Source { Id = sourceId, RootPath = session.RootPath, DisplayName = string.Empty, AddedUtc = default, Identity = session.Identity };
+        var check = SourceStateRules.Evaluate(source, probe);
+        if (!check.CanScan)
+        {
+            return await HandleUnavailableAsync(run, check, cancellationToken).ConfigureAwait(false);
+        }
+
+        await _states.RecordCheckAsync(sourceId, check, _clock.UtcNow, cancellationToken).ConfigureAwait(false);
+        run.UseFileIds = probe.Facts.UsesFileIds && !DisableNativeListing;
+        run.Serial = (check.Identity ?? session.Identity).VolumeSerial is { } serial ? unchecked((long)serial) : null;
+        if (session.Resumed && control.ResumeFrom is { } resume)
+        {
+            run.Restore(resume);
         }
 
         var exclusions = new ExclusionMatcher(ExclusionMatcher.Defaults.Concat(session.Exclusions));
         try
         {
+            if (session.RelocatingFrom is not null)
+            {
+                await RelocateAsync(run, cancellationToken).ConfigureAwait(false);
+            }
+
             await WalkAsync(run, exclusions, cancellationToken).ConfigureAwait(false);
             await FlushAsync(run, cancellationToken).ConfigureAwait(false);
+
+            // Phase 15: only a walk over the storage that is still there, and still the registered one, may decide what is missing.
+            var after = await _inspector.ProbeAsync(session.RootPath, cancellationToken).ConfigureAwait(false);
+            var afterCheck = SourceStateRules.Evaluate(source with { Identity = check.Identity ?? session.Identity }, after);
+            if (!afterCheck.CanScan)
+            {
+                throw new StorageGoneException(afterCheck);
+            }
+
             await ReconcileAsync(run, cancellationToken).ConfigureAwait(false);
+        }
+        catch (StorageGoneException gone)
+        {
+            await DrainAsync(run).ConfigureAwait(false);
+            _logger.LogWarning("Storage of source {Id} became unavailable during the scan ({State}); nothing was marked missing", sourceId, gone.Check.State);
+            var result = await HandleUnavailableAsync(run, gone.Check, CancellationToken.None).ConfigureAwait(false);
+            return result with { DisconnectedDuringScan = true };
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
@@ -79,51 +128,89 @@ public sealed class FolderScanner : IFolderScanner
         {
             await DrainAsync(run).ConfigureAwait(false);
             await _catalog.CompleteScanAsync(sourceId, AvailabilityStatus.Available, null, CancellationToken.None).ConfigureAwait(false);
-            _logger.LogInformation("Scan of {Root} cancelled after {Files} files", session.RootPath, run.FilesSeen);
+            _logger.LogInformation("Scan of source {Id} stopped after {Files} files", sourceId, run.FilesSeen);
             return run.Result(ScanOutcome.Cancelled);
         }
 
         await _catalog.CompleteScanAsync(sourceId, AvailabilityStatus.Available, _clock.UtcNow, cancellationToken).ConfigureAwait(false);
         var outcome = run.ErrorCount > 0 ? ScanOutcome.CompletedWithErrors : ScanOutcome.Completed;
-        var result = run.Result(outcome);
+        var final = run.Result(outcome);
         _logger.LogInformation(
-            "Scan of {Root} finished: {Outcome}, {Files} files, {Added} added, {Updated} updated, {Moved} moved, {Missing} missing, {Errors} errors in {Duration}",
-            session.RootPath, outcome, result.FilesSeen, result.Added, result.Updated, result.Moved, result.MarkedMissing, result.ErrorCount, result.Duration);
-        return result;
+            "Scan of source {Id} finished: {Outcome}, {Files} files, {Added} added, {Updated} updated, {Moved} moved ({ById} by file ID), {Missing} missing, {Errors} errors in {Duration}",
+            sourceId, outcome, final.FilesSeen, final.Added, final.Updated, final.Moved, final.MovedByFileId, final.MarkedMissing, final.ErrorCount, final.Duration);
+        return final;
     }
 
-    private async Task<ScanResult> HandleUnreachableRootAsync(Run run, CancellationToken cancellationToken)
+    /// <summary>
+    /// The storage is not reachable or not the registered one: the source state and the files' availability are recorded
+    /// (Offline / Inaccessible, or Missing only when the registered volume answers without the folder). Nothing is deleted.
+    /// </summary>
+    private async Task<ScanResult> HandleUnavailableAsync(Run run, SourceCheck check, CancellationToken cancellationToken)
     {
-        var root = run.Session.RootPath;
-        var volume = Path.GetPathRoot(root);
-        var volumePresent = !string.IsNullOrEmpty(volume) && _volumeExists(volume);
-        var status = volumePresent ? AvailabilityStatus.Missing : AvailabilityStatus.Offline;
-
-        var marked = await _catalog.MarkAllAsync(run.Session.SourceId, status, cancellationToken).ConfigureAwait(false);
-        await _catalog.CompleteScanAsync(run.Session.SourceId, status, null, cancellationToken).ConfigureAwait(false);
-        if (status == AvailabilityStatus.Missing)
+        var change = await _states.RecordCheckAsync(run.Session.SourceId, check, _clock.UtcNow, cancellationToken).ConfigureAwait(false);
+        var availability = check.LocationAvailability ?? AvailabilityStatus.Offline;
+        await _catalog.CompleteScanAsync(run.Session.SourceId, availability, null, cancellationToken).ConfigureAwait(false);
+        var outcome = check.State switch
         {
-            run.MarkedMissing = marked;
+            SourceState.FolderMissing => ScanOutcome.SourceMissing,
+            SourceState.AccessDenied => ScanOutcome.SourceInaccessible,
+            SourceState.IdentityMismatch => ScanOutcome.IdentityMismatch,
+            _ => ScanOutcome.SourceOffline,
+        };
+        if (outcome == ScanOutcome.SourceMissing)
+        {
+            run.MarkedMissing = change.LocationsChanged;
         }
 
-        _logger.LogWarning("Source root {Root} is unreachable ({Status}); {Count} location(s) marked, nothing deleted", root, status, marked);
-        return run.Result(volumePresent ? ScanOutcome.SourceMissing : ScanOutcome.SourceOffline);
+        _logger.LogWarning("Source {Id} is not scannable ({State}); {Count} location(s) updated, nothing deleted", run.Session.SourceId, check.State, change.LocationsChanged);
+        return run.Result(outcome);
+    }
+
+    /// <summary>Phase 15: rewrites catalogued paths from the source's old root to its new one, in short batches (resumable).</summary>
+    private async Task RelocateAsync(Run run, CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var rewritten = await _states.RelocateBatchAsync(run.Session.SourceId, 2_000, cancellationToken).ConfigureAwait(false);
+            if (rewritten == 0)
+            {
+                return;
+            }
+
+            run.Relocated += rewritten;
+            run.Control.Progress?.Report(new ScanProgress(run.Relocated, 0, null));
+        }
     }
 
     private async Task WalkAsync(Run run, ExclusionMatcher exclusions, CancellationToken cancellationToken)
     {
-        var pending = new Stack<string>();
-        pending.Push(run.Session.RootPath);
+        var pending = run.Pending;
+        if (pending.Count == 0 && !run.Restored)
+        {
+            pending.Push(run.Session.RootPath);
+        }
 
+        var sinceCheckpoint = Stopwatch.StartNew();
         while (pending.Count > 0)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var directory = pending.Pop();
-            var files = new List<FileInfo>();
-            if (!ListDirectory(run, directory, exclusions, pending, files))
+            var files = new List<DirectoryEntry>();
+            var listing = ListDirectory(run, directory, exclusions, pending, files);
+            if (listing is not null)
             {
+                // Phase 15: an error that may mean "the drive went away" is confirmed with a bounded probe of the root.
+                if (StorageErrors.MayBeDisconnect(listing) || listing is DirectoryNotFoundException)
+                {
+                    await ConfirmStillThereAsync(run, cancellationToken).ConfigureAwait(false);
+                }
+
+                run.MarkInaccessible(directory, listing.Message);
                 continue;
             }
+
+            AfterDirectory?.Invoke(directory);
 
             // First scan of a source: nothing can be known yet (sources never overlap, and every folder is visited once),
             // so the per-folder lookup is skipped (Phase 8: one database round trip per folder saved).
@@ -132,19 +219,12 @@ public sealed class FolderScanner : IFolderScanner
                     .ToDictionary(k => PathKey.From(k.Path), StringComparer.Ordinal)
                 : NoneKnown;
 
-            foreach (var file in files)
+            foreach (var entry in files)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                ScannedFile scanned;
-                try
-                {
-                    scanned = new ScannedFile(file.FullName, file.Length, TruncateToMilliseconds(file.LastWriteTimeUtc));
-                }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
-                {
-                    run.RecordError(file.FullName, ex.Message);
-                    continue;
-                }
+                var path = Path.Combine(directory, entry.Name);
+                var fileId = run.UseFileIds && entry.FileId != 0 ? entry.FileId.ToString("X16", CultureInfo.InvariantCulture) : null;
+                var scanned = new ScannedFile(path, entry.Size, TruncateToMilliseconds(entry.LastWriteUtc)) { FileId = fileId };
 
                 run.FilesSeen++;
                 if (known.Remove(PathKey.From(scanned.Path), out var existing))
@@ -160,6 +240,11 @@ public sealed class FolderScanner : IFolderScanner
                         if (existing.Availability != AvailabilityStatus.Available)
                         {
                             run.Batch.StatusChanges.Add(new LocationStatus(existing.LocationId, AvailabilityStatus.Available));
+                        }
+
+                        if (fileId is not null && (!string.Equals(existing.FileId, fileId, StringComparison.Ordinal) || existing.VolumeSerial != run.Serial))
+                        {
+                            run.Batch.FileIds.Add(new LocationFileId(existing.LocationId, fileId));
                         }
                     }
                 }
@@ -180,76 +265,108 @@ public sealed class FolderScanner : IFolderScanner
             }
 
             run.Report(directory);
+            if (run.Control.SaveCheckpoint is { } save && sinceCheckpoint.Elapsed >= run.Control.CheckpointInterval)
+            {
+                await FlushAsync(run, cancellationToken).ConfigureAwait(false);
+                if (run.Checkpoint() is { } checkpoint)
+                {
+                    await save(checkpoint).ConfigureAwait(false);
+                }
+
+                sinceCheckpoint.Restart();
+            }
         }
     }
 
-    /// <summary>Lists one directory. Returns false when it could not be read at all.</summary>
-    private static bool ListDirectory(Run run, string directory, ExclusionMatcher exclusions, Stack<string> pending, List<FileInfo> files)
+    /// <summary>Probes the root; throws <see cref="StorageGoneException"/> when the storage is no longer the reachable, registered one.</summary>
+    private async Task ConfirmStillThereAsync(Run run, CancellationToken cancellationToken)
     {
-        IEnumerator<FileSystemInfo> entries;
+        var probe = await _inspector.ProbeAsync(run.Session.RootPath, cancellationToken).ConfigureAwait(false);
+        var source = new Source { Id = run.Session.SourceId, RootPath = run.Session.RootPath, DisplayName = string.Empty, AddedUtc = default, Identity = run.Session.Identity };
+        var check = SourceStateRules.Evaluate(source, probe);
+        if (!check.CanScan)
+        {
+            throw new StorageGoneException(check);
+        }
+    }
+
+    /// <summary>Lists one directory. Returns the error when it could not be read at all (null on success).</summary>
+    private Exception? ListDirectory(Run run, string directory, ExclusionMatcher exclusions, Stack<string> pending, List<DirectoryEntry> files)
+    {
+        var entries = new List<DirectoryEntry>();
         try
         {
-            entries = new DirectoryInfo(directory).EnumerateFileSystemInfos("*", Enumeration).GetEnumerator();
+            if (DisableNativeListing || !DirectoryLister.TryList(directory, entries))
+            {
+                entries.Clear();
+                ListManaged(run, directory, entries);
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
         {
+            if (entries.Count == 0)
+            {
+                return ex;
+            }
+
+            // Partially listed: what we have is used, the rest of the folder counts as inaccessible.
             run.MarkInaccessible(directory, ex.Message);
-            return false;
         }
 
-        using (entries)
+        foreach (var entry in entries)
         {
-            while (true)
+            if (exclusions.IsExcluded(entry.Name))
             {
-                FileSystemInfo entry;
-                try
-                {
-                    if (!entries.MoveNext())
-                    {
-                        break;
-                    }
+                run.Excluded++;
+                continue;
+            }
 
-                    entry = entries.Current;
-                }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
-                {
-                    // Partially listed: what we have is used, the rest of the folder counts as inaccessible.
-                    run.MarkInaccessible(directory, ex.Message);
-                    break;
-                }
+            if (entry.IsReparsePoint && IsLink(Path.Combine(directory, entry.Name), entry.IsDirectory))
+            {
+                run.SkippedLinks++;
+                continue;
+            }
 
-                if (exclusions.IsExcluded(entry.Name))
-                {
-                    run.Excluded++;
-                    continue;
-                }
-
-                if (IsLink(entry))
-                {
-                    run.SkippedLinks++;
-                    continue;
-                }
-
-                if (entry is DirectoryInfo)
-                {
-                    pending.Push(entry.FullName);
-                }
-                else if (entry is FileInfo file)
-                {
-                    files.Add(file);
-                }
+            if (entry.IsDirectory)
+            {
+                pending.Push(Path.Combine(directory, entry.Name));
+            }
+            else
+            {
+                files.Add(entry);
             }
         }
 
-        return true;
+        return null;
+    }
+
+    /// <summary>Fallback listing through the .NET enumerator (no file IDs). Per-file errors are recorded and the file skipped.</summary>
+    private static void ListManaged(Run run, string directory, List<DirectoryEntry> entries)
+    {
+        using var enumerator = new DirectoryInfo(directory).EnumerateFileSystemInfos("*", Enumeration).GetEnumerator();
+        while (enumerator.MoveNext())
+        {
+            var info = enumerator.Current;
+            try
+            {
+                entries.Add(info is FileInfo file
+                    ? new DirectoryEntry(file.Name, file.Attributes, file.Length, file.LastWriteTimeUtc, 0)
+                    : new DirectoryEntry(info.Name, info.Attributes, 0, default, 0));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
+            {
+                run.RecordError(info.FullName, ex.Message);
+            }
+        }
     }
 
     /// <summary>Symbolic links and junctions. Cloud-file placeholders are reparse points too but are not links.</summary>
-    private static bool IsLink(FileSystemInfo entry)
+    private static bool IsLink(string path, bool isDirectory)
     {
         try
         {
-            return (entry.Attributes & FileAttributes.ReparsePoint) != 0 && entry.LinkTarget is not null;
+            FileSystemInfo entry = isDirectory ? new DirectoryInfo(path) : new FileInfo(path);
+            return entry.LinkTarget is not null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -301,7 +418,8 @@ public sealed class FolderScanner : IFolderScanner
             }
         }
 
-        var moves = MatchMoves(run.MoveCandidates, missing);
+        var moves = MatchMoves(run.MoveCandidates, missing, run.Serial, out var byFileId);
+        run.MovedByFileId = byFileId;
         foreach (var file in run.MoveCandidates)
         {
             if (moves.TryGetValue(file, out var original))
@@ -342,20 +460,47 @@ public sealed class FolderScanner : IFolderScanner
         }
     }
 
+    internal static Dictionary<ScannedFile, KnownLocation> MatchMoves(IReadOnlyList<ScannedFile> newFiles, IReadOnlyList<KnownLocation> missing) =>
+        MatchMoves(newFiles, missing, null, out _);
+
     /// <summary>
-    /// A new file is treated as a moved/renamed known file only when size and modification time match,
-    /// it keeps either its name or its folder, and the pairing is unambiguous in both directions.
+    /// A new file is treated as a moved/renamed known file when (Phase 15) it has the same file ID on the same volume and the same
+    /// size and modification time — wherever it moved and whatever it is called now; otherwise only when size and modification time
+    /// match, it keeps either its name or its folder, and the pairing is unambiguous in both directions.
     /// </summary>
-    internal static Dictionary<ScannedFile, KnownLocation> MatchMoves(IReadOnlyList<ScannedFile> newFiles, IReadOnlyList<KnownLocation> missing)
+    internal static Dictionary<ScannedFile, KnownLocation> MatchMoves(IReadOnlyList<ScannedFile> newFiles, IReadOnlyList<KnownLocation> missing,
+        long? volumeSerial, out long byFileId)
     {
+        byFileId = 0;
         var result = new Dictionary<ScannedFile, KnownLocation>();
         if (newFiles.Count == 0 || missing.Count == 0)
         {
             return result;
         }
 
+        var matched = new HashSet<Guid>();
+        if (volumeSerial is not null)
+        {
+            var byId = missing
+                .Where(m => m.FileId is not null && m.VolumeSerial == volumeSerial)
+                .GroupBy(m => m.FileId!, StringComparer.Ordinal)
+                .Where(g => g.Count() == 1)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+            var claimants = newFiles.Where(f => f.FileId is not null).GroupBy(f => f.FileId!, StringComparer.Ordinal).Where(g => g.Count() == 1);
+            foreach (var group in claimants)
+            {
+                var file = group.First();
+                if (byId.TryGetValue(group.Key, out var location) && location.SizeBytes == file.SizeBytes && location.LastWriteUtc == file.LastWriteUtc)
+                {
+                    result[file] = location;
+                    matched.Add(location.LocationId);
+                    byFileId++;
+                }
+            }
+        }
+
         var bySignature = missing
-            .Where(m => m.LastWriteUtc is not null)
+            .Where(m => m.LastWriteUtc is not null && !matched.Contains(m.LocationId))
             .GroupBy(m => (m.SizeBytes, m.LastWriteUtc!.Value))
             .ToDictionary(g => g.Key, g => g.ToList());
 
@@ -363,7 +508,7 @@ public sealed class FolderScanner : IFolderScanner
         var claims = new Dictionary<Guid, int>();
         foreach (var file in newFiles)
         {
-            if (!bySignature.TryGetValue((file.SizeBytes, file.LastWriteUtc), out var candidates))
+            if (result.ContainsKey(file) || !bySignature.TryGetValue((file.SizeBytes, file.LastWriteUtc), out var candidates))
             {
                 continue;
             }
@@ -418,14 +563,14 @@ public sealed class FolderScanner : IFolderScanner
         await AwaitPendingAsync(run).ConfigureAwait(false);
         var batch = run.Batch.Build();
         run.Batch = new BatchBuilder();
-        run.Pending = _catalog.ApplyScanBatchAsync(run.Session, batch, cancellationToken);
+        run.InFlight = _catalog.ApplyScanBatchAsync(run.Session, batch, cancellationToken);
     }
 
     private static async Task AwaitPendingAsync(Run run)
     {
-        if (run.Pending is { } pending)
+        if (run.InFlight is { } pending)
         {
-            run.Pending = null;
+            run.InFlight = null;
             Record(run, await pending.ConfigureAwait(false));
         }
     }
@@ -433,19 +578,19 @@ public sealed class FolderScanner : IFolderScanner
     /// <summary>After a failure or cancellation: lets an in-flight batch finish (or fail) before the scan returns.</summary>
     private async Task DrainAsync(Run run)
     {
-        if (run.Pending is not { } pending)
+        if (run.InFlight is not { } pending)
         {
             return;
         }
 
-        run.Pending = null;
+        run.InFlight = null;
         try
         {
             Record(run, await pending.ConfigureAwait(false));
         }
         catch (Exception ex) when (ex is OperationCanceledException or IOException or InvalidOperationException or System.Data.Common.DbException)
         {
-            _logger.LogInformation(ex, "A pending scan batch of {Root} did not complete", run.Session.RootPath);
+            _logger.LogInformation(ex, "A pending scan batch of source {Id} did not complete", run.Session.SourceId);
         }
     }
 
@@ -461,6 +606,12 @@ public sealed class FolderScanner : IFolderScanner
     private static DateTimeOffset TruncateToMilliseconds(DateTime utc) =>
         DateTimeOffset.FromUnixTimeMilliseconds(new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc)).ToUnixTimeMilliseconds());
 
+    /// <summary>The storage became unavailable (or another storage answers) while the scan ran.</summary>
+    private sealed class StorageGoneException(SourceCheck check) : Exception("The storage became unavailable during the scan.")
+    {
+        public SourceCheck Check { get; } = check;
+    }
+
     private sealed class BatchBuilder
     {
         public List<ScannedFile> NewFiles { get; } = [];
@@ -473,7 +624,9 @@ public sealed class FolderScanner : IFolderScanner
 
         public List<LocationStatus> StatusChanges { get; } = [];
 
-        public int Count => NewFiles.Count + Changed.Count + Moved.Count + Seen.Count + StatusChanges.Count;
+        public List<LocationFileId> FileIds { get; } = [];
+
+        public int Count => NewFiles.Count + Changed.Count + Moved.Count + Seen.Count + StatusChanges.Count + FileIds.Count;
 
         public ScanBatch Build() => new()
         {
@@ -482,10 +635,11 @@ public sealed class FolderScanner : IFolderScanner
             Moved = Moved,
             Seen = Seen,
             StatusChanges = StatusChanges,
+            FileIds = FileIds,
         };
     }
 
-    private sealed class Run(ScanSession session, IProgress<ScanProgress>? progress)
+    private sealed class Run(ScanSession session, ScanControl control)
     {
         private readonly Stopwatch _stopwatch = Stopwatch.StartNew();
         private readonly List<ScanError> _errors = [];
@@ -494,9 +648,19 @@ public sealed class FolderScanner : IFolderScanner
 
         public ScanSession Session { get; } = session;
 
+        public ScanControl Control { get; } = control;
+
         public BatchBuilder Batch { get; set; } = new();
 
         public List<ScannedFile> MoveCandidates { get; } = [];
+
+        public Stack<string> Pending { get; } = new();
+
+        public bool Restored { get; private set; }
+
+        public bool UseFileIds { get; set; }
+
+        public long? Serial { get; set; }
 
         public long FilesSeen { get; set; }
 
@@ -505,6 +669,10 @@ public sealed class FolderScanner : IFolderScanner
         public long Updated { get; set; }
 
         public long Moved { get; set; }
+
+        public long MovedByFileId { get; set; }
+
+        public long Relocated { get; set; }
 
         public long MarkedMissing { get; set; }
 
@@ -517,7 +685,7 @@ public sealed class FolderScanner : IFolderScanner
         public long ErrorCount { get; private set; }
 
         /// <summary>The batch being committed while the walk continues (at most one).</summary>
-        public Task<ScanBatchResult>? Pending { get; set; }
+        public Task<ScanBatchResult>? InFlight { get; set; }
 
         public void RecordError(string path, string message)
         {
@@ -532,6 +700,54 @@ public sealed class FolderScanner : IFolderScanner
         {
             RecordError(directory, message);
             _inaccessible.Add(TrimSeparator(PathKey.From(directory)));
+        }
+
+        /// <summary>Continues a paused or interrupted walk (same scan number: what it committed counts as seen).</summary>
+        public void Restore(ScanCheckpoint checkpoint)
+        {
+            Restored = true;
+            foreach (var directory in checkpoint.Pending)
+            {
+                Pending.Push(directory);
+            }
+
+            MoveCandidates.AddRange(checkpoint.MoveCandidates);
+            foreach (var key in checkpoint.Inaccessible)
+            {
+                _inaccessible.Add(key);
+            }
+
+            FilesSeen = checkpoint.FilesSeen;
+            Added = checkpoint.Added;
+            Updated = checkpoint.Updated;
+            Excluded = checkpoint.Excluded;
+            SkippedLinks = checkpoint.SkippedLinks;
+            ErrorCount = checkpoint.ErrorCount;
+            _errors.AddRange(checkpoint.Errors.Take(MaxRecordedErrors));
+        }
+
+        /// <summary>The walk state, or null when it is too large to save (the previous checkpoint stays valid).</summary>
+        public ScanCheckpoint? Checkpoint()
+        {
+            if (Pending.Count > ScanCheckpoint.MaxPending || MoveCandidates.Count > ScanCheckpoint.MaxMoveCandidates)
+            {
+                return null;
+            }
+
+            return new ScanCheckpoint
+            {
+                ScanNumber = Session.ScanNumber,
+                Pending = Pending.Reverse().ToArray(),
+                MoveCandidates = MoveCandidates.ToArray(),
+                Inaccessible = _inaccessible.ToArray(),
+                FilesSeen = FilesSeen,
+                Added = Added,
+                Updated = Updated,
+                Excluded = Excluded,
+                SkippedLinks = SkippedLinks,
+                ErrorCount = ErrorCount,
+                Errors = _errors.Take(20).ToArray(),
+            };
         }
 
         /// <summary>
@@ -560,7 +776,7 @@ public sealed class FolderScanner : IFolderScanner
 
         public void Report(string directory)
         {
-            if (progress is null)
+            if (Control.Progress is not { } progress)
             {
                 return;
             }
@@ -577,9 +793,14 @@ public sealed class FolderScanner : IFolderScanner
 
         public ScanResult Result(ScanOutcome outcome)
         {
-            progress?.Report(new ScanProgress(FilesSeen, Added, null));
+            Control.Progress?.Report(new ScanProgress(FilesSeen, Added, null));
             return new ScanResult(Session.SourceId, outcome, FilesSeen, Added, Updated, Moved, MarkedMissing, MarkedInaccessible,
-                Excluded, SkippedLinks, _errors.ToArray(), ErrorCount, _stopwatch.Elapsed);
+                Excluded, SkippedLinks, _errors.ToArray(), ErrorCount, _stopwatch.Elapsed)
+            {
+                Relocated = Relocated,
+                Resumed = Session.Resumed,
+                MovedByFileId = MovedByFileId,
+            };
         }
 
         private static string TrimSeparator(string key) => key.Length > 1 && key.EndsWith('\\') ? key[..^1] : key;

@@ -30,13 +30,16 @@ public class FolderScannerTests
 
         public IFolderScanner Scanner => Library.Get<IFolderScanner>();
 
+        public ScriptedStorageInspector Storage { get; private init; } = null!;
+
         public static async Task<Setup> CreateAsync(Action<string> populate)
         {
-            var library = await HybridFixture.CreateLibraryAsync();
+            var storage = new ScriptedStorageInspector();
+            var library = await HybridFixture.CreateLibraryAsync(storage);
             var root = library.Directory.Combine("Belgelerim");
             Directory.CreateDirectory(root);
             populate(root);
-            var setup = new Setup(library, root);
+            var setup = new Setup(library, root) { Storage = storage };
             setup.Source = await setup.Sources.RegisterAsync(root, null, Ct);
             return setup;
         }
@@ -209,9 +212,9 @@ public class FolderScannerTests
         using var s = await Setup.CreateAsync(Standard);
         await s.ScanAsync();
         Directory.Move(s.Root, s.Root + "-unplugged");
-        var scanner = new FolderScanner(s.Library.Get<ISourceCatalog>(), s.Library.Clock, NullLogger<FolderScanner>.Instance, volumeExists: _ => false);
+        s.Storage.Override = _ => ScriptedStorageInspector.Absent();
 
-        var result = await scanner.ScanAsync(s.Source.Id, null, Ct);
+        var result = await s.ScanAsync();
 
         Assert.Equal(ScanOutcome.SourceOffline, result.Outcome);
         Assert.Equal(0, result.MarkedMissing);
@@ -221,6 +224,7 @@ public class FolderScannerTests
         Assert.Equal(AvailabilityStatus.Offline, (await s.Sources.GetAsync(s.Source.Id, Ct))!.Availability);
 
         Directory.Move(s.Root + "-unplugged", s.Root); // drive reconnected
+        s.Storage.Override = null;
         var back = await s.ScanAsync();
 
         Assert.Equal(ScanOutcome.Completed, back.Outcome);

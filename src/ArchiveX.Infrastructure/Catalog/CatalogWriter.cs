@@ -68,12 +68,12 @@ internal static class CatalogWriter
                 try
                 {
                     c.Execute(tx, """
-                        INSERT INTO FileLocations (id, item_id, kind, source_id, path, path_key, dir_key, availability, size_bytes, last_write_utc, last_seen_utc, seen_scan, added_utc)
-                        VALUES ($id, $item, 2, $src, $path, $key, $dir, $a, $size, $lw, $now, $scan, $now)
+                        INSERT INTO FileLocations (id, item_id, kind, source_id, path, path_key, dir_key, availability, size_bytes, last_write_utc, last_seen_utc, seen_scan, added_utc, volume_serial, file_id)
+                        VALUES ($id, $item, 2, $src, $path, $key, $dir, $a, $size, $lw, $now, $scan, $now, $vs, $fid)
                         """,
                         ("$id", id.ToDb()), ("$item", itemId.ToDb()), ("$src", r.SourceId?.ToDb()), ("$path", r.Path.Trim()),
                         ("$key", key), ("$dir", dirKey), ("$a", (int)r.Availability), ("$size", r.SizeBytes),
-                        ("$lw", r.LastWriteUtc?.ToDb()), ("$now", now), ("$scan", seenScan));
+                        ("$lw", r.LastWriteUtc?.ToDb()), ("$now", now), ("$scan", seenScan), ("$vs", r.VolumeSerial), ("$fid", r.FileId));
                 }
                 catch (SqliteException ex) when (ex.IsUniqueViolation())
                 {

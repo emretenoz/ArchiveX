@@ -24,6 +24,8 @@ public static class DependencyInjection
         services.AddSingleton<Search.ContentIndexCoordinator>();
         services.AddSingleton<Media.MediaAnalysisService>();
         services.AddSingleton<Media.MediaAnalysisCoordinator>();
+        services.AddSingleton<Sources.SourceStorageService>();
+        services.AddSingleton<Sources.StorageMonitor>();
         return services;
     }
 

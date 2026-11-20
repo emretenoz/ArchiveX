@@ -22,6 +22,9 @@ public enum JobKind
 
     /// <summary>Phase 13: local media analysis (technical facts, embedded metadata, fingerprints, groups), or clearing it.</summary>
     MediaAnalysis = 10,
+
+    /// <summary>Phase 15: a folder removed while it still had catalogued files: its items go to Trash in batches (files untouched).</summary>
+    SourceRemoval = 11,
 }
 
 /// <summary>Scheduling priority. User-initiated work always runs before maintenance.</summary>

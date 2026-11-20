@@ -76,7 +76,7 @@ public class Schema7MigrationTests
 
         using var lib = await TestLibrary.CreateAsync(dir);
 
-        Assert.Equal(7, lib.Database.SchemaVersion);
+        Assert.Equal(EmbeddedMigrations.All.Count, lib.Database.SchemaVersion); // 7, plus later migrations (Phase 15: 8)
         using (var c = lib.Connections.Open())
         {
             Assert.Equal("yaz.jpg", Scalar(c, "SELECT display_name FROM LibraryItems"));
