@@ -9,5 +9,7 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="ArchiveX.Integration.Tests" />
+    <!-- Phase 15: the crash helper announces scan progress through the scanner's internal test seam. -->
+    <InternalsVisibleTo Include="ArchiveX.CrashHelper" />
   </ItemGroup>
 </Project>

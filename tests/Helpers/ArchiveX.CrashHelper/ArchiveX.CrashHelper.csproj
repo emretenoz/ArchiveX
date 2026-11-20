@@ -13,5 +13,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\ArchiveX.Infrastructure\ArchiveX.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\src\ArchiveX.Storage\ArchiveX.Storage.csproj" />
+    <ProjectReference Include="..\..\..\src\ArchiveX.Indexing\ArchiveX.Indexing.csproj" />
   </ItemGroup>
 </Project>

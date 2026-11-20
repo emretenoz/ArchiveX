@@ -62,6 +62,9 @@ internal static class Program
             case "finalize":
                 await ImportAsync(paths, args[2], blockAfterFinalize: true);
                 return 0;
+            case "scan":
+                await ScanAsync(paths, args[2]);
+                return 0;
             default:
                 Console.Error.WriteLine("unknown scenario " + args[0]);
                 return 2;
@@ -89,6 +92,49 @@ internal static class Program
         }
 
         return provider;
+    }
+
+    /// <summary>
+    /// Phase 15: registers <paramref name="folder"/> and runs its scan as a durable job (the real scheduler and handler). After the
+    /// job saved its first checkpoint it announces CHECKPOINTED, then announces every listed folder (DIR n) so the test can kill the
+    /// process in the middle of the walk.
+    /// </summary>
+    private static async Task ScanAsync(AppPaths paths, string folder)
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddArchiveXInfrastructure(paths).AddArchiveXApplication().AddArchiveXStorage();
+        ArchiveX.Indexing.DependencyInjection.AddArchiveXIndexing(services);
+        var provider = services.BuildServiceProvider();
+        var database = provider.GetRequiredService<ILibraryDatabase>();
+        await database.InitializeAsync();
+        var source = await provider.GetRequiredService<ArchiveX.Application.Sources.ISourceService>().RegisterAsync(folder);
+        var scheduler = provider.GetRequiredService<ArchiveX.Application.Jobs.JobScheduler>();
+        var jobs = provider.GetRequiredService<ArchiveX.Application.Jobs.IJobStore>();
+        var scanner = (ArchiveX.Indexing.Scanning.FolderScanner)provider.GetRequiredService<ArchiveX.Application.Sources.IFolderScanner>();
+        Guid? jobId = null;
+        var listed = 0;
+        var announced = false;
+        scanner.AfterDirectory = _ =>
+        {
+            Thread.Sleep(15); // a slow disk: the walk takes several checkpoint intervals
+            listed++;
+            if (!announced && jobId is { } id && jobs.GetAsync(id).GetAwaiter().GetResult()?.CheckpointJson is not null)
+            {
+                announced = true;
+                Say("CHECKPOINTED");
+            }
+
+            if (announced)
+            {
+                Say("DIR " + listed.ToString(CultureInfo.InvariantCulture));
+            }
+        };
+        await scheduler.StartAsync();
+        jobId = (await scheduler.EnqueueAsync(ArchiveX.Application.Jobs.JobRequests.Scan(source.Id, "crash"))).Job.Id;
+        Say("JOB " + jobId.Value.ToString("D"));
+        await scheduler.WaitForSettledAsync(jobId.Value);
+        Say("SCAN-DONE");
     }
 
     private static void Say(string line) => Console.Out.WriteLine(line);
