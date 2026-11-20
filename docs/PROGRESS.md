@@ -1460,6 +1460,11 @@ Not exercised in the real app: pausing a scan (tests only: the walk's scans fini
 - A drive that returns under the same letter without any change of the drive-letter set is noticed by the 5-minute check.
 - The package version is still 0.1.0-preview although the schema is now 8 (bump before any distribution, as before).
 
+### Push, merge and CI
+Owner-approved: branch `phase-15-multi-storage-support` pushed and fast-forward merged into `main` (`8d680f1` → `f7c10ba`, 2026-11-21).
+CI run 44826682391 on `main`: success — build, test and package 11m59s (1,576 tests, 1,540 passed, 0 failed, 36 skipped on CI), artifact
+verification passed. Annotation only: GitHub Actions warns that the pinned actions target Node.js 20.
+
 ### Next recommended step
-Owner review of `phase-15-multi-storage-support` (and a manual check with a disposable USB drive); then Phase 14 (automation engine),
+A manual check with a disposable USB drive; then Phase 14 (automation engine),
 which can now offer storage events as triggers.

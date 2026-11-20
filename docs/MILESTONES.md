@@ -621,7 +621,7 @@ resource-limit tests.
 ---
 
 ## Phase 15 — Multi-storage support
-Status: `[~]` implemented, **partially complete** (2026-11-21, branch `phase-15-multi-storage-support`, not merged). Built before
+Status: `[~]` implemented, **partially complete** (2026-11-21, branch `phase-15-multi-storage-support`, merged into `main` `f7c10ba`, CI passed). Built before
 Phase 14 by the owner's decision; the section's own dependencies (Phases 3, 6, 8, 10) are met. ADR-107…111, `docs/MULTI_STORAGE.md`,
 PERFORMANCE §19. Open: HDD and cold-cache measurements (no HDD and no cache purge on the test machine) and the manual check with a
 real removable drive (no disposable test device was available; unplugging was simulated).
