@@ -160,7 +160,7 @@ No phase is a release; a stable release depends on Check #2.
 ```powershell
 dotnet test --solution ArchiveX.sln
 ```
-At the end of Phase 13.2 the suite had 1,466 tests across six test projects (1,431 passed, 35 skipped on the development machine; see [docs/PROGRESS.md](docs/PROGRESS.md) for the
+At the end of Phase 15 the suite had 1,576 tests across six test projects (1,537 passed, 39 skipped on the development machine; see [docs/PROGRESS.md](docs/PROGRESS.md) for the
 record of each run; the number grows with every phase). Some tests are environment-specific and skip themselves (for example symbolic
 links need Developer Mode, WebP/HEIF need the optional codecs). Benchmarks and stress tests are opt-in:
 ```powershell

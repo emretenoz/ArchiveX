@@ -1377,3 +1377,89 @@ Media Foundation encoders skip those tests.
 
 ### Next recommended step
 Owner review of `phase-13-2-media-completion`; then Phase 14.
+
+## 2026-11-21 — Milestone: Phase 15 (Multi-storage support) — partially complete
+
+Branch `phase-15-multi-storage-support` from `main` `8d680f1` (Phase 13.2 merged; Phase 14 not started). **Not pushed, not merged,
+nothing published or installed.** Decisions ADR-107 … ADR-111; reference `docs/MULTI_STORAGE.md`; numbers `docs/PERFORMANCE.md` §19;
+security `docs/SECURITY.md` §16; privacy `docs/PRIVACY.md` §2d; recovery `docs/BACKUP_RECOVERY.md` §8, §13.
+
+### Baseline and scope
+- Reconnaissance: `main` = `origin/main` = `8d680f1`, clean; Phase 13.1 and 13.2 merged; **Phase 14 (automation engine) not started**
+  (no branch, no code, MILESTONES "not started"). The owner decided to build Phase 15 first (2026-11-21); Phase 15's own
+  dependencies (Phases 3, 6, 8, 10) are met. Consequence: no storage-event automations (prompt part 11 not applicable).
+- Baseline: Debug build 0 warnings / 0 errors; 1,466 tests (1,431 passed, 35 skipped, 0 failed); schema 7.
+- The official milestone (authoritative) asks for removable/NAS/SMB sources, offline states, identity, drive-letter changes, overlap
+  across path forms, disconnect handling, pausable scans, file-ID renames, unregistering a source with items and HDD/network/cold-cache
+  numbers. Several managed vaults and file transfers between storage roots are **not** in it and were not built (documented).
+
+### What was built
+- **Schema 8** (migration 0008, additive): source storage state/class, volume serial, root folder file ID, volume GUID, file system,
+  resolved path, mount point, capacity, read-only, candidate path, relocation and removal markers; location file IDs filled on NTFS.
+- **Storage identity** (ADR-107) and the **availability model** (ADR-108): `IStorageInspector` (`WindowsStorageInspector`: bounded
+  probes 5/10/15 s, joined in-flight calls, quiet error mode), `SourceStateRules` (never Deleted), batched set-based availability.
+- **Monitoring** (`StorageMonitor`): drive-mask changes, health checks, network back-off 30 s → 10 min, ≤ 4 checks at once; started
+  with the job engine, stopped before it.
+- **Reconnection and drive-letter changes** (ADR-109): Offline lifted at once + queued reconciling scan; verified volume found under
+  another mount point re-associated automatically, otherwise offered; resumable path rewrite; user relocation and "Use this storage".
+- **Overlap across path forms** (ADR-109): lexical, resolved now, stored resolved path, (serial, folder ID) chains.
+- **Scanner** (ADR-110): identity check first, disconnect detection mid-walk, root re-check before reconciliation, native directory
+  listing with file IDs, file-ID rename/move detection (NTFS), checkpoints → pausable/resumable scans.
+- **Removal with items** (ADR-111): Removed state + `SourceRemoval` job (Trash in batches), revival by adding the folder again.
+- **UI**: Referenced Folders rows (type, state glyph + text, capacity, checks), attention bar with fitting actions, Check now, Locate
+  folder, Pause, removal dialog with counts; details-pane reasons per copy; 80 new strings in en-US and tr-TR.
+- Restore comparison uses bounded probes; diagnostics count folders whose storage is unavailable.
+
+### Tests added
+`StorageIdentityTests` (10, Domain), `SourceStateRulesTests` (25, Application), `WindowsStorageInspectorTests` (9: identity,
+rename vs. recreate, missing folder, absent letter, file, hung device bounded and joined, folder chain, volume list, loopback share),
+`Schema8MigrationTests` (11: upgrade from schemas 1–7, adoption at the first check, refusal by a schema-7 build, constraints,
+set-based availability equivalence over every combination of up to three copies), `MultiStorageTests` (24, real SQLite and folders,
+session-local `subst` drives, loopback share, scripted unplugging), `ScanProcessKillTests` (1, real `Process.Kill` mid-walk, resume
+after restart), `MultiStorageRestoreTests` (1), `SourcesStorageViewModelTests` (7, EN/TR), `ActivityKindTextTests` (18), opt-in
+`MultiStorageBenchmarks` (5) and `MultiStorageWalkFixture` (1). Updated: `ReliabilityContractTests` (JobKind 11),
+`Schema7MigrationTests`, `FolderScannerTests` (scripted unplug instead of the removed volume delegate).
+
+### Real-app walkthrough (Debug x64, unpackaged, `ARCHIVEX_DATA_DIR=%TEMP%\ArchiveX.Phase15.walk\data`, synthetic files only)
+Seeded by `MultiStorageWalkFixture`: a local folder (1,500 files), a "USB" folder on a session-local `subst` letter and a "NAS"
+folder through `\\localhost\C$`. UIA select/invoke only, window-only captures, the test letter removed at the end. Verified:
+startup and the Referenced Folders list (type, state, capacity, checks); removing the drive mapping → "Drive not connected" and the
+attention bar within ≈9 s without any action; the copy in the details pane reads "Offline — drive not connected"; mapping it again →
+Available and an automatic reconciling scan within ≈12 s; the same folder under another letter through "Locate folder…" and the real
+folder picker → verified, no confirmation, paths rewritten by the scan; a recreated NAS folder → "Different drive or folder at this
+path", nothing scanned, "Use this storage…" with a Cancel-default confirmation → Available; removing the NAS folder with items →
+counts dialog, folder hidden, files on disk unchanged (4/4); Activity records each state change once; switching to Turkish and
+restarting → all new texts in Turkish, state persisted; normal close ("ArchiveX stopped", no crash event).
+**Found and fixed during the walk:** (1) a volume-root source offered the root of another drive as its "found location" — volume
+roots are now offered only when verified (test added); (2) **pre-existing since Phase 10**: the Activity page ended the app
+(0xC000027B) as soon as a "recovery.unclean-shutdown" record existed (hyphen not mapped to the resource name; MRT throws for missing
+names) — fixed in the key mapping and in `ResourceLocalizer` (missing text shows its key), test for every kind; (3) the list lost its
+visual selection when storage events reloaded it.
+Not exercised in the real app: pausing a scan (tests only: the walk's scans finish in well under a second), a real removable device.
+
+### Verification
+- Full suite (Debug, `dotnet test --solution ArchiveX.sln`): **1,576 tests, 1,537 passed, 0 failed, 39 skipped** (the 35 of Phase 13.2
+  plus the opt-in multi-storage benchmarks and walkthrough seed). On this machine the `subst` and loopback-share tests ran (not skipped).
+- Release validation (`scripts\release\Build-ArchiveXRelease.ps1`, unsigned, commit `42b50955`): clean Release build with warnings as
+  errors — succeeded; full suite in Release — 1,576 / 1,537 passed / 0 failed / 39 skipped; MSIX `ArchiveX_0.1.0.0_x64_unsigned.msix`
+  built; package check (unpacks, manifest, capabilities within policy, write virtualization disabled, 451 files, decoder worker present,
+  no forbidden content), checksums and release manifest verified. The package was **not signed and not installed**; storage behaviour
+  inside an installed MSIX is therefore not verified (the code uses no packaged-only API; `runFullTrust` with write virtualization
+  disabled reaches drives and shares like the unpackaged build).
+- Performance: `docs/PERFORMANCE.md` §19 (10k–1M catalogs, probes, scans locally and through the loopback share, a back-to-back
+  comparison with `main`: scans +2–8 %).
+
+### Known problems / not done
+- **Partially complete milestone**: HDD and cold-cache numbers not measured (no HDD; no cache purge without administrator rights); the
+  manual check with a real removable drive was not performed (no disposable device; unplugging simulated by removing a session-local
+  drive mapping and by scripted probe answers).
+- Automatic re-association after a letter change needs a real volume; `subst` letters and mapped network drives are relocated by hand.
+- The path rewrite after a drive-letter change takes ≈150 s at 1M locations (transactions of ≤ 0.6 s; UI responsive).
+- Not built (outside the official milestone): several managed vaults, transfers between storage roots, cloud providers, per-source
+  scan schedules (optional deliverable), storage-event automations (Phase 14 not built).
+- A drive that returns under the same letter without any change of the drive-letter set is noticed by the 5-minute check.
+- The package version is still 0.1.0-preview although the schema is now 8 (bump before any distribution, as before).
+
+### Next recommended step
+Owner review of `phase-15-multi-storage-support` (and a manual check with a disposable USB drive); then Phase 14 (automation engine),
+which can now offer storage events as triggers.
