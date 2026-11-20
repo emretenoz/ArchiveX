@@ -56,6 +56,29 @@ public class WindowsStorageInspectorTests
         Assert.Equal(IdentityMatch.Uncertain, StorageIdentities.Compare(first, recreated));
     }
 
+    /// <summary>
+    /// Phase 14 finding (full-suite runs under load): a finished probe was still in the in-flight table because its removal is a
+    /// thread-pool continuation, and the next check of the same folder returned that old result. A finished probe is never reused.
+    /// </summary>
+    [Fact]
+    public async Task A_finished_probe_is_never_handed_to_a_later_check()
+    {
+        using var dir = new TestDirectory();
+        var folder = dir.Combine("a");
+        Directory.CreateDirectory(folder);
+        var inspector = Inspector();
+        var stale = new StorageProbe(StorageReachability.Reachable, new StorageIdentity { VolumeSerial = 42, RootFileId = new string('f', 32) }, new StorageFacts());
+        inspector.InjectFinishedProbe(folder, stale);
+
+        var probe = await inspector.ProbeAsync(folder, Ct);
+
+        Assert.NotEqual(stale.Identity, probe.Identity);
+        Assert.Equal(StorageReachability.Reachable, probe.Reachability);
+        Directory.Delete(folder);
+        inspector.InjectFinishedProbe(folder, stale);
+        Assert.Equal(StorageReachability.FolderMissing, (await inspector.ProbeAsync(folder, Ct)).Reachability);
+    }
+
     [Fact]
     public async Task A_missing_folder_on_a_present_volume_reports_that_volume()
     {

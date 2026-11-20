@@ -56,7 +56,7 @@ public sealed class WindowsStorageInspector : IStorageInspector
         var timeout = TimeoutOverride ?? StorageTimeouts.For(storageClass);
         var key = PathKey.From(full);
         var stopwatch = Stopwatch.StartNew();
-        var task = _inFlight.GetOrAdd(key, _ => StartProbe(key, full, storageClass));
+        var task = JoinOrStart(key, full, storageClass);
         try
         {
             var probe = await task.WaitAsync(timeout, cancellationToken).ConfigureAwait(false);
@@ -72,6 +72,33 @@ public sealed class WindowsStorageInspector : IStorageInspector
             };
         }
     }
+
+    /// <summary>
+    /// Joins a probe of the same folder that is still running, or starts a new one. A probe that has already <b>finished</b> is never
+    /// reused: its removal from <see cref="_inFlight"/> runs as a continuation on the thread pool and can lag behind under load, and
+    /// handing out that old result would describe the folder as it was before (Phase 14 finding: a folder deleted and recreated
+    /// reported its old identity as Verified, a renamed root still looked Available).
+    /// </summary>
+    private Task<StorageProbe> JoinOrStart(string key, string full, StorageClass storageClass)
+    {
+        var created = false;
+        var task = _inFlight.GetOrAdd(key, _ =>
+        {
+            created = true;
+            return StartProbe(key, full, storageClass);
+        });
+        if (!created && task.IsCompleted)
+        {
+            _inFlight.TryRemove(new KeyValuePair<string, Task<StorageProbe>>(key, task));
+            task = _inFlight.GetOrAdd(key, _ => StartProbe(key, full, storageClass));
+        }
+
+        return task;
+    }
+
+    /// <summary>Test seam: a finished probe whose removal has not run yet (the race fixed by <see cref="JoinOrStart"/>).</summary>
+    internal void InjectFinishedProbe(string path, StorageProbe probe) =>
+        _inFlight[PathKey.From(Path.GetFullPath(path))] = Task.FromResult(probe);
 
     private Task<StorageProbe> StartProbe(string key, string full, StorageClass storageClass)
     {

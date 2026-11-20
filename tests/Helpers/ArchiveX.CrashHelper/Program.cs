@@ -68,6 +68,9 @@ internal static class Program
             case "automation":
                 await AutomationAsync(paths, args[2]);
                 return 0;
+            case "seed-walk":
+                await SeedWalkAsync(paths, args[2]);
+                return 0;
             default:
                 Console.Error.WriteLine("unknown scenario " + args[0]);
                 return 2;
@@ -209,6 +212,40 @@ internal static class Program
         }
 
         Say("ALL-DONE");
+    }
+
+    /// <summary>
+    /// Phase 14 real-app walk: registers <paramref name="folder"/> (synthetic files only, under the test root), scans it and creates
+    /// the tags and the collection the walk's rules use. Exits when done (the app is started afterwards on the same data folder).
+    /// </summary>
+    private static async Task SeedWalkAsync(AppPaths paths, string folder)
+    {
+        var testRoot = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "ArchiveX.Tests"));
+        if (!Path.GetFullPath(folder).StartsWith(testRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+        {
+            Console.Error.WriteLine("refusing to register a folder outside " + testRoot);
+            return;
+        }
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddArchiveXInfrastructure(paths).AddArchiveXApplication().AddArchiveXStorage();
+        ArchiveX.Indexing.DependencyInjection.AddArchiveXIndexing(services);
+        await using var provider = services.BuildServiceProvider();
+        var database = provider.GetRequiredService<ILibraryDatabase>();
+        await database.InitializeAsync();
+        var source = await provider.GetRequiredService<ArchiveX.Application.Sources.ISourceService>().RegisterAsync(folder);
+        var scheduler = provider.GetRequiredService<ArchiveX.Application.Jobs.JobScheduler>();
+        await scheduler.StartAsync();
+        var job = await scheduler.EnqueueAsync(ArchiveX.Application.Jobs.JobRequests.Scan(source.Id, "walk"));
+        await scheduler.WaitForSettledAsync(job.Job.Id);
+        var tags = provider.GetRequiredService<ArchiveX.Application.Organization.ITagService>();
+        await tags.CreateAsync("Belge", "#0078D4");
+        await tags.CreateAsync("Fotoğraf", "#16C60C");
+        await provider.GetRequiredService<ArchiveX.Application.Organization.ICollectionService>().CreateAsync("Proje");
+        await scheduler.StopAsync();
+        database.MarkSessionClosed();
+        Say("SEEDED " + source.Id.ToString("D"));
     }
 
     private static void Say(string line) => Console.Out.WriteLine(line);

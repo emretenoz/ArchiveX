@@ -1421,4 +1421,191 @@
   <data name="Activity_scan_sourceinaccessible" xml:space="preserve"><value>Scan of {0}: access denied; files are marked inaccessible (nothing was deleted).</value></data>
   <data name="Activity_scan_sourceremoved" xml:space="preserve"><value>Scan of {0}: the folder was removed from ArchiveX; nothing was scanned.</value></data>
   <data name="Sources_StorageAccepted" xml:space="preserve"><value>{0} now uses the storage at its registered path. A scan brings the catalog up to date; files that are not there are marked missing, never deleted.</value></data>
+  <data name="Nav_Automation.Content" xml:space="preserve"><value>Automation</value></data>
+  <data name="Automation_Title.Text" xml:space="preserve"><value>Automation</value></data>
+  <data name="Automation_Subtitle.Text" xml:space="preserve"><value>Rules that tag and organize catalog items, folder watching and scheduled scans. Rules change catalog metadata only; files are never touched.</value></data>
+  <data name="Automation_RulesHeader.Text" xml:space="preserve"><value>Rules</value></data>
+  <data name="Automation_RulesHelp.Text" xml:space="preserve"><value>A rule gives the items that match its condition tags, collection membership or favorite status. New rules are off until you enable them; a dry run shows exactly what would change. When two rules disagree, the one higher in the list wins.</value></data>
+  <data name="Automation_NewButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>New rule (Ctrl+N)</value></data>
+  <data name="Automation_NewText.Text" xml:space="preserve"><value>New rule</value></data>
+  <data name="Automation_EditButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Edit rule</value></data>
+  <data name="Automation_EditText.Text" xml:space="preserve"><value>Edit</value></data>
+  <data name="Automation_ToggleButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Enable or disable the rule</value></data>
+  <data name="Automation_ToggleText.Text" xml:space="preserve"><value>Enable / disable</value></data>
+  <data name="Automation_UpButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Move up (higher rules win conflicts)</value></data>
+  <data name="Automation_DownButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Move down</value></data>
+  <data name="Automation_DeleteButtonUi.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Delete rule</value></data>
+  <data name="Automation_DeleteText.Text" xml:space="preserve"><value>Delete</value></data>
+  <data name="Automation_RulesList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Rules</value></data>
+  <data name="Automation_NoRules.Text" xml:space="preserve"><value>No rules yet. Create one, for example: extension is pdf, add the tag "Documents".</value></data>
+  <data name="Automation_PreviewButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Dry run of the selected rule</value></data>
+  <data name="Automation_PreviewText.Text" xml:space="preserve"><value>Dry run</value></data>
+  <data name="Automation_PreviewAllButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Dry run of all enabled rules</value></data>
+  <data name="Automation_PreviewAllText.Text" xml:space="preserve"><value>Dry run all enabled</value></data>
+  <data name="Automation_RunButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Run the selected rule now</value></data>
+  <data name="Automation_RunText.Text" xml:space="preserve"><value>Run now</value></data>
+  <data name="Automation_RunAllButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Run all enabled rules now</value></data>
+  <data name="Automation_RunAllText.Text" xml:space="preserve"><value>Run all enabled</value></data>
+  <data name="Automation_ConflictsHeader.Text" xml:space="preserve"><value>Conflicts (the higher rule won)</value></data>
+  <data name="Automation_ChangesList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Changes</value></data>
+  <data name="Automation_MoreButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Show more changes</value></data>
+  <data name="Automation_MoreText.Text" xml:space="preserve"><value>Show more</value></data>
+  <data name="Automation_ApplyButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Apply these changes</value></data>
+  <data name="Automation_ApplyText.Text" xml:space="preserve"><value>Apply these changes</value></data>
+  <data name="Automation_HistoryHeader.Text" xml:space="preserve"><value>History</value></data>
+  <data name="Automation_HistoryHelp.Text" xml:space="preserve"><value>Every run is recorded with its changes. Undo restores the previous values; values you changed yourself since are kept and reported.</value></data>
+  <data name="Automation_ShowButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Show the changes of the selected run</value></data>
+  <data name="Automation_ShowText.Text" xml:space="preserve"><value>Show changes</value></data>
+  <data name="Automation_RevertButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Undo the selected run</value></data>
+  <data name="Automation_RevertText.Text" xml:space="preserve"><value>Undo</value></data>
+  <data name="Automation_CancelButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Cancel the selected run</value></data>
+  <data name="Automation_CancelText.Text" xml:space="preserve"><value>Cancel run</value></data>
+  <data name="Automation_RunsList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Run history</value></data>
+  <data name="Automation_NoRuns.Text" xml:space="preserve"><value>No runs yet.</value></data>
+  <data name="Automation_ScansHeader.Text" xml:space="preserve"><value>Folder watching and scheduled scans</value></data>
+  <data name="Automation_ScansHelp.Text" xml:space="preserve"><value>While ArchiveX is open it can scan registered folders on a schedule and, when watching is on, soon after files change. Change notifications are only hints: a scan decides what changed, and a disconnected drive is never treated as deleted. Nothing runs while ArchiveX is closed; a missed schedule runs once at the next start.</value></data>
+  <data name="Automation_WatchSwitch.Header" xml:space="preserve"><value>Watch registered folders for changes</value></data>
+  <data name="Automation_WatchSwitch.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Watch registered folders for changes</value></data>
+  <data name="Automation_NewScheduleButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>New scheduled scan</value></data>
+  <data name="Automation_NewScheduleText.Text" xml:space="preserve"><value>New schedule</value></data>
+  <data name="Automation_EditScheduleButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Edit schedule</value></data>
+  <data name="Automation_DeleteScheduleButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Delete schedule</value></data>
+  <data name="Automation_SchedulesList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Scheduled scans</value></data>
+  <data name="Automation_NoSchedules.Text" xml:space="preserve"><value>No scheduled scans.</value></data>
+  <data name="Automation_AllFolders" xml:space="preserve"><value>All folders</value></data>
+  <data name="Automation_RuleEnabled" xml:space="preserve"><value>On</value></data>
+  <data name="Automation_RuleDisabled" xml:space="preserve"><value>Off</value></data>
+  <data name="Automation_RuleInvalid" xml:space="preserve"><value>This rule cannot be read (saved by a newer version, or damaged). It never runs.</value></data>
+  <data name="Automation_RuleInvalidState" xml:space="preserve"><value>Invalid</value></data>
+  <data name="Automation_WatchOff" xml:space="preserve"><value>Watching is off. Scheduled scans still run.</value></data>
+  <data name="Automation_WatchOn" xml:space="preserve"><value>Watching {0} folder(s). Not watched: {1} (offline, removable, network or not verified).</value></data>
+  <data name="Automation_Progress" xml:space="preserve"><value>Working: {0} item(s) matched so far</value></data>
+  <data name="Automation_Error_Name" xml:space="preserve"><value>Enter a name for the rule.</value></data>
+  <data name="Automation_Error_NameLength" xml:space="preserve"><value>A rule name is at most {0} characters.</value></data>
+  <data name="Automation_Error_Condition" xml:space="preserve"><value>Enter a condition, for example: ext:pdf</value></data>
+  <data name="Automation_Error_NoAction" xml:space="preserve"><value>Add at least one action.</value></data>
+  <data name="Automation_Error_Target" xml:space="preserve"><value>Choose the tag or collection of every action.</value></data>
+  <data name="Automation_Error_Actions" xml:space="preserve"><value>The actions are not valid: an action is repeated, or the same tag, collection or favorite is both set and cleared.</value></data>
+  <data name="Automation_Error_Conflict" xml:space="preserve"><value>The rule was changed or deleted meanwhile, or the rule limit is reached. Reload the page and try again.</value></data>
+  <data name="Automation_RuleCreated" xml:space="preserve"><value>Rule created: {0}</value></data>
+  <data name="Automation_RuleSaved" xml:space="preserve"><value>Rule saved: {0}</value></data>
+  <data name="Automation_RuleDeleted" xml:space="preserve"><value>Rule deleted: {0}. Its past runs stay in the history and can still be undone.</value></data>
+  <data name="Automation_PreviewRunning" xml:space="preserve"><value>Dry run in progress</value></data>
+  <data name="Automation_PreviewOutdated" xml:space="preserve"><value>A rule changed after the dry run. Run the dry run again before applying it.</value></data>
+  <data name="Automation_Reverting" xml:space="preserve"><value>Undoing</value></data>
+  <data name="Automation_AlreadyRunning" xml:space="preserve"><value>A run is already in progress. Wait for it to finish or cancel it.</value></data>
+  <data name="Automation_NothingToRun" xml:space="preserve"><value>No rule to run: select a valid rule, or enable rules to run all of them.</value></data>
+  <data name="Automation_Running" xml:space="preserve"><value>Running</value></data>
+  <data name="Automation_PreviewStopped" xml:space="preserve"><value>The run did not finish.</value></data>
+  <data name="Automation_PreviewTitle" xml:space="preserve"><value>Dry run: {0} change(s) would be made</value></data>
+  <data name="Automation_RunChangesTitle" xml:space="preserve"><value>Run: {0} change(s) made</value></data>
+  <data name="Automation_PreviewNote" xml:space="preserve"><value>Dry run: nothing has been changed. These are the changes a real run would make on the catalog as it is now.</value></data>
+  <data name="Automation_RunNote" xml:space="preserve"><value>These changes were made by this run. Undo restores the previous values where nothing changed since.</value></data>
+  <data name="Automation_PreviewMatched" xml:space="preserve"><value>{0} item(s) match</value></data>
+  <data name="Automation_PreviewByKind" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="Automation_PreviewSatisfied" xml:space="preserve"><value>{0} already as wanted</value></data>
+  <data name="Automation_PreviewConflicts" xml:space="preserve"><value>{0} conflict(s)</value></data>
+  <data name="Automation_PreviewInvalid" xml:space="preserve"><value>{0} skipped (the tag or collection no longer exists)</value></data>
+  <data name="Automation_ItemGone" xml:space="preserve"><value>(item no longer exists)</value></data>
+  <data name="Automation_ConflictText" xml:space="preserve"><value>"{0}" ({1}) won over "{2}" ({3}) because it is higher in the list.</value></data>
+  <data name="Automation_WatchEnabled" xml:space="preserve"><value>Folder watching is on.</value></data>
+  <data name="Automation_WatchDisabled" xml:space="preserve"><value>Folder watching is off.</value></data>
+  <data name="Automation_ScheduleSaved" xml:space="preserve"><value>Schedule saved.</value></data>
+  <data name="Automation_Action_AddTag" xml:space="preserve"><value>Add tag</value></data>
+  <data name="Automation_Action_RemoveTag" xml:space="preserve"><value>Remove tag</value></data>
+  <data name="Automation_Action_AddToCollection" xml:space="preserve"><value>Add to collection</value></data>
+  <data name="Automation_Action_RemoveFromCollection" xml:space="preserve"><value>Remove from collection</value></data>
+  <data name="Automation_Action_SetFavorite" xml:space="preserve"><value>Mark as favorite</value></data>
+  <data name="Automation_Action_ClearFavorite" xml:space="preserve"><value>Remove from favorites</value></data>
+  <data name="Automation_ActionWithTarget" xml:space="preserve"><value>{0} "{1}"</value></data>
+  <data name="Automation_TriggerManual" xml:space="preserve"><value>by hand</value></data>
+  <data name="Automation_TriggerImport" xml:space="preserve"><value>after imports</value></data>
+  <data name="Automation_TriggerScan" xml:space="preserve"><value>after folder scans</value></data>
+  <data name="Automation_ChangeState_Planned" xml:space="preserve"><value>planned</value></data>
+  <data name="Automation_ChangeState_Applied" xml:space="preserve"><value>made</value></data>
+  <data name="Automation_ChangeState_Reverted" xml:space="preserve"><value>undone</value></data>
+  <data name="Automation_ChangeState_KeptChanged" xml:space="preserve"><value>kept (changed since)</value></data>
+  <data name="Automation_ChangeState_KeptGone" xml:space="preserve"><value>kept (item or target gone)</value></data>
+  <data name="Automation_ChangeState_Stale" xml:space="preserve"><value>skipped (changed before it was made)</value></data>
+  <data name="Automation_RunDetail" xml:space="preserve"><value>{0} · {1} · {2}</value></data>
+  <data name="Automation_Mode_Preview" xml:space="preserve"><value>Dry run</value></data>
+  <data name="Automation_Mode_Apply" xml:space="preserve"><value>Run</value></data>
+  <data name="Automation_Trigger_Manual" xml:space="preserve"><value>started by hand</value></data>
+  <data name="Automation_Trigger_Import" xml:space="preserve"><value>after an import</value></data>
+  <data name="Automation_Trigger_Scan" xml:space="preserve"><value>after a folder scan</value></data>
+  <data name="Automation_PreviewResult" xml:space="preserve"><value>{0} change(s) planned, {1} conflict(s); nothing was changed</value></data>
+  <data name="Automation_State_Pending" xml:space="preserve"><value>Waiting</value></data>
+  <data name="Automation_State_Running" xml:space="preserve"><value>Running</value></data>
+  <data name="Automation_State_Completed" xml:space="preserve"><value>Completed</value></data>
+  <data name="Automation_State_Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Automation_State_Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="Automation_State_Interrupted" xml:space="preserve"><value>Interrupted (continues automatically)</value></data>
+  <data name="Automation_RunResult" xml:space="preserve"><value>{0}: {1} change(s), {2} conflict(s), {3} skipped because the item changed</value></data>
+  <data name="Automation_DiffersFromPreview" xml:space="preserve"><value>differs from the dry run (the catalog changed in between)</value></data>
+  <data name="Automation_Reverted" xml:space="preserve"><value>undone ({0} restored)</value></data>
+  <data name="Automation_RevertedPartly" xml:space="preserve"><value>partly undone: {0} restored, {1} kept because they changed since, {2} kept because the item or target is gone</value></data>
+  <data name="Automation_ScheduleEveryHours" xml:space="preserve"><value>Every {0} hour(s)</value></data>
+  <data name="Automation_ScheduleEveryMinutes" xml:space="preserve"><value>Every {0} minutes</value></data>
+  <data name="Automation_ScheduleDaily" xml:space="preserve"><value>Every day at {0}</value></data>
+  <data name="Automation_ScheduleWeekly" xml:space="preserve"><value>{0} at {1}</value></data>
+  <data name="Automation_ScheduleStartup" xml:space="preserve"><value>When ArchiveX starts</value></data>
+  <data name="Automation_ScheduleText" xml:space="preserve"><value>{0} - {1}</value></data>
+  <data name="Automation_ScheduleLast" xml:space="preserve"><value>last run {0}</value></data>
+  <data name="Automation_ScheduleNever" xml:space="preserve"><value>not run yet</value></data>
+  <data name="Automation_ScheduleNext" xml:space="preserve"><value>next {0}</value></data>
+  <data name="Automation_ScheduleResult" xml:space="preserve"><value>last time: {0} scan(s) queued, {1} offline skipped, {2} paused left alone</value></data>
+  <data name="Automation_EnableTitle" xml:space="preserve"><value>Enable this rule?</value></data>
+  <data name="Automation_EnableText" xml:space="preserve"><value>"{0}" runs {1}. Enabled rules run with "Run all enabled" and after the events you selected. A dry run shows what it changes.</value></data>
+  <data name="Automation_EnableConfirm" xml:space="preserve"><value>Enable</value></data>
+  <data name="Automation_DeleteTitle" xml:space="preserve"><value>Delete rule?</value></data>
+  <data name="Automation_DeleteConfirmText" xml:space="preserve"><value>"{0}" will be deleted. Changes it already made stay; its runs stay in the history and can still be undone.</value></data>
+  <data name="Automation_DeleteConfirm" xml:space="preserve"><value>Delete</value></data>
+  <data name="Automation_RunTitle" xml:space="preserve"><value>Run now?</value></data>
+  <data name="Automation_RunConfirmText" xml:space="preserve"><value>The selected rule now changes tags, collections or favorites of the matching items. Files are not touched, and the run can be undone.</value></data>
+  <data name="Automation_RunAllConfirmText" xml:space="preserve"><value>Every enabled rule now changes tags, collections or favorites of its matching items. Files are not touched, and the run can be undone.</value></data>
+  <data name="Automation_ApplyTitle" xml:space="preserve"><value>Apply the dry-run changes?</value></data>
+  <data name="Automation_ApplyConfirmText" xml:space="preserve"><value>The rules run again on the catalog as it is now. If something changed since the dry run, the result is compared with it and the difference is shown. Files are not touched, and the run can be undone.</value></data>
+  <data name="Automation_RevertTitle" xml:space="preserve"><value>Undo this run?</value></data>
+  <data name="Automation_RevertConfirmText" xml:space="preserve"><value>The tags, collection memberships and favorites this run changed get their previous values back. Values changed since the run are kept and reported.</value></data>
+  <data name="Automation_DeleteScheduleTitle" xml:space="preserve"><value>Delete schedule?</value></data>
+  <data name="Automation_NameHeader" xml:space="preserve"><value>Name</value></data>
+  <data name="Automation_DescriptionHeader" xml:space="preserve"><value>Description (optional)</value></data>
+  <data name="Automation_ConditionHeader" xml:space="preserve"><value>Condition</value></data>
+  <data name="Automation_ConditionPlaceholder" xml:space="preserve"><value>ext:pdf AND NOT tag:Invoices</value></data>
+  <data name="Automation_ConditionHelp" xml:space="preserve"><value>Uses the advanced search language, with English or Turkish names, for example name:, ext:, type:, size&gt;, tag:, collection:, folder:, favorite:, AND, OR, NOT and parentheses.</value></data>
+  <data name="Automation_AddAction" xml:space="preserve"><value>Add action</value></data>
+  <data name="Automation_TriggerImportOption" xml:space="preserve"><value>Also run after each import (on the imported items)</value></data>
+  <data name="Automation_TriggerScanOption" xml:space="preserve"><value>Also run after each folder scan (on that folder's items)</value></data>
+  <data name="Automation_EnabledOption" xml:space="preserve"><value>Enabled</value></data>
+  <data name="Automation_SafetyText" xml:space="preserve"><value>Rules only change tags, manual collection membership and favorites in the ArchiveX catalog. They never move, rename, delete or change files, and every run can be undone.</value></data>
+  <data name="Automation_ConditionSection" xml:space="preserve"><value>Condition: which items</value></data>
+  <data name="Automation_ActionsSection" xml:space="preserve"><value>Actions: what changes, in this order</value></data>
+  <data name="Automation_TriggersSection" xml:space="preserve"><value>Triggers: when it runs by itself</value></data>
+  <data name="Automation_TriggersHelp" xml:space="preserve"><value>A rule can always be run by hand. Triggers apply only to enabled rules, and only to imports and scans that finish after the rule was enabled.</value></data>
+  <data name="Automation_ActionKindHeader" xml:space="preserve"><value>Action</value></data>
+  <data name="Automation_ActionTargetHeader" xml:space="preserve"><value>Tag or collection</value></data>
+  <data name="Automation_RemoveAction" xml:space="preserve"><value>Remove action</value></data>
+  <data name="Automation_NoTargets" xml:space="preserve"><value>none exists yet</value></data>
+  <data name="Automation_ChooseTarget" xml:space="preserve"><value>Choose</value></data>
+  <data name="Automation_NewTitle" xml:space="preserve"><value>New rule</value></data>
+  <data name="Automation_EditTitle" xml:space="preserve"><value>Edit rule</value></data>
+  <data name="Automation_ScheduleKindHeader" xml:space="preserve"><value>Repeat</value></data>
+  <data name="Automation_ScheduleKind_Interval" xml:space="preserve"><value>Every few minutes or hours</value></data>
+  <data name="Automation_ScheduleKind_Daily" xml:space="preserve"><value>Daily</value></data>
+  <data name="Automation_ScheduleKind_Weekly" xml:space="preserve"><value>Weekly</value></data>
+  <data name="Automation_ScheduleKind_AtStartup" xml:space="preserve"><value>When ArchiveX starts</value></data>
+  <data name="Automation_IntervalHeader" xml:space="preserve"><value>Interval in minutes (15 or more)</value></data>
+  <data name="Automation_TimeHeader" xml:space="preserve"><value>Time</value></data>
+  <data name="Automation_FolderHeader" xml:space="preserve"><value>Folder</value></data>
+  <data name="Automation_ScheduleEnabledOption" xml:space="preserve"><value>Enabled</value></data>
+  <data name="Automation_ScheduleHelp" xml:space="preserve"><value>Scans run only while ArchiveX is open. Offline folders are skipped (they are scanned when they reconnect); a scan you paused stays paused.</value></data>
+  <data name="Automation_NewScheduleTitle" xml:space="preserve"><value>New scheduled scan</value></data>
+  <data name="Automation_EditScheduleTitle" xml:space="preserve"><value>Edit scheduled scan</value></data>
+  <data name="JobKind_AutomationRun" xml:space="preserve"><value>Automation run</value></data>
+  <data name="JobKind_AutomationRevert" xml:space="preserve"><value>Automation undo</value></data>
+  <data name="Activity_automation_run_completed" xml:space="preserve"><value>Rules ran ({0}): {1} changes, {2} conflicts, {3} skipped because the item changed.</value></data>
+  <data name="Activity_automation_revert_completed" xml:space="preserve"><value>Automation run undone: {0} values restored.</value></data>
+  <data name="Activity_automation_revert_partial" xml:space="preserve"><value>Automation run partly undone: {0} restored, {1} kept because they changed since or are gone.</value></data>
+  <data name="Automation_UpButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Move up (higher rules win conflicts)</value></data>
+  <data name="Automation_DownButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Move down</value></data>
 </root>

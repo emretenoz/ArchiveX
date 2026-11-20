@@ -16,6 +16,7 @@ public static class NavigationKeys
     public const string Tags = "Tags";
     public const string Recent = "Recent";
     public const string Duplicates = "Duplicates";
+    public const string Automation = "Automation";
     public const string Integrity = "Integrity";
     public const string Tasks = "Tasks";
     public const string Recovery = "Recovery";

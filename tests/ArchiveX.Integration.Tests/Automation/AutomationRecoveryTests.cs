@@ -79,10 +79,10 @@ public class AutomationRecoveryTests
         Assert.Equal(AutomationRunState.Running, atCrash.State);
 
         await kit.CrashAndReopenAsync();
+        var job = await kit.Scheduler.WaitAsync(start.Job!.Id, TimeSpan.FromMinutes(2)); // the job settles after its handler returned
         var run = await WaitForRunAsync(kit, start.Run.Id);
 
         await AssertExactlyOnceAsync(kit, run.Id);
-        var job = (await kit.Library.Get<IJobStore>().GetAsync(start.Job!.Id, Ct))!;
         Assert.Equal(JobState.Completed, job.State);
         Assert.True(job.Attempt >= 2); // resumed by the job engine after reconciliation
     }

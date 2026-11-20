@@ -331,7 +331,8 @@ public sealed class AutomationMonitor : IDisposable
 
             switch (await RequestScanAsync(source, cancellationToken).ConfigureAwait(false))
             {
-                case ScanRequest.Queued or ScanRequest.AlreadyQueued:
+                // A scan that is already queued or running covers the occurrence (one scan per folder, never a second in parallel).
+                case ScanRequest.Queued or ScanRequest.AlreadyQueued or ScanRequest.Busy:
                     queued++;
                     break;
                 case ScanRequest.Paused:

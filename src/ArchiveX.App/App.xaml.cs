@@ -255,6 +255,15 @@ public partial class App : Microsoft.UI.Xaml.Application
 
             // Phase 15: storage monitoring (drive arrivals and removals, share reachability, bounded checks with back-off).
             _host.Services.GetRequiredService<ArchiveX.Application.Sources.StorageMonitor>().Start();
+
+            // Phase 14: close or resume automation runs left by the previous session, follow scans and imports, catch up on
+            // triggers missed while closed, then start folder watching (opt-in) and scheduled scans (only while ArchiveX runs).
+            var automation = _host.Services.GetRequiredService<ArchiveX.Application.Automation.AutomationService>();
+            await automation.ReconcileRunsAsync();
+            _host.Services.GetRequiredService<ArchiveX.Application.Automation.AutomationCoordinator>().Start();
+            var caughtUp = await automation.CatchUpTriggersAsync();
+            Log.Information("Automation: {Count} triggered run(s) caught up", caughtUp);
+            _host.Services.GetRequiredService<ArchiveX.Application.Automation.AutomationMonitor>().Start();
             var queued = await _host.Services.GetRequiredService<ArchiveX.Application.Integrity.MaintenancePlanner>().PlanAsync();
             Log.Information("Maintenance planned: {Queued} job(s) queued", queued);
         }
@@ -309,6 +318,7 @@ public partial class App : Microsoft.UI.Xaml.Application
         try
         {
             await _host.Services.GetRequiredService<ArchiveX.Application.Sources.StorageMonitor>().StopAsync();
+            await _host.Services.GetRequiredService<ArchiveX.Application.Automation.AutomationMonitor>().StopAsync();
 
             // Graceful stop first: running jobs save a checkpoint and are recorded as interrupted (resumed at next start).
             var scheduler = _host.Services.GetRequiredService<ArchiveX.Application.Jobs.JobScheduler>();

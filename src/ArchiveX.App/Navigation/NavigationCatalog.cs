@@ -25,6 +25,7 @@ public static class NavigationCatalog
         [NavigationKeys.Tags] = new(NavigationKeys.Tags, typeof(TagsPage)),
         [NavigationKeys.Recent] = new(NavigationKeys.Recent, typeof(LibraryPage)),
         [NavigationKeys.Duplicates] = new(NavigationKeys.Duplicates, typeof(DuplicatesPage)),
+        [NavigationKeys.Automation] = new(NavigationKeys.Automation, typeof(AutomationPage)),
         [NavigationKeys.Integrity] = new(NavigationKeys.Integrity, typeof(IntegrityPage)),
         [NavigationKeys.Tasks] = new(NavigationKeys.Tasks, typeof(BackgroundTasksPage)),
         [NavigationKeys.Recovery] = new(NavigationKeys.Recovery, typeof(RecoveryPage)),

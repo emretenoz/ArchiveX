@@ -1421,4 +1421,191 @@
   <data name="Activity_scan_sourceinaccessible" xml:space="preserve"><value>{0} taraması: erişim reddedildi; dosyalar erişilemez olarak işaretlendi (hiçbir şey silinmedi).</value></data>
   <data name="Activity_scan_sourceremoved" xml:space="preserve"><value>{0} taraması: klasör ArchiveX'ten kaldırılmıştı; hiçbir şey taranmadı.</value></data>
   <data name="Sources_StorageAccepted" xml:space="preserve"><value>{0} artık kayıtlı yolundaki depolamayı kullanıyor. Bir tarama kataloğu güncelleyecek; orada olmayan dosyalar eksik olarak işaretlenir, asla silinmez.</value></data>
+  <data name="Nav_Automation.Content" xml:space="preserve"><value>Otomasyon</value></data>
+  <data name="Automation_Title.Text" xml:space="preserve"><value>Otomasyon</value></data>
+  <data name="Automation_Subtitle.Text" xml:space="preserve"><value>Katalog öğelerini etiketleyen ve düzenleyen kurallar, klasör izleme ve zamanlanmış taramalar. Kurallar yalnızca katalog bilgilerini değiştirir; dosyalara asla dokunulmaz.</value></data>
+  <data name="Automation_RulesHeader.Text" xml:space="preserve"><value>Kurallar</value></data>
+  <data name="Automation_RulesHelp.Text" xml:space="preserve"><value>Bir kural, koşuluna uyan öğelere etiket, koleksiyon üyeliği veya sık kullanılan durumu verir. Yeni kurallar siz etkinleştirene kadar kapalıdır; deneme çalıştırması neyin değişeceğini tam olarak gösterir. İki kural çeliştiğinde listede üstte olan kazanır.</value></data>
+  <data name="Automation_NewButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Yeni kural (Ctrl+N)</value></data>
+  <data name="Automation_NewText.Text" xml:space="preserve"><value>Yeni kural</value></data>
+  <data name="Automation_EditButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Kuralı düzenle</value></data>
+  <data name="Automation_EditText.Text" xml:space="preserve"><value>Düzenle</value></data>
+  <data name="Automation_ToggleButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Kuralı etkinleştir veya kapat</value></data>
+  <data name="Automation_ToggleText.Text" xml:space="preserve"><value>Etkinleştir / kapat</value></data>
+  <data name="Automation_UpButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Yukarı taşı (üstteki kural çakışmayı kazanır)</value></data>
+  <data name="Automation_DownButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Aşağı taşı</value></data>
+  <data name="Automation_DeleteButtonUi.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Kuralı sil</value></data>
+  <data name="Automation_DeleteText.Text" xml:space="preserve"><value>Sil</value></data>
+  <data name="Automation_RulesList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Kurallar</value></data>
+  <data name="Automation_NoRules.Text" xml:space="preserve"><value>Henüz kural yok. Örneğin bir kural oluşturun: uzantı pdf ise "Belgeler" etiketini ekle.</value></data>
+  <data name="Automation_PreviewButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Seçili kuralın deneme çalıştırması</value></data>
+  <data name="Automation_PreviewText.Text" xml:space="preserve"><value>Deneme çalıştırması</value></data>
+  <data name="Automation_PreviewAllButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Etkin tüm kuralların deneme çalıştırması</value></data>
+  <data name="Automation_PreviewAllText.Text" xml:space="preserve"><value>Etkin olanları dene</value></data>
+  <data name="Automation_RunButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Seçili kuralı şimdi çalıştır</value></data>
+  <data name="Automation_RunText.Text" xml:space="preserve"><value>Şimdi çalıştır</value></data>
+  <data name="Automation_RunAllButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Etkin tüm kuralları şimdi çalıştır</value></data>
+  <data name="Automation_RunAllText.Text" xml:space="preserve"><value>Etkin olanları çalıştır</value></data>
+  <data name="Automation_ConflictsHeader.Text" xml:space="preserve"><value>Çakışmalar (üstteki kural kazandı)</value></data>
+  <data name="Automation_ChangesList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Değişiklikler</value></data>
+  <data name="Automation_MoreButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Daha fazla değişiklik göster</value></data>
+  <data name="Automation_MoreText.Text" xml:space="preserve"><value>Daha fazla göster</value></data>
+  <data name="Automation_ApplyButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Bu değişiklikleri uygula</value></data>
+  <data name="Automation_ApplyText.Text" xml:space="preserve"><value>Bu değişiklikleri uygula</value></data>
+  <data name="Automation_HistoryHeader.Text" xml:space="preserve"><value>Geçmiş</value></data>
+  <data name="Automation_HistoryHelp.Text" xml:space="preserve"><value>Her çalıştırma değişiklikleriyle birlikte kaydedilir. Geri alma önceki değerleri geri yükler; sizin sonradan değiştirdiğiniz değerler korunur ve bildirilir.</value></data>
+  <data name="Automation_ShowButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Seçili çalıştırmanın değişikliklerini göster</value></data>
+  <data name="Automation_ShowText.Text" xml:space="preserve"><value>Değişiklikleri göster</value></data>
+  <data name="Automation_RevertButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Seçili çalıştırmayı geri al</value></data>
+  <data name="Automation_RevertText.Text" xml:space="preserve"><value>Geri al</value></data>
+  <data name="Automation_CancelButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Seçili çalıştırmayı iptal et</value></data>
+  <data name="Automation_CancelText.Text" xml:space="preserve"><value>Çalıştırmayı iptal et</value></data>
+  <data name="Automation_RunsList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Çalıştırma geçmişi</value></data>
+  <data name="Automation_NoRuns.Text" xml:space="preserve"><value>Henüz çalıştırma yok.</value></data>
+  <data name="Automation_ScansHeader.Text" xml:space="preserve"><value>Klasör izleme ve zamanlanmış taramalar</value></data>
+  <data name="Automation_ScansHelp.Text" xml:space="preserve"><value>ArchiveX açıkken kayıtlı klasörleri bir zamanlamaya göre ve izleme açıksa dosyalar değiştikten kısa süre sonra tarayabilir. Değişiklik bildirimleri yalnızca ipucudur: neyin değiştiğine tarama karar verir ve bağlantısı kesilmiş bir sürücü asla silinmiş sayılmaz. ArchiveX kapalıyken hiçbir şey çalışmaz; kaçırılan bir zamanlama sonraki açılışta bir kez çalışır.</value></data>
+  <data name="Automation_WatchSwitch.Header" xml:space="preserve"><value>Kayıtlı klasörlerdeki değişiklikleri izle</value></data>
+  <data name="Automation_WatchSwitch.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Kayıtlı klasörlerdeki değişiklikleri izle</value></data>
+  <data name="Automation_NewScheduleButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Yeni zamanlanmış tarama</value></data>
+  <data name="Automation_NewScheduleText.Text" xml:space="preserve"><value>Yeni zamanlama</value></data>
+  <data name="Automation_EditScheduleButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Zamanlamayı düzenle</value></data>
+  <data name="Automation_DeleteScheduleButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Zamanlamayı sil</value></data>
+  <data name="Automation_SchedulesList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Zamanlanmış taramalar</value></data>
+  <data name="Automation_NoSchedules.Text" xml:space="preserve"><value>Zamanlanmış tarama yok.</value></data>
+  <data name="Automation_AllFolders" xml:space="preserve"><value>Tüm klasörler</value></data>
+  <data name="Automation_RuleEnabled" xml:space="preserve"><value>Açık</value></data>
+  <data name="Automation_RuleDisabled" xml:space="preserve"><value>Kapalı</value></data>
+  <data name="Automation_RuleInvalid" xml:space="preserve"><value>Bu kural okunamıyor (daha yeni bir sürümle kaydedilmiş ya da bozuk). Asla çalışmaz.</value></data>
+  <data name="Automation_RuleInvalidState" xml:space="preserve"><value>Geçersiz</value></data>
+  <data name="Automation_WatchOff" xml:space="preserve"><value>İzleme kapalı. Zamanlanmış taramalar yine çalışır.</value></data>
+  <data name="Automation_WatchOn" xml:space="preserve"><value>{0} klasör izleniyor. İzlenmeyen: {1} (çevrimdışı, çıkarılabilir, ağ veya doğrulanmamış).</value></data>
+  <data name="Automation_Progress" xml:space="preserve"><value>Çalışıyor: şu ana kadar {0} öğe eşleşti</value></data>
+  <data name="Automation_Error_Name" xml:space="preserve"><value>Kural için bir ad girin.</value></data>
+  <data name="Automation_Error_NameLength" xml:space="preserve"><value>Kural adı en fazla {0} karakterdir.</value></data>
+  <data name="Automation_Error_Condition" xml:space="preserve"><value>Bir koşul girin, örneğin: uzantı:pdf</value></data>
+  <data name="Automation_Error_NoAction" xml:space="preserve"><value>En az bir eylem ekleyin.</value></data>
+  <data name="Automation_Error_Target" xml:space="preserve"><value>Her eylemin etiketini veya koleksiyonunu seçin.</value></data>
+  <data name="Automation_Error_Actions" xml:space="preserve"><value>Eylemler geçerli değil: bir eylem tekrarlanıyor ya da aynı etiket, koleksiyon veya sık kullanılan hem ekleniyor hem kaldırılıyor.</value></data>
+  <data name="Automation_Error_Conflict" xml:space="preserve"><value>Kural bu arada değiştirildi veya silindi ya da kural sınırına ulaşıldı. Sayfayı yenileyip tekrar deneyin.</value></data>
+  <data name="Automation_RuleCreated" xml:space="preserve"><value>Kural oluşturuldu: {0}</value></data>
+  <data name="Automation_RuleSaved" xml:space="preserve"><value>Kural kaydedildi: {0}</value></data>
+  <data name="Automation_RuleDeleted" xml:space="preserve"><value>Kural silindi: {0}. Geçmiş çalıştırmaları geçmişte kalır ve hâlâ geri alınabilir.</value></data>
+  <data name="Automation_PreviewRunning" xml:space="preserve"><value>Deneme çalıştırması sürüyor</value></data>
+  <data name="Automation_PreviewOutdated" xml:space="preserve"><value>Deneme çalıştırmasından sonra bir kural değişti. Uygulamadan önce deneme çalıştırmasını tekrarlayın.</value></data>
+  <data name="Automation_Reverting" xml:space="preserve"><value>Geri alınıyor</value></data>
+  <data name="Automation_AlreadyRunning" xml:space="preserve"><value>Zaten bir çalıştırma sürüyor. Bitmesini bekleyin ya da iptal edin.</value></data>
+  <data name="Automation_NothingToRun" xml:space="preserve"><value>Çalıştırılacak kural yok: geçerli bir kural seçin ya da hepsini çalıştırmak için kuralları etkinleştirin.</value></data>
+  <data name="Automation_Running" xml:space="preserve"><value>Çalışıyor</value></data>
+  <data name="Automation_PreviewStopped" xml:space="preserve"><value>Çalıştırma tamamlanmadı.</value></data>
+  <data name="Automation_PreviewTitle" xml:space="preserve"><value>Deneme çalıştırması: {0} değişiklik yapılacak</value></data>
+  <data name="Automation_RunChangesTitle" xml:space="preserve"><value>Çalıştırma: {0} değişiklik yapıldı</value></data>
+  <data name="Automation_PreviewNote" xml:space="preserve"><value>Deneme çalıştırması: hiçbir şey değiştirilmedi. Bunlar, gerçek bir çalıştırmanın kataloğun şu anki hâlinde yapacağı değişikliklerdir.</value></data>
+  <data name="Automation_RunNote" xml:space="preserve"><value>Bu değişiklikler bu çalıştırma tarafından yapıldı. Geri alma, sonradan değişmeyen yerlerde önceki değerleri geri yükler.</value></data>
+  <data name="Automation_PreviewMatched" xml:space="preserve"><value>{0} öğe eşleşiyor</value></data>
+  <data name="Automation_PreviewByKind" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="Automation_PreviewSatisfied" xml:space="preserve"><value>{0} zaten istendiği gibi</value></data>
+  <data name="Automation_PreviewConflicts" xml:space="preserve"><value>{0} çakışma</value></data>
+  <data name="Automation_PreviewInvalid" xml:space="preserve"><value>{0} atlandı (etiket veya koleksiyon artık yok)</value></data>
+  <data name="Automation_ItemGone" xml:space="preserve"><value>(öğe artık yok)</value></data>
+  <data name="Automation_ConflictText" xml:space="preserve"><value>"{0}" ({1}), listede daha üstte olduğu için "{2}" ({3}) kuralına karşı kazandı.</value></data>
+  <data name="Automation_WatchEnabled" xml:space="preserve"><value>Klasör izleme açık.</value></data>
+  <data name="Automation_WatchDisabled" xml:space="preserve"><value>Klasör izleme kapalı.</value></data>
+  <data name="Automation_ScheduleSaved" xml:space="preserve"><value>Zamanlama kaydedildi.</value></data>
+  <data name="Automation_Action_AddTag" xml:space="preserve"><value>Etiket ekle</value></data>
+  <data name="Automation_Action_RemoveTag" xml:space="preserve"><value>Etiketi kaldır</value></data>
+  <data name="Automation_Action_AddToCollection" xml:space="preserve"><value>Koleksiyona ekle</value></data>
+  <data name="Automation_Action_RemoveFromCollection" xml:space="preserve"><value>Koleksiyondan çıkar</value></data>
+  <data name="Automation_Action_SetFavorite" xml:space="preserve"><value>Sık kullanılanlara ekle</value></data>
+  <data name="Automation_Action_ClearFavorite" xml:space="preserve"><value>Sık kullanılanlardan çıkar</value></data>
+  <data name="Automation_ActionWithTarget" xml:space="preserve"><value>{0} "{1}"</value></data>
+  <data name="Automation_TriggerManual" xml:space="preserve"><value>elle</value></data>
+  <data name="Automation_TriggerImport" xml:space="preserve"><value>içe aktarmalardan sonra</value></data>
+  <data name="Automation_TriggerScan" xml:space="preserve"><value>klasör taramalarından sonra</value></data>
+  <data name="Automation_ChangeState_Planned" xml:space="preserve"><value>planlandı</value></data>
+  <data name="Automation_ChangeState_Applied" xml:space="preserve"><value>yapıldı</value></data>
+  <data name="Automation_ChangeState_Reverted" xml:space="preserve"><value>geri alındı</value></data>
+  <data name="Automation_ChangeState_KeptChanged" xml:space="preserve"><value>korundu (sonradan değişti)</value></data>
+  <data name="Automation_ChangeState_KeptGone" xml:space="preserve"><value>korundu (öğe veya hedef yok)</value></data>
+  <data name="Automation_ChangeState_Stale" xml:space="preserve"><value>atlandı (yapılmadan önce değişti)</value></data>
+  <data name="Automation_RunDetail" xml:space="preserve"><value>{0} · {1} · {2}</value></data>
+  <data name="Automation_Mode_Preview" xml:space="preserve"><value>Deneme çalıştırması</value></data>
+  <data name="Automation_Mode_Apply" xml:space="preserve"><value>Çalıştırma</value></data>
+  <data name="Automation_Trigger_Manual" xml:space="preserve"><value>elle başlatıldı</value></data>
+  <data name="Automation_Trigger_Import" xml:space="preserve"><value>içe aktarmadan sonra</value></data>
+  <data name="Automation_Trigger_Scan" xml:space="preserve"><value>klasör taramasından sonra</value></data>
+  <data name="Automation_PreviewResult" xml:space="preserve"><value>{0} değişiklik planlandı, {1} çakışma; hiçbir şey değiştirilmedi</value></data>
+  <data name="Automation_State_Pending" xml:space="preserve"><value>Bekliyor</value></data>
+  <data name="Automation_State_Running" xml:space="preserve"><value>Çalışıyor</value></data>
+  <data name="Automation_State_Completed" xml:space="preserve"><value>Tamamlandı</value></data>
+  <data name="Automation_State_Cancelled" xml:space="preserve"><value>İptal edildi</value></data>
+  <data name="Automation_State_Failed" xml:space="preserve"><value>Başarısız</value></data>
+  <data name="Automation_State_Interrupted" xml:space="preserve"><value>Kesildi (otomatik olarak devam eder)</value></data>
+  <data name="Automation_RunResult" xml:space="preserve"><value>{0}: {1} değişiklik, {2} çakışma, öğe değiştiği için {3} atlandı</value></data>
+  <data name="Automation_DiffersFromPreview" xml:space="preserve"><value>deneme çalıştırmasından farklı (arada katalog değişti)</value></data>
+  <data name="Automation_Reverted" xml:space="preserve"><value>geri alındı ({0} geri yüklendi)</value></data>
+  <data name="Automation_RevertedPartly" xml:space="preserve"><value>kısmen geri alındı: {0} geri yüklendi, sonradan değiştikleri için {1} korundu, öğe veya hedef olmadığı için {2} korundu</value></data>
+  <data name="Automation_ScheduleEveryHours" xml:space="preserve"><value>Her {0} saatte bir</value></data>
+  <data name="Automation_ScheduleEveryMinutes" xml:space="preserve"><value>Her {0} dakikada bir</value></data>
+  <data name="Automation_ScheduleDaily" xml:space="preserve"><value>Her gün saat {0}</value></data>
+  <data name="Automation_ScheduleWeekly" xml:space="preserve"><value>{0}, saat {1}</value></data>
+  <data name="Automation_ScheduleStartup" xml:space="preserve"><value>ArchiveX başladığında</value></data>
+  <data name="Automation_ScheduleText" xml:space="preserve"><value>{0} - {1}</value></data>
+  <data name="Automation_ScheduleLast" xml:space="preserve"><value>son çalışma {0}</value></data>
+  <data name="Automation_ScheduleNever" xml:space="preserve"><value>henüz çalışmadı</value></data>
+  <data name="Automation_ScheduleNext" xml:space="preserve"><value>sonraki {0}</value></data>
+  <data name="Automation_ScheduleResult" xml:space="preserve"><value>son seferde: {0} tarama kuyruğa alındı, {1} çevrimdışı atlandı, {2} duraklatılmış olana dokunulmadı</value></data>
+  <data name="Automation_EnableTitle" xml:space="preserve"><value>Bu kural etkinleştirilsin mi?</value></data>
+  <data name="Automation_EnableText" xml:space="preserve"><value>"{0}" şu durumlarda çalışır: {1}. Etkin kurallar "Etkin olanları çalıştır" ile ve seçtiğiniz olaylardan sonra çalışır. Deneme çalıştırması neyi değiştirdiğini gösterir.</value></data>
+  <data name="Automation_EnableConfirm" xml:space="preserve"><value>Etkinleştir</value></data>
+  <data name="Automation_DeleteTitle" xml:space="preserve"><value>Kural silinsin mi?</value></data>
+  <data name="Automation_DeleteConfirmText" xml:space="preserve"><value>"{0}" silinecek. Daha önce yaptığı değişiklikler kalır; çalıştırmaları geçmişte kalır ve hâlâ geri alınabilir.</value></data>
+  <data name="Automation_DeleteConfirm" xml:space="preserve"><value>Sil</value></data>
+  <data name="Automation_RunTitle" xml:space="preserve"><value>Şimdi çalıştırılsın mı?</value></data>
+  <data name="Automation_RunConfirmText" xml:space="preserve"><value>Seçili kural şimdi eşleşen öğelerin etiketlerini, koleksiyonlarını veya sık kullanılanlarını değiştirir. Dosyalara dokunulmaz ve çalıştırma geri alınabilir.</value></data>
+  <data name="Automation_RunAllConfirmText" xml:space="preserve"><value>Etkin tüm kurallar şimdi eşleşen öğelerin etiketlerini, koleksiyonlarını veya sık kullanılanlarını değiştirir. Dosyalara dokunulmaz ve çalıştırma geri alınabilir.</value></data>
+  <data name="Automation_ApplyTitle" xml:space="preserve"><value>Deneme çalıştırmasındaki değişiklikler uygulansın mı?</value></data>
+  <data name="Automation_ApplyConfirmText" xml:space="preserve"><value>Kurallar kataloğun şu anki hâli üzerinde yeniden çalışır. Deneme çalıştırmasından beri bir şey değiştiyse sonuç onunla karşılaştırılır ve fark gösterilir. Dosyalara dokunulmaz ve çalıştırma geri alınabilir.</value></data>
+  <data name="Automation_RevertTitle" xml:space="preserve"><value>Bu çalıştırma geri alınsın mı?</value></data>
+  <data name="Automation_RevertConfirmText" xml:space="preserve"><value>Bu çalıştırmanın değiştirdiği etiketler, koleksiyon üyelikleri ve sık kullanılanlar önceki değerlerine döner. Çalıştırmadan sonra değişen değerler korunur ve bildirilir.</value></data>
+  <data name="Automation_DeleteScheduleTitle" xml:space="preserve"><value>Zamanlama silinsin mi?</value></data>
+  <data name="Automation_NameHeader" xml:space="preserve"><value>Ad</value></data>
+  <data name="Automation_DescriptionHeader" xml:space="preserve"><value>Açıklama (isteğe bağlı)</value></data>
+  <data name="Automation_ConditionHeader" xml:space="preserve"><value>Koşul</value></data>
+  <data name="Automation_ConditionPlaceholder" xml:space="preserve"><value>uzantı:pdf ve değil etiket:Faturalar</value></data>
+  <data name="Automation_ConditionHelp" xml:space="preserve"><value>Gelişmiş arama dilini İngilizce veya Türkçe adlarla kullanır, örneğin ad:, uzantı:, tür:, boyut&gt;, etiket:, koleksiyon:, klasör:, favori:, ve, veya, değil ve parantezler.</value></data>
+  <data name="Automation_AddAction" xml:space="preserve"><value>Eylem ekle</value></data>
+  <data name="Automation_TriggerImportOption" xml:space="preserve"><value>Her içe aktarmadan sonra da çalıştır (içe aktarılan öğelerde)</value></data>
+  <data name="Automation_TriggerScanOption" xml:space="preserve"><value>Her klasör taramasından sonra da çalıştır (o klasörün öğelerinde)</value></data>
+  <data name="Automation_EnabledOption" xml:space="preserve"><value>Etkin</value></data>
+  <data name="Automation_SafetyText" xml:space="preserve"><value>Kurallar yalnızca ArchiveX kataloğundaki etiketleri, elle oluşturulan koleksiyon üyeliklerini ve sık kullanılanları değiştirir. Dosyaları asla taşımaz, yeniden adlandırmaz, silmez veya değiştirmez; her çalıştırma geri alınabilir.</value></data>
+  <data name="Automation_ConditionSection" xml:space="preserve"><value>Koşul: hangi öğeler</value></data>
+  <data name="Automation_ActionsSection" xml:space="preserve"><value>Eylemler: ne değişir, bu sırayla</value></data>
+  <data name="Automation_TriggersSection" xml:space="preserve"><value>Tetikleyiciler: ne zaman kendiliğinden çalışır</value></data>
+  <data name="Automation_TriggersHelp" xml:space="preserve"><value>Bir kural her zaman elle çalıştırılabilir. Tetikleyiciler yalnızca etkin kurallar için ve yalnızca kural etkinleştirildikten sonra biten içe aktarma ve taramalarda geçerlidir.</value></data>
+  <data name="Automation_ActionKindHeader" xml:space="preserve"><value>Eylem</value></data>
+  <data name="Automation_ActionTargetHeader" xml:space="preserve"><value>Etiket veya koleksiyon</value></data>
+  <data name="Automation_RemoveAction" xml:space="preserve"><value>Eylemi kaldır</value></data>
+  <data name="Automation_NoTargets" xml:space="preserve"><value>henüz yok</value></data>
+  <data name="Automation_ChooseTarget" xml:space="preserve"><value>Seçin</value></data>
+  <data name="Automation_NewTitle" xml:space="preserve"><value>Yeni kural</value></data>
+  <data name="Automation_EditTitle" xml:space="preserve"><value>Kuralı düzenle</value></data>
+  <data name="Automation_ScheduleKindHeader" xml:space="preserve"><value>Tekrar</value></data>
+  <data name="Automation_ScheduleKind_Interval" xml:space="preserve"><value>Birkaç dakika veya saatte bir</value></data>
+  <data name="Automation_ScheduleKind_Daily" xml:space="preserve"><value>Her gün</value></data>
+  <data name="Automation_ScheduleKind_Weekly" xml:space="preserve"><value>Haftalık</value></data>
+  <data name="Automation_ScheduleKind_AtStartup" xml:space="preserve"><value>ArchiveX başladığında</value></data>
+  <data name="Automation_IntervalHeader" xml:space="preserve"><value>Dakika cinsinden aralık (en az 15)</value></data>
+  <data name="Automation_TimeHeader" xml:space="preserve"><value>Saat</value></data>
+  <data name="Automation_FolderHeader" xml:space="preserve"><value>Klasör</value></data>
+  <data name="Automation_ScheduleEnabledOption" xml:space="preserve"><value>Etkin</value></data>
+  <data name="Automation_ScheduleHelp" xml:space="preserve"><value>Taramalar yalnızca ArchiveX açıkken çalışır. Çevrimdışı klasörler atlanır (yeniden bağlandıklarında taranır); duraklattığınız bir tarama duraklatılmış kalır.</value></data>
+  <data name="Automation_NewScheduleTitle" xml:space="preserve"><value>Yeni zamanlanmış tarama</value></data>
+  <data name="Automation_EditScheduleTitle" xml:space="preserve"><value>Zamanlanmış taramayı düzenle</value></data>
+  <data name="JobKind_AutomationRun" xml:space="preserve"><value>Otomasyon çalıştırması</value></data>
+  <data name="JobKind_AutomationRevert" xml:space="preserve"><value>Otomasyon geri alma</value></data>
+  <data name="Activity_automation_run_completed" xml:space="preserve"><value>Kurallar çalıştı ({0}): {1} değişiklik, {2} çakışma, öğe değiştiği için {3} atlandı.</value></data>
+  <data name="Activity_automation_revert_completed" xml:space="preserve"><value>Otomasyon çalıştırması geri alındı: {0} değer geri yüklendi.</value></data>
+  <data name="Activity_automation_revert_partial" xml:space="preserve"><value>Otomasyon çalıştırması kısmen geri alındı: {0} geri yüklendi, sonradan değiştikleri veya artık olmadıkları için {1} korundu.</value></data>
+  <data name="Automation_UpButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Yukarı taşı (üstteki kural çakışmayı kazanır)</value></data>
+  <data name="Automation_DownButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Aşağı taşı</value></data>
 </root>

@@ -34,6 +34,7 @@ public static class PresentationServiceCollectionExtensions
         services.AddTransient<ActivityViewModel>();
         services.AddTransient<RecoveryViewModel>();
         services.AddTransient<DiagnosticsViewModel>();
+        services.AddTransient<AutomationViewModel>();
         return services;
     }
 }

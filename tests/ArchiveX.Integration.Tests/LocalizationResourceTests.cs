@@ -84,7 +84,14 @@ public partial class LocalizationResourceTests
         var expected = Enum.GetNames<Domain.Library.AvailabilityStatus>().Select(n => "Availability_" + n)
             .Concat(Enum.GetNames<Domain.Jobs.JobState>().Select(n => "JobState_" + n))
             .Concat(Enum.GetNames<Application.Storage.ImportStage>().Select(n => "ImportStage_" + n))
-            .Concat(Enum.GetNames<Application.Storage.ImportFailure>().Select(n => "ImportFailure_" + n));
+            .Concat(Enum.GetNames<Application.Storage.ImportFailure>().Select(n => "ImportFailure_" + n))
+            .Concat(Enum.GetNames<Domain.Jobs.JobKind>().Select(n => "JobKind_" + n))
+            .Concat(Enum.GetNames<Domain.Automation.AutomationActionKind>().Select(n => "Automation_Action_" + n))
+            .Concat(Enum.GetNames<Domain.Automation.AutomationChangeState>().Select(n => "Automation_ChangeState_" + n))
+            .Concat(Enum.GetNames<Domain.Automation.AutomationRunState>().Select(n => "Automation_State_" + n))
+            .Concat(Enum.GetNames<Domain.Automation.AutomationRunMode>().Select(n => "Automation_Mode_" + n))
+            .Concat(Enum.GetNames<Domain.Automation.AutomationTriggerKind>().Select(n => "Automation_Trigger_" + n))
+            .Concat(Enum.GetNames<Domain.Automation.ScanScheduleKind>().Select(n => "Automation_ScheduleKind_" + n));
 
         var missing = expected.Where(k => !keys.Contains(k)).ToArray();
         Assert.True(missing.Length == 0, "Missing keys: " + string.Join(", ", missing));

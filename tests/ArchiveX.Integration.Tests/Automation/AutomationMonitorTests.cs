@@ -335,6 +335,11 @@ public class AutomationMonitorTests
         var gone = await AvailableSourceAsync(kit, "Yok", "b.txt");
         Directory.Delete(gone.RootPath, recursive: true);
         await kit.Library.Get<SourceStorageService>().CheckAsync(gone.Id, queueScanOnReconnect: false, Ct);
+        await JobTestKit.WaitUntilAsync(async () =>
+        {
+            await kit.Library.Get<SourceStorageService>().CheckAsync(gone.Id, queueScanOnReconnect: false, Ct);
+            return (await kit.Library.Get<ISourceService>().GetAsync(gone.Id, Ct))!.State is not (SourceState.Available or SourceState.Unknown);
+        });
         var clock = kit.Library.Clock;
         var monitor = kit.Library.Get<AutomationMonitor>();
         var daily = new ScanSchedule
