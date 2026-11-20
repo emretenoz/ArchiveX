@@ -26,6 +26,16 @@ public static class DependencyInjection
         services.AddSingleton<Media.MediaAnalysisCoordinator>();
         services.AddSingleton<Sources.SourceStorageService>();
         services.AddSingleton<Sources.StorageMonitor>();
+
+        // Phase 14: automation engine (rule runs and undo are jobs; triggers follow scans and imports; watcher and schedules)
+        services.TryAddSingleton(new Automation.AutomationMonitorOptions());
+        services.AddSingleton<Automation.AutomationService>();
+        services.AddSingleton<Automation.AutomationCoordinator>();
+        services.AddSingleton<Automation.AutomationMonitor>();
+        services.AddSingleton<Automation.AutomationRunJobHandler>();
+        services.AddSingleton<Automation.AutomationRevertJobHandler>();
+        services.AddSingleton<IJobHandler>(sp => sp.GetRequiredService<Automation.AutomationRunJobHandler>());
+        services.AddSingleton<IJobHandler>(sp => sp.GetRequiredService<Automation.AutomationRevertJobHandler>());
         return services;
     }
 

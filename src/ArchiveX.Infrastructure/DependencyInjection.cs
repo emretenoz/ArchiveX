@@ -71,6 +71,10 @@ public static class DependencyInjection
         services.AddSingleton<IDatabaseHealth, DatabaseHealthService>();
         services.AddSingleton<IJobHandler, DatabaseCheckJobHandler>();
         services.AddSingleton<IJobHandler, SearchIndexRebuildJobHandler>();
+
+        // Phase 14: automation (rules, run journal, schedules) and folder watching (hints only)
+        services.AddSingleton<Application.Automation.IAutomationStore, SqliteAutomationStore>();
+        services.AddSingleton<Application.Automation.IDirectoryWatcherFactory, Storage.FileSystemDirectoryWatcherFactory>();
         return services;
     }
 }

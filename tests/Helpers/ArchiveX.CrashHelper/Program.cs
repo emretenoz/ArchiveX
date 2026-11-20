@@ -65,6 +65,9 @@ internal static class Program
             case "scan":
                 await ScanAsync(paths, args[2]);
                 return 0;
+            case "automation":
+                await AutomationAsync(paths, args[2]);
+                return 0;
             default:
                 Console.Error.WriteLine("unknown scenario " + args[0]);
                 return 2;
@@ -135,6 +138,77 @@ internal static class Program
         Say("JOB " + jobId.Value.ToString("D"));
         await scheduler.WaitForSettledAsync(jobId.Value);
         Say("SCAN-DONE");
+    }
+
+    /// <summary>
+    /// Phase 14: seeds 3,000 items, a tag and a rule, and runs the rule as a durable job (the real scheduler, handler and store).
+    /// It announces each committed batch (BATCH n) and blocks, alive, at the requested commit point so the test kills the process
+    /// there: <c>batch</c> after the 3rd committed batch, <c>before-commit</c> after planning the 2nd batch, <c>final</c> after the
+    /// last batch (before the run is marked complete), <c>revert</c> after the 2nd committed batch of the run's undo.
+    /// </summary>
+    private static async Task AutomationAsync(AppPaths paths, string stage)
+    {
+        var provider = await OpenAsync(paths);
+        var catalog = provider.GetRequiredService<ILibraryCatalog>();
+        for (var i = 0; i < 3_000; i++)
+        {
+            await catalog.AddItemAsync(new NewLibraryItem($"auto-{i:D5}.txt", i), new NewReferencedLocation(Path.Combine(paths.Root, "files", $"auto-{i:D5}.txt"), i));
+        }
+
+        var tag = await provider.GetRequiredService<ArchiveX.Application.Organization.ITagService>().CreateAsync("Otomatik");
+        var service = provider.GetRequiredService<ArchiveX.Application.Automation.AutomationService>();
+        var rule = await service.CreateRuleAsync(new ArchiveX.Application.Automation.AutomationRuleDraft("crash",
+            ArchiveX.Domain.Search.SearchExpression.Of(new ArchiveX.Domain.Search.SearchTerm(ArchiveX.Domain.Search.SearchField.Extension, ArchiveX.Domain.Search.SearchComparison.Equals) { Text = "txt" }),
+            [new ArchiveX.Domain.Automation.AutomationAction(ArchiveX.Domain.Automation.AutomationActionKind.AddTag, tag.Id), new ArchiveX.Domain.Automation.AutomationAction(ArchiveX.Domain.Automation.AutomationActionKind.SetFavorite)]));
+        var runHandler = provider.GetRequiredService<ArchiveX.Application.Automation.AutomationRunJobHandler>();
+        var revertHandler = provider.GetRequiredService<ArchiveX.Application.Automation.AutomationRevertJobHandler>();
+        runHandler.AfterBatchCommitted = (_, n) =>
+        {
+            Say("BATCH " + n.ToString(CultureInfo.InvariantCulture));
+            if (stage == "batch" && n == 3)
+            {
+                Hang("KILL-ME");
+            }
+
+            if (stage == "final" && n == 7)
+            {
+                Hang("KILL-ME");
+            }
+
+            return Task.CompletedTask;
+        };
+        runHandler.BeforeBatchCommit = (_, n) =>
+        {
+            if (stage == "before-commit" && n == 1)
+            {
+                Hang("KILL-ME");
+            }
+
+            return Task.CompletedTask;
+        };
+        revertHandler.AfterBatchCommitted = (_, n) =>
+        {
+            Say("REVERT " + n.ToString(CultureInfo.InvariantCulture));
+            if (n == 2)
+            {
+                Hang("KILL-ME");
+            }
+
+            return Task.CompletedTask;
+        };
+        var scheduler = provider.GetRequiredService<ArchiveX.Application.Jobs.JobScheduler>();
+        await scheduler.StartAsync();
+        var start = await service.RunAsync([rule.Id]);
+        Say("RUN " + start.Run!.Id.ToString("D"));
+        await scheduler.WaitForSettledAsync(start.Job!.Id);
+        Say("RUN-DONE");
+        if (stage == "revert")
+        {
+            var revert = await service.RevertAsync(start.Run.Id);
+            await scheduler.WaitForSettledAsync(revert.Job.Id);
+        }
+
+        Say("ALL-DONE");
     }
 
     private static void Say(string line) => Console.Out.WriteLine(line);

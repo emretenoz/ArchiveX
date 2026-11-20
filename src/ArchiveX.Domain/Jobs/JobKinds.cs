@@ -25,6 +25,12 @@ public enum JobKind
 
     /// <summary>Phase 15: a folder removed while it still had catalogued files: its items go to Trash in batches (files untouched).</summary>
     SourceRemoval = 11,
+
+    /// <summary>Phase 14: a rule run (dry run or real run) over catalog metadata only; resumable from its journal cursor.</summary>
+    AutomationRun = 12,
+
+    /// <summary>Phase 14: undo of a real rule run (restores the previous values; never overwrites a newer change).</summary>
+    AutomationRevert = 13,
 }
 
 /// <summary>Scheduling priority. User-initiated work always runs before maintenance.</summary>
