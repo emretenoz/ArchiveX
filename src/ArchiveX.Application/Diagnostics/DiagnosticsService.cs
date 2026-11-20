@@ -126,7 +126,8 @@ public sealed class DiagnosticsService
             blobs = await _integrity.GetBlobCountsAsync(cancellationToken).ConfigureAwait(false);
             var list = await _sources.ListAsync(cancellationToken).ConfigureAwait(false);
             sources = list.Count;
-            offline = list.Count(s => s.Source.Availability is AvailabilityStatus.Offline or AvailabilityStatus.Missing);
+            offline = list.Count(s => s.Source.Availability is AvailabilityStatus.Offline or AvailabilityStatus.Missing
+                || Domain.Library.StorageIdentities.IsUnavailable(s.Source.State));
         }
 
         ThumbnailCacheUsage? cache = null;

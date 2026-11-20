@@ -167,3 +167,25 @@ up a different window's item), so those attempts were stopped. The planner and t
 - **Search:** the conditions hint lists the media fields in both languages.
 - Not done: duration/dimension badges in list and grid rows; a grouped "similar pictures" page; a map.
 - All new strings exist in en-US and tr-TR (94 keys; parity and "every key exists" tests).
+
+## 12. Multi-storage (Phase 15)
+- **Referenced Folders rows:** storage-type glyph and text (Local disk, Removable drive, Network share, Optical disc, Virtual drive,
+  unknown), name and full path (tooltip for long UNC paths), a state glyph **and** text (Available, Drive not connected, Network share
+  not reachable, Access denied, Folder not found on its drive, Different drive or folder at this path, Not checked yet; "read-only"
+  appended for write-protected media), capacity as Windows reports it ("120 GB free of 500 GB", "40 GB free", or "Capacity not
+  reported" — nothing is guessed), item count and size, last scan and last check. The row's automation help text is the state.
+- **Buttons:** Add folder…, Rescan, **Check now** (bounded check, the result as a message), **Locate folder…** (folder picker →
+  relocation), Remove from library. The scanning bar has **Pause** and Cancel; a paused scan resumes from Background Tasks.
+- **Needs attention bar** (selected folder): one paragraph saying what happened and what ArchiveX does about it (offline files stay
+  in the library; shares are re-checked with back-off; nothing was scanned for a different device). It offers only the fitting action:
+  *Use this storage…* (identity mismatch) or *Use the found location…* (an unverified candidate). Both confirm first with the reason
+  ("it is on a different drive", "it is a different folder on the same drive", "its identity cannot be read"); the default button is
+  Cancel and the text states that files are matched by path and the rest marked missing, never deleted.
+- **Removing a folder with items:** the dialog shows how many items move to ArchiveX Trash and how many keep another copy; files on
+  disk are not changed. Default: Cancel. The folder disappears from the list at once; the Trash move is a background task.
+- **Details pane:** each copy says why it cannot be reached ("Offline — drive not connected", "Offline — network share not
+  reachable", "Offline — a different drive is at this path", "Inaccessible — access denied", "Missing — folder not found on its
+  drive").
+- **Updates:** the page follows storage state changes while it is shown (coalesced to one reload per 400 ms); checks never run on
+  the UI thread.
+- All new strings exist in en-US and tr-TR (79 keys; parity, placeholder and "every key exists" tests).

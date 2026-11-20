@@ -928,3 +928,82 @@ existing EXIF and XMP readers. Container dates (Matroska `DateUTC`, ASF creation
 only sets "has a cover".
 **Consequences:** HEIC photos without the HEIF extension installed still get capture time, camera and location (pixels and
 fingerprints still need the codec). They run in the worker like every other reader.
+
+### ADR-107 — Source identity: volume serial plus the folder's own file ID, adopted for old sources
+**Date:** 2026-11-21 · **Status:** Accepted (Phase 15)
+**Context:** A drive letter is not an identity: `E:\` can be a different USB stick tomorrow, a reformatted disk keeps its letter, and
+a folder can be deleted and recreated with the same name. Phase 3 trusted the path; schema 1 reserved `FileLocations.volume_serial`
+/ `file_id` without filling them. The milestone forbids marker files on user storage by default.
+**Decision:** At registration and at every check ArchiveX opens the root folder for attributes only and records the volume serial
+(`FILE_ID_INFO`, 64-bit where the file system reports it; `BY_HANDLE_FILE_INFORMATION` otherwise) and the folder's 128-bit file ID,
+plus the volume GUID path (local volumes on this PC: used only to find where a volume is mounted now), the file-system name and the
+resolved final path. `StorageIdentities.Compare` is conservative: same serial and same folder ID → **Verified**; a different serial
+→ **Different**; same serial, other folder ID → **Uncertain**; a folder ID without serials, or nothing readable → never verified.
+A 32-bit serial matches the low half of a 64-bit one. Only Verified (or NotRecorded) lets ArchiveX scan or re-associate on its own;
+Different/Uncertain become the source state **IdentityMismatch** and wait for the user ("Use this storage" adopts what answers).
+Sources registered before schema 8 have no record and **adopt** the identity at their first check — exactly the trust a schema-7
+build gave the path, recorded once. No file is ever written to the user's storage.
+**Consequences:** A recreated folder, a restored copy or a reformatted disk is not scanned until the user confirms; nothing is
+marked missing meanwhile. Limits (documented in MULTI_STORAGE.md): two FAT volumes with the same serial and the same folder position
+would be indistinguishable; servers that report no serial give no identity (the path is trusted, as before); volume GUIDs differ
+between PCs (Phase 16 portability is out of scope).
+
+### ADR-108 — Source states, bounded probes and monitoring without polling file contents
+**Date:** 2026-11-21 · **Status:** Accepted (Phase 15)
+**Decision:** A source has a state separate from its files' availability: Unknown, Available, Offline (volume absent), Unreachable
+(network silent or timed out), AccessDenied, FolderMissing (the registered volume answers without the folder), IdentityMismatch,
+Removed. `SourceStateRules.Evaluate` (pure, unit tested) maps a probe to a state and to the availability of the source's files:
+Offline/Unreachable/IdentityMismatch → files Offline, AccessDenied → Inaccessible, FolderMissing → Missing — never Deleted, and
+Missing only when the registered volume itself says the folder is gone. Whole-source changes run in short transactions of 5,000
+locations with a set-based refresh of the items' derived availability (SQL equivalence with `Availability.Combine` tested over every
+combination of up to three copies). Probes run on the thread pool with class timeouts (local 5 s, removable 10 s, network 15 s,
+unknown = network) and join an unfinished call for the same folder (a hung share holds one thread). `StorageMonitor` compares the
+drive-letter mask every 5 s (one call, no I/O): a change makes every local source due. Available sources are re-checked every 5 min
+(network 2 min); unavailable shares back off 30 s → 10 min; unavailable local drives wait for a drive change or 10 min; at most 4
+checks at once. A state change is recorded once in Activity (not on every check). Reconnection (verified) lifts Offline (and, after
+AccessDenied, Inaccessible) back to Available at once and queues a normal-priority scan that reconciles what changed.
+**Consequences:** Unplugging a drive with a million files makes them Offline in seconds (PERFORMANCE §19) without blocking the UI;
+no device-notification window is needed. Device arrival is noticed within 5 s; a drive that comes back under the same letter
+without the mask changing is noticed by the health check (≤ 5 min) or "Check now".
+
+### ADR-109 — Drive-letter changes and overlap across path forms
+**Date:** 2026-11-21 · **Status:** Accepted (Phase 15)
+**Decision:** When a source's volume is absent, the local volumes mounted now are listed (`FindFirstVolume` +
+`GetVolumePathNamesForVolumeName`); a volume with the same serial (or the same volume GUID) is probed at the source's path below its
+mount point. A **Verified** match re-associates the source automatically (activity `source.relocated`, "auto"); an unverified one
+is offered as a candidate ("Use the found location", with a confirmation). Relocation rewrites the root and records the old root;
+the next scan first rewrites catalogued paths, directory keys and search documents in transactions of 2,000 locations (resumable:
+rows still under the old root are found by key range), then scans normally — items, tags, collections and descriptions are kept, no
+item is duplicated. A path already catalogued under the new root keeps its old path and becomes Missing at the next complete scan
+(two items are never merged). Registration (and relocation) refuses a folder that is the same as, inside, or around a registered one
+under any spelling: lexically, as Windows resolves both now (subst, mapped drives, junctions, 8.3), against the resolved path stored
+for a source that is not connected, and by identity — the new folder's chain of (serial, folder ID) up to its volume root against
+registered roots, and registered roots' chains against the new folder (UNC alias of a local folder, a volume mounted at two places).
+**Consequences:** `subst` letters are not volumes, so automatic re-association needs a real volume (USB drives are); the user can
+always relocate by hand. Removed folders keep their paths reserved until they are added again.
+
+### ADR-110 — File-ID rename detection, native directory listing, pausable scans
+**Date:** 2026-11-21 · **Status:** Accepted (Phase 15)
+**Decision:** Directories are listed with `GetFileInformationByHandleEx(FileIdBothDirectoryInfo)` on one handle opened for listing:
+the same metadata as the .NET enumerator plus each entry's 64-bit file ID, no per-file open, no cloud recall; file systems or servers
+without that class fall back to the .NET enumerator. File IDs are stored and used **only on local NTFS** (FAT IDs are directory
+positions, ReFS IDs are 128-bit, SMB servers may synthesise them). A known file that disappeared and a new file with the same ID on
+the same volume and the same size and write time is a move/rename wherever it went; otherwise the Phase 3 heuristic applies
+(unambiguous same name or same folder). Scans are pausable: at most every 2 s, at a directory boundary and after every pending batch
+committed, the walk saves a checkpoint (folders still to list, rename candidates, inaccessible folders, counters; skipped above
+10,000 folders / 5,000 candidates — an older checkpoint stays valid). A paused or interrupted job resumes with the **same scan
+number**, so committed work counts as seen; a checkpoint from an older scan number is ignored.
+**Consequences:** A file renamed *and* moved to another folder keeps its item, tags and collections on NTFS. Disconnect handling:
+an error that may mean "the drive went away" (not ready, device gone, network name deleted, path not found …) is confirmed by a
+bounded probe; the walk then stops and the files become Offline. Before reconciliation the root is probed again; only a walk over
+the storage that is still there and still verified may decide what is missing.
+
+### ADR-111 — Removing a folder that still has catalogued files
+**Date:** 2026-11-21 · **Status:** Accepted (Phase 15)
+**Decision:** Removing such a folder is an explicit, confirmed choice that shows counts first: the source becomes **Removed** at once
+(hidden, never checked or scanned), and a `SourceRemoval` job moves the items whose only copies were there to ArchiveX Trash in
+transactions of 1,000 (tags, collections, descriptions kept; restorable). Items with another copy keep it. The source row and its
+location rows stay, so adding the same folder again brings the source back (same id); its items stay in Trash until restored. No
+catalog record is deleted and no file is touched. Overlapping registrations are refused while a removed folder holds its paths.
+**Consequences:** There is still no permanent deletion of catalog records anywhere in ArchiveX (milestone 19 owns destructive
+operations).

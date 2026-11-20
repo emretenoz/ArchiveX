@@ -29,6 +29,11 @@ Everything listed here is implemented and covered by automated tests. Planned wo
 - **Referenced folders** — existing folders are indexed in place and **only read**; ArchiveX never moves, renames or deletes
   your files there.
 - Availability tracking (offline drives, missing files, cloud placeholders that are never downloaded without your consent).
+- **Several storage locations (Phase 15)** — referenced folders on internal and external disks, USB drives and memory cards, and
+  Windows network shares (UNC paths or mapped drives). Each folder has a recorded identity (volume serial + folder ID): an unplugged
+  drive or silent share makes its files *offline*, never deleted; a drive that comes back — also under another drive letter — is
+  recognised and reconciled; a different device at the old letter is never scanned. Scans can be paused and survive disconnects;
+  renamed-and-moved files keep their tags on NTFS. See [docs/MULTI_STORAGE.md](docs/MULTI_STORAGE.md).
 
 **Organize and find**
 - Tags, nested collections, favourites, descriptions, trash with restore.
@@ -102,7 +107,8 @@ ArchiveX process at a time. More build options, the MSIX package and the release
   (`<data>\library\archivex.db`, WAL mode) with versioned, additive migrations; a newer catalog is never opened by an older build.
 - **Managed vault vs. referenced folders.** Importing copies bytes into the vault through a staging area and records the hash;
   the vault is the only place ArchiveX writes file contents. Referenced folders are scanned (incrementally) and read; changes on
-  disk are detected by size and time.
+  disk are detected by size and time (and, on NTFS, file IDs). Each folder's storage is checked with bounded waits (5–15 s by
+  storage type) and watched while ArchiveX runs; nothing is scanned unless the storage is the registered one.
 - **Search and discovery.** Names, paths, tags, collections and descriptions are indexed with FTS5; structured conditions compile
   to parameterized SQL; saved searches store the condition tree. Similar-file discovery uses recorded facts only (hashes, names,
   sizes, folders, picture fingerprints) and never opens a file.
@@ -119,6 +125,8 @@ ArchiveX process at a time. More build options, the MSIX package and the release
   code. Nothing leaves your computer unless you export a diagnostic report or copy files yourself.
 - **Read-only reference folders.** Referenced files are never modified, moved or deleted. Previews and analysis open files
   read-only with sharing, and cloud placeholders are never downloaded without your explicit consent.
+- **Network shares.** ArchiveX uses Windows file access only: it never asks for or stores share passwords, never maps or connects a
+  share, and only checks shares you registered.
 - **Your choices.** Content indexing is off by default. Media analysis is on by default but can be turned off and its records
   removed; storing GPS coordinates is a separate opt-in (off by default). Logs, job errors and diagnostic reports never contain
   document text or embedded media metadata.
@@ -140,8 +148,9 @@ in [docs/PROGRESS.md](docs/PROGRESS.md).
 | 0–8 | Foundation, shell, catalog, hybrid storage, search and organization, previews, reliability, MSIX packaging, performance | done |
 | 9–12 | Security and privacy, recovery 2.0, UI/UX overhaul, advanced search and discovery | done (merged into `main`) |
 | 13, 13.1 | Media intelligence (non-AI), decoder isolation (restricted worker process) | done (merged into `main`) |
-| 13.2 | Media completion: video poster frames for vault copies, duration/size badges, MKV/WebM, WMV/WMA and HEIF metadata | implemented on branch `phase-13-2-media-completion`, pending review |
-| 14–20 | Automation, multi-storage, device sync, plugins, accessibility, advanced file operations, power tools | planned |
+| 13.2 | Media completion: video poster frames for vault copies, duration/size badges, MKV/WebM, WMV/WMA and HEIF metadata | done (merged into `main`) |
+| 15 | Multi-storage: removable drives, network shares, storage identity, offline/reconnect, drive-letter changes, pausable scans | implemented on branch `phase-15-multi-storage-support` (built before Phase 14 by decision), pending review |
+| 14, 16–20 | Automation, device sync, plugins, accessibility, advanced file operations, power tools | planned |
 | Check #2 | Independent final audit and release readiness | planned |
 | 21 | Local AI features | planned, after Check #2 only |
 
@@ -166,7 +175,7 @@ src/ArchiveX.Domain          entities, value objects, search expression model (n
 src/ArchiveX.Application     use cases and ports: catalog, jobs, search, media analysis, recovery, diagnostics
 src/ArchiveX.Infrastructure  SQLite catalog, migrations, settings, logging, job store, backups
 src/ArchiveX.Storage         managed vault, hashing, staged import, verification
-src/ArchiveX.Indexing        referenced-folder scanning
+src/ArchiveX.Indexing        referenced-folder scanning (native listing with file IDs, checkpoints)
 src/ArchiveX.Preview         type detection, previews, thumbnails, content and media analysis (Windows decoders)
 src/ArchiveX.MediaWorker    restricted decoder worker process (WIC, Media Foundation, PDF run here)
 src/ArchiveX.Presentation    view models (no WinUI), tested against real services
@@ -183,6 +192,7 @@ Layer rules are enforced by tests. Details: [docs/ARCHITECTURE.md](docs/ARCHITEC
 | Architecture decisions (ADRs) | [docs/DECISIONS.md](docs/DECISIONS.md) |
 | Search and discovery | [docs/SEARCH_DISCOVERY.md](docs/SEARCH_DISCOVERY.md) |
 | Media intelligence | [docs/MEDIA_INTELLIGENCE.md](docs/MEDIA_INTELLIGENCE.md) |
+| Multi-storage (drives, shares, identity, offline) | [docs/MULTI_STORAGE.md](docs/MULTI_STORAGE.md) |
 | Decoder worker (isolation) | [docs/MEDIA_WORKER.md](docs/MEDIA_WORKER.md) |
 | UI and interaction | [docs/UI_UX.md](docs/UI_UX.md) |
 | Performance | [docs/PERFORMANCE.md](docs/PERFORMANCE.md) |
@@ -196,7 +206,7 @@ Layer rules are enforced by tests. Details: [docs/ARCHITECTURE.md](docs/ARCHITEC
 
 ## Known limitations
 - **Preview status**: no signed public release, no updater; Windows 10 and clean-VM installs are not yet tested; the package
-  version has not been raised since the catalog schema moved to 5, 6 and 7 (must happen before any distribution).
+  version has not been raised since the catalog schema moved to 5, 6, 7 and 8 (must happen before any distribution).
 - **Optional codecs**: WebP, HEIF/HEIC, AVIF, HEVC and others depend on Microsoft Store extensions being installed.
 - **Content extraction** covers plain-text formats only (no PDF/Office text, no OCR).
 - **Decoder isolation**: the helper process can still read files your account can read (no AppContainer); playback runs
@@ -205,6 +215,9 @@ Layer rules are enforced by tests. Details: [docs/ARCHITECTURE.md](docs/ARCHITEC
   visual similarity does not match mirrored, rotated or heavily cropped copies; videos whose codec Windows lacks get no poster;
   measurements so far use synthetic files.
 - Dragging files from the real File Explorer into the library is verified by tests and the drop planner, not yet end to end.
+- **Multi-storage**: one managed vault only (no transfers between drives); no cloud providers, FTP or WebDAV; no synchronisation
+  (Phase 16); HDD and cold-cache numbers not measured; unplugging a real USB device was simulated, not performed; automatic
+  re-association after a letter change needs a real volume (subst and mapped drives are relocated by hand).
 - Backups cover the catalog only, not file contents.
 
 ## License

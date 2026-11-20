@@ -43,10 +43,15 @@ public sealed class DatabaseHealthService : IDatabaseHealth, IDisposable
     private readonly SemaphoreSlim _backupGate = new(1, 1);
     private readonly ConcurrentDictionary<string, byte> _damagedInSession = new(StringComparer.OrdinalIgnoreCase);
 
-    public DatabaseHealthService(SqliteConnectionFactory factory, ILibraryDatabase database, IAppPaths paths, IClock clock, IActivityLog activity, ILogger<DatabaseHealthService> logger, ApplicationInfo? application = null)
+    public DatabaseHealthService(SqliteConnectionFactory factory, ILibraryDatabase database, IAppPaths paths, IClock clock, IActivityLog activity, ILogger<DatabaseHealthService> logger,
+        ApplicationInfo? application = null, Application.Sources.IStorageInspector? storage = null)
         : this(factory, database, paths, clock, activity, logger, EmbeddedMigrations.All, application?.Version)
     {
+        _storage = storage;
     }
+
+    /// <summary>Phase 15: bounded reachability checks of referenced folders (a silent share cannot stall the restore comparison).</summary>
+    private readonly Application.Sources.IStorageInspector? _storage;
 
     internal DatabaseHealthService(SqliteConnectionFactory factory, ILibraryDatabase database, IAppPaths paths, IClock clock, IActivityLog activity, ILogger<DatabaseHealthService> logger, IReadOnlyList<Migration> migrations, string? appVersion = null)
     {
@@ -520,7 +525,7 @@ public sealed class DatabaseHealthService : IDatabaseHealth, IDisposable
 
         long sources = 0, unreachable = 0, inUnreachable = 0;
         var roots = new List<(string Id, string Root)>();
-        using (var command = connection.Command(null, "SELECT id, root_path FROM Sources ORDER BY id"))
+        using (var command = connection.Command(null, "SELECT id, root_path FROM Sources WHERE storage_state <> 7 ORDER BY id"))
         using (var reader = command.ExecuteReader())
         {
             while (reader.Read())
@@ -532,7 +537,8 @@ public sealed class DatabaseHealthService : IDatabaseHealth, IDisposable
         foreach (var (id, root) in roots)
         {
             sources++;
-            if (!Directory.Exists(root))
+            var reachable = _storage is null ? Directory.Exists(root) : _storage.ProbeAsync(root, ct).GetAwaiter().GetResult().IsReachable;
+            if (!reachable)
             {
                 unreachable++;
                 inUnreachable += connection.Scalar<long>(null, "SELECT count(*) FROM FileLocations WHERE +source_id = $s AND kind = 2", ("$s", id));

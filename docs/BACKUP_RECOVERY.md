@@ -156,7 +156,10 @@ backups…** proposes; nothing is deleted automatically. The cleanup:
 | Source file unreadable or drive removed mid-copy | import fails with an explanation; nothing left behind; "device not ready" is treated as transient |
 | Locked source | the import fails with an explanation (retry later) |
 | Failed flush or rename into the vault | import fails; only the staging file is removed; nothing else in the vault is deleted |
-| Folder of a referenced source unreachable | items become Offline/Missing as before (Phase 3); never deleted; the restore comparison counts them as "not reachable now" |
+| Folder of a referenced source unreachable | items become Offline (drive absent, share silent, other device at the path) or Inaccessible (access denied); Missing only when the registered drive answers without the folder (Phase 15, ADR-108); never deleted; the restore comparison counts them as "not reachable now" (bounded check) |
+| Killed during a scan (Phase 15) | the scan job resumes from its last checkpoint with the same scan number; nothing is redone or marked missing early (process-kill tested) |
+| Killed during a drive-letter path rewrite (Phase 15) | the next scan finishes the rewrite (rows still under the old root are found by key range); no item is duplicated |
+| Killed while removing a folder with items (Phase 15) | the removal job resumes; items move to Trash only once; files untouched |
 | Killed during a backup | only a `.partial` file remains; never offered; removed by the next backup |
 | Killed during a restore | resolved at the next start (§4.1) |
 | Killed during thumbnail generation | entries are written to a temporary name and renamed; stray temporary files are removed (Phase 5) |
@@ -218,3 +221,15 @@ Ordinary suite (every build): `BackupRestoreTests`, `StartupIntegrityTests`, `St
 Scheduled automatic backups; full archive (catalog + vault) backup and verified vault export; restoring backups from outside the
 backups folder (import a backup file); per-record restore; power-loss testing on fault-injecting storage; a thumbnail-cache
 disk-full test.
+
+## 13. Multi-storage and restore (Phase 15)
+
+- A backup is still **catalog only**: it never contains files from the vault, from any referenced folder, removable drive or
+  network share. The Recovery page and this document say so; nothing in Phase 15 changes that.
+- A restored catalog keeps every folder's recorded identity (schema 8 columns are part of the database). After the restart each
+  folder is checked like at any start: a disconnected USB drive, a missing vault drive or a silent share shows as offline/unreachable,
+  its items stay in the catalog with their metadata, and nothing is written to any drive.
+- A drive whose letter changed since the backup is found and re-associated only when its identity is verified; otherwise the user is
+  asked. A different device at the old letter is never scanned (identity mismatch).
+- A backup taken before schema 8 restores into a build of this phase and is upgraded by the normal migration (with its pre-migration
+  backup); its folders adopt their identity at the first check.

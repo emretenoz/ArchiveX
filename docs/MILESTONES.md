@@ -45,9 +45,9 @@ Legend: `[x]` done and verified · `[~]` partially done · `[ ]` not started.
 - [x] Vault location setting (changeable only while empty)
 - [x] Dashboard: recent imports, indexed sources, recovery notice
 - [ ] FileSystemWatcher as a change hint (scans are triggered manually / on registration for now)
-- [~] Scans run as durable, bounded, cancellable background jobs (Phase 6); a scan itself is still single-threaded and is not pausable (cancel only)
-- [~] Hashing of referenced files on request (Phase 6 duplicate analysis); file-ID based rename detection still not done (`file_id` column reserved)
-- [ ] Unregistering a source that still has catalogued items (currently refused)
+- [x] Scans run as durable, bounded, cancellable background jobs (Phase 6); pausable and resumable from a checkpoint since Phase 15 (ADR-110)
+- [x] Hashing of referenced files on request (Phase 6 duplicate analysis); file-ID based rename detection on local NTFS since Phase 15 (ADR-110)
+- [x] Unregistering a source that still has catalogued items — Phase 15: explicit removal, items to Trash, files untouched (ADR-111)
 
 ## Phase 4 — Search and organization
 - [x] Search (FTS5 + name substring; name, extension, path, description, tags, collections), filters (type, size, date added, referenced folder, storage, tag, collection incl. subcollections, favorites), sorting incl. relevance, keyset paging
@@ -125,7 +125,7 @@ Legend: `[x]` done and verified · `[~]` partially done · `[ ]` not started.
       scan memory bound (100k/500k/1M)
 - [~] Search is still linear in catalog size (name substring scan); trigram pre-filter deferred (ADR-063)
 - [~] The count for a referenced folder holding most of the catalog takes ≈0.9 s at 1M (non-blocking, cancellable)
-- [ ] HDD / network share / cold-cache measurements; automated UI frame-time measurements
+- [~] HDD / network share / cold-cache measurements (Phase 15: loopback-share and warm-cache numbers in PERFORMANCE §19; no HDD and no cache purge on the test machine); automated UI frame-time measurements
 - [ ] Version bump for the schema-5 release (0.1.0-preview cannot open a library opened by this build, by ADR-056)
 
 ## MVP acceptance criteria (section 17)
@@ -212,7 +212,7 @@ The checklists above are unchanged; this table only assigns each open item to a 
 | High-contrast check (1) | Phase 18 |
 | Narrow-window layout (1) | Phase 11 |
 | FileSystemWatcher as a change hint (3) | Phase 14 |
-| Pausable scans; file-ID based rename detection; unregistering a source with items (3) | Phase 15 |
+| Pausable scans; file-ID based rename detection; unregistering a source with items (3) | Phase 15 — done (ADR-110, ADR-111) |
 | Drag and drop onto collections; editing name/description in the UI (4) | Phase 11 |
 | Decoder isolation process, ADR-037 (5, 6) | Phase 9 (decision, ADR-073) — implemented in Phase 13.1 (ADR-099…103) |
 | Video frames / cover art for vault items (5) | Phase 13 — cover art (ADR-098); video poster frames for vault copies in Phase 13.2 (ADR-104) |
@@ -223,7 +223,7 @@ The checklists above are unchanged; this table only assigns each open item to a 
 | Update channel (7) | Check #2 decides; ADR-059 stays in force until then |
 | Arm64 package (7) | Optional; evaluated in Check #2 |
 | Trigram pre-filter, large referenced-folder count (8) | Phase 12 |
-| HDD / network share / cold-cache measurements (8) | Phase 15 |
+| HDD / network share / cold-cache measurements (8) | Phase 15 — loopback share and warm cache measured (PERFORMANCE §19); HDD and cold cache not measurable on the test machine, still open |
 | Automated UI frame-time measurements (8) | Phase 11 |
 | Schema-5 version bump (8) | Before any package is distributed; verified in Check #2 |
 | Password-protected PDF thumbnails (5) | Not planned (by design: never bypassed) |
@@ -621,7 +621,10 @@ resource-limit tests.
 ---
 
 ## Phase 15 — Multi-storage support
-Status: `[ ]` not started.
+Status: `[~]` implemented, **partially complete** (2026-11-21, branch `phase-15-multi-storage-support`, not merged). Built before
+Phase 14 by the owner's decision; the section's own dependencies (Phases 3, 6, 8, 10) are met. ADR-107…111, `docs/MULTI_STORAGE.md`,
+PERFORMANCE §19. Open: HDD and cold-cache measurements (no HDD and no cache purge on the test machine) and the manual check with a
+real removable drive (no disposable test device was available; unplugging was simulated).
 
 **Objective.** Support archives spread over several storage locations without misreading unavailability as deletion.
 
@@ -650,12 +653,22 @@ Status: `[ ]` not started.
 their identity after upgrade.
 
 **Acceptance criteria**
-- [ ] Disconnecting a source during a scan marks no item missing or deleted (test)
-- [ ] Reconnection returns items to available and reconciles only what changed
-- [ ] A drive-letter change re-associates the source without duplicate items
-- [ ] The same location registered through two path forms is refused as overlapping
-- [ ] Slow or unreachable storage never blocks the UI; timeouts are bounded and reported
-- [ ] HDD, network-share and cold-cache numbers recorded in `docs/PERFORMANCE.md`
+- [x] Disconnecting a source during a scan marks no item missing or deleted (test) — scripted unplug and a real session-local drive
+      mapping removed mid-walk (`MultiStorageTests`)
+- [x] Reconnection returns items to available and reconciles only what changed — Offline lifted at once, queued scan adds/updates/
+      marks missing only the differences (`Reconnection_returns_files_to_available_…`, monitor test)
+- [x] A drive-letter change re-associates the source without duplicate items — automatic when the volume is found and verified,
+      manual "Locate folder…" otherwise; resumable path rewrite (`A_drive_letter_change_…`, `An_interrupted_path_rewrite_…`)
+- [x] The same location registered through two path forms is refused as overlapping — subst, loopback UNC, parent/child aliases and
+      a disconnected drive's stored resolved path (`MultiStorageTests`)
+- [x] Slow or unreachable storage never blocks the UI; timeouts are bounded and reported — class timeouts, joined in-flight probes,
+      Unreachable/TimedOut states, no storage call on the UI thread (`A_hung_device_…`, `UiThreadDisciplineTests`)
+- [~] HDD, network-share and cold-cache numbers recorded in `docs/PERFORMANCE.md` — network share (loopback SMB) and warm-cache SSD
+      recorded (§19); HDD and cold cache not measurable on the test machine
+
+Required tests: identity, remapping, overlap and disconnect tests on a filesystem abstraction and `subst` — done; loopback-share
+tests — done (they skip with a stated reason where `\\localhost\C$` is not reachable); manual checks with a real removable drive —
+**not done**.
 
 **Required tests.** Identity, remapping, overlap and disconnect tests on a filesystem abstraction and `subst`; loopback-share
 tests where available (skip reason documented); manual checks with a real removable drive.

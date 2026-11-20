@@ -296,3 +296,23 @@ Design and limits: [MEDIA_WORKER.md](MEDIA_WORKER.md). Security review of the ch
 | Privacy | Logs and statistics carry no paths or names; the worker has no network code and no database | code review, `ArchitectureTests` |
 
 No new finding of severity medium or higher remained open after the review; the residual items are §9 1.1–1.3.
+
+## 16. Multi-storage (Phase 15)
+
+Removable drives and network shares widen the filesystem entry points of §5; the trust boundary does not move: every registered
+folder is untrusted storage, read for metadata only, and nothing on it is ever written by ArchiveX.
+
+| Threat | Mitigation | Evidence |
+|---|---|---|
+| Another device gets the drive letter of a registered folder; a scan would catalogue it as new items and mark the real files missing | Identity check before every scan (volume serial + root folder file ID, ADR-107); mismatch → state IdentityMismatch, files Offline, nothing scanned until the user confirms | `Another_device_at_the_registered_path_is_never_scanned_until_the_user_confirms`, `A_recreated_folder_…` |
+| A drive or share disappears during a scan; partial walk misread as deletions | Disconnect errors confirmed by a bounded probe; root re-checked before reconciliation; Offline, never Missing | `Disconnecting_during_a_scan_…`, `A_real_drive_mapping_vanishing_mid_walk_…` |
+| The same place registered twice (subst, mapped drive, `\host\C$`, mount point) leading to duplicate items or a source overlapping ArchiveX's own folders | Overlap by lexical form, resolved path now, stored resolved path, (serial, folder ID) chains (ADR-109); the vault/data-folder check of Phase 9 also uses the resolved form | `The_same_folder_through_a_subst_drive_…`, `…_loopback_share_…`, `An_alias_is_refused_even_while_…` |
+| A hung share blocks the UI or exhausts threads | Probes bounded by class timeouts (15 s network), one in-flight call per folder, never on the UI thread | `A_hung_device_is_reported_as_timed_out_…`, `UiThreadDisciplineTests` |
+| Credentials or tokens leak through catalog, logs or exports | ArchiveX never asks for, stores or passes credentials (Windows authenticates); no share is mapped or connected; diagnostics redact roots and UNC names (§11.7) and export no identity facts | code review; `RedactionTests` |
+| Automatic re-association attaches a look-alike volume | Automatic only when Verified; anything else is a candidate that needs a confirmation (default Cancel) | `A_drive_letter_change_reassociates_…`, `SourcesStorageViewModelTests` |
+| Remote content changes between check and read | Unchanged rules: scans read metadata; previews and analysis re-check size/time and decode in the restricted worker (Phase 13.1), whatever the storage | Phase 5/13.1 tests |
+| Phase 9 path rules bypassed through new entry points (relocation, candidate paths) | Relocation passes `PathPolicy` and the same overlap checks as registration; candidate paths come from Windows volume enumeration and are only offered | `BeginRelocationAsync`, tests above |
+
+Residual: a server that reports no volume serial gives no identity (its path is trusted as before Phase 15); FAT volumes cloned with
+the same serial are indistinguishable (MULTI_STORAGE.md §10). Unplugging a real USB device was simulated (session-local mapping
+removal and scripted probes), not performed.

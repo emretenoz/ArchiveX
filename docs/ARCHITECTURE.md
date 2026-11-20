@@ -1,6 +1,6 @@
 # ArchiveX Architecture
 
-Status: living document. Last updated: 2026-11-18 (Phase 13: §10.7 decoders, §13 media intelligence).
+Status: living document. Last updated: 2026-11-21 (Phase 15: §5.5 multi-storage, §6 schema 8, §11.1 and §11.9).
 
 ArchiveX is a local-first digital asset management and archival application for Windows.
 It manages two kinds of content in one library:
@@ -148,7 +148,7 @@ no blob is registered — ArchiveX never moves stored data on its own — and ma
 ### 5.3 Referenced indexing (`FolderScanner`, Indexing)
 
 - Registration (`ISourceService`) requires an existing absolute folder that does not overlap another source,
-  ArchiveX's data folder or the vault. Unregistering is refused while catalogued files belong to the source.
+  ArchiveX's data folder or the vault — under any path form since Phase 15 (§5.5). Unregistering a source with catalogued files is an explicit "remove with items" (Phase 15, ADR-111: items go to Trash, files untouched).
 - A scan is read-only: directory metadata only, files are never opened (cloud placeholders are not hydrated).
 - Bounded memory: known files are loaded **per directory** (`FileLocations.dir_key`), changes are committed in
   batches of 500, and files not seen in this scan are found through `seen_scan` vs. the source's `scan_number`
@@ -161,11 +161,11 @@ no blob is registered — ArchiveX never moves stored data on its own — and ma
 - Reconciliation happens only after a complete, uncancelled walk: unseen files become **Missing**; renamed/moved
   files keep their item, tags and collections when the match is unambiguous in both directions; otherwise the new
   path is a new item and the old one is Missing.
-- Root unreachable: volume absent → every location **Offline**; volume present but folder gone → **Missing**.
+- Root unreachable: volume absent → every location **Offline**; volume present but folder gone → **Missing**. Phase 15: the root's identity is checked first (another device at the path → **IdentityMismatch**, files Offline, nothing scanned), and a storage that disappears during the walk stops the scan before reconciliation (§5.5).
   Nothing is ever marked Deleted or removed by a scan.
 - Default exclusions (`$RECYCLE.BIN`, `System Volume Information`, `Thumbs.db`, `desktop.ini`, `.DS_Store`, `~$*`,
   `*.tmp`) plus per-source name patterns. Long paths and Unicode are supported (`longPathAware` manifest).
-- `FileSystemWatcher` is **not implemented yet**: reconciliation is triggered by registration and the Rescan button.
+- `FileSystemWatcher` is **not implemented yet**: reconciliation is triggered by registration, the Rescan button and (Phase 15) a reconnected storage.
   It will be added as a hint source only; scans remain the source of truth.
 
 ### 5.4 Deletion
@@ -174,20 +174,54 @@ no blob is registered — ArchiveX never moves stored data on its own — and ma
 - Managed blobs are deleted only when no item/version references them, via a trash with retention,
   and never when it would destroy the final surviving copy without explicit confirmation.
 
+### 5.5 Multi-storage (Phase 15, details: `docs/MULTI_STORAGE.md`, ADR-107 … ADR-111)
+
+```
+Sources page / StorageMonitor (5 s drive-mask tick, health checks, back-off)
+        │
+        ▼
+SourceStorageService (Application) ── SourceStateRules (pure: probe → state + file availability, never Deleted)
+        │        │                 └─ StorageIdentities.Compare (Domain: Verified / NotRecorded / Uncertain / Different / Unknown)
+        │        ▼
+        │   IStorageInspector = WindowsStorageInspector (Infrastructure): bounded probes per storage class, one in-flight call per
+        │   folder, FILE_ID_INFO identity, capacity, volume enumeration, folder-ID chains
+        ▼
+ISourceStateStore = SqliteSourceService (Infrastructure): state + facts, batched availability changes, relocation path rewrite,
+                    removal with items
+FolderScanner (Indexing): identity check → (path rewrite) → walk (DirectoryLister: native listing with file IDs) → root re-check
+                          → reconcile; checkpoints for pause/resume
+```
+
+- **Identity** (ADR-107): volume serial + the root folder's file ID (+ volume GUID, file system, resolved path); nothing is written to
+  the user's storage. Only a verified identity lets ArchiveX scan or re-associate on its own; sources from schema ≤ 7 adopt theirs once.
+- **States** (ADR-108): `SourceState` (Unknown, Available, Offline, Unreachable, AccessDenied, FolderMissing, IdentityMismatch,
+  Removed) explains why files cannot be reached; file availability follows it (Offline / Inaccessible, Missing only on the registered
+  volume). Whole-source changes: batches of 5,000 locations, set-based item refresh.
+- **Monitoring and timeouts** (ADR-108): local 5 s, removable 10 s, network 15 s; drive-mask changes make local sources due; health
+  checks 5 min (network 2 min); unavailable shares back off 30 s → 10 min; ≤ 4 checks at once. No storage call on the UI thread.
+- **Reconnection and drive-letter changes** (ADR-109): verified storage lifts Offline files and queues a scan; a volume found under
+  another mount point is re-associated when verified (otherwise offered); paths are rewritten in batches of 2,000 before the walk.
+- **Overlap** (ADR-109): as written, as resolved now, against stored resolved paths of disconnected sources, and by (serial, folder
+  ID) chains — subst, mapped drives, UNC aliases and mount points cannot register the same place twice.
+- **Scans** (ADR-110): native directory listing with file IDs (NTFS-only use for renames), disconnect detection confirmed by a probe,
+  root re-check before reconciliation, checkpoints (pausable, resumable with the same scan number).
+- **Removal with items** (ADR-111): Removed state + `SourceRemoval` job (Trash in batches); re-adding the folder revives it.
+
+
 ## 6. Database (implemented in Phase 2)
 
 **Engine:** SQLite 3.53 via `Microsoft.Data.Sqlite` (bundled `e_sqlite3`, FTS5 included).
 File: `<root>\library\archivex.db`. Every connection sets `foreign_keys=ON`, `busy_timeout=5000`,
 `synchronous=FULL` (durability over speed). WAL journal mode is persistent and enabled by the migration runner.
 
-**Schema (migrations 0001–0006, `STRICT` tables; 0005 only adds `IX_LibraryItems_Presence`, ADR-064; 0006 adds `ItemNameTrigram` and `IX_FileLocations_SourceItem`, ADR-087/090):**
+**Schema (migrations 0001–0008, `STRICT` tables; 0005 only adds `IX_LibraryItems_Presence`, ADR-064; 0006 adds `ItemNameTrigram` and `IX_FileLocations_SourceItem`, ADR-087/090; 0007 adds `MediaInfo` (Phase 13); 0008 adds the source storage columns and `IX_FileLocations_SourceAvailability`, ADR-107/108):**
 
 | Table | Purpose |
 |---|---|
 | `LibraryItems` | Logical items (UUIDv7 id, name, sort key, extension, description, favorite, size, hash, denormalized `storage_presence` + `availability`, `trashed_utc`) |
-| `FileLocations` | Physical copies. `kind=1` managed → `blob_hash`; `kind=2` referenced → `path` + case-insensitive `path_key` (unique). A CHECK constraint enforces the shape. `dir_key`/`seen_scan` (migration 0002) drive scans. `volume_serial`/`file_id` are reserved and not filled yet. |
+| `FileLocations` | Physical copies. `kind=1` managed → `blob_hash`; `kind=2` referenced → `path` + case-insensitive `path_key` (unique). A CHECK constraint enforces the shape. `dir_key`/`seen_scan` (migration 0002) drive scans. `volume_serial`/`file_id` are filled by scans of local NTFS folders since Phase 15 (ADR-110). |
 | `ManagedBlobs` | Content-addressed blobs (`hash` PK, size, relative path). `ON DELETE RESTRICT` from locations and versions prevents removing a referenced blob. |
-| `Sources` | Registered referenced folders (Phase 3 fills it). |
+| `Sources` | Registered referenced folders (Phase 3 fills it). Schema 8: storage state and class, volume serial, root folder file ID, volume GUID, file system, resolved path, mount point, capacity, read-only, candidate path, relocation and removal markers (ADR-107…111). |
 | `Collections`, `CollectionItems` | Nested virtual groups; memberships cascade, items never do. Smart collections (`is_smart`, `smart_query_json`) have a stored filter and no members (triggers from migration 0003). |
 | `Tags`, `ItemTags` | Tags with case-insensitive unique `name_key` and `#RRGGBB` color. |
 | `FileVersions`, `Metadata` | Retained versions (future) and key/value metadata (`content.text` feeds search). |
@@ -532,7 +566,7 @@ Imports resume only when the user says so (Recovery page): the source drive may 
 
 | Kind | Resource | Pause | After a crash | Lock | Notes |
 |---|---|---|---|---|---|
-| FolderScan | Disk | no (a walk restarts anyway) | automatic | `source:{id}` | idempotent reconciliation |
+| FolderScan | Disk | yes (Phase 15: walk checkpoint, same scan number) | automatic | `source:{id}` | idempotent reconciliation; identity check first; stops before reconciliation when the storage disappears |
 | ManagedImport | Disk | between files | user decision | — | journal rows link to the job: committed files are never imported twice |
 | BlobVerification | Disk | yes | automatic | — | keyset by hash; optional throttle (maintenance: 64 MiB/s) |
 | DuplicateAnalysis | Disk | yes | automatic | — | keyset by (size, location id) |
@@ -541,6 +575,7 @@ Imports resume only when the user says so (Recovery page): the source drive may 
 | ContentIndex (Phase 12) | Disk | yes | automatic | `content-index` | opt-in text extraction or clearing; 25 files per save; stops when indexing is turned off |
 | CacheMaintenance | CPU | no | automatic | `cache` | thumbnail trim + old "open with" copies |
 | BlobRestore (Phase 10) | Disk | no | user decision | — | from a user-picked copy, SHA-256 verified (ADR-079); one attempt |
+| SourceRemoval (Phase 15) | CPU | yes | automatic | `source:{id}` | items of a removed folder without other copies → Trash, 1,000 per transaction (ADR-111) |
 
 Thumbnail generation stays on demand (the cache is disposable and generations are already deduplicated and cancellable);
 text/metadata extraction into `content.text` has no extractor yet. Neither is a durable job.
@@ -651,6 +686,10 @@ kills (or fails) at that point: in-process (I) or real process kill (P).
 | | 5. one transaction: blob row, item, location, search document, journal `Completed`, activity | complete; a disk-full error rolls the whole transaction back | P commit loop; I `StorageFailureTests` (real `SQLITE_FULL`) |
 | | 6. batch checkpoint | journal shows the file committed: resume skips it | I `TerminationRecoveryTests` |
 | **Scan batch** | each batch of ≤ 500 changes is one transaction; reconciliation only after a complete walk | scan re-runs automatically and converges | Phase 8 `StressTests` (random cancellation) |
+| **Scan checkpoint** (Phase 15) | pending batches committed → checkpoint (folders to list, rename candidates) saved with the job | resumed with the same scan number; work after the checkpoint is redone idempotently | P `ScanProcessKillTests`, I `MultiStorageTests` (pause/resume) |
+| **Source check** (Phase 15) | one transaction: state, facts, identity, activity → location availability in batches of 5,000 | the next check repeats it (idempotent) | I `MultiStorageTests` |
+| **Relocation** (Phase 15) | one transaction: new root + old root recorded → path rewrite in batches of 2,000 (paths, keys, search documents) → marker cleared | the next scan finishes the rewrite (rows still under the old root are found by key range) | I `MultiStorageTests` (restart mid-rewrite) |
+| **Removal with items** (Phase 15) | Removed state → Trash in batches of 1,000 | the job resumes automatically | I `MultiStorageTests` |
 | **Job state** | each transition is one conditional `UPDATE` | `Running` → Interrupted at start, re-queued per kind | Phase 6 job tests |
 | **Migration** | backup (staged, manifest) → each migration + bookkeeping in one transaction | rolled back by SQLite; re-run at the next start | `MigrationRunnerTests`, `UpgradeSafetyTests` |
 | **Catalog backup** | 1. `*.db.partial` pages copied → 2. journal mode → 3. flush → 4. validation | only a partial: never listed, removed by the next backup | P `ProcessKillTests` (backup), I cancel / disk full |

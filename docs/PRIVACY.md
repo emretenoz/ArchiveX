@@ -102,3 +102,13 @@ update of this document and explicit user action.
   database and no settings, writes no files of its own (Windows' shell may use its own thumbnail cache, as before) and keeps
   nothing after a request.
 - Worker failures are logged as events only ("a decoder worker ended unexpectedly"), never with paths, names or passwords.
+
+## 2d. Multi-storage (Phase 15, ADR-107)
+
+For each referenced folder the catalog now also stores what Windows reports about its storage: storage type (local, removable,
+network…), volume serial number, the folder's file ID, the local volume GUID, file-system name, capacity and free space at the last
+check, a read-only flag, the path Windows resolved the folder to, and — while a drive is disconnected or unverified — a path where it
+may have been found. For files on local NTFS volumes the file ID is stored with the location (renames and moves). These facts identify
+storage devices, not people; they stay in the local catalog (and in its backups) until the folder is removed and are not included in
+diagnostic exports. ArchiveX never asks for, stores or logs share user names or passwords, never maps or connects network drives,
+and never contacts a share that is not registered. Activity entries name a folder the way you registered it.
