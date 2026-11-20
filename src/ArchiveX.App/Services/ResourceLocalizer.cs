@@ -14,7 +14,19 @@ public sealed class ResourceLocalizer : ILocalizer
 
     public string GetString(string key)
     {
-        var value = _loader.GetString(key);
+        string value;
+        try
+        {
+            value = _loader.GetString(key);
+        }
+        catch (System.Runtime.InteropServices.COMException ex)
+        {
+            // MRT Core throws for a resource that does not exist (0x80073B17). A missing text must never end the app (Phase 15
+            // walk: an activity kind without a matching resource name crashed the Activity page); show the key instead.
+            _logger.LogWarning(ex, "Missing localized string {Key}", key);
+            return $"[{key}]";
+        }
+
         if (string.IsNullOrEmpty(value))
         {
             _logger.LogWarning("Missing localized string {Key}", key);

@@ -113,6 +113,7 @@ public class SourcesStorageViewModelTests
         Assert.Equal("it is on a different drive", vm.MatchReason(check.Match));
 
         await vm.RelocateSelectedAsync(root, confirmed: true);
+        Assert.Contains("storage at its registered path", vm.Message, StringComparison.Ordinal);
 
         Assert.Equal(SourceState.Available, (await host.Get<ISourceService>().GetAsync(source.Id, Ct))!.State);
     }

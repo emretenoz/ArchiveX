@@ -268,7 +268,12 @@ public sealed class SourceStorageService
                 return new Found(candidate, match, probe);
             }
 
-            uncertain ??= new Found(candidate, match, probe);
+            // A volume root has one fixed identity: a root that does not match is simply another place, never worth offering
+            // (found in the real-app walk: a subst-drive source offered "C:\" after its mapping was removed).
+            if (relative.Length > 0)
+            {
+                uncertain ??= new Found(candidate, match, probe);
+            }
         }
 
         return uncertain;

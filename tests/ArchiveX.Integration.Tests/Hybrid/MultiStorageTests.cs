@@ -222,6 +222,25 @@ public class MultiStorageTests
     }
 
     [Fact]
+    public async Task A_disconnected_drive_root_is_not_offered_somewhere_it_is_not()
+    {
+        // Real-app walk finding: a source registered at a subst drive root was offered "C:\" (same volume serial) once the
+        // mapping was gone. Only the same folder, verified, may be offered for a volume root.
+        using var rig = await Rig.CreateAsync(register: false);
+        using var drive = SubstDrive.Create(rig.Root);
+        Assert.SkipWhen(drive is null, SubstDrive.SkipReason ?? "no letter");
+        rig.Source = await rig.Sources.RegisterAsync(drive!.Root, "USB", Ct);
+        drive.Remove();
+
+        var check = await rig.Service.CheckAsync(rig.Source.Id, false, Ct);
+
+        Assert.Equal(SourceState.Offline, check!.Check.State);
+        Assert.Null(check.Check.CandidatePath);
+        Assert.Null(check.RelocatedTo);
+        Assert.Null((await rig.CurrentAsync()).CandidatePath);
+    }
+
+    [Fact]
     public async Task An_interrupted_path_rewrite_finishes_after_a_restart()
     {
         using var rig = await Rig.CreateAsync(register: false);

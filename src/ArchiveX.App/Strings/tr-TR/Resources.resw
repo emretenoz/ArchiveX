@@ -1420,4 +1420,5 @@
   <data name="Activity_scan_identitymismatch" xml:space="preserve"><value>{0} taraması: bu yolda farklı bir sürücü veya klasör yanıt veriyor; hiçbir şey taranmadı.</value></data>
   <data name="Activity_scan_sourceinaccessible" xml:space="preserve"><value>{0} taraması: erişim reddedildi; dosyalar erişilemez olarak işaretlendi (hiçbir şey silinmedi).</value></data>
   <data name="Activity_scan_sourceremoved" xml:space="preserve"><value>{0} taraması: klasör ArchiveX'ten kaldırılmıştı; hiçbir şey taranmadı.</value></data>
+  <data name="Sources_StorageAccepted" xml:space="preserve"><value>{0} artık kayıtlı yolundaki depolamayı kullanıyor. Bir tarama kataloğu güncelleyecek; orada olmayan dosyalar eksik olarak işaretlenir, asla silinmez.</value></data>
 </root>

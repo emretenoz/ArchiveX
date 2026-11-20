@@ -260,7 +260,8 @@ public sealed partial class SourcesViewModel : ObservableObject
         {
             IsBusy = true;
             await _storage.RelocateAsync(s.Id, newRoot, confirmed);
-            Show(NoticeSeverity.Success, _l.Format("Sources_Relocated", s.Name, newRoot));
+            var samePath = string.Equals(PathKey.From(newRoot), PathKey.From(s.RawRoot), StringComparison.Ordinal);
+            Show(NoticeSeverity.Success, samePath ? _l.Format("Sources_StorageAccepted", s.Name) : _l.Format("Sources_Relocated", s.Name, newRoot));
             await LoadAsync();
         }
         catch (Exception ex) when (ex is DbException or InvalidOperationException or IOException or CatalogException or ArgumentException)

@@ -579,3 +579,72 @@ A poster frame is made once per content identity and size and then served from t
 (primary-key lookups by item id); its cost was **not measured** separately in this phase. The container
 readers read at most the header object (ASF), the `meta` box (HEIF) or the Info/Tracks/Tags elements (Matroska, ≤ 1 MiB each);
 clusters and media data are skipped by size.
+
+## 19. Phase 15 (multi-storage)
+
+Measured 2026-11-21 on the development machine (32 logical CPUs, one NVMe SSD, Windows 11, Debug build) with
+`MultiStorageBenchmarks` (`ARCHIVEX_BENCH=1`, `ARCHIVEX_STRESS=1` for 500k/1M) on the Phase 8 synthetic catalogs (one referenced
+source holds about 90 % of the locations) and on generated files in `%TEMP%`. No HDD is installed, so HDD numbers are **not
+measured**; the OS file cache cannot be purged without administrator rights, so every scan number is **warm cache**. The network
+numbers use the loopback administrative share `\\localhost\C$` (the SMB redirector and server on the same PC — no real network
+latency or bandwidth limit).
+
+### 19.1 Catalog operations (p50, ms; one source holding the share of locations shown)
+
+| Operation | 10k | 100k | 500k | 1M |
+|---|---:|---:|---:|---:|
+| Open + upgrade to schema 8 (pre-migration backup included; templates are schema 5, so 0006–0008 run) | 117 | 759 | 3,573 | 6,994 |
+| Drive unplugged: source locations → Offline (batches of 5,000) | 90 (9,027) | 1,129 (90,089) | 5,681 (450,290) | 11,231 (900,734) |
+| … first-page query running concurrently (p95 / max) | 1 / 1 | 1 / 14 | 1 / 8 | 1 / 13 |
+| Drive reconnected: Offline → Available | 96 | 1,097 | 5,357 | 10,638 |
+| Search while the source is offline (word: first page + count) | 8.1 | 84.6 | 476.7 | 960.1 |
+| Count `availability:offline` | 0.8 | 24.9 | 123.6 | 266.2 |
+| Sources list with counts and sizes (Referenced Folders page) | 10.8 | 118.4 | 628.3 | 1,283.6 |
+| Sources list without counts (monitor tick, filters) | < 0.1 | < 0.1 | < 0.1 | < 0.1 |
+| File location lookup, 100 items one by one | 1.3 | 2.6 | 1.7 | 1.4 |
+| Drive-letter change: rewrite all paths + search documents | 603 | 7,655 | 55,261 | 149,684 |
+| … per batch of 2,000 (one transaction; p95 / max) | 151 / 151 | 220 / 226 | 318 / 421 | 486 / 610 |
+
+A second unplug/reconnect cycle gave the same numbers within ±5 %. Offline propagation runs at 77,000–100,000 locations/s and never
+blocked the concurrent first-page query for more than 14 ms (short transactions; readers use WAL snapshots). The path rewrite is the
+expensive operation (≈6,000–15,000 paths/s, dominated by reindexing each item's search document because the path is searchable);
+it runs inside the scan job, so the UI stays responsive, but other writers wait up to ≈0.6 s per batch at 1M. Peak working set of
+the benchmark process: 134 MiB at every size (bounded batches). The "sources list with counts" cost is the Phase 11 per-source count
+(it was already ≈0.9 s at 1M in Phase 8); the monitor never uses it.
+
+### 19.2 Probes (p50 of 20, ms)
+
+| Probe | p50 | p95 | Result |
+|---|---:|---:|---|
+| Local folder: identity, capacity, facts | < 0.1 | < 0.1 | Reachable |
+| Unused drive letter | < 0.1 | < 0.1 | VolumeAbsent |
+| Loopback share `\\localhost\C$\…` (SMB) | 5.8 | 8.4 | Reachable, network class, same folder identity as the local path |
+| Hung network folder (simulated, never returns) | 15,012 | — | TimedOut after the 15 s network limit; joined calls start no new thread |
+
+### 19.3 Folder scans, 100,000 generated files (50 per folder), warm cache
+
+| Listing | Initial scan | Unchanged rescan (p50 of 3) |
+|---|---:|---:|
+| Local NTFS, native listing with file IDs (default) | 38.4 s — 2,603 files/s | 1,594 ms — 60,991 files/s |
+| Local NTFS, .NET enumerator (no file IDs; what FAT/exFAT/ReFS/servers without the class use) | 36.2 s — 2,760 files/s | 1,515 ms — 64,174 files/s |
+| Loopback share `\\localhost\C$` (native listing; file IDs not used on network storage) | 37.1 s — 2,692 files/s | 1,909 ms — 52,477 files/s |
+
+The native listing is within run-to-run noise of the .NET enumerator (initial scans are bound by catalog inserts, rescans by the
+per-folder lookups); it adds file IDs at no measurable cost. Through the loopback share an unchanged rescan is ≈20 % slower than
+locally. Comparison with the Phase 8 record (26.8 s initial, 1,369 ms rescan): see §19.4.
+
+### 19.4 Same benchmark on `main` and on this branch (Phase 8 `ScanBenchmarks`, 100,000 files, run back to back)
+
+| Scenario | `main` `8d680f1` | Phase 15 branch | Change |
+|---|---:|---:|---:|
+| Initial scan | 36.3 s — 2,755 files/s | 38.2 s — 2,619 files/s | +5 % |
+| Managed allocations, initial scan | 1.12 GiB | 1.17 GiB | +5 % |
+| Rescan, nothing changed (p50) | 1,538 ms | 1,575 ms | +2 % |
+| Rescan after 1,001 modified / 1,000 added / 1,000 deleted / 500 renamed | 2,678 ms (all counts exact) | 2,897 ms (all counts exact) | +8 % |
+| Search first page while a rescan runs (p50 / p95) | 34.4 / 48.4 ms | 33.7 / 46.6 ms | = |
+| Cancellation (p50 / max) | 1.7 / 131 ms | 1.8 / 141 ms | = |
+| Peak working set | 154 MiB | 156 MiB | = |
+
+Phase 15 costs a few per cent on scans (file IDs stored with every new location, the identity probe before and after the walk, file-ID
+updates in rescans); single runs, so differences under ≈5 % are within noise. The Phase 8 record (26.8 s initial, 1,369 ms rescan)
+is not reproduced by `main` itself on this machine today (36.3 s): the gap to that record is environmental, not a Phase 15 regression.

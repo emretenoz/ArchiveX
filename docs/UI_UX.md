@@ -188,4 +188,4 @@ up a different window's item), so those attempts were stopped. The planner and t
   drive").
 - **Updates:** the page follows storage state changes while it is shown (coalesced to one reload per 400 ms); checks never run on
   the UI thread.
-- All new strings exist in en-US and tr-TR (79 keys; parity, placeholder and "every key exists" tests).
+- All new strings exist in en-US and tr-TR (80 keys; parity, placeholder and "every key exists" tests).

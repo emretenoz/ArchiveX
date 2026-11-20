@@ -61,7 +61,9 @@ internal static class ReliabilityText
     /// <summary>Localized activity text from its kind and arguments, or the stored English message.</summary>
     public static string Activity(ActivityEntry entry, ILocalizer l)
     {
-        var key = "Activity_" + entry.Kind.Replace('.', '_');
+        // Kinds may contain '-' (Phase 10 "recovery.unclean-shutdown"); resource names use '_' (Phase 15 walk finding: the lookup
+        // of the hyphenated name was missing and ended the app on the Activity page).
+        var key = "Activity_" + entry.Kind.Replace('.', '_').Replace('-', '_');
         var template = l.GetString(key);
         if (template.StartsWith('[') && template.EndsWith(']'))
         {

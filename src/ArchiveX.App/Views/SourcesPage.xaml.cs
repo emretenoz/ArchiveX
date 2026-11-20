@@ -18,6 +18,16 @@ public sealed partial class SourcesPage : Page
         _window = App.Services.GetRequiredService<WindowContext>();
         _localizer = App.Services.GetRequiredService<ILocalizer>();
         InitializeComponent();
+
+        // Phase 15: storage state changes reload the list while it is shown; the reload rebuilds the rows, so the list's own
+        // selection is put back from the view model (otherwise the buttons stay enabled for a row that no longer looks selected).
+        ViewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SourcesViewModel.Selected) && !ReferenceEquals(SourcesList.SelectedItem, ViewModel.Selected))
+            {
+                SourcesList.SelectedItem = ViewModel.Selected;
+            }
+        };
     }
 
     public SourcesViewModel ViewModel { get; }

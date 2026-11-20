@@ -1420,4 +1420,5 @@
   <data name="Activity_scan_identitymismatch" xml:space="preserve"><value>Scan of {0}: a different drive or folder answers at this path; nothing was scanned.</value></data>
   <data name="Activity_scan_sourceinaccessible" xml:space="preserve"><value>Scan of {0}: access denied; files are marked inaccessible (nothing was deleted).</value></data>
   <data name="Activity_scan_sourceremoved" xml:space="preserve"><value>Scan of {0}: the folder was removed from ArchiveX; nothing was scanned.</value></data>
+  <data name="Sources_StorageAccepted" xml:space="preserve"><value>{0} now uses the storage at its registered path. A scan brings the catalog up to date; files that are not there are marked missing, never deleted.</value></data>
 </root>
