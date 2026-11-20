@@ -145,7 +145,7 @@
   <data name="Sources_ScanMissing" xml:space="preserve"><value>Klasör sürücüsünde bulunamadı ({0} dosya denetlendi, {1} yeni, {2} değişmiş, {3} taşınmış, {5} sorun, {6} sn). {4} dosya eksik olarak işaretlendi; hiçbir şey kaldırılmadı.</value></data>
   <data name="Sources_ScanCancelled" xml:space="preserve"><value>Tarama {0} dosyadan sonra iptal edildi ({1} yeni, {2} değişmiş, {3} taşınmış, {4} eksik, {5} sorun, {6} sn). O ana kadarki değişiklikler kaydedildi; hiçbir şey eksik olarak işaretlenmedi.</value></data>
   <data name="Sources_RemoveConfirmTitle" xml:space="preserve"><value>Klasör kitaplıktan kaldırılsın mı?</value></data>
-  <data name="Sources_RemoveConfirmText" xml:space="preserve"><value>"{0}" ({1}) artık dizinlenmeyecek. Diskteki dosyalar değiştirilmez. Dosyaları hâlâ kitaplıkta olan bir klasör henüz kaldırılamaz.</value></data>
+  <data name="Sources_RemoveConfirmText" xml:space="preserve"><value>"{0}" ({1}) artık dizinlenmeyecek. Diskteki dosyalar değiştirilmez.</value></data>
   <data name="Sources_RemoveConfirmButton" xml:space="preserve"><value>Kaldır</value></data>
   <data name="Common_Cancel" xml:space="preserve"><value>İptal</value></data>
   <data name="Settings_VaultHeader.Text" xml:space="preserve"><value>Yönetilen kasa</value></data>
@@ -1340,4 +1340,84 @@
   <data name="Media_Toggle.OffContent" xml:space="preserve"><value>Kapalı</value></data>
   <data name="Media_LocationToggle.OnContent" xml:space="preserve"><value>Açık</value></data>
   <data name="Media_LocationToggle.OffContent" xml:space="preserve"><value>Kapalı</value></data>
+  <!-- Phase 15: multi-storage -->
+  <data name="Sources_CheckText.Text" xml:space="preserve"><value>Şimdi denetle</value></data>
+  <data name="Sources_LocateText.Text" xml:space="preserve"><value>Klasörü bul…</value></data>
+  <data name="Sources_CheckButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Seçili klasörün depolamasını şimdi denetle</value></data>
+  <data name="Sources_LocateButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Seçili klasörü yeni konumuna yönlendir</value></data>
+  <data name="Sources_PauseScan.Content" xml:space="preserve"><value>Duraklat</value></data>
+  <data name="Sources_AttentionInfo.Title" xml:space="preserve"><value>İlgilenmeniz gerekiyor</value></data>
+  <data name="Sources_ConfirmIdentityButton.Content" xml:space="preserve"><value>Bu depolamayı kullan…</value></data>
+  <data name="Sources_UseCandidateButton.Content" xml:space="preserve"><value>Bulunan konumu kullan…</value></data>
+  <data name="Sources_State_Unknown" xml:space="preserve"><value>Henüz denetlenmedi</value></data>
+  <data name="Sources_State_Available" xml:space="preserve"><value>Kullanılabilir</value></data>
+  <data name="Sources_State_Offline" xml:space="preserve"><value>Sürücü bağlı değil</value></data>
+  <data name="Sources_State_Unreachable" xml:space="preserve"><value>Ağ paylaşımına ulaşılamıyor</value></data>
+  <data name="Sources_State_AccessDenied" xml:space="preserve"><value>Erişim reddedildi</value></data>
+  <data name="Sources_State_FolderMissing" xml:space="preserve"><value>Klasör sürücüsünde bulunamadı</value></data>
+  <data name="Sources_State_IdentityMismatch" xml:space="preserve"><value>Bu yolda farklı bir sürücü veya klasör var</value></data>
+  <data name="Sources_State_Removed" xml:space="preserve"><value>Kaldırıldı</value></data>
+  <data name="Sources_Class_Unknown" xml:space="preserve"><value>Depolama türü bilinmiyor</value></data>
+  <data name="Sources_Class_Fixed" xml:space="preserve"><value>Yerel disk</value></data>
+  <data name="Sources_Class_Removable" xml:space="preserve"><value>Çıkarılabilir sürücü</value></data>
+  <data name="Sources_Class_Network" xml:space="preserve"><value>Ağ paylaşımı</value></data>
+  <data name="Sources_Class_Optical" xml:space="preserve"><value>Optik disk</value></data>
+  <data name="Sources_Class_Virtual" xml:space="preserve"><value>Sanal sürücü</value></data>
+  <data name="Sources_Capacity" xml:space="preserve"><value>{1} alanın {0} kadarı boş</value></data>
+  <data name="Sources_CapacityFreeOnly" xml:space="preserve"><value>{0} boş</value></data>
+  <data name="Sources_CapacityUnknown" xml:space="preserve"><value>Kapasite bildirilmiyor</value></data>
+  <data name="Sources_ReadOnly" xml:space="preserve"><value>salt okunur</value></data>
+  <data name="Sources_Checked" xml:space="preserve"><value>Denetlendi: {0}</value></data>
+  <data name="Sources_Relocating" xml:space="preserve"><value>Yollar yeni konuma güncelleniyor…</value></data>
+  <data name="Sources_Attention_IdentityMismatch" xml:space="preserve"><value>{0} yolunda başka bir şey yanıt veriyor: kayıtlı sürücü veya klasör tanınmadı (bu sürücü harfini başka bir aygıt almış, disk biçimlendirilmiş ya da klasör yeniden oluşturulmuş olabilir). Hiçbir şey taranmadı ve hiçbir dosya eksik olarak işaretlenmedi. Bu sizin depolamanızsa "Bu depolamayı kullan"ı seçin; değilse özgün sürücüyü bağlayın.</value></data>
+  <data name="Sources_Attention_Candidate" xml:space="preserve"><value>Bu klasörün sürücüsü {0} konumunda bağlı olabilir, ancak ArchiveX bunun aynı depolama olduğunu doğrulayamadı. "Bulunan konumu kullan"ı yalnızca gerçekten aynıysa seçin.</value></data>
+  <data name="Sources_Attention_Offline" xml:space="preserve"><value>Dosyalar kitaplıkta kalır ve sürücü yeniden bağlanana kadar çevrimdışı gösterilir. ArchiveX sürücünün geri geldiğini, başka bir sürücü harfiyle gelse bile fark eder.</value></data>
+  <data name="Sources_Attention_Unreachable" xml:space="preserve"><value>Dosyalar kitaplıkta kalır ve çevrimdışı gösterilir. ArchiveX paylaşımı kendiliğinden yeniden denetler; paylaşım ne kadar uzun süre yanıt vermezse o kadar seyrek denetler (30 saniyeden 10 dakikada bire kadar).</value></data>
+  <data name="Sources_Attention_AccessDenied" xml:space="preserve"><value>Windows bu klasöre erişimi reddediyor (izinler veya paylaşım oturum açma). Dosyaları eksik değil, erişilemez olarak gösterilir. Erişimi Windows'ta düzeltin, ardından "Şimdi denetle"yi seçin.</value></data>
+  <data name="Sources_Attention_FolderMissing" xml:space="preserve"><value>Sürücü bağlı ama klasör orada değil. Klasörü yeniden adlandırdıysanız veya taşıdıysanız "Klasörü bul…" seçeneğini kullanın; dosyaları etiketlerini ve koleksiyonlarını korur.</value></data>
+  <data name="Sources_Relocated" xml:space="preserve"><value>{0} artık {1} konumunu kullanıyor. Kataloglanmış yolları bir tarama güncelleyecek; etiketler, koleksiyonlar ve açıklamalar korunur.</value></data>
+  <data name="Sources_CheckResult" xml:space="preserve"><value>{0}: {1}.</value></data>
+  <data name="Sources_ScanQueued" xml:space="preserve"><value>Kataloğu güncellemek için bir tarama sıraya alındı.</value></data>
+  <data name="Sources_RelocateUnreachable" xml:space="preserve"><value>{0} konumuna ulaşılamıyor. Sürücünün veya paylaşımın bağlı olduğunu denetleyin.</value></data>
+  <data name="Sources_RelocateFailed" xml:space="preserve"><value>Klasör yeni konuma yönlendirilemedi: {0}</value></data>
+  <data name="Sources_Match_NotRecorded" xml:space="preserve"><value>bunun için kayıtlı bir kimlik yok</value></data>
+  <data name="Sources_Match_Verified" xml:space="preserve"><value>aynı depolama</value></data>
+  <data name="Sources_Match_Uncertain" xml:space="preserve"><value>aynı sürücüde farklı bir klasör</value></data>
+  <data name="Sources_Match_Different" xml:space="preserve"><value>farklı bir sürücüde</value></data>
+  <data name="Sources_Match_Unknown" xml:space="preserve"><value>kimliği okunamıyor</value></data>
+  <data name="Sources_RelocateConfirmTitle" xml:space="preserve"><value>ArchiveX'in doğrulayamadığı bir klasör kullanılsın mı?</value></data>
+  <data name="Sources_RelocateConfirmText" xml:space="preserve"><value>{0}, "{1}" klasörünün depolaması olarak doğrulanamadı ({2}). Devam ederseniz ArchiveX bundan sonra burayı bu klasör olarak kabul eder: orada bulunan dosyalar yollarına göre eşleştirilir, orada olmayan dosyalar eksik olarak işaretlenir (asla silinmez). Diskteki dosyalar değiştirilmez.</value></data>
+  <data name="Sources_RelocateConfirmButton" xml:space="preserve"><value>Bu klasörü kullan</value></data>
+  <data name="Sources_RemoveItemsTitle" xml:space="preserve"><value>Klasör ve kataloglanmış dosyaları kaldırılsın mı?</value></data>
+  <data name="Sources_RemoveItemsText" xml:space="preserve"><value>"{1}" klasörüne ait {0} öğe ArchiveX Çöp Kutusu'na taşınacak; etiketleri, koleksiyonları ve açıklamaları korunur ve geri yüklenebilir. Başka bir kopyası da olan {2} öğe o kopyayı korur. Diskteki dosyalar değiştirilmez, taşınmaz veya silinmez. Aynı klasörü yeniden eklemek onu geri getirir.</value></data>
+  <data name="Sources_RemoveItemsButton" xml:space="preserve"><value>Kaldır ve Çöp Kutusu'na taşı</value></data>
+  <data name="Sources_RemovingWithItems" xml:space="preserve"><value>{0} kaldırıldı. Öğeleri arka planda Çöp Kutusu'na taşınıyor (bkz. Arka Plan Görevleri). Hiçbir dosya değiştirilmedi.</value></data>
+  <data name="Sources_ScanPaused" xml:space="preserve"><value>Tarama duraklatıldı. Arka Plan Görevleri'nden sürdürebilirsiniz; kaldığı yerden devam eder.</value></data>
+  <data name="Sources_ScanDisconnected" xml:space="preserve"><value>Tarama sırasında depolamanın bağlantısı kesildi ({0} dosya denetlendi, {1} yeni, {2} değişmiş, {3} taşınmış, {4} eksik, {5} sorun, {6} sn). Tarama neyin eksik olduğuna karar vermeden durdu: dosyaları çevrimdışı, hiçbir şey kaldırılmadı.</value></data>
+  <data name="Sources_ScanIdentityMismatch" xml:space="preserve"><value>Bu yolda farklı bir sürücü veya klasör yanıt veriyor, bu yüzden hiçbir şey taranmadı ({0} dosya denetlendi, {1} yeni, {2} değişmiş, {3} taşınmış, {4} eksik, {5} sorun, {6} sn). Dosyaları çevrimdışı gösteriliyor.</value></data>
+  <data name="Sources_ScanInaccessible" xml:space="preserve"><value>Klasöre erişim reddedildi ({0} dosya denetlendi, {1} yeni, {2} değişmiş, {3} taşınmış, {4} eksik, {5} sorun, {6} sn). Dosyaları erişilemez gösteriliyor; hiçbir şey kaldırılmadı.</value></data>
+  <data name="Sources_ScanRelocated" xml:space="preserve"><value>{0} kataloglanmış yol yeni konuma güncellendi.</value></data>
+  <data name="Location_Reason_Offline" xml:space="preserve"><value>Çevrimdışı — sürücü bağlı değil</value></data>
+  <data name="Location_Reason_Unreachable" xml:space="preserve"><value>Çevrimdışı — ağ paylaşımına ulaşılamıyor</value></data>
+  <data name="Location_Reason_IdentityMismatch" xml:space="preserve"><value>Çevrimdışı — bu yolda farklı bir sürücü var</value></data>
+  <data name="Location_Reason_AccessDenied" xml:space="preserve"><value>Erişilemez — erişim reddedildi</value></data>
+  <data name="Location_Reason_FolderMissing" xml:space="preserve"><value>Eksik — klasör sürücüsünde bulunamadı</value></data>
+  <data name="JobKind_SourceRemoval" xml:space="preserve"><value>Klasör kaldırma</value></data>
+  <data name="Activity_source_checked" xml:space="preserve"><value>Klasör denetlendi ve kullanılabilir: {0}</value></data>
+  <data name="Activity_source_reconnected" xml:space="preserve"><value>Klasör yeniden kullanılabilir: {0}</value></data>
+  <data name="Activity_source_offline" xml:space="preserve"><value>Klasörün sürücüsü bağlı değil (hiçbir şey silinmedi): {0}</value></data>
+  <data name="Activity_source_unreachable" xml:space="preserve"><value>Ağ klasörüne ulaşılamıyor (hiçbir şey silinmedi): {0}</value></data>
+  <data name="Activity_source_accessdenied" xml:space="preserve"><value>Klasöre erişim reddedildi: {0}</value></data>
+  <data name="Activity_source_foldermissing" xml:space="preserve"><value>Klasör sürücüsünde bulunamadı: {0}</value></data>
+  <data name="Activity_source_identitymismatch" xml:space="preserve"><value>{0} yolunda farklı bir sürücü veya klasör yanıt veriyor; hiçbir şey taranmadı</value></data>
+  <data name="Activity_source_state" xml:space="preserve"><value>Klasör durumu değişti: {0}</value></data>
+  <data name="Activity_source_relocated" xml:space="preserve"><value>Klasör yeni konuma yönlendirildi: {0} → {1}</value></data>
+  <data name="Activity_source_relocationcompleted" xml:space="preserve"><value>Kataloglanmış yollar artık klasörün yeni konumunu kullanıyor: {1}</value></data>
+  <data name="Activity_source_removedwithitems" xml:space="preserve"><value>Klasör ArchiveX'ten kaldırıldı; kataloglanmış öğeleri Çöp Kutusu'na gidiyor (dosyalara dokunulmadı): {0}</value></data>
+  <data name="Activity_source_removalcompleted" xml:space="preserve"><value>{0} klasörü kaldırıldı: {1} öğe Çöp Kutusu'na taşındı, {2} öğe diğer kopyalarını korudu. Dosyalara dokunulmadı.</value></data>
+  <data name="Activity_source_restored" xml:space="preserve"><value>Kaldırılan klasör yeniden eklendi (öğeleri geri yüklenene kadar Çöp Kutusu'nda kalır): {0}</value></data>
+  <data name="Activity_scan_disconnected" xml:space="preserve"><value>{0} taraması: tarama sırasında depolamanın bağlantısı kesildi; hiçbir şey eksik olarak işaretlenmedi.</value></data>
+  <data name="Activity_scan_identitymismatch" xml:space="preserve"><value>{0} taraması: bu yolda farklı bir sürücü veya klasör yanıt veriyor; hiçbir şey taranmadı.</value></data>
+  <data name="Activity_scan_sourceinaccessible" xml:space="preserve"><value>{0} taraması: erişim reddedildi; dosyalar erişilemez olarak işaretlendi (hiçbir şey silinmedi).</value></data>
+  <data name="Activity_scan_sourceremoved" xml:space="preserve"><value>{0} taraması: klasör ArchiveX'ten kaldırılmıştı; hiçbir şey taranmadı.</value></data>
 </root>

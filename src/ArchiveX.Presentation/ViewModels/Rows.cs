@@ -155,21 +155,98 @@ public sealed record LocationRow(string KindText, string Path, string Availabili
     public string Path { get; init; } = UntrustedText.ForDisplay(Path, 4096);
 }
 
+/// <summary>
+/// One registered folder on the Referenced Folders page. Phase 15: storage type, a descriptive state (never colour alone), capacity
+/// as Windows reports it ("not reported" when it does not), when it was checked, and what needs the user's attention.
+/// </summary>
 public sealed record SourceRow(Guid Id, string Name, string RootPath, string AvailabilityText, string ItemsText, string SizeText, string LastScanText)
 {
+    public SourceState State { get; init; }
+
+    public string StateText { get; init; } = string.Empty;
+
+    public string StateGlyph { get; init; } = string.Empty;
+
+    public string ClassText { get; init; } = string.Empty;
+
+    public string ClassGlyph { get; init; } = Labels.StorageClassGlyph(StorageClass.Unknown);
+
+    public string CapacityText { get; init; } = string.Empty;
+
+    public string CheckedText { get; init; } = string.Empty;
+
+    /// <summary>Explains an unavailable or unverified source and what ArchiveX does about it (empty when available).</summary>
+    public string AttentionText { get; init; } = string.Empty;
+
+    public bool NeedsAttention => AttentionText.Length > 0;
+
+    /// <summary>Another path where this folder's storage was found (needs the user's confirmation), or null.</summary>
+    public string? CandidatePath { get; init; }
+
+    public bool HasCandidate => CandidatePath is not null;
+
+    /// <summary>The storage at the registered path can be adopted by the user ("Use this storage").</summary>
+    public bool CanConfirmIdentity => State == SourceState.IdentityMismatch;
+
+    public bool HasItems { get; init; }
+
+    /// <summary>The registered root as stored (for actions; <see cref="RootPath"/> is the display form).</summary>
+    public string RawRoot { get; init; } = string.Empty;
+
+    /// <summary>The candidate path as stored, or null.</summary>
+    public string? RawCandidate { get; init; }
+
     public static SourceRow From(SourceSummary summary, ILocalizer l)
     {
+        ArgumentNullException.ThrowIfNull(summary);
+        ArgumentNullException.ThrowIfNull(l);
         var culture = CultureInfo.CurrentCulture;
         var s = summary.Source;
+        var root = UntrustedText.ForDisplay(s.RootPath, 4096);
+        var candidate = s.CandidatePath is { } c && !string.Equals(PathKey.From(c), PathKey.From(s.RootPath), StringComparison.Ordinal)
+            ? UntrustedText.ForDisplay(c, 4096)
+            : null;
+        var state = s.RelocatingFrom is not null ? l.GetString("Sources_Relocating") : Labels.SourceState(s.State, l);
+        var attention = s.State switch
+        {
+            SourceState.IdentityMismatch => l.Format("Sources_Attention_IdentityMismatch", root),
+            SourceState.Offline when candidate is not null => l.Format("Sources_Attention_Candidate", candidate),
+            SourceState.Offline => l.GetString("Sources_Attention_Offline"),
+            SourceState.Unreachable => l.GetString("Sources_Attention_Unreachable"),
+            SourceState.AccessDenied => l.GetString("Sources_Attention_AccessDenied"),
+            SourceState.FolderMissing => l.GetString("Sources_Attention_FolderMissing"),
+            _ => string.Empty,
+        };
         return new SourceRow(
             s.Id,
             UntrustedText.ForDisplay(s.DisplayName),
-            UntrustedText.ForDisplay(s.RootPath, 4096),
+            root,
             Labels.Availability(s.Availability, l),
             l.Format("Sources_ItemCount", summary.ItemCount.ToString("N0", culture)),
             ByteSizeFormatter.Format(summary.TotalBytes, culture),
-            s.LastScanUtc is { } t ? l.Format("Sources_LastScan", t.ToLocalTime().ToString("g", culture)) : l.GetString("Sources_NeverScanned"));
+            s.LastScanUtc is { } t ? l.Format("Sources_LastScan", t.ToLocalTime().ToString("g", culture)) : l.GetString("Sources_NeverScanned"))
+        {
+            State = s.State,
+            StateText = s.IsReadOnly == true && s.State == SourceState.Available ? state + " · " + l.GetString("Sources_ReadOnly") : state,
+            StateGlyph = Labels.SourceStateGlyph(s.State),
+            ClassText = l.GetString("Sources_Class_" + s.StorageClass),
+            ClassGlyph = Labels.StorageClassGlyph(s.StorageClass),
+            CapacityText = Capacity(s, l, culture),
+            CheckedText = s.CheckedUtc is { } ch ? l.Format("Sources_Checked", ch.ToLocalTime().ToString("g", culture)) : l.GetString("Sources_State_Unknown"),
+            AttentionText = attention,
+            CandidatePath = candidate,
+            HasItems = summary.ItemCount > 0,
+            RawRoot = s.RootPath,
+            RawCandidate = candidate is null ? null : s.CandidatePath,
+        };
     }
+
+    private static string Capacity(Source s, ILocalizer l, CultureInfo culture) => (s.FreeBytes, s.TotalBytes) switch
+    {
+        ({ } free, { } total) => l.Format("Sources_Capacity", ByteSizeFormatter.Format(free, culture), ByteSizeFormatter.Format(total, culture)),
+        ({ } free, null) => l.Format("Sources_CapacityFreeOnly", ByteSizeFormatter.Format(free, culture)),
+        _ => l.GetString("Sources_CapacityUnknown"),
+    };
 }
 
 /// <summary>A short text line on the Dashboard.</summary>
@@ -213,6 +290,44 @@ internal static class Labels
 
     public static string Availability(AvailabilityStatus status, ILocalizer l) =>
         l.GetString("Availability_" + status.ToString());
+
+    public static string SourceState(SourceState state, ILocalizer l) => l.GetString("Sources_State_" + state);
+
+    /// <summary>
+    /// Phase 15: why one copy cannot be reached, from its own availability and its folder's state — an offline drive, a silent
+    /// network share, a different device at the path and denied access read differently (and never only by colour).
+    /// </summary>
+    public static string LocationAvailability(AvailabilityStatus status, SourceState? sourceState, ILocalizer l) => (status, sourceState) switch
+    {
+        (AvailabilityStatus.Offline, Domain.Library.SourceState.Unreachable) => l.GetString("Location_Reason_Unreachable"),
+        (AvailabilityStatus.Offline, Domain.Library.SourceState.IdentityMismatch) => l.GetString("Location_Reason_IdentityMismatch"),
+        (AvailabilityStatus.Offline, _) => l.GetString("Location_Reason_Offline"),
+        (AvailabilityStatus.Inaccessible, Domain.Library.SourceState.AccessDenied) => l.GetString("Location_Reason_AccessDenied"),
+        (AvailabilityStatus.Missing, Domain.Library.SourceState.FolderMissing) => l.GetString("Location_Reason_FolderMissing"),
+        _ => Availability(status, l),
+    };
+
+    /// <summary>Segoe Fluent Icons glyph for a source state (always shown next to its text, never alone).</summary>
+    public static string SourceStateGlyph(SourceState state) => Glyph(state switch
+    {
+        Domain.Library.SourceState.Available => 0xE73E,        // CheckMark
+        Domain.Library.SourceState.Offline => 0xE8CD,          // DisconnectDrive
+        Domain.Library.SourceState.Unreachable => 0xE968,      // Network
+        Domain.Library.SourceState.AccessDenied => 0xE72E,     // Lock
+        Domain.Library.SourceState.IdentityMismatch => 0xE7BA, // Warning
+        Domain.Library.SourceState.FolderMissing => 0xE897,    // Help
+        _ => 0xE946,                                           // Info
+    });
+
+    public static string StorageClassGlyph(StorageClass storageClass) => Glyph(storageClass switch
+    {
+        StorageClass.Removable => 0xE88E, // USB
+        StorageClass.Network => 0xE8CE,   // MapDrive
+        StorageClass.Optical => 0xE958,   // CD
+        _ => 0xEDA2,                      // HardDrive
+    });
+
+    private static string Glyph(int codePoint) => ((char)codePoint).ToString();
 
     public static string JobState(JobState state, ILocalizer l) =>
         l.GetString("JobState_" + state.ToString());

@@ -252,6 +252,9 @@ public partial class App : Microsoft.UI.Xaml.Application
             media.QueueFailed += (_, ex) => Log.Warning(ex, "Media analysis could not be queued; it is tried again after the next scan or start");
             media.Start();
             await _host.Services.GetRequiredService<ArchiveX.Application.Media.MediaAnalysisService>().QueueIfEnabledAsync();
+
+            // Phase 15: storage monitoring (drive arrivals and removals, share reachability, bounded checks with back-off).
+            _host.Services.GetRequiredService<ArchiveX.Application.Sources.StorageMonitor>().Start();
             var queued = await _host.Services.GetRequiredService<ArchiveX.Application.Integrity.MaintenancePlanner>().PlanAsync();
             Log.Information("Maintenance planned: {Queued} job(s) queued", queued);
         }
@@ -305,6 +308,8 @@ public partial class App : Microsoft.UI.Xaml.Application
         SingleInstance.ActivationRequested -= OnActivationRequested;
         try
         {
+            await _host.Services.GetRequiredService<ArchiveX.Application.Sources.StorageMonitor>().StopAsync();
+
             // Graceful stop first: running jobs save a checkpoint and are recorded as interrupted (resumed at next start).
             var scheduler = _host.Services.GetRequiredService<ArchiveX.Application.Jobs.JobScheduler>();
             using (var jobsTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(5)))

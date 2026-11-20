@@ -145,7 +145,7 @@
   <data name="Sources_ScanMissing" xml:space="preserve"><value>The folder was not found on its drive ({0} files checked, {1} new, {2} changed, {3} moved, {5} problems, {6} s). {4} file(s) were marked missing; nothing was removed.</value></data>
   <data name="Sources_ScanCancelled" xml:space="preserve"><value>Scan cancelled after {0} files ({1} new, {2} changed, {3} moved, {4} missing, {5} problems, {6} s). Changes found so far were saved; nothing was marked missing.</value></data>
   <data name="Sources_RemoveConfirmTitle" xml:space="preserve"><value>Remove folder from library?</value></data>
-  <data name="Sources_RemoveConfirmText" xml:space="preserve"><value>"{0}" ({1}) will no longer be indexed. Files on disk are not changed. A folder whose files are still in the library cannot be removed yet.</value></data>
+  <data name="Sources_RemoveConfirmText" xml:space="preserve"><value>"{0}" ({1}) will no longer be indexed. Files on disk are not changed.</value></data>
   <data name="Sources_RemoveConfirmButton" xml:space="preserve"><value>Remove</value></data>
   <data name="Common_Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Settings_VaultHeader.Text" xml:space="preserve"><value>Managed vault</value></data>
@@ -1340,4 +1340,84 @@
   <data name="Media_Toggle.OffContent" xml:space="preserve"><value>Off</value></data>
   <data name="Media_LocationToggle.OnContent" xml:space="preserve"><value>On</value></data>
   <data name="Media_LocationToggle.OffContent" xml:space="preserve"><value>Off</value></data>
+  <!-- Phase 15: multi-storage -->
+  <data name="Sources_CheckText.Text" xml:space="preserve"><value>Check now</value></data>
+  <data name="Sources_LocateText.Text" xml:space="preserve"><value>Locate folder…</value></data>
+  <data name="Sources_CheckButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Check the selected folder's storage now</value></data>
+  <data name="Sources_LocateButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Point the selected folder at its new location</value></data>
+  <data name="Sources_PauseScan.Content" xml:space="preserve"><value>Pause</value></data>
+  <data name="Sources_AttentionInfo.Title" xml:space="preserve"><value>Needs attention</value></data>
+  <data name="Sources_ConfirmIdentityButton.Content" xml:space="preserve"><value>Use this storage…</value></data>
+  <data name="Sources_UseCandidateButton.Content" xml:space="preserve"><value>Use the found location…</value></data>
+  <data name="Sources_State_Unknown" xml:space="preserve"><value>Not checked yet</value></data>
+  <data name="Sources_State_Available" xml:space="preserve"><value>Available</value></data>
+  <data name="Sources_State_Offline" xml:space="preserve"><value>Drive not connected</value></data>
+  <data name="Sources_State_Unreachable" xml:space="preserve"><value>Network share not reachable</value></data>
+  <data name="Sources_State_AccessDenied" xml:space="preserve"><value>Access denied</value></data>
+  <data name="Sources_State_FolderMissing" xml:space="preserve"><value>Folder not found on its drive</value></data>
+  <data name="Sources_State_IdentityMismatch" xml:space="preserve"><value>Different drive or folder at this path</value></data>
+  <data name="Sources_State_Removed" xml:space="preserve"><value>Removed</value></data>
+  <data name="Sources_Class_Unknown" xml:space="preserve"><value>Storage type unknown</value></data>
+  <data name="Sources_Class_Fixed" xml:space="preserve"><value>Local disk</value></data>
+  <data name="Sources_Class_Removable" xml:space="preserve"><value>Removable drive</value></data>
+  <data name="Sources_Class_Network" xml:space="preserve"><value>Network share</value></data>
+  <data name="Sources_Class_Optical" xml:space="preserve"><value>Optical disc</value></data>
+  <data name="Sources_Class_Virtual" xml:space="preserve"><value>Virtual drive</value></data>
+  <data name="Sources_Capacity" xml:space="preserve"><value>{0} free of {1}</value></data>
+  <data name="Sources_CapacityFreeOnly" xml:space="preserve"><value>{0} free</value></data>
+  <data name="Sources_CapacityUnknown" xml:space="preserve"><value>Capacity not reported</value></data>
+  <data name="Sources_ReadOnly" xml:space="preserve"><value>read-only</value></data>
+  <data name="Sources_Checked" xml:space="preserve"><value>Checked {0}</value></data>
+  <data name="Sources_Relocating" xml:space="preserve"><value>Updating paths to the new location…</value></data>
+  <data name="Sources_Attention_IdentityMismatch" xml:space="preserve"><value>Something else answers at {0}: the registered drive or folder was not recognised (another device got this drive letter, the disk was reformatted, or the folder was recreated). Nothing was scanned and no file was marked missing. If this is your storage, choose "Use this storage"; otherwise connect the original drive.</value></data>
+  <data name="Sources_Attention_Candidate" xml:space="preserve"><value>This folder's drive may be connected at {0}, but ArchiveX could not verify that it is the same storage. Choose "Use the found location" only if it is.</value></data>
+  <data name="Sources_Attention_Offline" xml:space="preserve"><value>The files stay in the library and are shown as offline until the drive is connected again. ArchiveX notices when it comes back, also under another drive letter.</value></data>
+  <data name="Sources_Attention_Unreachable" xml:space="preserve"><value>The files stay in the library and are shown as offline. ArchiveX checks the share again by itself, less often the longer it stays silent (30 seconds up to every 10 minutes).</value></data>
+  <data name="Sources_Attention_AccessDenied" xml:space="preserve"><value>Windows denies access to this folder (permissions or share sign-in). Its files are shown as inaccessible, not missing. Fix the access in Windows, then choose "Check now".</value></data>
+  <data name="Sources_Attention_FolderMissing" xml:space="preserve"><value>The drive is connected but the folder is not there. If you renamed or moved it, choose "Locate folder…"; its files keep their tags and collections.</value></data>
+  <data name="Sources_Relocated" xml:space="preserve"><value>{0} now uses {1}. A scan updates the catalogued paths; tags, collections and descriptions are kept.</value></data>
+  <data name="Sources_CheckResult" xml:space="preserve"><value>{0}: {1}.</value></data>
+  <data name="Sources_ScanQueued" xml:space="preserve"><value>A scan was queued to bring the catalog up to date.</value></data>
+  <data name="Sources_RelocateUnreachable" xml:space="preserve"><value>{0} cannot be reached. Check that the drive or share is connected.</value></data>
+  <data name="Sources_RelocateFailed" xml:space="preserve"><value>The folder could not be moved to the new location: {0}</value></data>
+  <data name="Sources_Match_NotRecorded" xml:space="preserve"><value>no identity was recorded for it</value></data>
+  <data name="Sources_Match_Verified" xml:space="preserve"><value>it is the same storage</value></data>
+  <data name="Sources_Match_Uncertain" xml:space="preserve"><value>it is a different folder on the same drive</value></data>
+  <data name="Sources_Match_Different" xml:space="preserve"><value>it is on a different drive</value></data>
+  <data name="Sources_Match_Unknown" xml:space="preserve"><value>its identity cannot be read</value></data>
+  <data name="Sources_RelocateConfirmTitle" xml:space="preserve"><value>Use a folder ArchiveX cannot verify?</value></data>
+  <data name="Sources_RelocateConfirmText" xml:space="preserve"><value>{0} could not be verified as the storage of "{1}" ({2}). If you continue, ArchiveX treats it as this folder from now on: files found there are matched by their path, files that are not there are marked missing (never deleted). Files on disk are not changed.</value></data>
+  <data name="Sources_RelocateConfirmButton" xml:space="preserve"><value>Use this folder</value></data>
+  <data name="Sources_RemoveItemsTitle" xml:space="preserve"><value>Remove the folder and its catalogued files?</value></data>
+  <data name="Sources_RemoveItemsText" xml:space="preserve"><value>{0} item(s) of "{1}" will move to ArchiveX Trash; their tags, collections and descriptions are kept and can be restored. {2} item(s) that also have another copy keep that copy. Files on disk are not changed, moved or deleted. Adding the same folder again brings it back.</value></data>
+  <data name="Sources_RemoveItemsButton" xml:space="preserve"><value>Remove and move to Trash</value></data>
+  <data name="Sources_RemovingWithItems" xml:space="preserve"><value>{0} was removed. Its items move to Trash in the background (see Background Tasks). No files were changed.</value></data>
+  <data name="Sources_ScanPaused" xml:space="preserve"><value>The scan is paused. Resume it from Background Tasks; it continues where it stopped.</value></data>
+  <data name="Sources_ScanDisconnected" xml:space="preserve"><value>The storage disconnected during the scan ({0} files checked, {1} new, {2} changed, {3} moved, {4} missing, {5} problems, {6} s). The scan stopped before deciding what is missing: its files are offline, nothing was removed.</value></data>
+  <data name="Sources_ScanIdentityMismatch" xml:space="preserve"><value>A different drive or folder answers at this path, so nothing was scanned ({0} files checked, {1} new, {2} changed, {3} moved, {4} missing, {5} problems, {6} s). Its files are shown as offline.</value></data>
+  <data name="Sources_ScanInaccessible" xml:space="preserve"><value>Access to the folder is denied ({0} files checked, {1} new, {2} changed, {3} moved, {4} missing, {5} problems, {6} s). Its files are shown as inaccessible; nothing was removed.</value></data>
+  <data name="Sources_ScanRelocated" xml:space="preserve"><value>{0} catalogued path(s) were updated to the new location.</value></data>
+  <data name="Location_Reason_Offline" xml:space="preserve"><value>Offline — drive not connected</value></data>
+  <data name="Location_Reason_Unreachable" xml:space="preserve"><value>Offline — network share not reachable</value></data>
+  <data name="Location_Reason_IdentityMismatch" xml:space="preserve"><value>Offline — a different drive is at this path</value></data>
+  <data name="Location_Reason_AccessDenied" xml:space="preserve"><value>Inaccessible — access denied</value></data>
+  <data name="Location_Reason_FolderMissing" xml:space="preserve"><value>Missing — folder not found on its drive</value></data>
+  <data name="JobKind_SourceRemoval" xml:space="preserve"><value>Folder removal</value></data>
+  <data name="Activity_source_checked" xml:space="preserve"><value>Folder checked and available: {0}</value></data>
+  <data name="Activity_source_reconnected" xml:space="preserve"><value>Folder available again: {0}</value></data>
+  <data name="Activity_source_offline" xml:space="preserve"><value>Folder's drive is not connected (nothing was deleted): {0}</value></data>
+  <data name="Activity_source_unreachable" xml:space="preserve"><value>Network folder cannot be reached (nothing was deleted): {0}</value></data>
+  <data name="Activity_source_accessdenied" xml:space="preserve"><value>Access to folder denied: {0}</value></data>
+  <data name="Activity_source_foldermissing" xml:space="preserve"><value>Folder not found on its drive: {0}</value></data>
+  <data name="Activity_source_identitymismatch" xml:space="preserve"><value>A different drive or folder answers at the path of {0}; nothing was scanned</value></data>
+  <data name="Activity_source_state" xml:space="preserve"><value>Folder state changed: {0}</value></data>
+  <data name="Activity_source_relocated" xml:space="preserve"><value>Folder moved to a new location: {0} → {1}</value></data>
+  <data name="Activity_source_relocationcompleted" xml:space="preserve"><value>Catalogued paths now use the folder's new location: {1}</value></data>
+  <data name="Activity_source_removedwithitems" xml:space="preserve"><value>Folder removed from ArchiveX; its catalogued items go to Trash (files untouched): {0}</value></data>
+  <data name="Activity_source_removalcompleted" xml:space="preserve"><value>Folder {0} removed: {1} item(s) moved to Trash, {2} kept their other copies. Files untouched.</value></data>
+  <data name="Activity_source_restored" xml:space="preserve"><value>Removed folder added again (its items stay in Trash until restored): {0}</value></data>
+  <data name="Activity_scan_disconnected" xml:space="preserve"><value>Scan of {0}: the storage disconnected during the scan; nothing was marked missing.</value></data>
+  <data name="Activity_scan_identitymismatch" xml:space="preserve"><value>Scan of {0}: a different drive or folder answers at this path; nothing was scanned.</value></data>
+  <data name="Activity_scan_sourceinaccessible" xml:space="preserve"><value>Scan of {0}: access denied; files are marked inaccessible (nothing was deleted).</value></data>
+  <data name="Activity_scan_sourceremoved" xml:space="preserve"><value>Scan of {0}: the folder was removed from ArchiveX; nothing was scanned.</value></data>
 </root>

@@ -25,23 +25,32 @@ public sealed partial class SourcesPage : Page
     protected override async void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
+        ViewModel.Attach();
         await ViewModel.LoadAsync();
     }
 
-    private async void OnAddClick(object sender, RoutedEventArgs e)
+    protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
-        string? folder;
+        ViewModel.Detach();
+        base.OnNavigatedFrom(e);
+    }
+
+    private async Task<string?> PickFolderAsync()
+    {
         try
         {
-            folder = await _window.PickFolderAsync();
+            return await _window.PickFolderAsync();
         }
         catch (PickerUnavailableException ex)
         {
             ViewModel.ReportError(_localizer.Format("Common_PickerFailed", ex.Message));
-            return;
+            return null;
         }
+    }
 
-        if (folder is not null)
+    private async void OnAddClick(object sender, RoutedEventArgs e)
+    {
+        if (await PickFolderAsync() is { } folder)
         {
             await ViewModel.AddFolderAsync(folder);
         }
@@ -49,10 +58,75 @@ public sealed partial class SourcesPage : Page
 
     private async void OnRescanClick(object sender, RoutedEventArgs e) => await ViewModel.RescanSelectedAsync();
 
+    private async void OnCheckClick(object sender, RoutedEventArgs e) => await ViewModel.CheckSelectedAsync();
+
     private void OnCancelScanClick(object sender, RoutedEventArgs e) => ViewModel.CancelScan();
+
+    private void OnPauseScanClick(object sender, RoutedEventArgs e) => ViewModel.PauseScan();
 
     private void OnSelectionChanged(object sender, SelectionChangedEventArgs e) =>
         ViewModel.Selected = SourcesList.SelectedItem as SourceRow;
+
+    /// <summary>The folder moved or its drive got another letter: the user points ArchiveX at it.</summary>
+    private async void OnLocateClick(object sender, RoutedEventArgs e)
+    {
+        if (await PickFolderAsync() is { } folder)
+        {
+            await RelocateAsync(folder);
+        }
+    }
+
+    private async void OnUseCandidateClick(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.Selected?.RawCandidate is { } candidate)
+        {
+            await RelocateAsync(candidate);
+        }
+    }
+
+    /// <summary>"This is my folder": adopt the storage now answering at the registered path.</summary>
+    private async void OnConfirmIdentityClick(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.Selected?.RawRoot is { } root)
+        {
+            await RelocateAsync(root);
+        }
+    }
+
+    private async Task RelocateAsync(string folder)
+    {
+        if (ViewModel.Selected is not { } selected || await ViewModel.PrepareRelocationAsync(folder) is not { } check)
+        {
+            return;
+        }
+
+        var confirmed = false;
+        if (check.NeedsConfirmation)
+        {
+            // Consequential: ArchiveX cannot tell that this is the same storage. Default is Cancel.
+            var dialog = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = _localizer.GetString("Sources_RelocateConfirmTitle"),
+                Content = new TextBlock
+                {
+                    Text = _localizer.Format("Sources_RelocateConfirmText", folder, selected.Name, ViewModel.MatchReason(check.Match)),
+                    TextWrapping = TextWrapping.Wrap,
+                },
+                PrimaryButtonText = _localizer.GetString("Sources_RelocateConfirmButton"),
+                CloseButtonText = _localizer.GetString("Common_Cancel"),
+                DefaultButton = ContentDialogButton.Close,
+            };
+            if (await Dialogs.ShowAsync(dialog) != ContentDialogResult.Primary)
+            {
+                return;
+            }
+
+            confirmed = true;
+        }
+
+        await ViewModel.RelocateSelectedAsync(folder, confirmed);
+    }
 
     private async void OnRemoveClick(object sender, RoutedEventArgs e)
     {
@@ -61,19 +135,45 @@ public sealed partial class SourcesPage : Page
             return;
         }
 
-        var dialog = new ContentDialog
+        if (!selected.HasItems)
+        {
+            var dialog = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = _localizer.GetString("Sources_RemoveConfirmTitle"),
+                Content = _localizer.Format("Sources_RemoveConfirmText", selected.Name, selected.RootPath),
+                PrimaryButtonText = _localizer.GetString("Sources_RemoveConfirmButton"),
+                CloseButtonText = _localizer.GetString("Common_Cancel"),
+                DefaultButton = ContentDialogButton.Close,
+            };
+
+            if (await Dialogs.ShowAsync(dialog) == ContentDialogResult.Primary)
+            {
+                await ViewModel.RemoveSelectedAsync();
+            }
+
+            return;
+        }
+
+        var preview = await ViewModel.PreviewRemovalAsync(selected.Id);
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        var confirm = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = _localizer.GetString("Sources_RemoveConfirmTitle"),
-            Content = _localizer.Format("Sources_RemoveConfirmText", selected.Name, selected.RootPath),
-            PrimaryButtonText = _localizer.GetString("Sources_RemoveConfirmButton"),
+            Title = _localizer.GetString("Sources_RemoveItemsTitle"),
+            Content = new TextBlock
+            {
+                Text = _localizer.Format("Sources_RemoveItemsText", preview.ItemsToTrash.ToString("N0", culture), selected.Name,
+                    preview.ItemsWithOtherCopies.ToString("N0", culture)),
+                TextWrapping = TextWrapping.Wrap,
+            },
+            PrimaryButtonText = _localizer.GetString("Sources_RemoveItemsButton"),
             CloseButtonText = _localizer.GetString("Common_Cancel"),
             DefaultButton = ContentDialogButton.Close,
         };
-
-        if (await Dialogs.ShowAsync(dialog) == ContentDialogResult.Primary)
+        if (await Dialogs.ShowAsync(confirm) == ContentDialogResult.Primary)
         {
-            await ViewModel.RemoveSelectedAsync();
+            await ViewModel.RemoveSelectedWithItemsAsync();
         }
     }
 }

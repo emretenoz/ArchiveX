@@ -203,9 +203,9 @@ public sealed partial class SqliteSourceService : ISourceStateStore
         SourceState.Available => (ActivityResult.Succeeded, "source.reconnected", "Folder available again"),
         SourceState.Offline => (ActivityResult.Warning, "source.offline", "Folder's drive is not connected (nothing was deleted)"),
         SourceState.Unreachable => (ActivityResult.Warning, "source.unreachable", "Network folder cannot be reached (nothing was deleted)"),
-        SourceState.AccessDenied => (ActivityResult.Warning, "source.access-denied", "Access to folder denied"),
-        SourceState.FolderMissing => (ActivityResult.Warning, "source.folder-missing", "Folder not found on its drive"),
-        SourceState.IdentityMismatch => (ActivityResult.Warning, "source.identity-mismatch", "A different drive or folder answers at this path; nothing was scanned"),
+        SourceState.AccessDenied => (ActivityResult.Warning, "source.accessdenied", "Access to folder denied"),
+        SourceState.FolderMissing => (ActivityResult.Warning, "source.foldermissing", "Folder not found on its drive"),
+        SourceState.IdentityMismatch => (ActivityResult.Warning, "source.identitymismatch", "A different drive or folder answers at this path; nothing was scanned"),
         _ => (ActivityResult.Info, "source.state", "Folder state changed"),
     };
 
@@ -396,7 +396,7 @@ public sealed partial class SqliteSourceService : ISourceStateStore
                 if (rows.Count == 0)
                 {
                     c.Execute(tx, "UPDATE Sources SET relocating_from = NULL, relocating_from_key = NULL WHERE id = $id", ("$id", sourceId.ToDb()));
-                    ActivityWriter.Insert(c, tx, _clock, new NewActivity(ActivityCategory.Source, ActivityResult.Succeeded, "source.relocation-completed",
+                    ActivityWriter.Insert(c, tx, _clock, new NewActivity(ActivityCategory.Source, ActivityResult.Succeeded, "source.relocationcompleted",
                         "Catalogued paths now use the folder's new location: " + source.RootPath)
                     {
                         Arguments = [fromPath, source.RootPath],
@@ -420,7 +420,7 @@ public sealed partial class SqliteSourceService : ISourceStateStore
 
                 c.Execute(tx, "UPDATE Sources SET storage_state = 7, removed_utc = $t, candidate_path = NULL WHERE id = $id",
                     ("$t", _clock.UtcNow.ToDb()), ("$id", sourceId.ToDb()));
-                ActivityWriter.Insert(c, tx, _clock, new NewActivity(ActivityCategory.Source, ActivityResult.Succeeded, "source.removed-with-items",
+                ActivityWriter.Insert(c, tx, _clock, new NewActivity(ActivityCategory.Source, ActivityResult.Succeeded, "source.removedwithitems",
                     "Folder removed from ArchiveX; its catalogued items go to Trash (files untouched): " + source.RootPath)
                 {
                     Arguments = [source.RootPath],

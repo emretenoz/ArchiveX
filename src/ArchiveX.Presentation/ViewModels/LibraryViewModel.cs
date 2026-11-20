@@ -875,6 +875,18 @@ public sealed partial class LibraryViewModel : ObservableObject
             var tags = await _tags.GetTagsForItemAsync(item.Id);
             var collections = await _collections.GetCollectionsForItemAsync(item.Id);
             var vaultRoot = await _vault.GetRootAsync();
+
+            // Phase 15: why an unreachable copy is unreachable comes from its folder's state (drive, share, other device, access).
+            var sourceStates = new Dictionary<Guid, SourceState>();
+            foreach (var sourceId in locations.Where(l => l.SourceId is not null && l.Availability != AvailabilityStatus.Available)
+                         .Select(l => l.SourceId!.Value).Distinct())
+            {
+                if (await _sources.GetAsync(sourceId) is { } owner)
+                {
+                    sourceStates[sourceId] = owner.State;
+                }
+            }
+
             if (SelectedId != id)
             {
                 return; // selection moved on while loading
@@ -893,7 +905,9 @@ public sealed partial class LibraryViewModel : ObservableObject
             {
                 Locations.Add(location.Kind == StorageKind.Managed
                     ? new LocationRow(_l.GetString("Location_Managed"), Path.Combine(vaultRoot, ManagedBlob.RelativePathFor(location.BlobHash).Replace('/', '\\')), Labels.Availability(location.Availability, _l))
-                    : new LocationRow(_l.GetString("Location_Referenced"), location.Path ?? string.Empty, Labels.Availability(location.Availability, _l)));
+                    : new LocationRow(_l.GetString("Location_Referenced"), location.Path ?? string.Empty,
+                        Labels.LocationAvailability(location.Availability,
+                            location.SourceId is { } owner && sourceStates.TryGetValue(owner, out var state) ? state : null, _l)));
             }
 
             Replace(SelectedTags, tags.Select(t => new TagChip(t.Id, t.Name, t.Color)));

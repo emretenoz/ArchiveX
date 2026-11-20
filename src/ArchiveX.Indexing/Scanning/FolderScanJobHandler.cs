@@ -169,7 +169,7 @@ public sealed class SourceRemovalJobHandler : IJobHandler
 
         var inv = CultureInfo.InvariantCulture;
         var text = $"{trashed} item(s) moved to Trash; {preview.ItemsWithOtherCopies} item(s) kept their other copies. Files untouched.";
-        await _activity.RecordAsync(new NewActivity(ActivityCategory.Source, ActivityResult.Succeeded, "source.removal-completed",
+        await _activity.RecordAsync(new NewActivity(ActivityCategory.Source, ActivityResult.Succeeded, "source.removalcompleted",
             $"Folder {context.Job.Subject} removed: {text}")
         {
             JobId = context.Job.Id,
