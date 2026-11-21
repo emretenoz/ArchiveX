@@ -740,7 +740,7 @@ metadata sync between paired devices.
 ---
 
 ## Phase 17 — Plugin architecture and SDK
-Status: `[x]` implemented and verified on branch `phase-17-plugin-architecture-sdk` from `main` `3ab00b7` (2026-11-22, local commits, **not pushed or merged**). Schema 11, ADR-128 … ADR-135, `docs/PLUGIN_SDK.md`, `docs/PLUGIN_SECURITY.md`, SECURITY §19, PRIVACY §2g, ARCHITECTURE §17, PERFORMANCE §22. All plugins run out of process in a per-plugin AppContainer (no in-process mode, ADR-130). Not verified: plugin hosting inside an **installed** MSIX (no package was installed). Evidence: PROGRESS.md, Phase 17 entry.
+Status: `[x]` implemented and verified on branch `phase-17-plugin-architecture-sdk` from `main` `3ab00b7` (2026-11-22, pushed to `origin/phase-17-plugin-architecture-sdk`, CI run 44957717001 passed: 1,964 tests, 0 failed; **not merged**). Schema 11, ADR-128 … ADR-135, `docs/PLUGIN_SDK.md`, `docs/PLUGIN_SECURITY.md`, SECURITY §19, PRIVACY §2g, ARCHITECTURE §17, PERFORMANCE §22. All plugins run out of process in a per-plugin AppContainer (no in-process mode, ADR-130). Not verified: plugin hosting inside an **installed** MSIX (no package was installed). Evidence: PROGRESS.md, Phase 17 entry.
 
 **Objective.** A controlled extension platform with an honest security model.
 

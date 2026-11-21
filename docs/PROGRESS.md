@@ -1777,3 +1777,9 @@ catalog queries unaffected.
 `628d29b` platform (SDK, host, lifecycle, schema 11) · `dc45f1e` examples, fault plugin, plugin tests · `020a55a` Plugins page ·
 `83e1ae0` view model tests · `c3728df` benchmarks · `4bc1f39` SDK and security docs, ADRs · `7ba7d82` crash-test deadlines ·
 `856fe26` docs · `f1a9110` automation test race fix · this record. Nothing pushed, merged, installed or published.
+
+### Push and CI
+Pushed (owner-approved) as `origin/phase-17-plugin-architecture-sdk` at `ec2d1e3`. CI runs only on `main`/PR, so it was started with
+`gh workflow run build.yml --ref phase-17-plugin-architecture-sdk`: run 44957717001 **passed** (release script on the GitHub Windows
+runner: build, 1,964 tests, 1,919 passed, 0 failed, 45 skipped, including the AppContainer host tests; unsigned MSIX built and verified;
+artifact checksums verified). Not merged into `main`; nothing installed, signed or published.
