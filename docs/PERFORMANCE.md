@@ -648,3 +648,53 @@ locally. Comparison with the Phase 8 record (26.8 s initial, 1,369 ms rescan): s
 Phase 15 costs a few per cent on scans (file IDs stored with every new location, the identity probe before and after the walk, file-ID
 updates in rescans); single runs, so differences under ≈5 % are within noise. The Phase 8 record (26.8 s initial, 1,369 ms rescan)
 is not reproduced by `main` itself on this machine today (36.3 s): the gap to that record is environmental, not a Phase 15 regression.
+
+## 20. Phase 14 (automation engine)
+
+`AutomationBenchmarks` (opt-in: `ARCHIVEX_BENCH=1`, sizes with `ARCHIVEX_BENCH_SIZES`), on copies of the Phase 8 synthetic catalogs
+(`%TEMP%\ArchiveX.Bench`, schema 5 templates upgraded to 9 on open), Debug build, 32 logical CPUs, process affinity all CPUs, warm
+cache, SSD, 2026-11-21. Each catalog: a broad rule (*type is image* → add tag + add to a manual collection, ≈ 52 % of items, two changes
+per item), a selective rule (*tag AND name contains*), and the broad rule against a second rule that removes the same tag and membership
+from items whose name contains "a" (conflicts). Wall-clock times of the whole job (queue → completed). Numbers below: 100k and 1M from
+the run on `b09fed3` (after the two access-path fixes of §20.2); 10k and 500k from the run before the undo fix (dry/real/conflict rows
+are comparable; their undo rows are the pre-fix ones and marked so).
+
+### 20.1 Results
+
+| Scenario | 10k | 100k | 500k | 1M |
+|---|---:|---:|---:|---:|
+| Open + upgrade to schema 9 (incl. pre-migration backup) | 0.1 s | 0.6 s | 3.2 s | 6.4 s |
+| Dry run, broad rule (planned changes) | 0.09 s (10,322) | 0.81 s (103,466) | 4.3 s (517,986) | 8.4 s (1,037,042) |
+| Real run of that dry run (applied + journal + search documents) | 0.47 s | 5.5 s | 28.0 s | 57.7 s |
+| — throughput | 22,000 changes/s | 18,700 changes/s | 18,500 changes/s | 18,000 changes/s |
+| Same rule again (all already satisfied) | 0.06 s | 0.44 s | 2.1 s | 4.3 s |
+| Undo of the real run | (0.69 s pre-fix) | 7.9 s | (71.6 s pre-fix) | 82.8 s (12,500 changes/s) |
+| Dry run, selective rule | 17 ms | 38 ms | 125 ms | 248 ms |
+| Dry run, two conflicting rules (conflicts; 10,000 rows kept) | 0.13 s (6,924) | 1.06 s (69,544) | 4.9 s (346,444) | 10.4 s (693,998) |
+| Text search "rapor" while a real run writes, p50 (idle p50) | 5 ms (3.9) | 44 ms (43) | 216 ms (211) | 442 ms (428) |
+| History: newest 50 runs / journal page of 100 (first or last) | ≤ 0.2 ms | ≤ 0.2 ms | ≤ 0.2 ms | ≤ 0.2 ms |
+| Start-up: reconcile runs + trigger catch-up | ≤ 4 ms | ≤ 4 ms | ≤ 4 ms | ≤ 4 ms |
+| Schedule dispatch: 32 due schedules, start-up pass | 67 ms | 109 ms | 75 ms | 92 ms |
+| Watcher: 1,000,000 change events counted | 41 ms | 45 ms | 43 ms | 42 ms |
+| Peak working set of the test process | 139 MiB | 142 MiB | 139 MiB | 142 MiB |
+
+- **Bounded memory:** the peak working set does not grow with the catalog (≈ 140 MiB at 10k and at 1M): batches of 500 items, the
+  plan of one batch at a time, journal and preview read in pages. A million watcher events leave the managed heap unchanged (counted,
+  never queued).
+- **Searches are not blocked:** the same text search while a 1M real run commits batches is 3 % slower at p50 (442 vs 428 ms; max 471 ms
+  over 116 searches). Each batch transaction is short (500 items).
+- **Real-run cost** is dominated by re-indexing the search document of every changed item (tags and collections are searchable) in the
+  same transaction as the change and its journal row — the price of "index and catalog always agree" (ARCHITECTURE §6).
+- **Dry-run equivalence at scale:** every real run in these tables reported `matches dry run: True`.
+
+### 20.2 Findings fixed during the measurements
+| Finding | Cause | Fix | Before → after |
+|---|---|---|---|
+| Dry run grew faster than the catalog (10k 0.18 s, 100k 4.0 s) | for a type/extension condition the planner used `IX_LibraryItems_Extension` and sorted every match for every batch | the match query walks the primary-key index in id order (`INDEXED BY`, ADR-062 practice) | 100k dry run 4.0 → 1.2 s; "already satisfied" 3.7 → 0.44 s |
+| Undo grew quadratically (100k 8.7 s, 500k 72 s, 1M 217 s) | `state = 1 ORDER BY seq DESC` walked the primary key and passed every already-undone row in every batch | read through `IX_AutomationChanges_State` | 1M undo 217 → 83 s |
+
+### 20.3 Phase 8 catalog benchmark, `main` vs. this branch (back to back, 100k)
+`CatalogBenchmarks` at 100k on `main` `f0b4b4b` (detached worktree) and on this branch, run one after the other on the same machine: every
+row equal within noise (largest difference +8 % on a 13 ms count; text searches 42.8 → 43.0 ms, tag filter count 16.0 → 16.6 ms,
+folder count 8.8 → 9.4 ms). Phase 14 changes no catalog query; the new tables are not touched by ordinary searches. 1M was not
+re-compared (the Phase 12/15 1M records stand).
