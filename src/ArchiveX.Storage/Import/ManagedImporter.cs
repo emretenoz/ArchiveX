@@ -158,7 +158,8 @@ public sealed class ManagedImporter : IManagedImporter
             progress?.Report(new ImportProgress(ImportStage.Verifying, 0, size));
             var verification = await _hasher.ComputeFileAsync(
                 stagingPath,
-                new Progress<long>(b => progress?.Report(new ImportProgress(ImportStage.Verifying, b, size))),
+                // Synchronous: a Progress<T> posts to the thread pool, so a late "Verifying" report could arrive after "Completed".
+                new InlineProgress(b => progress?.Report(new ImportProgress(ImportStage.Verifying, b, size))),
                 cancellationToken).ConfigureAwait(false);
             if (verification != hash)
             {
@@ -506,4 +507,9 @@ public sealed class ManagedImporter : IManagedImporter
             BufferSize = 0,
             PreallocationSize = size,
         });
+}
+
+internal sealed class InlineProgress(Action<long> report) : IProgress<long>
+{
+    public void Report(long value) => report(value);
 }
