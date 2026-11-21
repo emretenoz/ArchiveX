@@ -11,6 +11,9 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\ArchiveX.Presentation\ArchiveX.Presentation.csproj" />
     <ProjectReference Include="..\..\src\ArchiveX.Infrastructure\ArchiveX.Infrastructure.csproj" />
+    <!-- Phase 17: the real plugin host and an example package for the Plugins page tests. -->
+    <ProjectReference Include="..\..\src\ArchiveX.PluginHost\ArchiveX.PluginHost.csproj" />
+    <ProjectReference Include="..\..\samples\ArchiveX.Sample.MetadataClassifier\ArchiveX.Sample.MetadataClassifier.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\SupportDatabase\**\*.cs" Link="SupportDatabase\%(RecursiveDir)%(Filename)%(Extension)" />
@@ -18,4 +21,10 @@
     <Compile Include="..\ArchiveX.Integration.Tests\Performance\Bench.cs" Link="Performance\Bench.cs" />
     <Compile Include="..\ArchiveX.Integration.Tests\Performance\SyntheticCatalog.cs" Link="Performance\SyntheticCatalog.cs" />
   </ItemGroup>
+  <Target Name="CopyPluginPackages" AfterTargets="Build">
+    <ItemGroup>
+      <_PluginPackage Include="..\..\samples\ArchiveX.Sample.MetadataClassifier\bin\$(Configuration)\net10.0\*.axplugin" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_PluginPackage)" DestinationFolder="$(OutDir)plugins" SkipUnchangedFiles="false" />
+  </Target>
 </Project>
