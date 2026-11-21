@@ -1044,8 +1044,10 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
             var summary = await _lan.SendFilesAsync(peer.DeviceId, endpoint, plan, progress, ct);
             Show(summary.State == TransferState.Completed ? NoticeSeverity.Success : NoticeSeverity.Warning,
                 _l.Format("Sync_TransferDone", N(summary.Verified), N(summary.Failed), _l.GetString("Sync_TransferState" + summary.State)));
-            await LoadTransfersAsync();
         });
+
+        // Also after a cancellation or a failure: the history then shows the transfer as interrupted (resumable).
+        await LoadTransfersAsync();
     }
 
     public async Task ResumeTransferAsync()

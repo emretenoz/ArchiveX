@@ -1619,8 +1619,8 @@
   <data name="Sync_RenewIdentityButton.Content" xml:space="preserve"><value>Create new identity</value></data>
   <data name="Sync_DeviceLabelBox.Header" xml:space="preserve"><value>Device name shown to other devices</value></data>
   <data name="Sync_SaveLabelButton.Content" xml:space="preserve"><value>Save name</value></data>
-  <data name="Sync_DeviceIdLabel.Text" xml:space="preserve"><value>Device ID: </value></data>
-  <data name="Sync_KeyPinLabel.Text" xml:space="preserve"><value>LAN key fingerprint: </value></data>
+  <data name="Sync_DeviceIdLabel.Text" xml:space="preserve"><value>Device ID:</value></data>
+  <data name="Sync_KeyPinLabel.Text" xml:space="preserve"><value>LAN key fingerprint:</value></data>
   <data name="Sync_ResetIdentityButton.Content" xml:space="preserve"><value>Create a new device identity…</value></data>
   <data name="Sync_ExportHeader.Text" xml:space="preserve"><value>Export metadata to a file</value></data>
   <data name="Sync_ExportHelp.Text" xml:space="preserve"><value>Writes names, tags, collections and the other choices below into one .axmeta file that you can carry to another PC. No file of your library is copied, opened or changed.</value></data>
@@ -1863,4 +1863,6 @@
   <data name="Sync_DiscardTransferTitle" xml:space="preserve"><value>Discard the partial files?</value></data>
   <data name="Sync_DiscardTransferText" xml:space="preserve"><value>The unverified partial data of this interrupted transfer is deleted from the hidden staging folder. Files that were already verified and saved are kept.</value></data>
   <data name="Sync_DiscardTransferPrimary" xml:space="preserve"><value>Discard</value></data>
+  <data name="Sync_LanToggle.OnContent" xml:space="preserve"><value>On</value></data>
+  <data name="Sync_LanToggle.OffContent" xml:space="preserve"><value>Off</value></data>
 </root>

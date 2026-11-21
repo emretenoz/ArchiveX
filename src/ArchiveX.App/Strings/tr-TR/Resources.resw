@@ -1863,4 +1863,6 @@
   <data name="Sync_DiscardTransferTitle" xml:space="preserve"><value>Yarım dosyalar silinsin mi?</value></data>
   <data name="Sync_DiscardTransferText" xml:space="preserve"><value>Yarıda kalan bu aktarımın doğrulanmamış yarım verileri gizli hazırlık klasöründen silinir. Zaten doğrulanıp kaydedilmiş dosyalar korunur.</value></data>
   <data name="Sync_DiscardTransferPrimary" xml:space="preserve"><value>Sil</value></data>
+  <data name="Sync_LanToggle.OnContent" xml:space="preserve"><value>Açık</value></data>
+  <data name="Sync_LanToggle.OffContent" xml:space="preserve"><value>Kapalı</value></data>
 </root>

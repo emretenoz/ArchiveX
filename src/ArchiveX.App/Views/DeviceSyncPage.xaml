@@ -43,14 +43,14 @@
               </InfoBar.ActionButton>
             </InfoBar>
             <StackPanel Orientation="Horizontal" Spacing="8">
-              <TextBox x:Uid="Sync_DeviceLabelBox" Text="{x:Bind ViewModel.DeviceLabel, Mode=TwoWay}" MinWidth="280" MaxLength="100" IsEnabled="{x:Bind ViewModel.IdentityUsable, Mode=OneWay}" />
+              <TextBox x:Uid="Sync_DeviceLabelBox" Text="{x:Bind ViewModel.DeviceLabel, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MinWidth="280" MaxLength="100" IsEnabled="{x:Bind ViewModel.IdentityUsable, Mode=OneWay}" />
               <Button x:Uid="Sync_SaveLabelButton" Click="OnSaveLabelClick" VerticalAlignment="Bottom" IsEnabled="{x:Bind ViewModel.IdentityUsable, Mode=OneWay}" />
             </StackPanel>
             <TextBlock TextWrapping="Wrap" IsTextSelectionEnabled="True">
-              <Run x:Uid="Sync_DeviceIdLabel" /><Run Text="{x:Bind ViewModel.DeviceIdText, Mode=OneWay}" FontFamily="Consolas" />
+              <Run x:Uid="Sync_DeviceIdLabel" /><Run Text=" " /><Run Text="{x:Bind ViewModel.DeviceIdText, Mode=OneWay}" FontFamily="Consolas" />
             </TextBlock>
             <TextBlock TextWrapping="Wrap" IsTextSelectionEnabled="True">
-              <Run x:Uid="Sync_KeyPinLabel" /><Run Text="{x:Bind ViewModel.KeyPinText, Mode=OneWay}" FontFamily="Consolas" />
+              <Run x:Uid="Sync_KeyPinLabel" /><Run Text=" " /><Run Text="{x:Bind ViewModel.KeyPinText, Mode=OneWay}" FontFamily="Consolas" />
             </TextBlock>
             <TextBlock Text="{x:Bind ViewModel.IdentityStatusText, Mode=OneWay}" Style="{StaticResource CardLabelStyle}" TextWrapping="Wrap" />
             <Button x:Uid="Sync_ResetIdentityButton" Click="OnResetIdentityClick" />
@@ -65,7 +65,7 @@
             <ComboBox x:Uid="Sync_ScopeBox" ItemsSource="{x:Bind ViewModel.ScopeOptions}" DisplayMemberPath="Label" MinWidth="320"
                       SelectedItem="{x:Bind ViewModel.SelectedScope, Mode=TwoWay, Converter={StaticResource Identity}}" />
             <TextBlock x:Uid="Sync_IncludeLabel" Style="{StaticResource CardLabelStyle}" />
-            <VariableSizedWrapGrid Orientation="Horizontal" ItemWidth="300">
+            <StackPanel Spacing="2">
               <CheckBox x:Uid="Sync_IncludeDescriptions" IsChecked="{x:Bind ViewModel.IncludeDescriptions, Mode=TwoWay}" />
               <CheckBox x:Uid="Sync_IncludeFavorites" IsChecked="{x:Bind ViewModel.IncludeFavorites, Mode=TwoWay}" />
               <CheckBox x:Uid="Sync_IncludeTags" IsChecked="{x:Bind ViewModel.IncludeTags, Mode=TwoWay}" />
@@ -78,8 +78,8 @@
               <CheckBox x:Uid="Sync_IncludeMediaLocation" IsChecked="{x:Bind ViewModel.IncludeMediaLocation, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.IncludeMedia, Mode=OneWay}" />
               <CheckBox x:Uid="Sync_IncludeContentText" IsChecked="{x:Bind ViewModel.IncludeContentText, Mode=TwoWay}" />
               <CheckBox x:Uid="Sync_ExcludeUnavailable" IsChecked="{x:Bind ViewModel.ExcludeUnavailable, Mode=TwoWay}" />
-            </VariableSizedWrapGrid>
-            <TextBox x:Uid="Sync_ExcludeExtensionsBox" Text="{x:Bind ViewModel.ExcludeExtensionsText, Mode=TwoWay}" MaxWidth="480" HorizontalAlignment="Left" MinWidth="320" />
+            </StackPanel>
+            <TextBox x:Uid="Sync_ExcludeExtensionsBox" Text="{x:Bind ViewModel.ExcludeExtensionsText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxWidth="480" HorizontalAlignment="Left" MinWidth="320" />
             <StackPanel Orientation="Horizontal" Spacing="8">
               <Button x:Uid="Sync_PreviewExportButton" Click="OnPreviewExportClick" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
               <Button x:Uid="Sync_ExportButton" Style="{StaticResource AccentButtonStyle}" Click="OnExportClick" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
@@ -177,18 +177,18 @@
               <Button x:Uid="Sync_MoreConflictsButton" Click="OnMoreConflictsClick" Visibility="{x:Bind ViewModel.HasMoreConflicts, Mode=OneWay}" />
               <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.HasConflicts, Mode=OneWay}">
                 <TextBlock x:Uid="Sync_ResolveSelectedLabel" Style="{StaticResource CardLabelStyle}" />
-                <StackPanel Orientation="Horizontal" Spacing="8">
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" HorizontalScrollMode="Auto" VerticalScrollMode="Disabled"><StackPanel Orientation="Horizontal" Spacing="8">
                   <Button x:Uid="Sync_KeepLocalButton" Tag="1" Click="OnResolveSelectedClick" />
                   <Button x:Uid="Sync_AcceptIncomingButton" Tag="2" Click="OnResolveSelectedClick" />
                   <Button x:Uid="Sync_MergeButton" Tag="3" Click="OnResolveSelectedClick" />
                   <Button x:Uid="Sync_SkipButton" Tag="4" Click="OnResolveSelectedClick" />
-                </StackPanel>
+                </StackPanel></ScrollViewer>
                 <TextBlock x:Uid="Sync_ResolveAllLabel" Style="{StaticResource CardLabelStyle}" />
-                <StackPanel Orientation="Horizontal" Spacing="8">
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" HorizontalScrollMode="Auto" VerticalScrollMode="Disabled"><StackPanel Orientation="Horizontal" Spacing="8">
                   <Button x:Uid="Sync_KeepLocalAllButton" Tag="1" Click="OnResolveAllClick" />
                   <Button x:Uid="Sync_AcceptIncomingAllButton" Tag="2" Click="OnResolveAllClick" />
                   <Button x:Uid="Sync_MergeAllButton" Tag="3" Click="OnResolveAllClick" />
-                </StackPanel>
+                </StackPanel></ScrollViewer>
               </StackPanel>
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <Button x:Uid="Sync_ApplyButton" Style="{StaticResource AccentButtonStyle}" Click="OnApplyClick" IsEnabled="{x:Bind ViewModel.CanApply, Mode=OneWay}" />
@@ -208,10 +208,10 @@
             <TextBlock Text="{x:Bind ViewModel.LanStateText, Mode=OneWay}" Style="{StaticResource CardLabelStyle}" TextWrapping="Wrap" />
             <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.LanEnabled, Mode=OneWay}">
               <TextBlock x:Uid="Sync_ReceiveHeader" Style="{StaticResource BodyStrongTextBlockStyle}" />
-              <StackPanel Orientation="Horizontal" Spacing="16">
+              <StackPanel Spacing="8">
                 <CheckBox x:Uid="Sync_AllowPairing" IsChecked="{x:Bind ViewModel.AllowPairing, Mode=TwoWay}" />
                 <CheckBox x:Uid="Sync_LoopbackOnly" IsChecked="{x:Bind ViewModel.LoopbackOnly, Mode=TwoWay}" />
-                <NumberBox x:Uid="Sync_MinutesBox" Value="{x:Bind ViewModel.ReceiveMinutes, Mode=TwoWay}" Minimum="1" Maximum="60" SpinButtonPlacementMode="Compact" MinWidth="140" />
+                <NumberBox x:Uid="Sync_MinutesBox" Value="{x:Bind ViewModel.ReceiveMinutes, Mode=TwoWay}" Minimum="1" Maximum="60" SpinButtonPlacementMode="Compact" MinWidth="140" HorizontalAlignment="Left" />
               </StackPanel>
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <Button x:Uid="Sync_StartReceivingButton" Click="OnStartReceivingClick" IsEnabled="{x:Bind ViewModel.CanStartReceiving, Mode=OneWay}" />
@@ -222,7 +222,7 @@
 
               <TextBlock x:Uid="Sync_PairHeader" Style="{StaticResource BodyStrongTextBlockStyle}" />
               <StackPanel Orientation="Horizontal" Spacing="8">
-                <TextBox x:Uid="Sync_AddressBox" Text="{x:Bind ViewModel.RemoteAddress, Mode=TwoWay}" MinWidth="260" />
+                <TextBox x:Uid="Sync_AddressBox" Text="{x:Bind ViewModel.RemoteAddress, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MinWidth="260" />
                 <Button x:Uid="Sync_PairButton" Click="OnPairClick" VerticalAlignment="Bottom" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
               </StackPanel>
               <TextBlock x:Uid="Sync_PairedHeader" Style="{StaticResource CardLabelStyle}" />

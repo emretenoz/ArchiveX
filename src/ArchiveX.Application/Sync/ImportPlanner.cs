@@ -508,6 +508,7 @@ public sealed class ImportPlanner
     private void PlanFields(PortableItem p, LocalItem local, ImportBatch batch)
     {
         var key = "i:" + local.Id.ToString("D");
+        var conflictsBefore = Counters.Conflicts;
         var lb = local.Base;
         var ib = p.Base;
         var hints = new AgreementHints(
@@ -628,9 +629,9 @@ public sealed class ImportPlanner
         {
             Counters.ItemsUpdated++;
         }
-        else
+        else if (Counters.Conflicts == conflictsBefore)
         {
-            Counters.ItemsSame++;
+            Counters.ItemsSame++; // an item with an open conflict is neither "identical" nor "updated"
         }
 
         batch.Items.Add(new ItemChange
