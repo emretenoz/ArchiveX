@@ -220,6 +220,18 @@ public partial class App : Microsoft.UI.Xaml.Application
     /// </summary>
     private async Task StartJobsAsync()
     {
+        // Phase 17: before any job runs (a resumed classifier run starts over), finish interrupted plugin removals, delete staging
+        // leftovers and pending label runs. Registry and folders only: no plugin code is loaded or started here.
+        try
+        {
+            var actions = await _host.Services.GetRequiredService<ArchiveX.Application.Plugins.PluginService>().RecoverAsync();
+            Log.Information("Plugin recovery: {Actions} action(s)", actions);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.Data.Common.DbException)
+        {
+            Log.Warning(ex, "Plugin recovery could not finish; it is tried again at the next start");
+        }
+
         try
         {
             await _host.Services.GetRequiredService<ArchiveX.Application.Jobs.JobScheduler>().StartAsync();
@@ -332,6 +344,9 @@ public partial class App : Microsoft.UI.Xaml.Application
         {
             await _host.Services.GetRequiredService<ArchiveX.Application.Sources.StorageMonitor>().StopAsync();
             await _host.Services.GetRequiredService<ArchiveX.Application.Automation.AutomationMonitor>().StopAsync();
+
+            // Phase 17: end every plugin host now (they would also die with the job object when ArchiveX exits).
+            _host.Services.GetRequiredService<ArchiveX.Application.Plugins.PluginService>().StopAll();
 
             // Graceful stop first: running jobs save a checkpoint and are recorded as interrupted (resumed at next start).
             var scheduler = _host.Services.GetRequiredService<ArchiveX.Application.Jobs.JobScheduler>();

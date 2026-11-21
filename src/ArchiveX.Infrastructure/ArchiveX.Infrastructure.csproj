@@ -15,12 +15,17 @@
     <PackageReference Include="Microsoft.Data.Sqlite" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Phase 17: the plugin host protocol is one source file compiled into both sides (ArchiveX.PluginHost and here). -->
+    <Compile Include="..\ArchiveX.PluginHost\Protocol\PluginProtocol.cs" Link="Plugins\PluginProtocol.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- Migration scripts ship inside the assembly; the runner verifies their checksums. -->
     <EmbeddedResource Include="Persistence\Migrations\Scripts\*.sql" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="ArchiveX.Infrastructure.Tests" />
     <InternalsVisibleTo Include="ArchiveX.Integration.Tests" />
+    <InternalsVisibleTo Include="ArchiveX.Plugins.Tests" />
     <!-- Phase 10: the crash helper process uses the same internal fault-injection seams as the integration tests. -->
     <InternalsVisibleTo Include="ArchiveX.CrashHelper" />
   </ItemGroup>

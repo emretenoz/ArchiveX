@@ -32,9 +32,17 @@ public sealed partial class ReleaseConfigurationTests
         Assert.Equal("$(ArchiveXVersionPrefix)", Property("VersionPrefix"));
         Assert.Equal("$(ArchiveXVersionSuffix)", Property("VersionSuffix"));
 
-        // No project may set its own version.
+        // No project may set its own version — except the public plugin SDK, which is versioned by its contract (ADR-128): its
+        // AssemblyVersion must follow the contract major, never the ArchiveX version, or every plugin would break with each release.
         foreach (var project in Directory.EnumerateFiles(Path.Combine(Root, "src"), "*.csproj", SearchOption.AllDirectories))
         {
+            if (Path.GetFileNameWithoutExtension(project) == "ArchiveX.Plugin.Abstractions")
+            {
+                var sdk = XDocument.Load(project);
+                Assert.Equal($"{ArchiveX.Plugin.PluginContract.Major}.0.0.0", sdk.Descendants("AssemblyVersion").Single().Value);
+                continue;
+            }
+
             var doc = XDocument.Load(project);
             Assert.DoesNotContain(doc.Descendants(), e => e.Name.LocalName is "Version" or "AssemblyVersion" or "FileVersion" or "VersionPrefix");
         }

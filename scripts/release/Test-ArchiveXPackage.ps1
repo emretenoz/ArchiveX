@@ -43,7 +43,10 @@ try {
     foreach ($bad in (Test-ForbiddenPackageContent -PackageRoot $work)) { $problems.Add("Forbidden file in package: $bad") }
     # Phase 13.1: the decoder worker and its runtime configuration must ship next to ArchiveX.exe.
     foreach ($required in @('ArchiveX.exe', 'ArchiveX.dll', 'resources.pri', 'Microsoft.WindowsAppRuntime.dll', 'e_sqlite3.dll',
-            'ArchiveX.MediaWorker.exe', 'ArchiveX.MediaWorker.dll', 'ArchiveX.MediaWorker.runtimeconfig.json')) {
+            'ArchiveX.MediaWorker.exe', 'ArchiveX.MediaWorker.dll', 'ArchiveX.MediaWorker.runtimeconfig.json',
+            # Phase 17: the restricted plugin host and the SDK assembly it shares with plugins.
+            'ArchiveX.PluginHost.exe', 'ArchiveX.PluginHost.dll', 'ArchiveX.PluginHost.runtimeconfig.json',
+            'ArchiveX.Plugin.Abstractions.dll')) {
         if (-not (Test-Path -LiteralPath (Join-Path $work $required))) { $problems.Add("Required file missing: $required") }
     }
 

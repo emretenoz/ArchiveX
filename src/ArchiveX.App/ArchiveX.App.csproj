@@ -43,6 +43,9 @@
     <ProjectReference Include="..\ArchiveX.Preview\ArchiveX.Preview.csproj" />
     <!-- Phase 13.1: the decoder worker exe (with its runtimeconfig/deps) is copied next to ArchiveX.exe and into the MSIX. -->
     <ProjectReference Include="..\ArchiveX.MediaWorker\ArchiveX.MediaWorker.csproj" />
+    <!-- Phase 17: the plugin host exe (with its runtimeconfig/deps and the SDK assembly) is copied next to ArchiveX.exe and into the MSIX.
+         No plugin is: the examples are built separately and installed by the user. -->
+    <ProjectReference Include="..\ArchiveX.PluginHost\ArchiveX.PluginHost.csproj" />
     <ProjectReference Include="..\ArchiveX.Presentation\ArchiveX.Presentation.csproj" />
   </ItemGroup>
 

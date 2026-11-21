@@ -18,6 +18,7 @@ using ArchiveX.Infrastructure.Settings;
 using ArchiveX.Infrastructure.Time;
 using ArchiveX.Infrastructure.Versioning;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace ArchiveX.Infrastructure;
 
@@ -86,6 +87,25 @@ public static class DependencyInjection
         services.AddSingleton<Application.Sync.ILanSyncService>(sp => sp.GetRequiredService<Sync.Lan.LanSyncService>());
         services.AddSingleton<Application.Sync.ITransferPlanner>(sp => new Sync.Lan.TransferPlanner(
             sp.GetRequiredService<ILibraryCatalog>(), sp.GetRequiredService<IManagedStorageLocation>(), sp.GetRequiredService<SqliteTransferStore>()));
+
+        // Phase 17: plugins (ADR-128…135). Registry outside the catalog; hosts start only when the user runs an enabled plugin.
+        services.AddSingleton<Application.Plugins.IPluginCatalog, SqlitePluginCatalog>();
+        services.AddSingleton<Application.Plugins.IPluginRegistryStore, Plugins.JsonPluginRegistryStore>();
+        if (OperatingSystem.IsWindows())
+        {
+            AddPluginHost(services);
+        }
+
         return services;
+    }
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static void AddPluginHost(IServiceCollection services)
+    {
+        services.TryAddSingleton(new Plugins.PluginHostOptions());
+        services.AddSingleton<Plugins.AppContainerPluginSandbox>();
+        services.AddSingleton<Application.Plugins.IPluginSandbox>(static sp => sp.GetRequiredService<Plugins.AppContainerPluginSandbox>());
+        services.AddSingleton<Plugins.PluginHostLauncher>();
+        services.AddSingleton<Application.Plugins.IPluginHostLauncher>(static sp => sp.GetRequiredService<Plugins.PluginHostLauncher>());
     }
 }

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Phase 17 plugin host (docs/PLUGIN_SECURITY.md, ADR-130/131): the restricted process third-party plugin code runs in. ArchiveX
+    starts one per plugin session in an AppContainer with no capabilities (no network, no access to the user's files, the catalog or
+    the vault), inside a job object, without child processes. It references only the public SDK: no ArchiveX application assembly,
+    no database, no settings. Not the media decoder worker: that process has another purpose and stays plugin-free (ADR-130).
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>ArchiveX.PluginHost</RootNamespace>
+    <AssemblyName>ArchiveX.PluginHost</AssemblyName>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <SelfContained>false</SelfContained>
+    <IsPackable>false</IsPackable>
+    <!-- Plugins load their own dependencies through a collectible load context; no dynamic code from the host itself. -->
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ArchiveX.Plugin.Abstractions\ArchiveX.Plugin.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

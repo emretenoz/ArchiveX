@@ -31,6 +31,9 @@ public enum JobKind
 
     /// <summary>Phase 14: undo of a real rule run (restores the previous values; never overwrites a newer change).</summary>
     AutomationRevert = 13,
+
+    /// <summary>Phase 17: a classifier plugin run over item metadata; its labels replace the plugin's previous labels only on success.</summary>
+    PluginClassification = 14,
 }
 
 /// <summary>Scheduling priority. User-initiated work always runs before maintenance.</summary>

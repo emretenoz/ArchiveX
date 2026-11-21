@@ -111,7 +111,7 @@ public class Schema10MigrationTests
 
         using var lib = await TestLibrary.CreateAsync(dir);
 
-        Assert.Equal(10, lib.Database.SchemaVersion);
+        Assert.Equal(EmbeddedMigrations.All.Count, lib.Database.SchemaVersion); // 10, plus later migrations (Phase 17: 11)
         using var c = lib.Connections.Open();
         Assert.Equal(facts, Dump(c, Facts));
         Assert.Equal("ok", Scalar(c, "PRAGMA integrity_check"));

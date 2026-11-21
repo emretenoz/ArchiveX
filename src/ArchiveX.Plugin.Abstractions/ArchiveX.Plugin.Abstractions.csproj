@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Phase 17 public plugin SDK (docs/PLUGIN_SDK.md, ADR-128). The only assembly a plugin compiles against. It is versioned on its own
+    (contract version, not the ArchiveX version): AssemblyVersion changes only with the contract MAJOR, so a plugin built against 1.0
+    binds to every 1.x host. No dependencies: no WinUI, no SQLite, no ArchiveX application assemblies, no packages.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>ArchiveX.Plugin</RootNamespace>
+    <AssemblyName>ArchiveX.Plugin.Abstractions</AssemblyName>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Contract versioning (PluginContract): binary identity follows the contract major only. -->
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <Version>1.0.0</Version>
+    <InformationalVersion>1.0.0</InformationalVersion>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+</Project>

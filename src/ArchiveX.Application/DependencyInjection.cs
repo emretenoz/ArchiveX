@@ -40,6 +40,12 @@ public static class DependencyInjection
         // Phase 16: device sync and portability (metadata export/import; the LAN transport and transfers come from Infrastructure)
         services.AddSingleton<Sync.MetadataExportService>();
         services.AddSingleton<Sync.MetadataImportService>();
+
+        // Phase 17: plugin lifecycle, session broker and the two extension points (the host, sandbox and stores come from Infrastructure)
+        services.AddSingleton<Plugins.PluginService>();
+        services.AddSingleton<Plugins.PluginExportService>();
+        services.AddSingleton<Plugins.PluginClassificationJobHandler>();
+        services.AddSingleton<IJobHandler>(sp => sp.GetRequiredService<Plugins.PluginClassificationJobHandler>());
         return services;
     }
 

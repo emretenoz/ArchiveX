@@ -8,19 +8,24 @@ public class ArchitectureTests
     private static readonly Dictionary<string, string[]> AllowedReferences = new(StringComparer.Ordinal)
     {
         ["ArchiveX.Domain"] = [],
-        ["ArchiveX.Application"] = ["ArchiveX.Domain"],
+        // Phase 17: the public plugin SDK has no dependencies; Application uses its contract types and permission names.
+        ["ArchiveX.Plugin.Abstractions"] = [],
+        ["ArchiveX.Application"] = ["ArchiveX.Domain", "ArchiveX.Plugin.Abstractions"],
         ["ArchiveX.Infrastructure"] = ["ArchiveX.Domain", "ArchiveX.Application"],
         ["ArchiveX.Storage"] = ["ArchiveX.Domain", "ArchiveX.Application"],
         ["ArchiveX.Indexing"] = ["ArchiveX.Domain", "ArchiveX.Application"],
         ["ArchiveX.Preview"] = ["ArchiveX.Domain", "ArchiveX.Application"],
         // Phase 13.1 decoder worker: only the preview engine (it never sees the database, storage, indexing or UI).
         ["ArchiveX.MediaWorker"] = ["ArchiveX.Domain", "ArchiveX.Application", "ArchiveX.Preview"],
+        // Phase 17 plugin host (ADR-130): only the SDK. Not the media worker, no catalog, storage, settings or UI.
+        ["ArchiveX.PluginHost"] = ["ArchiveX.Plugin.Abstractions"],
         // Phase 11 (ADR-081): view models; no Infrastructure (they use Application contracts) and no WinUI package.
         ["ArchiveX.Presentation"] = ["ArchiveX.Domain", "ArchiveX.Application", "ArchiveX.Storage", "ArchiveX.Indexing", "ArchiveX.Preview"],
         ["ArchiveX.App"] =
         [
             "ArchiveX.Domain", "ArchiveX.Application", "ArchiveX.Infrastructure",
             "ArchiveX.Storage", "ArchiveX.Indexing", "ArchiveX.Preview", "ArchiveX.Presentation", "ArchiveX.MediaWorker",
+            "ArchiveX.PluginHost",
         ],
     };
 
@@ -44,6 +49,22 @@ public class ArchitectureTests
             .Order(StringComparer.Ordinal);
 
         Assert.Equal(AllowedReferences.Keys.Order(StringComparer.Ordinal), onDisk);
+    }
+
+    [Fact]
+    public void Sdk_and_plugin_host_have_no_packages_and_the_examples_compile_against_the_sdk_only()
+    {
+        foreach (var project in new[] { "ArchiveX.Plugin.Abstractions", "ArchiveX.PluginHost" })
+        {
+            Assert.Empty(XDocument.Load(Path.Combine(RepositoryLayout.Root, "src", project, project + ".csproj")).Descendants("PackageReference"));
+        }
+
+        foreach (var sample in Directory.GetDirectories(Path.Combine(RepositoryLayout.Root, "samples")))
+        {
+            var csproj = Path.Combine(sample, Path.GetFileName(sample) + ".csproj");
+            Assert.Equal(["ArchiveX.Plugin.Abstractions"], ProjectReferences(csproj));
+            Assert.Empty(XDocument.Load(csproj).Descendants("PackageReference"));
+        }
     }
 
     [Fact]
