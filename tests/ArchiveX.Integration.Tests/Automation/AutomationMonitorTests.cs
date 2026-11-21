@@ -329,7 +329,7 @@ public class AutomationMonitorTests
     [Fact]
     public async Task Schedules_run_missed_occurrences_once_skip_offline_folders_and_run_startup_schedules_once()
     {
-        var (kit, _) = await CreateKitAsync();
+        var (kit, _) = await CreateKitAsync(start: false); // jobs stay queued during the start-up pass: both schedules must find the same pending scan (CI finding)
         await using var __ = kit;
         var available = await AvailableSourceAsync(kit, "Var", "a.txt");
         var gone = await AvailableSourceAsync(kit, "Yok", "b.txt");
@@ -363,6 +363,7 @@ public class AutomationMonitorTests
         Assert.StartsWith("queued:1", schedules[startup.Id].LastResult, StringComparison.Ordinal);
         Assert.Equal(disabled.LastRunUtc, schedules[disabled.Id].LastRunUtc); // untouched
         Assert.Single(await ScansAsync(kit)); // both schedules asked for the same folder: one scan (deduplicated)
+        await kit.Scheduler.StartAsync(Ct);
         await SettleScansAsync(kit);
 
         clock.UtcNow += TimeSpan.FromHours(1);

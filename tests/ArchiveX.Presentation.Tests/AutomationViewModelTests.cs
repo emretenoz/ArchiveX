@@ -173,7 +173,7 @@ public class AutomationViewModelTests
         Assert.True(await host.Get<IAutomationStore>().IsWatchingEnabledAsync(Ct));
         var row = Assert.Single(vm.Schedules);
         Assert.Contains(host.Localizer.GetString("Automation_AllFolders"), row.Text, StringComparison.Ordinal);
-        Assert.Contains("09:30", row.Text, StringComparison.Ordinal);
+        Assert.Contains(new DateTime(2000, 1, 1, 9, 30, 0).ToString("t", System.Globalization.CultureInfo.CurrentCulture), row.Text, StringComparison.Ordinal); // times follow the regional format (CI: en-US)
         Assert.Contains(host.Localizer.GetString("Automation_ScheduleNever"), row.LastText, StringComparison.Ordinal);
         vm.SelectedSchedule = row;
         await vm.DeleteSelectedScheduleAsync();
