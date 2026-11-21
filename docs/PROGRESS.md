@@ -1680,3 +1680,100 @@ Pushed (owner-approved) as `origin/phase-16-device-sync-portability` at `abef51b
 `gh workflow run build.yml --ref phase-16-device-sync-portability`: run 44939857425 **passed** (release script: build, 1,774 tests,
 1,732 passed, 0 failed, 42 skipped, unsigned MSIX built and verified). **Fast-forward merged into `main` (owner-approved):** `fc5fbca` →
 `0765336`; main CI run 44943607557 passed (1,774 tests, 1,732 passed, 0 failed, 42 skipped). Nothing installed, signed or published.
+
+## 2026-11-22 — Milestone: Phase 17 (Plugin architecture and SDK) — implemented and verified (local branch, not pushed)
+
+Branch `phase-17-plugin-architecture-sdk` from `main` `3ab00b7`. Local commits only: nothing pushed, merged, installed, signed or
+published. Specification: MILESTONES.md Phase 17 (all five acceptance criteria met; one verification gap: an installed MSIX).
+
+### Baseline (verified before any change)
+- `main` = `origin/main` = `3ab00b7` (docs commit after the Phase 16 merge record `e04f87b`); Phase 14 (`efcd0c8`), 15 and 16 (`0765336`)
+  merged. Main CI run 44947975859 on `3ab00b7` was **in progress** at the start and later finished **success**. One other worktree
+  (`claude/gifted-knuth-629236`) left untouched. Working tree clean. App 0.1.0-preview, catalog schema 10.
+- Baseline Debug run: 1,774 tests, 1,728 passed, **1 failed**, 45 skipped. The failure was in `ArchiveX.Presentation.Tests` during the
+  full parallel run; the project alone passed 170/170 on rerun (intermittent, not investigated further; it did not recur in later full runs).
+- No plugin code existed before Phase 17.
+
+### What was built
+- **SDK** `src/ArchiveX.Plugin.Abstractions` (contract 1.0, no dependencies, AssemblyVersion 1.0.0.0): `IArchiveXPlugin`, `IPluginContext`,
+  `IMetadataClassifier`, `IMetadataExporter`, `CatalogItem`, `ItemLabels`, `ExportInfo`, four permissions, two extension types, limits (ADR-128).
+- **Manifest and packages** (`Application/Plugins`): strict manifest v1 parser; `.axplugin` inspection and extraction with traversal,
+  bomb, layout and SDK-substitution defences; private copy before preview; per-file SHA-256 (ADR-129).
+- **Host** `src/ArchiveX.PluginHost` + `Infrastructure/Plugins`: one process per session in a per-plugin AppContainer without capabilities,
+  job object, child processes blocked, protocol v1 over anonymous pipes, deadlines, Cancel with grace (ADR-130/131). A spike first
+  confirmed on this machine that .NET runs in an AppContainer and that user files and loopback are denied.
+- **Lifecycle** (`PluginService`): preview → approve → stage → verify → registered disabled; enable with explicit grants and a trial start;
+  disable/revoke end the host; updates (newer only, no permission growth, old version kept on failure); removal with optional data deletion;
+  start-up recovery; redacted failure history; quarantine after 3 failures in 10 min; data folder limit (ADR-132/134).
+- **Enforcement** (`PluginGate`, `PluginOutputValidator`) at session open and every call (ADR-133).
+- **Extension points** (ADR-135): classifier job `PluginClassification` (pages of 500, pending label run made current in one transaction;
+  schema 11 `0011_plugins.sql`), exporter service (validated text → temp file → replace).
+- **UI**: Plugins page (`PluginsViewModel`, `PluginsPage`): install preview, permission dialog with plain explanations, enable/disable,
+  change permissions, update, remove with data choice, delete kept data, finish removal, run classifier on a scope, export with a save picker,
+  label summary, failure history, always-visible isolation note; 184 strings in English and Turkish.
+- **Examples** `samples/ArchiveX.Sample.MetadataClassifier`, `samples/ArchiveX.Sample.MetadataExporter`; `samples/ArchiveX.Plugin.Package.targets`
+  packs `.axplugin` after each build. Test-only `tests/Helpers/ArchiveX.Plugin.FaultSample`.
+- **App integration**: plugin recovery before the job engine starts; hosts ended on window close; the MSIX ships the host and SDK; package
+  verification requires them and forbids example/test plugins and `*.axplugin`.
+
+### Fixed along the way
+- AppContainer start failed with ERROR_ENVVAR_NOT_FOUND (203) with the minimal environment: the profile variables are now passed (no folder
+  is granted).
+- The first redaction filtered characters (a path would still leak a user name); details that are not codes now become `redacted`.
+- The release pipeline found a timing issue in a test: under full load a FailFast host took longer than a 3 s test deadline to exit, so
+  an initialization crash was recorded as TimedOut (correct containment, wrong expectation). Crash tests now use production deadlines.
+
+### Tests added
+New project `tests/ArchiveX.Plugins.Tests` (manifest, package, gate/validator, lifecycle, failure isolation, OS containment, examples,
+opt-in benchmarks), `Schema11MigrationTests`, `PluginsViewModelTests` (en/tr, real host); updated architecture, release-version,
+localization-key, JobKind and schema-10 tests. Every failure-isolation test runs real host processes and ends with a clean full database
+check. Containment is read from outside (AppContainer token, integrity RID, job membership) and probed from inside.
+
+### Real-app walkthrough (Debug x64, `ARCHIVEX_DATA_DIR=%TEMP%\ArchiveX.Tests\Phase17Walk`, synthetic files, UI Automation only)
+Done through the real UI: start; Plugins navigation; install example A (preview: unverified publisher, unsigned note, permissions, "stays
+disabled"; no plugin code ran — no state file); permission dialog (required fixed, optional unticked, explanations); enable (trial start in
+the AppContainer created the state file, host exited); run classifier (10 items labeled, summary visible); disable (run button gone);
+install and enable example B without the tag permission; export through the save picker (CSV without a tags column, formula guard
+`'=HYPERLINK…`, no partial file); update A from a local 1.1.0 package (old folder removed, data and grants kept, stayed disabled); install
+the fault plugin and make it crash (run "did not finish", failure history "process ended unexpectedly", app responsive, library still 10
+items); a refused package ("not a valid plugin package"); a plugin built **outside the repository** against the SDK DLL only (installed,
+enabled, ran); remove A keeping data, then "Delete plugin data"; remove B with data (user files and the export file intact); normal close
+and restart (state persisted, logs contain codes only); switch to Turkish and restart (Plugins page in Turkish); removal of the remaining
+plugins in Turkish; normal exit; no AppContainer profile left.
+Covered by tests only (not in the UI): hangs and deadlines, cancellation, quarantine, a call refused for an undeclared capability (the UI
+never offers one), an update adding a required permission, the data limit, memory exhaustion, protocol abuse.
+Window screenshots came out black this session (PrintWindow); verification used UI Automation text instead.
+
+### Performance (PERFORMANCE §22)
+Discovery with 25 registered plugins ≈ 14 ms, no code loaded; session start p50 82 ms; IPC round trip p50 0.09 ms (1 item) / 3.1 ms
+(500 items); disable → host exited 14 ms; classifier 27–38k items/s and exporter 57–186k items/s at 10k–1M with constant memory;
+catalog queries unaffected.
+
+### Verification
+- Plugin tests alone (Debug): 171 passed in the final local run of `ArchiveX.Plugins.Tests` before the benchmarks were added; the
+  failure-isolation class 18/18 again under load after the deadline fix; Plugins page view model 4/4; schema 11 tests 9/9.
+- Release pipeline (`scripts\release\Build-ArchiveXRelease.ps1`, unsigned, output in `%TEMP%\ArchiveX.Release17`, not committed) on
+  `f1a9110`: clean Release build with warnings as errors (0 warnings, 0 errors); **1,964 tests, 1,916 passed, 0 failed, 48 skipped**
+  (skips: opt-in benchmarks and stress tests, symbolic links without Developer Mode, optional codecs); unsigned MSIX
+  `ArchiveX_0.1.0.0_x64_unsigned.msix` built and verified (unpacks, manifest and capabilities within policy, 456 files, no forbidden
+  content; contains `ArchiveX.PluginHost.exe/.dll/.runtimeconfig.json/.deps.json` and `ArchiveX.Plugin.Abstractions.dll`, no example or
+  test plugin, no `*.axplugin`); release artifacts verified. Two earlier runs of the pipeline stopped at the tests: first the FailFast
+  timing issue above, then a pre-existing race in a Phase 14 test (`AutomationSecurityTests` file snapshot stat-ing a `-wal` file SQLite
+  had just deleted; fixed in `f1a9110` by skipping database and log files, which were already excluded from the comparison).
+- Not installed, not signed: the MSIX was only built and verified.
+- Checks: no new NuGet dependency (SDK and host have none); no personal data or secrets in the branch diff; every relative link in the
+  changed documents resolves; no AppContainer profile left behind by tests or the walk.
+
+### Known limitations / not done
+- Plugin hosting inside an **installed MSIX** was not exercised (no package was installed); the design does not depend on the package
+  folder (host copy under the data root), but AppContainer creation from a packaged process is unverified.
+- Packages are unsigned; publishers are unverified claims. DNS resolution from the AppContainer was not separately tested. CPU time is
+  bounded only by deadlines.
+- Only two extension points; search, automation-condition and media extensions were evaluated and deferred (ADR-135). Plugin labels are
+  shown on the Plugins page, not yet in item details or search.
+- Phase 15/16 open items unchanged: Phase 15 partial items (MULTI_STORAGE.md) and the Phase 16 two-device LAN test (planned in Check #2).
+
+### Commits
+`628d29b` platform (SDK, host, lifecycle, schema 11) · `dc45f1e` examples, fault plugin, plugin tests · `020a55a` Plugins page ·
+`83e1ae0` view model tests · `c3728df` benchmarks · `4bc1f39` SDK and security docs, ADRs · `7ba7d82` crash-test deadlines ·
+`856fe26` docs · `f1a9110` automation test race fix · this record. Nothing pushed, merged, installed or published.
