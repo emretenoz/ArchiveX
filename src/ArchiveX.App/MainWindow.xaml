@@ -75,6 +75,9 @@
         <NavigationViewItem x:Uid="Nav_Automation" Tag="Automation">
           <NavigationViewItem.Icon><FontIcon Glyph="&#xE945;" /></NavigationViewItem.Icon>
         </NavigationViewItem>
+        <NavigationViewItem x:Uid="Nav_DeviceSync" Tag="DeviceSync">
+          <NavigationViewItem.Icon><FontIcon Glyph="&#xE8F7;" /></NavigationViewItem.Icon>
+        </NavigationViewItem>
         <NavigationViewItemSeparator />
         <NavigationViewItem x:Uid="Nav_Integrity" Tag="Integrity">
           <NavigationViewItem.Icon><FontIcon Glyph="&#xEA18;" /></NavigationViewItem.Icon>

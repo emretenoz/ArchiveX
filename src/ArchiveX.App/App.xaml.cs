@@ -264,6 +264,19 @@ public partial class App : Microsoft.UI.Xaml.Application
             var caughtUp = await automation.CatchUpTriggersAsync();
             Log.Information("Automation: {Count} triggered run(s) caught up", caughtUp);
             _host.Services.GetRequiredService<ArchiveX.Application.Automation.AutomationMonitor>().Start();
+            // Phase 16: an import left "applying" becomes resumable; received files whose bytes were verified are verified again,
+            // finalized and recorded (nothing unverified is moved). No socket is opened here: LAN receiving is always user-started.
+            try
+            {
+                var imports = await _host.Services.GetRequiredService<ArchiveX.Application.Sync.MetadataImportService>().RecoverInterruptedAsync();
+                var transfers = await _host.Services.GetRequiredService<ArchiveX.Application.Sync.ILanSyncService>().RecoverAsync();
+                Log.Information("Device sync recovery: {Imports} import(s), {Transfers} transfer step(s) reconciled", imports, transfers);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.Data.Common.DbException)
+            {
+                Log.Warning(ex, "Device sync recovery could not finish; it is tried again at the next start");
+            }
+
             var queued = await _host.Services.GetRequiredService<ArchiveX.Application.Integrity.MaintenancePlanner>().PlanAsync();
             Log.Information("Maintenance planned: {Queued} job(s) queued", queued);
         }

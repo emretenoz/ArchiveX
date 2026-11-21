@@ -1,0 +1,301 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="ArchiveX.App.Views.DeviceSyncPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:services="using:ArchiveX.App.Services"
+    xmlns:vm="using:ArchiveX.App.ViewModels">
+
+  <Grid Padding="{StaticResource PagePadding}" RowSpacing="12">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <StackPanel Spacing="2">
+      <TextBlock x:Uid="Sync_Title" Style="{StaticResource TitleTextBlockStyle}" />
+      <TextBlock x:Uid="Sync_Subtitle" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <InfoBar Grid.Row="1" IsClosable="True" Severity="{x:Bind services:Ui.Severity(ViewModel.MessageSeverity), Mode=OneWay}"
+             IsOpen="{x:Bind ViewModel.HasMessage, Mode=TwoWay}" Message="{x:Bind ViewModel.Message, Mode=OneWay}" />
+
+    <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="12" Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}">
+      <ProgressRing IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" Width="20" Height="20" />
+      <TextBlock Text="{x:Bind ViewModel.ProgressText, Mode=OneWay}" VerticalAlignment="Center" TextWrapping="Wrap" />
+      <Button x:Uid="Sync_CancelButton" Click="OnCancelClick" />
+    </StackPanel>
+
+    <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Spacing="16" MaxWidth="{StaticResource PageMaxWidth}" HorizontalAlignment="Stretch" Padding="0,0,12,24">
+
+        <!-- This device -->
+        <Border Style="{StaticResource CardStyle}">
+          <StackPanel Spacing="10">
+            <TextBlock x:Uid="Sync_DeviceHeader" Style="{StaticResource SectionHeaderStyle}" />
+            <TextBlock x:Uid="Sync_DeviceHelp" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" />
+            <InfoBar x:Uid="Sync_IdentityBlockedBar" Severity="Warning" IsClosable="False" IsOpen="{x:Bind ViewModel.IdentityBlocked, Mode=OneWay}"
+                     Message="{x:Bind ViewModel.IdentityStatusText, Mode=OneWay}">
+              <InfoBar.ActionButton>
+                <Button x:Uid="Sync_RenewIdentityButton" Click="OnResetIdentityClick" />
+              </InfoBar.ActionButton>
+            </InfoBar>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBox x:Uid="Sync_DeviceLabelBox" Text="{x:Bind ViewModel.DeviceLabel, Mode=TwoWay}" MinWidth="280" MaxLength="100" IsEnabled="{x:Bind ViewModel.IdentityUsable, Mode=OneWay}" />
+              <Button x:Uid="Sync_SaveLabelButton" Click="OnSaveLabelClick" VerticalAlignment="Bottom" IsEnabled="{x:Bind ViewModel.IdentityUsable, Mode=OneWay}" />
+            </StackPanel>
+            <TextBlock TextWrapping="Wrap" IsTextSelectionEnabled="True">
+              <Run x:Uid="Sync_DeviceIdLabel" /><Run Text="{x:Bind ViewModel.DeviceIdText, Mode=OneWay}" FontFamily="Consolas" />
+            </TextBlock>
+            <TextBlock TextWrapping="Wrap" IsTextSelectionEnabled="True">
+              <Run x:Uid="Sync_KeyPinLabel" /><Run Text="{x:Bind ViewModel.KeyPinText, Mode=OneWay}" FontFamily="Consolas" />
+            </TextBlock>
+            <TextBlock Text="{x:Bind ViewModel.IdentityStatusText, Mode=OneWay}" Style="{StaticResource CardLabelStyle}" TextWrapping="Wrap" />
+            <Button x:Uid="Sync_ResetIdentityButton" Click="OnResetIdentityClick" />
+          </StackPanel>
+        </Border>
+
+        <!-- Export metadata -->
+        <Border Style="{StaticResource CardStyle}">
+          <StackPanel Spacing="10">
+            <TextBlock x:Uid="Sync_ExportHeader" Style="{StaticResource SectionHeaderStyle}" />
+            <TextBlock x:Uid="Sync_ExportHelp" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" />
+            <ComboBox x:Uid="Sync_ScopeBox" ItemsSource="{x:Bind ViewModel.ScopeOptions}" DisplayMemberPath="Label" MinWidth="320"
+                      SelectedItem="{x:Bind ViewModel.SelectedScope, Mode=TwoWay, Converter={StaticResource Identity}}" />
+            <TextBlock x:Uid="Sync_IncludeLabel" Style="{StaticResource CardLabelStyle}" />
+            <VariableSizedWrapGrid Orientation="Horizontal" ItemWidth="300">
+              <CheckBox x:Uid="Sync_IncludeDescriptions" IsChecked="{x:Bind ViewModel.IncludeDescriptions, Mode=TwoWay}" />
+              <CheckBox x:Uid="Sync_IncludeFavorites" IsChecked="{x:Bind ViewModel.IncludeFavorites, Mode=TwoWay}" />
+              <CheckBox x:Uid="Sync_IncludeTags" IsChecked="{x:Bind ViewModel.IncludeTags, Mode=TwoWay}" />
+              <CheckBox x:Uid="Sync_IncludeCollections" IsChecked="{x:Bind ViewModel.IncludeCollections, Mode=TwoWay}" />
+              <CheckBox x:Uid="Sync_IncludeSmart" IsChecked="{x:Bind ViewModel.IncludeSmartCollections, Mode=TwoWay}" />
+              <CheckBox x:Uid="Sync_IncludeLocations" IsChecked="{x:Bind ViewModel.IncludeLocations, Mode=TwoWay}" />
+              <CheckBox x:Uid="Sync_IncludeFolderPaths" IsChecked="{x:Bind ViewModel.IncludeFolderPaths, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.IncludeLocations, Mode=OneWay}" />
+              <CheckBox x:Uid="Sync_IncludeTombstones" IsChecked="{x:Bind ViewModel.IncludeTombstones, Mode=TwoWay}" />
+              <CheckBox x:Uid="Sync_IncludeMedia" IsChecked="{x:Bind ViewModel.IncludeMedia, Mode=TwoWay}" />
+              <CheckBox x:Uid="Sync_IncludeMediaLocation" IsChecked="{x:Bind ViewModel.IncludeMediaLocation, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.IncludeMedia, Mode=OneWay}" />
+              <CheckBox x:Uid="Sync_IncludeContentText" IsChecked="{x:Bind ViewModel.IncludeContentText, Mode=TwoWay}" />
+              <CheckBox x:Uid="Sync_ExcludeUnavailable" IsChecked="{x:Bind ViewModel.ExcludeUnavailable, Mode=TwoWay}" />
+            </VariableSizedWrapGrid>
+            <TextBox x:Uid="Sync_ExcludeExtensionsBox" Text="{x:Bind ViewModel.ExcludeExtensionsText, Mode=TwoWay}" MaxWidth="480" HorizontalAlignment="Left" MinWidth="320" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button x:Uid="Sync_PreviewExportButton" Click="OnPreviewExportClick" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
+              <Button x:Uid="Sync_ExportButton" Style="{StaticResource AccentButtonStyle}" Click="OnExportClick" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
+            </StackPanel>
+            <ItemsControl ItemsSource="{x:Bind ViewModel.ExportPreviewLines}" Visibility="{x:Bind ViewModel.HasExportPreview, Mode=OneWay}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String"><TextBlock Text="{x:Bind}" TextWrapping="Wrap" /></DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <!-- Import metadata -->
+        <Border Style="{StaticResource CardStyle}">
+          <StackPanel Spacing="10">
+            <TextBlock x:Uid="Sync_ImportHeader" Style="{StaticResource SectionHeaderStyle}" />
+            <TextBlock x:Uid="Sync_ImportHelp" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button x:Uid="Sync_OpenPackageButton" Style="{StaticResource AccentButtonStyle}" Click="OnOpenPackageClick" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
+              <Button x:Uid="Sync_OpenImportButton" Click="OnOpenImportClick" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
+            </StackPanel>
+            <ListView x:Name="ImportsList" x:Uid="Sync_ImportsList" ItemsSource="{x:Bind ViewModel.Imports}" SelectionMode="Single" MaxHeight="200">
+              <ListView.ItemTemplate>
+                <DataTemplate x:DataType="vm:SyncImportRow">
+                  <Grid ColumnSpacing="12" Padding="0,4" AutomationProperties.Name="{x:Bind Title}">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <TextBlock Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Text="{x:Bind StateText}" Style="{StaticResource CardLabelStyle}" />
+                  </Grid>
+                </DataTemplate>
+              </ListView.ItemTemplate>
+            </ListView>
+
+            <StackPanel Spacing="10" Visibility="{x:Bind ViewModel.HasReview, Mode=OneWay}">
+              <TextBlock Text="{x:Bind ViewModel.ReviewTitle, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
+              <ItemsControl ItemsSource="{x:Bind ViewModel.ReviewLines}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="x:String"><TextBlock Text="{x:Bind}" TextWrapping="Wrap" /></DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.HasSourceMappings, Mode=OneWay}">
+                <TextBlock x:Uid="Sync_MappingHeader" Style="{StaticResource CardLabelStyle}" />
+                <TextBlock x:Uid="Sync_MappingHelp" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" />
+                <ItemsControl ItemsSource="{x:Bind ViewModel.SourceMappings}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SyncSourceMapRow">
+                      <StackPanel Spacing="4" Padding="0,4">
+                        <TextBlock Text="{x:Bind Title}" TextWrapping="Wrap" />
+                        <ComboBox ItemsSource="{x:Bind Options}" DisplayMemberPath="Label" MinWidth="320" AutomationProperties.Name="{x:Bind Title}"
+                                  SelectedItem="{x:Bind Selected, Mode=TwoWay, Converter={StaticResource Identity}}" />
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+              <CheckBox x:Uid="Sync_CreateUnmatched" IsChecked="{x:Bind ViewModel.CreateUnmatched, Mode=TwoWay}" />
+              <CheckBox x:Uid="Sync_MatchByContent" IsChecked="{x:Bind ViewModel.MatchByContent, Mode=TwoWay}" />
+              <CheckBox x:Uid="Sync_ApplyDeletions" IsChecked="{x:Bind ViewModel.ApplyDeletions, Mode=TwoWay}" />
+              <Button x:Uid="Sync_ReanalyzeButton" Click="OnReanalyzeClick" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
+
+              <TextBlock x:Uid="Sync_ConflictsHeader" Style="{StaticResource SectionHeaderStyle}" />
+              <TextBlock Text="{x:Bind ViewModel.ConflictSummary, Mode=OneWay}" TextWrapping="Wrap" />
+              <ComboBox x:Uid="Sync_KindBox" ItemsSource="{x:Bind ViewModel.ConflictKindOptions}" DisplayMemberPath="Label" MinWidth="280"
+                        SelectedItem="{x:Bind ViewModel.SelectedConflictKind, Mode=TwoWay, Converter={StaticResource Identity}}" Visibility="{x:Bind ViewModel.HasConflicts, Mode=OneWay}" />
+              <ListView x:Name="ConflictList" x:Uid="Sync_ConflictList" ItemsSource="{x:Bind ViewModel.Conflicts}" SelectionMode="Single" MaxHeight="420"
+                        SelectedItem="{x:Bind ViewModel.SelectedConflict, Mode=TwoWay, Converter={StaticResource Identity}}" Visibility="{x:Bind ViewModel.HasConflicts, Mode=OneWay}">
+                <ListView.ItemContainerStyle>
+                  <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                  </Style>
+                </ListView.ItemContainerStyle>
+                <ListView.ItemTemplate>
+                  <DataTemplate x:DataType="vm:SyncConflictRow">
+                    <Grid Padding="0,8" RowSpacing="2" ColumnSpacing="16" AutomationProperties.Name="{x:Bind AccessibleName}">
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                      <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                      <TextBlock Grid.ColumnSpan="2" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap">
+                        <Run Text="{x:Bind Title}" /><Run Text=" · " /><Run Text="{x:Bind FieldText}" />
+                      </TextBlock>
+                      <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource CardLabelStyle}" TextWrapping="Wrap">
+                        <Run Text="{x:Bind KindText}" /><Run Text=" · " /><Run Text="{x:Bind ResolutionText}" />
+                      </TextBlock>
+                      <StackPanel Grid.Row="2">
+                        <TextBlock x:Uid="Sync_LocalValueLabel" Style="{StaticResource CardLabelStyle}" />
+                        <TextBlock Text="{x:Bind LocalText}" TextWrapping="Wrap" />
+                      </StackPanel>
+                      <StackPanel Grid.Row="2" Grid.Column="1">
+                        <TextBlock x:Uid="Sync_IncomingValueLabel" Style="{StaticResource CardLabelStyle}" />
+                        <TextBlock Text="{x:Bind IncomingText}" TextWrapping="Wrap" />
+                      </StackPanel>
+                    </Grid>
+                  </DataTemplate>
+                </ListView.ItemTemplate>
+              </ListView>
+              <Button x:Uid="Sync_MoreConflictsButton" Click="OnMoreConflictsClick" Visibility="{x:Bind ViewModel.HasMoreConflicts, Mode=OneWay}" />
+              <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.HasConflicts, Mode=OneWay}">
+                <TextBlock x:Uid="Sync_ResolveSelectedLabel" Style="{StaticResource CardLabelStyle}" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button x:Uid="Sync_KeepLocalButton" Tag="1" Click="OnResolveSelectedClick" />
+                  <Button x:Uid="Sync_AcceptIncomingButton" Tag="2" Click="OnResolveSelectedClick" />
+                  <Button x:Uid="Sync_MergeButton" Tag="3" Click="OnResolveSelectedClick" />
+                  <Button x:Uid="Sync_SkipButton" Tag="4" Click="OnResolveSelectedClick" />
+                </StackPanel>
+                <TextBlock x:Uid="Sync_ResolveAllLabel" Style="{StaticResource CardLabelStyle}" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button x:Uid="Sync_KeepLocalAllButton" Tag="1" Click="OnResolveAllClick" />
+                  <Button x:Uid="Sync_AcceptIncomingAllButton" Tag="2" Click="OnResolveAllClick" />
+                  <Button x:Uid="Sync_MergeAllButton" Tag="3" Click="OnResolveAllClick" />
+                </StackPanel>
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button x:Uid="Sync_ApplyButton" Style="{StaticResource AccentButtonStyle}" Click="OnApplyClick" IsEnabled="{x:Bind ViewModel.CanApply, Mode=OneWay}" />
+                <Button x:Uid="Sync_DiscardButton" Click="OnDiscardClick" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
+              </StackPanel>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- LAN -->
+        <Border Style="{StaticResource CardStyle}">
+          <StackPanel Spacing="10">
+            <TextBlock x:Uid="Sync_LanHeader" Style="{StaticResource SectionHeaderStyle}" />
+            <TextBlock x:Uid="Sync_LanHelp" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" />
+            <ToggleSwitch x:Name="LanToggle" x:Uid="Sync_LanToggle" IsOn="{x:Bind ViewModel.LanEnabled, Mode=OneWay}" Toggled="OnLanToggled"
+                          IsEnabled="{x:Bind ViewModel.IdentityUsable, Mode=OneWay}" />
+            <TextBlock Text="{x:Bind ViewModel.LanStateText, Mode=OneWay}" Style="{StaticResource CardLabelStyle}" TextWrapping="Wrap" />
+            <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.LanEnabled, Mode=OneWay}">
+              <TextBlock x:Uid="Sync_ReceiveHeader" Style="{StaticResource BodyStrongTextBlockStyle}" />
+              <StackPanel Orientation="Horizontal" Spacing="16">
+                <CheckBox x:Uid="Sync_AllowPairing" IsChecked="{x:Bind ViewModel.AllowPairing, Mode=TwoWay}" />
+                <CheckBox x:Uid="Sync_LoopbackOnly" IsChecked="{x:Bind ViewModel.LoopbackOnly, Mode=TwoWay}" />
+                <NumberBox x:Uid="Sync_MinutesBox" Value="{x:Bind ViewModel.ReceiveMinutes, Mode=TwoWay}" Minimum="1" Maximum="60" SpinButtonPlacementMode="Compact" MinWidth="140" />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button x:Uid="Sync_StartReceivingButton" Click="OnStartReceivingClick" IsEnabled="{x:Bind ViewModel.CanStartReceiving, Mode=OneWay}" />
+                <Button x:Uid="Sync_StopReceivingButton" Click="OnStopReceivingClick" IsEnabled="{x:Bind ViewModel.IsReceiving, Mode=OneWay}" />
+              </StackPanel>
+              <TextBlock Text="{x:Bind ViewModel.SessionText, Mode=OneWay}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+              <TextBlock Text="{x:Bind ViewModel.ReceiveProgressText, Mode=OneWay}" TextWrapping="Wrap" />
+
+              <TextBlock x:Uid="Sync_PairHeader" Style="{StaticResource BodyStrongTextBlockStyle}" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBox x:Uid="Sync_AddressBox" Text="{x:Bind ViewModel.RemoteAddress, Mode=TwoWay}" MinWidth="260" />
+                <Button x:Uid="Sync_PairButton" Click="OnPairClick" VerticalAlignment="Bottom" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
+              </StackPanel>
+              <TextBlock x:Uid="Sync_PairedHeader" Style="{StaticResource CardLabelStyle}" />
+              <TextBlock x:Uid="Sync_NoPeers" Style="{StaticResource MutedBodyStyle}" Visibility="{x:Bind ViewModel.HasNoPeers, Mode=OneWay}" />
+              <ListView x:Uid="Sync_PeersList" ItemsSource="{x:Bind ViewModel.PairedDevices}" SelectionMode="Single" MaxHeight="200"
+                        SelectedItem="{x:Bind ViewModel.SelectedPeer, Mode=TwoWay, Converter={StaticResource Identity}}">
+                <ListView.ItemTemplate>
+                  <DataTemplate x:DataType="vm:SyncPairedRow">
+                    <StackPanel Padding="0,4" AutomationProperties.Name="{x:Bind Label}">
+                      <TextBlock Text="{x:Bind Label}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                      <TextBlock Style="{StaticResource CardLabelStyle}"><Run Text="{x:Bind Pin}" FontFamily="Consolas" /><Run Text=" · " /><Run Text="{x:Bind PairedText}" /></TextBlock>
+                    </StackPanel>
+                  </DataTemplate>
+                </ListView.ItemTemplate>
+              </ListView>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button x:Uid="Sync_SendMetadataButton" Click="OnSendMetadataClick" IsEnabled="{x:Bind ViewModel.HasPeerSelection, Mode=OneWay}" />
+                <Button x:Uid="Sync_RevokeButton" Click="OnRevokeClick" IsEnabled="{x:Bind ViewModel.HasPeerSelection, Mode=OneWay}" />
+              </StackPanel>
+
+              <TextBlock x:Uid="Sync_InboxHeader" Style="{StaticResource CardLabelStyle}" />
+              <ListView x:Uid="Sync_InboxList" ItemsSource="{x:Bind ViewModel.Inbox}" SelectionMode="Single" MaxHeight="200"
+                        SelectedItem="{x:Bind ViewModel.SelectedInbox, Mode=TwoWay, Converter={StaticResource Identity}}">
+                <ListView.ItemTemplate>
+                  <DataTemplate x:DataType="vm:SyncInboxRow">
+                    <StackPanel Padding="0,4" AutomationProperties.Name="{x:Bind Title}">
+                      <TextBlock Text="{x:Bind Title}" />
+                      <TextBlock Text="{x:Bind Detail}" Style="{StaticResource CardLabelStyle}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ListView.ItemTemplate>
+              </ListView>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button x:Uid="Sync_ReviewInboxButton" Click="OnReviewInboxClick" IsEnabled="{x:Bind ViewModel.HasInboxSelection, Mode=OneWay}" />
+                <Button x:Uid="Sync_RemoveInboxButton" Click="OnRemoveInboxClick" IsEnabled="{x:Bind ViewModel.HasInboxSelection, Mode=OneWay}" />
+              </StackPanel>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- Transfer physical files -->
+        <Border Style="{StaticResource CardStyle}">
+          <StackPanel Spacing="10">
+            <TextBlock x:Uid="Sync_TransferHeader" Style="{StaticResource SectionHeaderStyle}" />
+            <TextBlock x:Uid="Sync_TransferHelp" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" />
+            <ComboBox x:Uid="Sync_TransferScopeBox" ItemsSource="{x:Bind ViewModel.ScopeOptions}" DisplayMemberPath="Label" MinWidth="320"
+                      SelectedItem="{x:Bind ViewModel.SelectedTransferScope, Mode=TwoWay, Converter={StaticResource Identity}}" />
+            <Button x:Uid="Sync_PlanButton" Click="OnPlanClick" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
+            <ItemsControl ItemsSource="{x:Bind ViewModel.TransferPreviewLines}" Visibility="{x:Bind ViewModel.HasTransferPlan, Mode=OneWay}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String"><TextBlock Text="{x:Bind}" TextWrapping="Wrap" /></DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button x:Uid="Sync_SendFilesButton" Style="{StaticResource AccentButtonStyle}" Click="OnSendFilesClick" IsEnabled="{x:Bind ViewModel.CanSendPlan, Mode=OneWay}" />
+            <TextBlock x:Uid="Sync_TransfersHeader" Style="{StaticResource CardLabelStyle}" />
+            <ListView x:Uid="Sync_TransfersList" ItemsSource="{x:Bind ViewModel.Transfers}" SelectionMode="Single" MaxHeight="240"
+                      SelectedItem="{x:Bind ViewModel.SelectedTransfer, Mode=TwoWay, Converter={StaticResource Identity}}">
+              <ListView.ItemTemplate>
+                <DataTemplate x:DataType="vm:SyncTransferRow">
+                  <StackPanel Padding="0,4" AutomationProperties.Name="{x:Bind Title}">
+                    <TextBlock Text="{x:Bind Title}" TextWrapping="Wrap" />
+                    <TextBlock Text="{x:Bind StateText}" Style="{StaticResource CardLabelStyle}" TextWrapping="Wrap" />
+                  </StackPanel>
+                </DataTemplate>
+              </ListView.ItemTemplate>
+            </ListView>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button x:Uid="Sync_ResumeTransferButton" Click="OnResumeTransferClick" IsEnabled="{x:Bind ViewModel.CanResumeTransfer, Mode=OneWay}" />
+              <Button x:Uid="Sync_DiscardTransferButton" Click="OnDiscardTransferClick" IsEnabled="{x:Bind ViewModel.CanDiscardTransfer, Mode=OneWay}" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</Page>

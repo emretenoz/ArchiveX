@@ -91,7 +91,16 @@ public partial class LocalizationResourceTests
             .Concat(Enum.GetNames<Domain.Automation.AutomationRunState>().Select(n => "Automation_State_" + n))
             .Concat(Enum.GetNames<Domain.Automation.AutomationRunMode>().Select(n => "Automation_Mode_" + n))
             .Concat(Enum.GetNames<Domain.Automation.AutomationTriggerKind>().Select(n => "Automation_Trigger_" + n))
-            .Concat(Enum.GetNames<Domain.Automation.ScanScheduleKind>().Select(n => "Automation_ScheduleKind_" + n));
+            .Concat(Enum.GetNames<Domain.Automation.ScanScheduleKind>().Select(n => "Automation_ScheduleKind_" + n))
+            .Concat(Enum.GetNames<Application.Sync.ConflictField>().Select(n => "Sync_Field" + n))
+            .Concat(Enum.GetNames<Application.Sync.ConflictKind>().Select(n => "Sync_Kind" + n))
+            .Concat(Enum.GetNames<Application.Sync.ConflictResolution>().Select(n => "Sync_Resolution" + n))
+            .Concat(Enum.GetNames<Application.Sync.ImportState>().Select(n => "Sync_ImportState" + n))
+            .Concat(Enum.GetNames<Application.Sync.LanState>().Select(n => "Sync_Lan" + n))
+            .Concat(Enum.GetNames<Application.Sync.TransferState>().Select(n => "Sync_TransferState" + n))
+            .Concat(Enum.GetNames<Application.Sync.TransferFileState>().Select(n => "Sync_FileState" + n))
+            .Concat(Enum.GetNames<Application.Sync.SyncPhase>().Select(n => "Sync_Progress" + n))
+            .Concat(new[] { "notfound", "metadataonly", "missing", "offline", "linkorplaceholder", "unreadable" }.Select(n => "Sync_Exclusion_" + n));
 
         var missing = expected.Where(k => !keys.Contains(k)).ToArray();
         Assert.True(missing.Length == 0, "Missing keys: " + string.Join(", ", missing));

@@ -1609,4 +1609,258 @@
   <data name="Automation_UpButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Yukarı taşı (üstteki kural çakışmayı kazanır)</value></data>
   <data name="Automation_DownButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Aşağı taşı</value></data>
   <data name="Automation_WatchStarting" xml:space="preserve"><value>İzleme açık. Uygun klasörler birkaç saniye içinde eklenir (görmek için sayfayı yeniden açın).</value></data>
+  <data name="Nav_DeviceSync.Content" xml:space="preserve"><value>Cihazlar ve eşitleme</value></data>
+  <data name="Sync_Title.Text" xml:space="preserve"><value>Cihazlar ve eşitleme</value></data>
+  <data name="Sync_Subtitle.Text" xml:space="preserve"><value>Katalog meta verilerini hiçbir bulut hizmeti olmadan kendi Windows bilgisayarlarınız arasında taşıyın ve seçtiğiniz dosyaları yerel ağdaki eşleştirilmiş bir bilgisayara kopyalayın. Hiçbir şey kendiliğinden olmaz: her dışa aktarma, içe aktarma ve aktarımı siz başlatır, önizler ve onaylarsınız.</value></data>
+  <data name="Sync_CancelButton.Content" xml:space="preserve"><value>İptal</value></data>
+  <data name="Sync_DeviceHeader.Text" xml:space="preserve"><value>Bu cihaz</value></data>
+  <data name="Sync_DeviceHelp.Text" xml:space="preserve"><value>Bu ArchiveX kurulumunun rastgele kimliği. Donanımınızdan türetilmez; yalnızca dışa aktardığınız paketlerin içinde ve eşleştirdiğiniz cihazlara gönderilir.</value></data>
+  <data name="Sync_IdentityBlockedBar.Title" xml:space="preserve"><value>Cihaz kimliğinin yenilenmesi gerekiyor</value></data>
+  <data name="Sync_RenewIdentityButton.Content" xml:space="preserve"><value>Yeni kimlik oluştur</value></data>
+  <data name="Sync_DeviceLabelBox.Header" xml:space="preserve"><value>Diğer cihazlara gösterilen cihaz adı</value></data>
+  <data name="Sync_SaveLabelButton.Content" xml:space="preserve"><value>Adı kaydet</value></data>
+  <data name="Sync_DeviceIdLabel.Text" xml:space="preserve"><value>Cihaz kimliği:</value></data>
+  <data name="Sync_KeyPinLabel.Text" xml:space="preserve"><value>LAN anahtar parmak izi:</value></data>
+  <data name="Sync_ResetIdentityButton.Content" xml:space="preserve"><value>Yeni cihaz kimliği oluştur…</value></data>
+  <data name="Sync_ExportHeader.Text" xml:space="preserve"><value>Meta verileri dosyaya aktar</value></data>
+  <data name="Sync_ExportHelp.Text" xml:space="preserve"><value>Adları, etiketleri, koleksiyonları ve aşağıda seçtiklerinizi başka bir bilgisayara taşıyabileceğiniz tek bir .axmeta dosyasına yazar. Kitaplığınızdaki hiçbir dosya kopyalanmaz, açılmaz veya değiştirilmez.</value></data>
+  <data name="Sync_ScopeBox.Header" xml:space="preserve"><value>Neler aktarılsın</value></data>
+  <data name="Sync_IncludeLabel.Text" xml:space="preserve"><value>Dahil et</value></data>
+  <data name="Sync_IncludeDescriptions.Content" xml:space="preserve"><value>Açıklamalar</value></data>
+  <data name="Sync_IncludeFavorites.Content" xml:space="preserve"><value>Sık kullanılanlar</value></data>
+  <data name="Sync_IncludeTags.Content" xml:space="preserve"><value>Etiketler ve renkleri</value></data>
+  <data name="Sync_IncludeCollections.Content" xml:space="preserve"><value>Koleksiyonlar ve üyelikler</value></data>
+  <data name="Sync_IncludeSmart.Content" xml:space="preserve"><value>Akıllı koleksiyonlar (kayıtlı aramalar)</value></data>
+  <data name="Sync_IncludeLocations.Content" xml:space="preserve"><value>Klasöre göre dosya konumları</value></data>
+  <data name="Sync_IncludeFolderPaths.Content" xml:space="preserve"><value>Tam klasör yolları (özel)</value></data>
+  <data name="Sync_IncludeTombstones.Content" xml:space="preserve"><value>Silmeler (diğer bilgisayarda önerilebilmeleri için)</value></data>
+  <data name="Sync_IncludeMedia.Content" xml:space="preserve"><value>Medya bilgileri (kamera, boyut, süre, etiketler)</value></data>
+  <data name="Sync_IncludeMediaLocation.Content" xml:space="preserve"><value>Fotoğraf konumları (GPS, özel)</value></data>
+  <data name="Sync_IncludeContentText.Content" xml:space="preserve"><value>Belgelerden çıkarılan metin (özel)</value></data>
+  <data name="Sync_ExcludeUnavailable.Content" xml:space="preserve"><value>Dosyası erişilemeyen öğeleri dışarıda bırak</value></data>
+  <data name="Sync_ExcludeExtensionsBox.Header" xml:space="preserve"><value>Şu dosya türlerini dışarıda bırak</value></data>
+  <data name="Sync_ExcludeExtensionsBox.PlaceholderText" xml:space="preserve"><value>örneğin tmp, iso</value></data>
+  <data name="Sync_PreviewExportButton.Content" xml:space="preserve"><value>Önizle</value></data>
+  <data name="Sync_ExportButton.Content" xml:space="preserve"><value>Dışa aktar…</value></data>
+  <data name="Sync_ImportHeader.Text" xml:space="preserve"><value>Meta verileri dosyadan içe aktar</value></data>
+  <data name="Sync_ImportHelp.Text" xml:space="preserve"><value>Bir .axmeta dosyasını okur, tamamen denetler ve her değişikliği ve çakışmayı gösterir. Siz çakışmaları çözüp uygulayana kadar bu kitaplıkta hiçbir şey değişmez. Dosyalar hiçbir zaman kopyalanmaz ve diğer bilgisayarın klasörleri hiçbir zaman taranmaz.</value></data>
+  <data name="Sync_OpenPackageButton.Content" xml:space="preserve"><value>Paket aç…</value></data>
+  <data name="Sync_OpenImportButton.Content" xml:space="preserve"><value>Seçili içe aktarmaya devam et</value></data>
+  <data name="Sync_ImportsList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Son içe aktarmalar</value></data>
+  <data name="Sync_MappingHeader.Text" xml:space="preserve"><value>Diğer cihazın klasörleri</value></data>
+  <data name="Sync_MappingHelp.Text" xml:space="preserve"><value>Aynı dosyalar burada kayıtlı bir klasördeyse onu seçin: öğeler, yalnızca meta veri içeren kayıtlar olarak eklenmek yerine o klasördeki yollarıyla eşleştirilir. Yalnızca bu katalogda zaten bulunan yollara bakılır; hiçbir şey taranmaz.</value></data>
+  <data name="Sync_CreateUnmatched.Content" xml:space="preserve"><value>Burada eşi olmayan öğeleri yalnızca meta veri kaydı olarak ekle</value></data>
+  <data name="Sync_MatchByContent.Content" xml:space="preserve"><value>SHA-256 içerik özeti aynı olan öğeleri eşleştir</value></data>
+  <data name="Sync_ApplyDeletions.Content" xml:space="preserve"><value>Burada değişmemiş olanlarda diğer cihazdaki silmeleri uygula (öğeler Çöp Kutusuna gider)</value></data>
+  <data name="Sync_ReanalyzeButton.Content" xml:space="preserve"><value>Bu seçimlerle yeniden çözümle</value></data>
+  <data name="Sync_ConflictsHeader.Text" xml:space="preserve"><value>Çakışmalar</value></data>
+  <data name="Sync_KindBox.Header" xml:space="preserve"><value>Göster</value></data>
+  <data name="Sync_ConflictList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Çakışmalar</value></data>
+  <data name="Sync_LocalValueLabel.Text" xml:space="preserve"><value>Bu cihazda</value></data>
+  <data name="Sync_IncomingValueLabel.Text" xml:space="preserve"><value>Pakette</value></data>
+  <data name="Sync_MoreConflictsButton.Content" xml:space="preserve"><value>Daha fazla göster</value></data>
+  <data name="Sync_ResolveSelectedLabel.Text" xml:space="preserve"><value>Seçili çakışma için</value></data>
+  <data name="Sync_KeepLocalButton.Content" xml:space="preserve"><value>Bu cihazdaki değeri koru</value></data>
+  <data name="Sync_AcceptIncomingButton.Content" xml:space="preserve"><value>Gelen değeri kullan</value></data>
+  <data name="Sync_MergeButton.Content" xml:space="preserve"><value>İkisini de tut (etiketler ve koleksiyonlar)</value></data>
+  <data name="Sync_SkipButton.Content" xml:space="preserve"><value>Şimdilik atla</value></data>
+  <data name="Sync_ResolveAllLabel.Text" xml:space="preserve"><value>Gösterilen tüm çakışmalar için</value></data>
+  <data name="Sync_KeepLocalAllButton.Content" xml:space="preserve"><value>Bu cihazdaki tüm değerleri koru</value></data>
+  <data name="Sync_AcceptIncomingAllButton.Content" xml:space="preserve"><value>Gelen tüm değerleri kullan</value></data>
+  <data name="Sync_MergeAllButton.Content" xml:space="preserve"><value>Mümkün olduğunda ikisini de tut</value></data>
+  <data name="Sync_ApplyButton.Content" xml:space="preserve"><value>İçe aktarmayı uygula</value></data>
+  <data name="Sync_DiscardButton.Content" xml:space="preserve"><value>Vazgeç</value></data>
+  <data name="Sync_LanHeader.Text" xml:space="preserve"><value>LAN aktarımı</value></data>
+  <data name="Sync_LanHelp.Text" xml:space="preserve"><value>Varsayılan olarak kapalıdır. Kapalıyken ArchiveX hiçbir ağ bağlantı noktası açmaz. Açıkken siz almayı başlatana kadar hiçbir şey dinlemez; bir alma oturumu kendiliğinden sona erer. Bağlantılar şifrelenir (TLS) ve yalnızca eşleştirilmiş cihazlar kabul edilir. Windows, ArchiveX'in ağı kullanıp kullanamayacağını sorabilir.</value></data>
+  <data name="Sync_LanToggle.Header" xml:space="preserve"><value>LAN aktarımına izin ver</value></data>
+  <data name="Sync_LanToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>LAN aktarımına izin ver</value></data>
+  <data name="Sync_ReceiveHeader.Text" xml:space="preserve"><value>Al</value></data>
+  <data name="Sync_AllowPairing.Content" xml:space="preserve"><value>Eşleştirme isteklerini kabul et</value></data>
+  <data name="Sync_LoopbackOnly.Content" xml:space="preserve"><value>Yalnızca bu bilgisayar (geri döngü, testler için)</value></data>
+  <data name="Sync_MinutesBox.Header" xml:space="preserve"><value>Dakika</value></data>
+  <data name="Sync_StartReceivingButton.Content" xml:space="preserve"><value>Almayı başlat</value></data>
+  <data name="Sync_StopReceivingButton.Content" xml:space="preserve"><value>Almayı durdur</value></data>
+  <data name="Sync_PairHeader.Text" xml:space="preserve"><value>Bir cihazla eşleştir</value></data>
+  <data name="Sync_AddressBox.Header" xml:space="preserve"><value>Diğer cihazda gösterilen adres</value></data>
+  <data name="Sync_AddressBox.PlaceholderText" xml:space="preserve"><value>192.168.1.20:50123</value></data>
+  <data name="Sync_PairButton.Content" xml:space="preserve"><value>Eşleştir…</value></data>
+  <data name="Sync_PairedHeader.Text" xml:space="preserve"><value>Eşleştirilmiş cihazlar</value></data>
+  <data name="Sync_NoPeers.Text" xml:space="preserve"><value>Eşleştirilmiş cihaz yok.</value></data>
+  <data name="Sync_PeersList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Eşleştirilmiş cihazlar</value></data>
+  <data name="Sync_SendMetadataButton.Content" xml:space="preserve"><value>Meta veri paketi gönder…</value></data>
+  <data name="Sync_RevokeButton.Content" xml:space="preserve"><value>Eşleştirmeyi kaldır…</value></data>
+  <data name="Sync_InboxHeader.Text" xml:space="preserve"><value>Alınan meta veri paketleri (henüz içe aktarılmadı)</value></data>
+  <data name="Sync_InboxList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Alınan meta veri paketleri</value></data>
+  <data name="Sync_ReviewInboxButton.Content" xml:space="preserve"><value>İncele ve içe aktar…</value></data>
+  <data name="Sync_RemoveInboxButton.Content" xml:space="preserve"><value>Kaldır</value></data>
+  <data name="Sync_TransferHeader.Text" xml:space="preserve"><value>Eşleştirilmiş cihaza dosya aktar</value></data>
+  <data name="Sync_TransferHelp.Text" xml:space="preserve"><value>Yalnızca meta verileri değil, dosyaların kendisini kopyalar. Bir şey gönderilmeden önce planı incelersiniz; alıcı kullanıcı da planı onaylar ve klasörü seçer. Her dosya SHA-256 ile doğrulanır; yarıda kalan bir aktarım devam ettirilebilir. Dosyalarınız hiçbir zaman silinmez veya taşınmaz.</value></data>
+  <data name="Sync_TransferScopeBox.Header" xml:space="preserve"><value>Gönderilecek dosyalar</value></data>
+  <data name="Sync_PlanButton.Content" xml:space="preserve"><value>Aktarım planı hazırla</value></data>
+  <data name="Sync_SendFilesButton.Content" xml:space="preserve"><value>Dosyaları gönder…</value></data>
+  <data name="Sync_TransfersHeader.Text" xml:space="preserve"><value>Aktarımlar</value></data>
+  <data name="Sync_TransfersList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Aktarımlar</value></data>
+  <data name="Sync_ResumeTransferButton.Content" xml:space="preserve"><value>Devam ettir</value></data>
+  <data name="Sync_DiscardTransferButton.Content" xml:space="preserve"><value>Yarım dosyaları sil…</value></data>
+  <data name="Sync_IdentityValid" xml:space="preserve"><value>Bu kimlik bu kuruluma aittir.</value></data>
+  <data name="Sync_IdentityCopied" xml:space="preserve"><value>Bu veri klasörü başka bir bilgisayardan veya Windows hesabından kopyalanmış görünüyor. İki kurulum asla tek cihaz gibi davranmasın diye yeni bir kimlik oluşturana kadar dışa aktarma, içe aktarma ve LAN aktarımı engelli kalır.</value></data>
+  <data name="Sync_IdentityDamaged" xml:space="preserve"><value>Cihaz kimliği dosyası bozuk. Yeni bir kimlik oluşturun (kataloğunuz etkilenmez).</value></data>
+  <data name="Sync_ScopeAll" xml:space="preserve"><value>Tüm katalog</value></data>
+  <data name="Sync_ScopeFavorites" xml:space="preserve"><value>Sık kullanılanlar</value></data>
+  <data name="Sync_ScopeCollection" xml:space="preserve"><value>Koleksiyon: {0}</value></data>
+  <data name="Sync_ScopeTag" xml:space="preserve"><value>Etiket: {0}</value></data>
+  <data name="Sync_LabelSaved" xml:space="preserve"><value>Cihaz adı kaydedildi.</value></data>
+  <data name="Sync_IdentityRenewed" xml:space="preserve"><value>Yeni bir cihaz kimliği oluşturuldu. Cihazlarınızı yeniden eşleştirin.</value></data>
+  <data name="Sync_PreviewItems" xml:space="preserve"><value>{0} öğe dışa aktarılacak.</value></data>
+  <data name="Sync_PreviewExcluded" xml:space="preserve"><value>Kataloğun {0} öğesi kapsam ve hariç tutmalar nedeniyle dışarıda kalıyor.</value></data>
+  <data name="Sync_PreviewDefinitions" xml:space="preserve"><value>Tanımlar: {0} etiket, {1} koleksiyon, {2} klasör.</value></data>
+  <data name="Sync_PreviewTombstones" xml:space="preserve"><value>{0} silme kaydı.</value></data>
+  <data name="Sync_PreviewContentText" xml:space="preserve"><value>Özel: {0} öğenin çıkarılmış metni dahil.</value></data>
+  <data name="Sync_PreviewGps" xml:space="preserve"><value>Özel: {0} öğenin fotoğraf konumları dahil.</value></data>
+  <data name="Sync_PreviewFolderPaths" xml:space="preserve"><value>Özel: bu bilgisayarın tam klasör yolları dahil.</value></data>
+  <data name="Sync_PreviewSmartDependencies" xml:space="preserve"><value>Akıllı koleksiyonların başvurduğu etiketler ve koleksiyonlar tanım olarak eklenir (öğeleri eklenmez).</value></data>
+  <data name="Sync_PreviewAncestors" xml:space="preserve"><value>Hiyerarşi bozulmasın diye üst koleksiyonlar tanım olarak eklenir.</value></data>
+  <data name="Sync_PreviewNoFiles" xml:space="preserve"><value>Hiçbir dosya kopyalanmaz: paket yalnızca meta veri içerir.</value></data>
+  <data name="Sync_ExportDone" xml:space="preserve"><value>{0} öğe ({1}) {2} dosyasına aktarıldı. Paket geri okunup doğrulandı.</value></data>
+  <data name="Sync_ReviewTitle" xml:space="preserve"><value>"{0}" cihazından paket, oluşturulma {1}, {2} öğe</value></data>
+  <data name="Sync_ReviewPartial" xml:space="preserve"><value>Bu kısmi bir dışa aktarma: içinde olmayan öğeler silinmiş sayılmaz.</value></data>
+  <data name="Sync_ReviewNewerMinor" xml:space="preserve"><value>Daha yeni bir ArchiveX ile yazıldı; bu sürümün tanımadığı bilgiler atlanır.</value></data>
+  <data name="Sync_ReviewMatched" xml:space="preserve"><value>Burada eşleşen: {0} öğe ({1} klasör yoluyla, {2} içerik özetiyle).</value></data>
+  <data name="Sync_ReviewChanges" xml:space="preserve"><value>{0} öğe değişiyor, {1} öğe zaten aynı, {2} öğe daha önce içe aktarılandan eski (olduğu gibi bırakılıyor).</value></data>
+  <data name="Sync_ReviewNew" xml:space="preserve"><value>Burada yeni: {0} öğe, {1} etiket, {2} koleksiyon.</value></data>
+  <data name="Sync_ReviewMetadataOnly" xml:space="preserve"><value>Yeni öğeler yalnızca meta veridir: dosyaları siz aktarana kadar diğer cihazda kalır.</value></data>
+  <data name="Sync_ReviewFields" xml:space="preserve"><value>Güvenli otomatik kararlar: paketten {0} değer alındı, bu cihazdan {1} değer korundu, {2} birleştirildi.</value></data>
+  <data name="Sync_ReviewDeletionsApplied" xml:space="preserve"><value>Diğer cihazda yapılan {0} silme uygulanacak (öğeler Çöp Kutusuna gider).</value></data>
+  <data name="Sync_ReviewDeletionsOffered" xml:space="preserve"><value>Diğer cihazda yapılan {0} silme uygulanmıyor (uygulamak için "Silmeleri uygula"yı açın).</value></data>
+  <data name="Sync_ReviewInvalid" xml:space="preserve"><value>{0} kayıt burada kullanılamıyor ve dışarıda bırakılıyor (örneğin üst koleksiyonu burada silinmiş bir koleksiyon).</value></data>
+  <data name="Sync_NotMapped" xml:space="preserve"><value>Eşlenmedi (yola göre eşleştirme yapma)</value></data>
+  <data name="Sync_ForeignFolder" xml:space="preserve"><value>{0} — {1} öğe</value></data>
+  <data name="Sync_KindAll" xml:space="preserve"><value>Tüm çakışmalar</value></data>
+  <data name="Sync_NoConflicts" xml:space="preserve"><value>Çakışma yok: her değişiklik güvenle uygulanabilir.</value></data>
+  <data name="Sync_ConflictSummary" xml:space="preserve"><value>{0} çakışma, {1} tanesi hâlâ karar bekliyor. İçe aktarma ancak her çakışmanın bir kararı olduğunda uygulanabilir.</value></data>
+  <data name="Sync_FavoriteYes" xml:space="preserve"><value>Sık kullanılan</value></data>
+  <data name="Sync_FavoriteNo" xml:space="preserve"><value>Sık kullanılan değil</value></data>
+  <data name="Sync_ValueDeleted" xml:space="preserve"><value>(silindi)</value></data>
+  <data name="Sync_ValueEmpty" xml:space="preserve"><value>(boş)</value></data>
+  <data name="Sync_FieldName" xml:space="preserve"><value>Ad</value></data>
+  <data name="Sync_FieldDescription" xml:space="preserve"><value>Açıklama</value></data>
+  <data name="Sync_FieldFavorite" xml:space="preserve"><value>Sık kullanılan</value></data>
+  <data name="Sync_FieldTags" xml:space="preserve"><value>Etiketler</value></data>
+  <data name="Sync_FieldCollections" xml:space="preserve"><value>Koleksiyonlar</value></data>
+  <data name="Sync_FieldTagDefinition" xml:space="preserve"><value>Etiket</value></data>
+  <data name="Sync_FieldCollectionDefinition" xml:space="preserve"><value>Koleksiyon</value></data>
+  <data name="Sync_FieldExistence" xml:space="preserve"><value>Silme</value></data>
+  <data name="Sync_KindBothChanged" xml:space="preserve"><value>Her iki cihazda da değişti</value></data>
+  <data name="Sync_KindNoCommonBase" xml:space="preserve"><value>Farklı, daha önce hiç eşitlenmedi</value></data>
+  <data name="Sync_KindDeletedThereChangedHere" xml:space="preserve"><value>Orada silindi, burada değişti</value></data>
+  <data name="Sync_KindDeletedHereChangedThere" xml:space="preserve"><value>Burada silindi, orada değişti</value></data>
+  <data name="Sync_ResolutionUnresolved" xml:space="preserve"><value>Karar bekliyor</value></data>
+  <data name="Sync_ResolutionKeepLocal" xml:space="preserve"><value>Bu cihazdaki değer korunacak</value></data>
+  <data name="Sync_ResolutionAcceptIncoming" xml:space="preserve"><value>Gelen değer kullanılacak</value></data>
+  <data name="Sync_ResolutionMerge" xml:space="preserve"><value>İkisi de tutulacak</value></data>
+  <data name="Sync_ResolutionSkip" xml:space="preserve"><value>Atlandı (bir dahaki sefere yeniden sorulur)</value></data>
+  <data name="Sync_ImportDone" xml:space="preserve"><value>İçe aktarma uygulandı: {0} yeni, {1} güncellendi, {2} çakışma kararı uygulandı, {3} kayıt incelemeden sonra değiştiği için olduğu gibi bırakıldı.</value></data>
+  <data name="Sync_ImportRow" xml:space="preserve"><value>"{0}" cihazından, {1}</value></data>
+  <data name="Sync_ImportStateReview" xml:space="preserve"><value>İnceleme bekliyor</value></data>
+  <data name="Sync_ImportStateApplying" xml:space="preserve"><value>Uygulanıyor</value></data>
+  <data name="Sync_ImportStateCompleted" xml:space="preserve"><value>Uygulandı</value></data>
+  <data name="Sync_ImportStateCancelled" xml:space="preserve"><value>İptal edildi</value></data>
+  <data name="Sync_ImportStateFailed" xml:space="preserve"><value>Başarısız</value></data>
+  <data name="Sync_ImportStateInterrupted" xml:space="preserve"><value>Yarıda kaldı — devam ettirilebilir</value></data>
+  <data name="Sync_ImportStateDiscarded" xml:space="preserve"><value>Vazgeçildi</value></data>
+  <data name="Sync_LanDisabled" xml:space="preserve"><value>LAN aktarımı kapalı. Hiçbir ağ bağlantı noktası açık değil.</value></data>
+  <data name="Sync_LanIdle" xml:space="preserve"><value>LAN aktarımına izin veriliyor. Hiçbir şey dinlemiyor.</value></data>
+  <data name="Sync_LanReceiving" xml:space="preserve"><value>Alınıyor: oturum bitene kadar diğer cihazlar bu bilgisayara ulaşabilir.</value></data>
+  <data name="Sync_SessionInfo" xml:space="preserve"><value>Adres: {0} · {1} saatine kadar · {2}. İstekleri yanıtlamak için bu sayfayı açık tutun.</value></data>
+  <data name="Sync_PairingOpen" xml:space="preserve"><value>eşleştirme istekleri kabul ediliyor</value></data>
+  <data name="Sync_PairingClosed" xml:space="preserve"><value>yalnızca eşleştirilmiş cihazlar</value></data>
+  <data name="Sync_PairedOn" xml:space="preserve"><value>{0} tarihinde eşleştirildi</value></data>
+  <data name="Sync_InboxRow" xml:space="preserve"><value>"{0}" cihazından</value></data>
+  <data name="Sync_InboxDetail" xml:space="preserve"><value>{0} · alınma {1}</value></data>
+  <data name="Sync_AddressInvalid" xml:space="preserve"><value>Adresi diğer cihazın gösterdiği gibi girin, örneğin 192.168.1.20:50123.</value></data>
+  <data name="Sync_Paired" xml:space="preserve"><value>"{0}" ile eşleştirildi.</value></data>
+  <data name="Sync_PairDeclinedHere" xml:space="preserve"><value>Eşleştirme iptal edildi: kodlar bu cihazda onaylanmadı.</value></data>
+  <data name="Sync_PairDeclinedThere" xml:space="preserve"><value>Eşleştirme iptal edildi: kodlar diğer cihazda onaylanmadı.</value></data>
+  <data name="Sync_Revoked" xml:space="preserve"><value>"{0}" ile eşleştirme kaldırıldı. O cihaz artık bağlanamaz.</value></data>
+  <data name="Sync_SentBytes" xml:space="preserve"><value>{0} gönderildi</value></data>
+  <data name="Sync_MetadataSent" xml:space="preserve"><value>Meta veri paketi "{0}" cihazına teslim edildi. Orada incelenmeyi bekliyor; hiçbir şey içe aktarılmadı.</value></data>
+  <data name="Sync_ReceiveProgress" xml:space="preserve"><value>Alınıyor: {1} dosyadan {0}, {3} içinden {2} ({4})</value></data>
+  <data name="Sync_FileStatePending" xml:space="preserve"><value>bekliyor</value></data>
+  <data name="Sync_FileStateTransferring" xml:space="preserve"><value>alınıyor</value></data>
+  <data name="Sync_FileStateReceived" xml:space="preserve"><value>alındı, doğrulanıyor</value></data>
+  <data name="Sync_FileStateVerified" xml:space="preserve"><value>doğrulandı</value></data>
+  <data name="Sync_FileStateFinalized" xml:space="preserve"><value>kaydedildi</value></data>
+  <data name="Sync_FileStateRegistered" xml:space="preserve"><value>kitaplığa eklendi</value></data>
+  <data name="Sync_FileStateFailed" xml:space="preserve"><value>başarısız</value></data>
+  <data name="Sync_FileStateSkipped" xml:space="preserve"><value>atlandı</value></data>
+  <data name="Sync_OfferFrom" xml:space="preserve"><value>"{0}" cihazından (anahtar {1})</value></data>
+  <data name="Sync_OfferFiles" xml:space="preserve"><value>{0} dosya, toplam {1}</value></data>
+  <data name="Sync_OfferMore" xml:space="preserve"><value>… ve {0} tane daha</value></data>
+  <data name="Sync_OfferCollisions" xml:space="preserve"><value>Bu klasörde {0} dosya adı zaten var: o dosyalar korunur, gelenler yeni bir ad alır.</value></data>
+  <data name="Sync_OfferFreeSpace" xml:space="preserve"><value>O sürücüdeki boş alan: {0}</value></data>
+  <data name="Sync_OfferFreeSpaceUnknown" xml:space="preserve"><value>O sürücünün boş alanı okunamadı.</value></data>
+  <data name="Sync_OfferResume" xml:space="preserve"><value>Bu aktarım daha önce yarıda kaldı; doğrulanmış dosyalar yeniden gönderilmez.</value></data>
+  <data name="Sync_OfferPolicy" xml:space="preserve"><value>Her dosya klasörde görünmeden önce SHA-256 ile denetlenir. İptal etmek, aktarımın devam ettirilebilmesi veya silinebilmesi için yarım verileri gizli bir hazırlık klasöründe tutar.</value></data>
+  <data name="Sync_Hashing" xml:space="preserve"><value>Dosyalar denetleniyor: {1} dosyadan {0}</value></data>
+  <data name="Sync_PlanFiles" xml:space="preserve"><value>{0} dosya, toplam {1}, az önce denetlendi ve özetlendi.</value></data>
+  <data name="Sync_PlanTo" xml:space="preserve"><value>Alıcı: {0}</value></data>
+  <data name="Sync_NoPeer" xml:space="preserve"><value>(eşleştirilmiş bir cihaz seçin)</value></data>
+  <data name="Sync_PlanExcluded" xml:space="preserve"><value>{0} öğe dışarıda bırakıldı: {1}</value></data>
+  <data name="Sync_Exclusion_notfound" xml:space="preserve"><value>artık kitaplıkta değil</value></data>
+  <data name="Sync_Exclusion_metadataonly" xml:space="preserve"><value>yalnızca meta veri, dosya bu bilgisayarda değil</value></data>
+  <data name="Sync_Exclusion_missing" xml:space="preserve"><value>dosya kayıp</value></data>
+  <data name="Sync_Exclusion_offline" xml:space="preserve"><value>sürücü bağlı değil</value></data>
+  <data name="Sync_Exclusion_linkorplaceholder" xml:space="preserve"><value>bir bağlantı veya bulut yer tutucusu (okunmadı)</value></data>
+  <data name="Sync_Exclusion_unreadable" xml:space="preserve"><value>dosya okunamıyor</value></data>
+  <data name="Sync_PlanPolicy" xml:space="preserve"><value>Alıcı kullanıcı bu listeyi görür, klasörü seçer ve onaylamalıdır. Her dosya orada SHA-256 ile doğrulanır.</value></data>
+  <data name="Sync_PlanCancel" xml:space="preserve"><value>İptal etmek aktarımı durdurur; daha sonra devam ettirilebilir. Hiçbir bilgisayarda hiçbir şey silinmez.</value></data>
+  <data name="Sync_SendProgress" xml:space="preserve"><value>Gönderiliyor: {1} dosyadan {0}, {3} içinden {2}</value></data>
+  <data name="Sync_TransferDone" xml:space="preserve"><value>Aktarım bitti: {0} dosya doğrulandı, {1} başarısız ({2}).</value></data>
+  <data name="Sync_TransferStatePlanned" xml:space="preserve"><value>planlandı</value></data>
+  <data name="Sync_TransferStateAwaitingApproval" xml:space="preserve"><value>onay bekliyor</value></data>
+  <data name="Sync_TransferStateApproved" xml:space="preserve"><value>onaylandı</value></data>
+  <data name="Sync_TransferStateTransferring" xml:space="preserve"><value>aktarılıyor</value></data>
+  <data name="Sync_TransferStateCompleted" xml:space="preserve"><value>tamamlandı ve doğrulandı</value></data>
+  <data name="Sync_TransferStateFailed" xml:space="preserve"><value>hatalarla bitti</value></data>
+  <data name="Sync_TransferStateCancelled" xml:space="preserve"><value>reddedildi veya iptal edildi</value></data>
+  <data name="Sync_TransferStateInterrupted" xml:space="preserve"><value>yarıda kaldı — devam ettirilebilir</value></data>
+  <data name="Sync_TransferOut" xml:space="preserve"><value>"{0}" cihazına: {1} dosya, {2}</value></data>
+  <data name="Sync_TransferIn" xml:space="preserve"><value>"{0}" cihazından: {1} dosya, {2}</value></data>
+  <data name="Sync_Cancelled" xml:space="preserve"><value>İptal edildi. Tamamlanmamış hiçbir şey uygulanmadı.</value></data>
+  <data name="Sync_PackageRefused" xml:space="preserve"><value>Paket reddedildi ve hiçbir şey değiştirilmedi: {0}</value></data>
+  <data name="Sync_AuthFailed" xml:space="preserve"><value>Diğer cihazın kimliği doğrulanamadı (eşleştirilmemiş, eşleştirme kaldırılmış veya o adreste başka bir cihaz yanıt vermiş).</value></data>
+  <data name="Sync_ProgressSelecting" xml:space="preserve"><value>Öğeler seçiliyor: {0}</value></data>
+  <data name="Sync_ProgressWriting" xml:space="preserve"><value>Yazılıyor: {1} içinden {0}</value></data>
+  <data name="Sync_ProgressVerifying" xml:space="preserve"><value>Yazılan paket doğrulanıyor ({1} kayıt)…</value></data>
+  <data name="Sync_ProgressCopying" xml:space="preserve"><value>Paket inceleme için kopyalanıyor… {0}</value></data>
+  <data name="Sync_ProgressAnalyzing" xml:space="preserve"><value>Çözümleniyor: {1} içinden {0}</value></data>
+  <data name="Sync_ProgressApplying" xml:space="preserve"><value>Uygulanıyor: {1} içinden {0}</value></data>
+  <data name="Sync_ResetTitle" xml:space="preserve"><value>Yeni cihaz kimliği oluşturulsun mu?</value></data>
+  <data name="Sync_ResetText" xml:space="preserve"><value>Bu kurulum yeni bir cihaz gibi davranacak: tüm eşleştirmeler ve LAN anahtarı kaldırılır, yeniden yapılmaları gerekir. Kataloğunuz ve dosyalarınız değişmez.</value></data>
+  <data name="Sync_ResetPrimary" xml:space="preserve"><value>Yeni kimlik oluştur</value></data>
+  <data name="Sync_PackageType" xml:space="preserve"><value>ArchiveX meta veri paketi</value></data>
+  <data name="Sync_ApplyTitle" xml:space="preserve"><value>Bu içe aktarma uygulansın mı?</value></data>
+  <data name="Sync_ApplyText" xml:space="preserve"><value>İncelediğiniz değişiklikler ve kararlar bu kitaplığa parti parti yazılır. Dosyalar kopyalanmaz veya değiştirilmez. Bir kesinti devam ettirilebilir.</value></data>
+  <data name="Sync_ApplyPrimary" xml:space="preserve"><value>Uygula</value></data>
+  <data name="Sync_RevokeTitle" xml:space="preserve"><value>Bu eşleştirme kaldırılsın mı?</value></data>
+  <data name="Sync_RevokeText" xml:space="preserve"><value>"{0}" artık bu bilgisayara bağlanamayacak ve bu bilgisayar ona göndermeyi reddedecek. Daha sonra yeniden eşleştirebilirsiniz.</value></data>
+  <data name="Sync_RevokePrimary" xml:space="preserve"><value>Eşleştirmeyi kaldır</value></data>
+  <data name="Sync_PairPromptTitle" xml:space="preserve"><value>Eşleştirme kodunu karşılaştırın</value></data>
+  <data name="Sync_PairPromptText" xml:space="preserve"><value>"{0}" ile eşleştiriliyor. Her iki cihazda da aynı kod görünmelidir:</value></data>
+  <data name="Sync_PairPromptKey" xml:space="preserve"><value>Diğer cihazın anahtar parmak izi: {0}</value></data>
+  <data name="Sync_PairPromptHelp" xml:space="preserve"><value>Yalnızca kodlar aynıysa onaylayın. Farklı bir kod araya başka bir cihazın girmiş olabileceği anlamına gelir: "Kodlar farklı"yı seçin.</value></data>
+  <data name="Sync_PairPromptMatch" xml:space="preserve"><value>Kodlar aynı</value></data>
+  <data name="Sync_PairPromptDiffer" xml:space="preserve"><value>Kodlar farklı</value></data>
+  <data name="Sync_OfferTitle" xml:space="preserve"><value>Dosyalar alınsın mı?</value></data>
+  <data name="Sync_OfferResumeTitle" xml:space="preserve"><value>Dosya almaya devam edilsin mi?</value></data>
+  <data name="Sync_OfferNoDestination" xml:space="preserve"><value>Dosyaların kaydedileceği klasörü seçin.</value></data>
+  <data name="Sync_OfferDestination" xml:space="preserve"><value>Kayıt yeri: {0}</value></data>
+  <data name="Sync_OfferChooseFolder" xml:space="preserve"><value>Klasör seç…</value></data>
+  <data name="Sync_OfferReceive" xml:space="preserve"><value>Al</value></data>
+  <data name="Sync_OfferDecline" xml:space="preserve"><value>Reddet</value></data>
+  <data name="Sync_SendTitle" xml:space="preserve"><value>Bu dosyalar gönderilsin mi?</value></data>
+  <data name="Sync_SendPrimary" xml:space="preserve"><value>Gönder</value></data>
+  <data name="Sync_DiscardTransferTitle" xml:space="preserve"><value>Yarım dosyalar silinsin mi?</value></data>
+  <data name="Sync_DiscardTransferText" xml:space="preserve"><value>Yarıda kalan bu aktarımın doğrulanmamış yarım verileri gizli hazırlık klasöründen silinir. Zaten doğrulanıp kaydedilmiş dosyalar korunur.</value></data>
+  <data name="Sync_DiscardTransferPrimary" xml:space="preserve"><value>Sil</value></data>
 </root>

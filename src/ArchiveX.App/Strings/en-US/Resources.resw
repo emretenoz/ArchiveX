@@ -1609,4 +1609,258 @@
   <data name="Automation_UpButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Move up (higher rules win conflicts)</value></data>
   <data name="Automation_DownButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Move down</value></data>
   <data name="Automation_WatchStarting" xml:space="preserve"><value>Watching is on. Eligible folders are added within a few seconds (reopen the page to see them).</value></data>
+  <data name="Nav_DeviceSync.Content" xml:space="preserve"><value>Devices &amp; sync</value></data>
+  <data name="Sync_Title.Text" xml:space="preserve"><value>Devices and sync</value></data>
+  <data name="Sync_Subtitle.Text" xml:space="preserve"><value>Move catalog metadata between your own Windows PCs without any cloud service, and copy selected files to a paired PC on your local network. Nothing happens automatically: every export, import and transfer is started, previewed and approved by you.</value></data>
+  <data name="Sync_CancelButton.Content" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Sync_DeviceHeader.Text" xml:space="preserve"><value>This device</value></data>
+  <data name="Sync_DeviceHelp.Text" xml:space="preserve"><value>A random identity of this ArchiveX installation. It is not derived from your hardware and is never sent anywhere except inside packages you export and to devices you pair.</value></data>
+  <data name="Sync_IdentityBlockedBar.Title" xml:space="preserve"><value>Device identity needs to be renewed</value></data>
+  <data name="Sync_RenewIdentityButton.Content" xml:space="preserve"><value>Create new identity</value></data>
+  <data name="Sync_DeviceLabelBox.Header" xml:space="preserve"><value>Device name shown to other devices</value></data>
+  <data name="Sync_SaveLabelButton.Content" xml:space="preserve"><value>Save name</value></data>
+  <data name="Sync_DeviceIdLabel.Text" xml:space="preserve"><value>Device ID: </value></data>
+  <data name="Sync_KeyPinLabel.Text" xml:space="preserve"><value>LAN key fingerprint: </value></data>
+  <data name="Sync_ResetIdentityButton.Content" xml:space="preserve"><value>Create a new device identity…</value></data>
+  <data name="Sync_ExportHeader.Text" xml:space="preserve"><value>Export metadata to a file</value></data>
+  <data name="Sync_ExportHelp.Text" xml:space="preserve"><value>Writes names, tags, collections and the other choices below into one .axmeta file that you can carry to another PC. No file of your library is copied, opened or changed.</value></data>
+  <data name="Sync_ScopeBox.Header" xml:space="preserve"><value>What to export</value></data>
+  <data name="Sync_IncludeLabel.Text" xml:space="preserve"><value>Include</value></data>
+  <data name="Sync_IncludeDescriptions.Content" xml:space="preserve"><value>Descriptions</value></data>
+  <data name="Sync_IncludeFavorites.Content" xml:space="preserve"><value>Favorites</value></data>
+  <data name="Sync_IncludeTags.Content" xml:space="preserve"><value>Tags and their colors</value></data>
+  <data name="Sync_IncludeCollections.Content" xml:space="preserve"><value>Collections and memberships</value></data>
+  <data name="Sync_IncludeSmart.Content" xml:space="preserve"><value>Smart collections (saved searches)</value></data>
+  <data name="Sync_IncludeLocations.Content" xml:space="preserve"><value>Folder-relative file locations</value></data>
+  <data name="Sync_IncludeFolderPaths.Content" xml:space="preserve"><value>Full folder paths (private)</value></data>
+  <data name="Sync_IncludeTombstones.Content" xml:space="preserve"><value>Deletions (so they can be offered on the other PC)</value></data>
+  <data name="Sync_IncludeMedia.Content" xml:space="preserve"><value>Media facts (camera, size, duration, tags)</value></data>
+  <data name="Sync_IncludeMediaLocation.Content" xml:space="preserve"><value>Photo locations (GPS, private)</value></data>
+  <data name="Sync_IncludeContentText.Content" xml:space="preserve"><value>Extracted document text (private)</value></data>
+  <data name="Sync_ExcludeUnavailable.Content" xml:space="preserve"><value>Leave out items whose files are not available</value></data>
+  <data name="Sync_ExcludeExtensionsBox.Header" xml:space="preserve"><value>Leave out file types</value></data>
+  <data name="Sync_ExcludeExtensionsBox.PlaceholderText" xml:space="preserve"><value>for example tmp, iso</value></data>
+  <data name="Sync_PreviewExportButton.Content" xml:space="preserve"><value>Preview</value></data>
+  <data name="Sync_ExportButton.Content" xml:space="preserve"><value>Export…</value></data>
+  <data name="Sync_ImportHeader.Text" xml:space="preserve"><value>Import metadata from a file</value></data>
+  <data name="Sync_ImportHelp.Text" xml:space="preserve"><value>Reads an .axmeta file, checks it completely and shows every change and conflict. Nothing in this library changes until you resolve the conflicts and apply. Files are never copied, and folders of the other PC are never scanned.</value></data>
+  <data name="Sync_OpenPackageButton.Content" xml:space="preserve"><value>Open package…</value></data>
+  <data name="Sync_OpenImportButton.Content" xml:space="preserve"><value>Continue selected import</value></data>
+  <data name="Sync_ImportsList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Recent imports</value></data>
+  <data name="Sync_MappingHeader.Text" xml:space="preserve"><value>Folders of the other device</value></data>
+  <data name="Sync_MappingHelp.Text" xml:space="preserve"><value>If the same files are in a folder registered here, choose it: items are then matched by their path in that folder instead of being added as metadata-only entries. Only paths already in this catalog are looked up; nothing is scanned.</value></data>
+  <data name="Sync_CreateUnmatched.Content" xml:space="preserve"><value>Add items without a match here as metadata-only entries</value></data>
+  <data name="Sync_MatchByContent.Content" xml:space="preserve"><value>Match items with an identical SHA-256 content hash</value></data>
+  <data name="Sync_ApplyDeletions.Content" xml:space="preserve"><value>Apply deletions made on the other device where nothing changed here (items go to the Trash)</value></data>
+  <data name="Sync_ReanalyzeButton.Content" xml:space="preserve"><value>Analyse again with these choices</value></data>
+  <data name="Sync_ConflictsHeader.Text" xml:space="preserve"><value>Conflicts</value></data>
+  <data name="Sync_KindBox.Header" xml:space="preserve"><value>Show</value></data>
+  <data name="Sync_ConflictList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Conflicts</value></data>
+  <data name="Sync_LocalValueLabel.Text" xml:space="preserve"><value>On this device</value></data>
+  <data name="Sync_IncomingValueLabel.Text" xml:space="preserve"><value>In the package</value></data>
+  <data name="Sync_MoreConflictsButton.Content" xml:space="preserve"><value>Show more</value></data>
+  <data name="Sync_ResolveSelectedLabel.Text" xml:space="preserve"><value>For the selected conflict</value></data>
+  <data name="Sync_KeepLocalButton.Content" xml:space="preserve"><value>Keep this device's value</value></data>
+  <data name="Sync_AcceptIncomingButton.Content" xml:space="preserve"><value>Use the incoming value</value></data>
+  <data name="Sync_MergeButton.Content" xml:space="preserve"><value>Keep both (tags and collections)</value></data>
+  <data name="Sync_SkipButton.Content" xml:space="preserve"><value>Skip for now</value></data>
+  <data name="Sync_ResolveAllLabel.Text" xml:space="preserve"><value>For every conflict shown</value></data>
+  <data name="Sync_KeepLocalAllButton.Content" xml:space="preserve"><value>Keep all of this device's values</value></data>
+  <data name="Sync_AcceptIncomingAllButton.Content" xml:space="preserve"><value>Use all incoming values</value></data>
+  <data name="Sync_MergeAllButton.Content" xml:space="preserve"><value>Keep both where possible</value></data>
+  <data name="Sync_ApplyButton.Content" xml:space="preserve"><value>Apply import</value></data>
+  <data name="Sync_DiscardButton.Content" xml:space="preserve"><value>Discard</value></data>
+  <data name="Sync_LanHeader.Text" xml:space="preserve"><value>LAN transfer</value></data>
+  <data name="Sync_LanHelp.Text" xml:space="preserve"><value>Off by default. While it is off ArchiveX opens no network port. When it is on, nothing listens until you start receiving; a receiving session ends by itself. Connections are encrypted (TLS) and only paired devices are accepted. Windows may ask whether ArchiveX may use the network.</value></data>
+  <data name="Sync_LanToggle.Header" xml:space="preserve"><value>Allow LAN transfer</value></data>
+  <data name="Sync_LanToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Allow LAN transfer</value></data>
+  <data name="Sync_ReceiveHeader.Text" xml:space="preserve"><value>Receive</value></data>
+  <data name="Sync_AllowPairing.Content" xml:space="preserve"><value>Accept pairing requests</value></data>
+  <data name="Sync_LoopbackOnly.Content" xml:space="preserve"><value>This PC only (loopback, for tests)</value></data>
+  <data name="Sync_MinutesBox.Header" xml:space="preserve"><value>Minutes</value></data>
+  <data name="Sync_StartReceivingButton.Content" xml:space="preserve"><value>Start receiving</value></data>
+  <data name="Sync_StopReceivingButton.Content" xml:space="preserve"><value>Stop receiving</value></data>
+  <data name="Sync_PairHeader.Text" xml:space="preserve"><value>Pair with a device</value></data>
+  <data name="Sync_AddressBox.Header" xml:space="preserve"><value>Address shown on the other device</value></data>
+  <data name="Sync_AddressBox.PlaceholderText" xml:space="preserve"><value>192.168.1.20:50123</value></data>
+  <data name="Sync_PairButton.Content" xml:space="preserve"><value>Pair…</value></data>
+  <data name="Sync_PairedHeader.Text" xml:space="preserve"><value>Paired devices</value></data>
+  <data name="Sync_NoPeers.Text" xml:space="preserve"><value>No device is paired.</value></data>
+  <data name="Sync_PeersList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Paired devices</value></data>
+  <data name="Sync_SendMetadataButton.Content" xml:space="preserve"><value>Send a metadata package…</value></data>
+  <data name="Sync_RevokeButton.Content" xml:space="preserve"><value>Remove pairing…</value></data>
+  <data name="Sync_InboxHeader.Text" xml:space="preserve"><value>Received metadata packages (not imported yet)</value></data>
+  <data name="Sync_InboxList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Received metadata packages</value></data>
+  <data name="Sync_ReviewInboxButton.Content" xml:space="preserve"><value>Review and import…</value></data>
+  <data name="Sync_RemoveInboxButton.Content" xml:space="preserve"><value>Remove</value></data>
+  <data name="Sync_TransferHeader.Text" xml:space="preserve"><value>Transfer files to a paired device</value></data>
+  <data name="Sync_TransferHelp.Text" xml:space="preserve"><value>Copies the actual files (not just metadata). You review the plan before anything is sent, and the receiving user approves it and chooses the folder. Every file is verified with SHA-256; an interrupted transfer can be resumed. Your files are never deleted or moved.</value></data>
+  <data name="Sync_TransferScopeBox.Header" xml:space="preserve"><value>Files to send</value></data>
+  <data name="Sync_PlanButton.Content" xml:space="preserve"><value>Prepare transfer plan</value></data>
+  <data name="Sync_SendFilesButton.Content" xml:space="preserve"><value>Send files…</value></data>
+  <data name="Sync_TransfersHeader.Text" xml:space="preserve"><value>Transfers</value></data>
+  <data name="Sync_TransfersList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Transfers</value></data>
+  <data name="Sync_ResumeTransferButton.Content" xml:space="preserve"><value>Resume</value></data>
+  <data name="Sync_DiscardTransferButton.Content" xml:space="preserve"><value>Discard partial files…</value></data>
+  <data name="Sync_IdentityValid" xml:space="preserve"><value>This identity belongs to this installation.</value></data>
+  <data name="Sync_IdentityCopied" xml:space="preserve"><value>This data folder appears to have been copied from another PC or Windows account. Export, import and LAN transfer stay blocked until you create a new identity, so two installations never act as one device.</value></data>
+  <data name="Sync_IdentityDamaged" xml:space="preserve"><value>The device identity file is damaged. Create a new identity (your catalog is not affected).</value></data>
+  <data name="Sync_ScopeAll" xml:space="preserve"><value>The whole catalog</value></data>
+  <data name="Sync_ScopeFavorites" xml:space="preserve"><value>Favorites</value></data>
+  <data name="Sync_ScopeCollection" xml:space="preserve"><value>Collection: {0}</value></data>
+  <data name="Sync_ScopeTag" xml:space="preserve"><value>Tag: {0}</value></data>
+  <data name="Sync_LabelSaved" xml:space="preserve"><value>The device name was saved.</value></data>
+  <data name="Sync_IdentityRenewed" xml:space="preserve"><value>A new device identity was created. Pair your devices again.</value></data>
+  <data name="Sync_PreviewItems" xml:space="preserve"><value>{0} item(s) will be exported.</value></data>
+  <data name="Sync_PreviewExcluded" xml:space="preserve"><value>{0} item(s) of the catalog are left out by the scope and exclusions.</value></data>
+  <data name="Sync_PreviewDefinitions" xml:space="preserve"><value>Definitions: {0} tag(s), {1} collection(s), {2} folder(s).</value></data>
+  <data name="Sync_PreviewTombstones" xml:space="preserve"><value>{0} deletion record(s).</value></data>
+  <data name="Sync_PreviewContentText" xml:space="preserve"><value>Private: extracted text of {0} item(s) is included.</value></data>
+  <data name="Sync_PreviewGps" xml:space="preserve"><value>Private: photo locations of {0} item(s) are included.</value></data>
+  <data name="Sync_PreviewFolderPaths" xml:space="preserve"><value>Private: full folder paths of this PC are included.</value></data>
+  <data name="Sync_PreviewSmartDependencies" xml:space="preserve"><value>Tags and collections that smart collections refer to are added as definitions (their items are not).</value></data>
+  <data name="Sync_PreviewAncestors" xml:space="preserve"><value>Parent collections are added as definitions so the hierarchy stays intact.</value></data>
+  <data name="Sync_PreviewNoFiles" xml:space="preserve"><value>No file is copied: the package contains metadata only.</value></data>
+  <data name="Sync_ExportDone" xml:space="preserve"><value>Exported {0} item(s) ({1}) to {2}. The package was read back and verified.</value></data>
+  <data name="Sync_ReviewTitle" xml:space="preserve"><value>Package from "{0}", created {1}, {2} item(s)</value></data>
+  <data name="Sync_ReviewPartial" xml:space="preserve"><value>This is a partial export: items missing from it are not treated as deleted.</value></data>
+  <data name="Sync_ReviewNewerMinor" xml:space="preserve"><value>Written by a newer ArchiveX; information this version does not know is skipped.</value></data>
+  <data name="Sync_ReviewMatched" xml:space="preserve"><value>Matched here: {0} item(s) ({1} by folder path, {2} by content hash).</value></data>
+  <data name="Sync_ReviewChanges" xml:space="preserve"><value>{0} item(s) change, {1} are already identical, {2} are older than what was imported before (left as they are).</value></data>
+  <data name="Sync_ReviewNew" xml:space="preserve"><value>New here: {0} item(s), {1} tag(s), {2} collection(s).</value></data>
+  <data name="Sync_ReviewMetadataOnly" xml:space="preserve"><value>New items are metadata-only: their files stay on the other device until you transfer them.</value></data>
+  <data name="Sync_ReviewFields" xml:space="preserve"><value>Safe automatic decisions: {0} value(s) taken from the package, {1} kept from this device, {2} merged.</value></data>
+  <data name="Sync_ReviewDeletionsApplied" xml:space="preserve"><value>{0} deletion(s) made on the other device will be applied (items go to the Trash).</value></data>
+  <data name="Sync_ReviewDeletionsOffered" xml:space="preserve"><value>{0} deletion(s) made on the other device are not applied (switch on "Apply deletions" to apply them).</value></data>
+  <data name="Sync_ReviewInvalid" xml:space="preserve"><value>{0} record(s) cannot be used here and are left out (for example a collection whose parent was deleted here).</value></data>
+  <data name="Sync_NotMapped" xml:space="preserve"><value>Not mapped (do not match by path)</value></data>
+  <data name="Sync_ForeignFolder" xml:space="preserve"><value>{0} — {1} item(s)</value></data>
+  <data name="Sync_KindAll" xml:space="preserve"><value>All conflicts</value></data>
+  <data name="Sync_NoConflicts" xml:space="preserve"><value>No conflicts: every change can be applied safely.</value></data>
+  <data name="Sync_ConflictSummary" xml:space="preserve"><value>{0} conflict(s), {1} still need a decision. The import can be applied only when every conflict has one.</value></data>
+  <data name="Sync_FavoriteYes" xml:space="preserve"><value>Favorite</value></data>
+  <data name="Sync_FavoriteNo" xml:space="preserve"><value>Not a favorite</value></data>
+  <data name="Sync_ValueDeleted" xml:space="preserve"><value>(deleted)</value></data>
+  <data name="Sync_ValueEmpty" xml:space="preserve"><value>(empty)</value></data>
+  <data name="Sync_FieldName" xml:space="preserve"><value>Name</value></data>
+  <data name="Sync_FieldDescription" xml:space="preserve"><value>Description</value></data>
+  <data name="Sync_FieldFavorite" xml:space="preserve"><value>Favorite</value></data>
+  <data name="Sync_FieldTags" xml:space="preserve"><value>Tags</value></data>
+  <data name="Sync_FieldCollections" xml:space="preserve"><value>Collections</value></data>
+  <data name="Sync_FieldTagDefinition" xml:space="preserve"><value>Tag</value></data>
+  <data name="Sync_FieldCollectionDefinition" xml:space="preserve"><value>Collection</value></data>
+  <data name="Sync_FieldExistence" xml:space="preserve"><value>Deletion</value></data>
+  <data name="Sync_KindBothChanged" xml:space="preserve"><value>Changed on both devices</value></data>
+  <data name="Sync_KindNoCommonBase" xml:space="preserve"><value>Different, never synchronized before</value></data>
+  <data name="Sync_KindDeletedThereChangedHere" xml:space="preserve"><value>Deleted there, changed here</value></data>
+  <data name="Sync_KindDeletedHereChangedThere" xml:space="preserve"><value>Deleted here, changed there</value></data>
+  <data name="Sync_ResolutionUnresolved" xml:space="preserve"><value>Needs a decision</value></data>
+  <data name="Sync_ResolutionKeepLocal" xml:space="preserve"><value>Keep this device's value</value></data>
+  <data name="Sync_ResolutionAcceptIncoming" xml:space="preserve"><value>Use the incoming value</value></data>
+  <data name="Sync_ResolutionMerge" xml:space="preserve"><value>Keep both</value></data>
+  <data name="Sync_ResolutionSkip" xml:space="preserve"><value>Skipped (asked again next time)</value></data>
+  <data name="Sync_ImportDone" xml:space="preserve"><value>Import applied: {0} new, {1} updated, {2} conflict decision(s) applied, {3} record(s) changed after the review and were left alone.</value></data>
+  <data name="Sync_ImportRow" xml:space="preserve"><value>From "{0}", {1}</value></data>
+  <data name="Sync_ImportStateReview" xml:space="preserve"><value>Waiting for review</value></data>
+  <data name="Sync_ImportStateApplying" xml:space="preserve"><value>Applying</value></data>
+  <data name="Sync_ImportStateCompleted" xml:space="preserve"><value>Applied</value></data>
+  <data name="Sync_ImportStateCancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Sync_ImportStateFailed" xml:space="preserve"><value>Failed</value></data>
+  <data name="Sync_ImportStateInterrupted" xml:space="preserve"><value>Interrupted — can be resumed</value></data>
+  <data name="Sync_ImportStateDiscarded" xml:space="preserve"><value>Discarded</value></data>
+  <data name="Sync_LanDisabled" xml:space="preserve"><value>LAN transfer is off. No network port is open.</value></data>
+  <data name="Sync_LanIdle" xml:space="preserve"><value>LAN transfer is allowed. Nothing is listening.</value></data>
+  <data name="Sync_LanReceiving" xml:space="preserve"><value>Receiving: other devices can reach this PC until the session ends.</value></data>
+  <data name="Sync_SessionInfo" xml:space="preserve"><value>Address: {0} · until {1} · {2}. Keep this page open to answer requests.</value></data>
+  <data name="Sync_PairingOpen" xml:space="preserve"><value>pairing requests accepted</value></data>
+  <data name="Sync_PairingClosed" xml:space="preserve"><value>paired devices only</value></data>
+  <data name="Sync_PairedOn" xml:space="preserve"><value>paired on {0}</value></data>
+  <data name="Sync_InboxRow" xml:space="preserve"><value>From "{0}"</value></data>
+  <data name="Sync_InboxDetail" xml:space="preserve"><value>{0} · received {1}</value></data>
+  <data name="Sync_AddressInvalid" xml:space="preserve"><value>Enter the address exactly as the other device shows it, for example 192.168.1.20:50123.</value></data>
+  <data name="Sync_Paired" xml:space="preserve"><value>Paired with "{0}".</value></data>
+  <data name="Sync_PairDeclinedHere" xml:space="preserve"><value>Pairing cancelled: the codes were not confirmed on this device.</value></data>
+  <data name="Sync_PairDeclinedThere" xml:space="preserve"><value>Pairing cancelled: the codes were not confirmed on the other device.</value></data>
+  <data name="Sync_Revoked" xml:space="preserve"><value>The pairing with "{0}" was removed. That device can no longer connect.</value></data>
+  <data name="Sync_SentBytes" xml:space="preserve"><value>Sent {0}</value></data>
+  <data name="Sync_MetadataSent" xml:space="preserve"><value>The metadata package was delivered to "{0}". It waits there for review; nothing was imported.</value></data>
+  <data name="Sync_ReceiveProgress" xml:space="preserve"><value>Receiving: {0} of {1} file(s), {2} of {3} ({4})</value></data>
+  <data name="Sync_FileStatePending" xml:space="preserve"><value>waiting</value></data>
+  <data name="Sync_FileStateTransferring" xml:space="preserve"><value>receiving</value></data>
+  <data name="Sync_FileStateReceived" xml:space="preserve"><value>received, verifying</value></data>
+  <data name="Sync_FileStateVerified" xml:space="preserve"><value>verified</value></data>
+  <data name="Sync_FileStateFinalized" xml:space="preserve"><value>saved</value></data>
+  <data name="Sync_FileStateRegistered" xml:space="preserve"><value>added to the library</value></data>
+  <data name="Sync_FileStateFailed" xml:space="preserve"><value>failed</value></data>
+  <data name="Sync_FileStateSkipped" xml:space="preserve"><value>skipped</value></data>
+  <data name="Sync_OfferFrom" xml:space="preserve"><value>From "{0}" (key {1})</value></data>
+  <data name="Sync_OfferFiles" xml:space="preserve"><value>{0} file(s), {1} in total</value></data>
+  <data name="Sync_OfferMore" xml:space="preserve"><value>… and {0} more</value></data>
+  <data name="Sync_OfferCollisions" xml:space="preserve"><value>{0} file name(s) already exist in this folder: those files are kept and the received ones get a new name.</value></data>
+  <data name="Sync_OfferFreeSpace" xml:space="preserve"><value>Free space on that drive: {0}</value></data>
+  <data name="Sync_OfferFreeSpaceUnknown" xml:space="preserve"><value>The free space of that drive could not be read.</value></data>
+  <data name="Sync_OfferResume" xml:space="preserve"><value>This transfer was interrupted before; verified files are not sent again.</value></data>
+  <data name="Sync_OfferPolicy" xml:space="preserve"><value>Each file is checked with SHA-256 before it appears in the folder. Cancelling keeps partial data in a hidden staging folder so the transfer can be resumed or discarded.</value></data>
+  <data name="Sync_Hashing" xml:space="preserve"><value>Checking files: {0} of {1}</value></data>
+  <data name="Sync_PlanFiles" xml:space="preserve"><value>{0} file(s), {1} in total, checked and hashed just now.</value></data>
+  <data name="Sync_PlanTo" xml:space="preserve"><value>To: {0}</value></data>
+  <data name="Sync_NoPeer" xml:space="preserve"><value>(choose a paired device)</value></data>
+  <data name="Sync_PlanExcluded" xml:space="preserve"><value>{0} item(s) are left out: {1}</value></data>
+  <data name="Sync_Exclusion_notfound" xml:space="preserve"><value>no longer in the library</value></data>
+  <data name="Sync_Exclusion_metadataonly" xml:space="preserve"><value>metadata only, the file is not on this PC</value></data>
+  <data name="Sync_Exclusion_missing" xml:space="preserve"><value>the file is missing</value></data>
+  <data name="Sync_Exclusion_offline" xml:space="preserve"><value>the drive is not connected</value></data>
+  <data name="Sync_Exclusion_linkorplaceholder" xml:space="preserve"><value>a link or a cloud placeholder (not read)</value></data>
+  <data name="Sync_Exclusion_unreadable" xml:space="preserve"><value>the file cannot be read</value></data>
+  <data name="Sync_PlanPolicy" xml:space="preserve"><value>The receiving user sees this list, chooses the folder and must approve it. Every file is verified with SHA-256 there.</value></data>
+  <data name="Sync_PlanCancel" xml:space="preserve"><value>Cancelling stops the transfer; it can be resumed later. Nothing is deleted on either PC.</value></data>
+  <data name="Sync_SendProgress" xml:space="preserve"><value>Sending: {0} of {1} file(s), {2} of {3}</value></data>
+  <data name="Sync_TransferDone" xml:space="preserve"><value>Transfer finished: {0} file(s) verified, {1} failed ({2}).</value></data>
+  <data name="Sync_TransferStatePlanned" xml:space="preserve"><value>planned</value></data>
+  <data name="Sync_TransferStateAwaitingApproval" xml:space="preserve"><value>waiting for approval</value></data>
+  <data name="Sync_TransferStateApproved" xml:space="preserve"><value>approved</value></data>
+  <data name="Sync_TransferStateTransferring" xml:space="preserve"><value>transferring</value></data>
+  <data name="Sync_TransferStateCompleted" xml:space="preserve"><value>completed and verified</value></data>
+  <data name="Sync_TransferStateFailed" xml:space="preserve"><value>finished with errors</value></data>
+  <data name="Sync_TransferStateCancelled" xml:space="preserve"><value>declined or cancelled</value></data>
+  <data name="Sync_TransferStateInterrupted" xml:space="preserve"><value>interrupted — can be resumed</value></data>
+  <data name="Sync_TransferOut" xml:space="preserve"><value>To "{0}": {1} file(s), {2}</value></data>
+  <data name="Sync_TransferIn" xml:space="preserve"><value>From "{0}": {1} file(s), {2}</value></data>
+  <data name="Sync_Cancelled" xml:space="preserve"><value>Cancelled. Nothing incomplete was applied.</value></data>
+  <data name="Sync_PackageRefused" xml:space="preserve"><value>The package was refused and nothing was changed: {0}</value></data>
+  <data name="Sync_AuthFailed" xml:space="preserve"><value>The other device could not be authenticated (it is not paired, the pairing was removed, or another device answered at that address).</value></data>
+  <data name="Sync_ProgressSelecting" xml:space="preserve"><value>Selecting items: {0}</value></data>
+  <data name="Sync_ProgressWriting" xml:space="preserve"><value>Writing: {0} of {1}</value></data>
+  <data name="Sync_ProgressVerifying" xml:space="preserve"><value>Verifying the written package ({1} records)…</value></data>
+  <data name="Sync_ProgressCopying" xml:space="preserve"><value>Copying the package for review… {0}</value></data>
+  <data name="Sync_ProgressAnalyzing" xml:space="preserve"><value>Analysing: {0} of {1}</value></data>
+  <data name="Sync_ProgressApplying" xml:space="preserve"><value>Applying: {0} of {1}</value></data>
+  <data name="Sync_ResetTitle" xml:space="preserve"><value>Create a new device identity?</value></data>
+  <data name="Sync_ResetText" xml:space="preserve"><value>This installation will act as a new device: all pairings and the LAN key are removed and must be made again. Your catalog and files are not changed.</value></data>
+  <data name="Sync_ResetPrimary" xml:space="preserve"><value>Create new identity</value></data>
+  <data name="Sync_PackageType" xml:space="preserve"><value>ArchiveX metadata package</value></data>
+  <data name="Sync_ApplyTitle" xml:space="preserve"><value>Apply this import?</value></data>
+  <data name="Sync_ApplyText" xml:space="preserve"><value>The changes and decisions you reviewed are written to this library in batches. Files are not copied or changed. An interruption can be resumed.</value></data>
+  <data name="Sync_ApplyPrimary" xml:space="preserve"><value>Apply</value></data>
+  <data name="Sync_RevokeTitle" xml:space="preserve"><value>Remove this pairing?</value></data>
+  <data name="Sync_RevokeText" xml:space="preserve"><value>"{0}" will no longer be able to connect to this PC, and this PC will refuse to send to it. You can pair again later.</value></data>
+  <data name="Sync_RevokePrimary" xml:space="preserve"><value>Remove pairing</value></data>
+  <data name="Sync_PairPromptTitle" xml:space="preserve"><value>Compare the pairing code</value></data>
+  <data name="Sync_PairPromptText" xml:space="preserve"><value>Pairing with "{0}". The same code must be shown on both devices:</value></data>
+  <data name="Sync_PairPromptKey" xml:space="preserve"><value>Key fingerprint of the other device: {0}</value></data>
+  <data name="Sync_PairPromptHelp" xml:space="preserve"><value>Confirm only if the codes are identical. A different code means another device may be in between: choose "Codes differ".</value></data>
+  <data name="Sync_PairPromptMatch" xml:space="preserve"><value>Codes match</value></data>
+  <data name="Sync_PairPromptDiffer" xml:space="preserve"><value>Codes differ</value></data>
+  <data name="Sync_OfferTitle" xml:space="preserve"><value>Receive files?</value></data>
+  <data name="Sync_OfferResumeTitle" xml:space="preserve"><value>Resume receiving files?</value></data>
+  <data name="Sync_OfferNoDestination" xml:space="preserve"><value>Choose the folder the files are saved in.</value></data>
+  <data name="Sync_OfferDestination" xml:space="preserve"><value>Save in: {0}</value></data>
+  <data name="Sync_OfferChooseFolder" xml:space="preserve"><value>Choose folder…</value></data>
+  <data name="Sync_OfferReceive" xml:space="preserve"><value>Receive</value></data>
+  <data name="Sync_OfferDecline" xml:space="preserve"><value>Decline</value></data>
+  <data name="Sync_SendTitle" xml:space="preserve"><value>Send these files?</value></data>
+  <data name="Sync_SendPrimary" xml:space="preserve"><value>Send</value></data>
+  <data name="Sync_DiscardTransferTitle" xml:space="preserve"><value>Discard the partial files?</value></data>
+  <data name="Sync_DiscardTransferText" xml:space="preserve"><value>The unverified partial data of this interrupted transfer is deleted from the hidden staging folder. Files that were already verified and saved are kept.</value></data>
+  <data name="Sync_DiscardTransferPrimary" xml:space="preserve"><value>Discard</value></data>
 </root>
