@@ -75,6 +75,10 @@ public static class DependencyInjection
         // Phase 14: automation (rules, run journal, schedules) and folder watching (hints only)
         services.AddSingleton<Application.Automation.IAutomationStore, SqliteAutomationStore>();
         services.AddSingleton<Application.Automation.IDirectoryWatcherFactory, Storage.FileSystemDirectoryWatcherFactory>();
+
+        // Phase 16: device identity and the catalog side of sync (ADR-119, ADR-121)
+        services.AddSingleton<Application.Sync.IDeviceIdentityStore, Sync.DeviceIdentityStore>();
+        services.AddSingleton<Application.Sync.ISyncCatalog, SqliteSyncCatalog>();
         return services;
     }
 }

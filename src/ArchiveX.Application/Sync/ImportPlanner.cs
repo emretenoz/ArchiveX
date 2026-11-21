@@ -1,0 +1,966 @@
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace ArchiveX.Application.Sync;
+
+/// <summary>Counts of one analysis or apply (stored as the import's summary). Counts only: no names, paths or values.</summary>
+public sealed class ImportCounters
+{
+    public long TagsNew { get; set; }
+
+    public long TagsUpdated { get; set; }
+
+    public long TagsMatchedByName { get; set; }
+
+    public long TagsSame { get; set; }
+
+    public long CollectionsNew { get; set; }
+
+    public long CollectionsUpdated { get; set; }
+
+    public long CollectionsSame { get; set; }
+
+    public long ItemsMatched { get; set; }
+
+    public long ItemsMatchedByLocation { get; set; }
+
+    public long ItemsMatchedByContent { get; set; }
+
+    public long ItemsCreated { get; set; }
+
+    public long ItemsUpdated { get; set; }
+
+    public long ItemsSame { get; set; }
+
+    public long ItemsStale { get; set; }
+
+    public long ItemsUnmatchedSkipped { get; set; }
+
+    public long FieldsTakenIncoming { get; set; }
+
+    public long FieldsKeptLocal { get; set; }
+
+    public long FieldsMerged { get; set; }
+
+    public long Conflicts { get; set; }
+
+    public long ConflictsApplied { get; set; }
+
+    public long DeletionsOffered { get; set; }
+
+    public long DeletionsApplied { get; set; }
+
+    public long DeletedHereKept { get; set; }
+
+    public long Invalid { get; set; }
+
+    public long ChangedSinceReview { get; set; }
+
+    public long Placeholders { get; set; }
+
+    private static readonly JsonSerializerOptions Options = new() { DefaultIgnoreCondition = JsonIgnoreCondition.Never };
+
+    public string ToJson() => JsonSerializer.Serialize(this, Options);
+
+    public static ImportCounters FromJson(string? json)
+    {
+        if (string.IsNullOrEmpty(json))
+        {
+            return new ImportCounters();
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<ImportCounters>(json, Options) ?? new ImportCounters();
+        }
+        catch (JsonException)
+        {
+            return new ImportCounters();
+        }
+    }
+}
+
+public enum PlanMode
+{
+    /// <summary>Find changes and conflicts; nothing is written to the catalog.</summary>
+    Analyze = 0,
+
+    /// <summary>Apply with the stored resolutions; decisions are re-derived from the current catalog (one code path, ADR-121).</summary>
+    Apply = 1,
+}
+
+/// <summary>
+/// The deterministic import planner (ADR-121): the same package, catalog state and resolutions always give the same changes, in the
+/// same order. Analysis and apply run this same code; apply re-derives every decision from the current catalog, so a record changed
+/// after the review is reported ("changed since review") and left alone instead of being overwritten with a stale decision.
+/// </summary>
+public sealed class ImportPlanner
+{
+    private const int MaxDisplay = 500;
+
+    private readonly PortableManifest _manifest;
+    private readonly Guid _thisDevice;
+    private readonly ImportOptions _options;
+    private readonly LocalDefinitions _defs;
+    private readonly PlanMode _mode;
+    private readonly Dictionary<Guid, Guid> _tagMap = [];
+    private readonly HashSet<Guid> _tagUniverse = [];
+    private readonly HashSet<Guid> _collectionUniverse = [];
+    private readonly Dictionary<Guid, string> _incomingTagNames = [];
+    private readonly Dictionary<Guid, string> _collectionNames = [];
+    private readonly Dictionary<Guid, Guid?> _parents = [];
+
+    public ImportPlanner(PortableManifest manifest, Guid thisDevice, ImportOptions options, LocalDefinitions definitions, PlanMode mode)
+    {
+        _manifest = manifest ?? throw new ArgumentNullException(nameof(manifest));
+        _thisDevice = thisDevice;
+        _options = options ?? throw new ArgumentNullException(nameof(options));
+        _defs = definitions ?? throw new ArgumentNullException(nameof(definitions));
+        _mode = mode;
+        foreach (var c in definitions.Collections.Values)
+        {
+            _collectionNames[c.Id] = c.Name;
+            _parents[c.Id] = c.ParentId;
+        }
+    }
+
+    public ImportCounters Counters { get; private set; } = new();
+
+    /// <summary>Starts counting again (a resumed apply re-plans the definitions without counting them twice).</summary>
+    public void ResetCounters() => Counters = new ImportCounters();
+
+    public List<SyncConflict> NewConflicts { get; } = [];
+
+    /// <summary>Apply mode: the stored conflict (with its resolution) of a record field, or null when the analysis did not find one.</summary>
+    public Func<string, ConflictField, SyncConflict?> StoredConflict { get; set; } = (_, _) => null;
+
+    private bool Has(PortableCategories category) => _manifest.Categories.HasFlag(category);
+
+    // ------------------------------------------------------------------ tags
+    public void PlanTags(IReadOnlyList<PortableTag> tags, ImportBatch batch)
+    {
+        ArgumentNullException.ThrowIfNull(tags);
+        ArgumentNullException.ThrowIfNull(batch);
+        var claimed = new HashSet<Guid>();
+        foreach (var p in tags)
+        {
+            _incomingTagNames[p.Id] = p.Name;
+            Guid? localId = null;
+            if (_defs.Tags.ContainsKey(p.Id))
+            {
+                localId = p.Id;
+            }
+            else if (_defs.TagIdMap.TryGetValue(p.Id, out var mapped) && _defs.Tags.ContainsKey(mapped))
+            {
+                localId = mapped;
+            }
+            else if (_defs.TagsByNameKey.TryGetValue(p.Name.ToUpperInvariant(), out var byName) && !claimed.Contains(byName))
+            {
+                localId = byName;
+                batch.IdMaps.Add((IdMapKind.Tag, p.Id, byName));
+                Counters.TagsMatchedByName++;
+            }
+
+            if (localId is null)
+            {
+                var key = "t:" + p.Id.ToString("D");
+                if (_defs.Tombstones.TryGetValue(key, out var deletedValue))
+                {
+                    if (DeletedHash(deletedValue, TombstoneKind.Tag) == p.Hash || p.BaseHash is not null && DeletedHash(deletedValue, TombstoneKind.Tag) == p.BaseHash)
+                    {
+                        Counters.DeletedHereKept++;
+                        continue; // deleted here, unchanged there: stays deleted (not in the universe)
+                    }
+
+                    var resolution = Decide(new SyncConflict
+                    {
+                        RecordKey = key, Field = ConflictField.Existence, Kind = ConflictKind.DeletedHereChangedThere, Label = p.Name,
+                        LocalText = null, IncomingText = Display(p.Name + (p.Color is null ? string.Empty : " " + p.Color)), LocalHash = SyncHash.Null,
+                    });
+                    if (resolution != ConflictResolution.AcceptIncoming)
+                    {
+                        continue;
+                    }
+                }
+
+                if (_defs.TagsByNameKey.ContainsKey(p.Name.ToUpperInvariant()))
+                {
+                    Counters.Invalid++; // the name is taken by a tag already matched to another incoming tag
+                    continue;
+                }
+
+                batch.Tags.Add(new TagChange(p.Id, p.Name, p.Color, Create: true));
+                batch.ObjectBases.Add((key, p.Hash));
+                Counters.TagsNew++;
+                Map(p.Id, p.Id, claimed);
+                continue;
+            }
+
+            var local = _defs.Tags[localId.Value];
+            Map(p.Id, local.Id, claimed);
+            var objectKey = "t:" + local.Id.ToString("D");
+            var localBase = _defs.ObjectBases.GetValueOrDefault(objectKey);
+            var outcome = ThreeWay.Scalar(local.Hash, p.Hash, localBase?.Hash, p.BaseHash);
+            switch (outcome)
+            {
+                case FieldOutcome.Same:
+                    Counters.TagsSame++;
+                    batch.ObjectBases.Add((objectKey, p.Hash));
+                    break;
+                case FieldOutcome.KeepLocal:
+                    Counters.FieldsKeptLocal++;
+                    batch.ObjectBases.Add((objectKey, p.Hash));
+                    break;
+                case FieldOutcome.TakeIncoming:
+                    if (NameTakenByOtherTag(p.Name, local.Id))
+                    {
+                        Counters.Invalid++;
+                        break;
+                    }
+
+                    batch.Tags.Add(new TagChange(local.Id, p.Name, p.Color, Create: false));
+                    batch.ObjectBases.Add((objectKey, p.Hash));
+                    Counters.TagsUpdated++;
+                    Counters.FieldsTakenIncoming++;
+                    break;
+                default:
+                {
+                    var resolution = Decide(new SyncConflict
+                    {
+                        RecordKey = objectKey, Field = ConflictField.TagDefinition,
+                        Kind = localBase is null && p.BaseHash is null ? ConflictKind.NoCommonBase : ConflictKind.BothChanged,
+                        Label = local.Name, LocalText = Display(local.Name + (local.Color is null ? string.Empty : " " + local.Color)),
+                        IncomingText = Display(p.Name + (p.Color is null ? string.Empty : " " + p.Color)), LocalHash = local.Hash,
+                    });
+                    if (resolution == ConflictResolution.AcceptIncoming && !NameTakenByOtherTag(p.Name, local.Id))
+                    {
+                        batch.Tags.Add(new TagChange(local.Id, p.Name, p.Color, Create: false));
+                        Counters.TagsUpdated++;
+                    }
+
+                    if (resolution is ConflictResolution.AcceptIncoming or ConflictResolution.KeepLocal)
+                    {
+                        batch.ObjectBases.Add((objectKey, p.Hash));
+                    }
+
+                    break;
+                }
+            }
+        }
+    }
+
+    private void Map(Guid incoming, Guid local, HashSet<Guid> claimed)
+    {
+        _tagMap[incoming] = local;
+        _tagUniverse.Add(local);
+        claimed.Add(local);
+    }
+
+    private bool NameTakenByOtherTag(string name, Guid self) =>
+        _defs.TagsByNameKey.TryGetValue(name.ToUpperInvariant(), out var other) && other != self;
+
+    /// <summary>Incoming tag id → local id (after <see cref="PlanTags"/>); used to map smart filters.</summary>
+    public IReadOnlyDictionary<Guid, Guid> TagMap => _tagMap;
+
+    // ------------------------------------------------------------------ collections
+    public void PlanCollections(IReadOnlyList<PortableCollection> collections, Func<string, string?> normalizeFilter, ImportBatch batch)
+    {
+        ArgumentNullException.ThrowIfNull(collections);
+        ArgumentNullException.ThrowIfNull(normalizeFilter);
+        ArgumentNullException.ThrowIfNull(batch);
+        var present = new HashSet<Guid>(_defs.Collections.Keys);
+        foreach (var p in collections)
+        {
+            var key = "c:" + p.Id.ToString("D");
+            _collectionNames[p.Id] = p.Name;
+            string? filter = null;
+            if (p.IsSmart)
+            {
+                if (!Has(PortableCategories.SmartCollections))
+                {
+                    continue;
+                }
+
+                filter = normalizeFilter(p.Filter!);
+                if (filter is null)
+                {
+                    Counters.Invalid++;
+                    continue;
+                }
+            }
+
+            var incomingHash = SyncHash.Collection(p.ParentId, p.Name, p.Description, p.IsSmart, filter);
+            if (p.ParentId is { } parent && !present.Contains(parent))
+            {
+                Counters.Invalid++; // its parent is deleted here (and stays deleted) or could not be created
+                continue;
+            }
+
+            if (!_defs.Collections.TryGetValue(p.Id, out var local))
+            {
+                if (_defs.Tombstones.TryGetValue(key, out var deletedValue))
+                {
+                    var deletedHash = DeletedHash(deletedValue, TombstoneKind.Collection);
+                    if (deletedHash == incomingHash || deletedHash == p.Hash || (p.BaseHash is not null && deletedHash == p.BaseHash))
+                    {
+                        Counters.DeletedHereKept++;
+                        continue;
+                    }
+
+                    var resolution = Decide(new SyncConflict
+                    {
+                        RecordKey = key, Field = ConflictField.Existence, Kind = ConflictKind.DeletedHereChangedThere, Label = p.Name,
+                        IncomingText = Display(p.Name), LocalHash = SyncHash.Null,
+                    });
+                    if (resolution != ConflictResolution.AcceptIncoming)
+                    {
+                        continue;
+                    }
+                }
+
+                batch.Collections.Add(new CollectionChange(p.Id, p.ParentId, p.Name, p.Description, p.IsSmart, filter, Create: true));
+                batch.ObjectBases.Add((key, incomingHash));
+                present.Add(p.Id);
+                _parents[p.Id] = p.ParentId;
+                if (!p.IsSmart)
+                {
+                    _collectionUniverse.Add(p.Id);
+                }
+
+                Counters.CollectionsNew++;
+                continue;
+            }
+
+            if (!local.IsSmart && !p.IsSmart)
+            {
+                _collectionUniverse.Add(p.Id);
+            }
+
+            var localBase = _defs.ObjectBases.GetValueOrDefault(key);
+            var outcome = ThreeWay.Scalar(local.Hash, incomingHash, localBase?.Hash, p.BaseHash);
+            var change = new CollectionChange(p.Id, p.ParentId, p.Name, p.Description, p.IsSmart, filter, Create: false);
+            switch (outcome)
+            {
+                case FieldOutcome.Same:
+                    Counters.CollectionsSame++;
+                    batch.ObjectBases.Add((key, incomingHash));
+                    break;
+                case FieldOutcome.KeepLocal:
+                    Counters.FieldsKeptLocal++;
+                    batch.ObjectBases.Add((key, incomingHash));
+                    break;
+                case FieldOutcome.TakeIncoming:
+                    if (CanUpdate(local, change))
+                    {
+                        batch.Collections.Add(change);
+                        batch.ObjectBases.Add((key, incomingHash));
+                        _parents[p.Id] = p.ParentId;
+                        Counters.CollectionsUpdated++;
+                        Counters.FieldsTakenIncoming++;
+                    }
+                    else
+                    {
+                        Counters.Invalid++;
+                    }
+
+                    break;
+                default:
+                {
+                    var resolution = Decide(new SyncConflict
+                    {
+                        RecordKey = key, Field = ConflictField.CollectionDefinition,
+                        Kind = localBase is null && p.BaseHash is null ? ConflictKind.NoCommonBase : ConflictKind.BothChanged,
+                        Label = local.Name, LocalText = Display(DescribeCollection(local.Name, local.ParentId, local.Description)),
+                        IncomingText = Display(DescribeCollection(p.Name, p.ParentId, p.Description)), LocalHash = local.Hash,
+                    });
+                    if (resolution == ConflictResolution.AcceptIncoming)
+                    {
+                        if (CanUpdate(local, change))
+                        {
+                            batch.Collections.Add(change);
+                            _parents[p.Id] = p.ParentId;
+                            Counters.CollectionsUpdated++;
+                        }
+                        else
+                        {
+                            Counters.Invalid++;
+                        }
+                    }
+
+                    if (resolution is ConflictResolution.AcceptIncoming or ConflictResolution.KeepLocal)
+                    {
+                        batch.ObjectBases.Add((key, incomingHash));
+                    }
+
+                    break;
+                }
+            }
+        }
+    }
+
+    private string DescribeCollection(string name, Guid? parent, string? description) =>
+        (parent is { } p && _collectionNames.TryGetValue(p, out var parentName) ? parentName + " › " : string.Empty) + name
+        + (string.IsNullOrEmpty(description) ? string.Empty : " — " + description);
+
+    /// <summary>Kind changes (manual ↔ smart with members) and parent cycles are refused.</summary>
+    private bool CanUpdate(LocalCollection local, CollectionChange change)
+    {
+        if (local.IsSmart != change.IsSmart)
+        {
+            return false;
+        }
+
+        for (var current = change.ParentId; current is { } c; current = _parents.GetValueOrDefault(c))
+        {
+            if (c == local.Id)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // ------------------------------------------------------------------ items
+    public void PlanItems(IReadOnlyList<PortableItem> items, IReadOnlyDictionary<Guid, ItemMatch> matches, IReadOnlyDictionary<Guid, LocalItem> locals, ImportBatch batch)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(matches);
+        ArgumentNullException.ThrowIfNull(locals);
+        ArgumentNullException.ThrowIfNull(batch);
+        foreach (var p in items)
+        {
+            var match = matches.GetValueOrDefault(p.Id) ?? new ItemMatch(p.Id, null, ItemMatchKind.None, false);
+            if (match.LocalId is not { } localId || !locals.TryGetValue(localId, out var local))
+            {
+                PlanUnmatched(p, match, batch);
+                continue;
+            }
+
+            switch (match.Kind)
+            {
+                case ItemMatchKind.MappedLocation:
+                    Counters.ItemsMatchedByLocation++;
+                    batch.IdMaps.Add((IdMapKind.Item, p.Id, local.Id));
+                    break;
+                case ItemMatchKind.ContentHash:
+                    Counters.ItemsMatchedByContent++;
+                    batch.IdMaps.Add((IdMapKind.Item, p.Id, local.Id));
+                    break;
+                case ItemMatchKind.Alias:
+                    batch.IdMaps.Add((IdMapKind.Item, p.Id, local.Id));
+                    break;
+            }
+
+            Counters.ItemsMatched++;
+            if (local.Base is { } b && b.Origin == _manifest.OriginDeviceId && b.OriginSequence > _manifest.Sequence)
+            {
+                Counters.ItemsStale++; // an older package than one already imported from that device
+                continue;
+            }
+
+            PlanFields(p, local, batch);
+        }
+    }
+
+    private void PlanUnmatched(PortableItem p, ItemMatch match, ImportBatch batch)
+    {
+        if (match.DeletedHere)
+        {
+            var resolution = Decide(new SyncConflict
+            {
+                RecordKey = "i:" + p.Id.ToString("D"), Field = ConflictField.Existence, Kind = ConflictKind.DeletedHereChangedThere,
+                Label = p.Name, IncomingText = Display(p.Name), LocalHash = SyncHash.Null,
+            });
+            if (resolution != ConflictResolution.AcceptIncoming)
+            {
+                return;
+            }
+        }
+        else if (!_options.CreateUnmatched)
+        {
+            Counters.ItemsUnmatchedSkipped++;
+            return;
+        }
+
+        var tags = Has(PortableCategories.Tags) ? MapTags(p.Tags) : new HashSet<Guid>();
+        var collections = Has(PortableCategories.Collections) ? InCollectionUniverse(p.Collections) : new HashSet<Guid>();
+        batch.Items.Add(new ItemChange
+        {
+            LocalId = p.Id,
+            CreateFrom = p,
+            Tags = tags,
+            Collections = collections,
+            ForeignLocations = Has(PortableCategories.Locations) ? p.Locations : [],
+            Media = p.Media,
+            ContentText = p.ContentText,
+            NewBase = new LocalItemBase(_manifest.OriginDeviceId, _manifest.Sequence, SyncHash.Text(p.Name),
+                Has(PortableCategories.Descriptions) ? SyncHash.Text(p.Description) : null,
+                Has(PortableCategories.Favorites) ? p.Favorite : null,
+                Has(PortableCategories.Tags) ? tags : null,
+                Has(PortableCategories.Collections) ? collections : null) { Seen = MergeSeen(null, p.Base?.Seen) },
+        });
+        Counters.ItemsCreated++;
+        Counters.Placeholders++;
+    }
+
+    private void PlanFields(PortableItem p, LocalItem local, ImportBatch batch)
+    {
+        var key = "i:" + local.Id.ToString("D");
+        var lb = local.Base;
+        var ib = p.Base;
+        var hints = new AgreementHints(
+            IncomingBaseCameFromUs: ib is not null && ib.Origin == _thisDevice,
+            LocalBaseCameFromExporter: lb is not null && lb.Origin == _manifest.OriginDeviceId,
+            WeIncorporatedIncomingBase: ib is not null && lb is not null && lb.Seen.TryGetValue(ib.Origin, out var weSaw) && weSaw >= ib.Sequence,
+            ExporterIncorporatedLocalBase: lb is not null && ib is not null && ib.Seen.TryGetValue(lb.Origin, out var theySaw) && theySaw >= lb.OriginSequence);
+        var changed = false;
+        string? name = null;
+        string? description = null;
+        var descriptionChanged = false;
+        bool? favorite = null;
+        IReadOnlySet<Guid>? tags = null;
+        IReadOnlySet<Guid>? collections = null;
+
+        // Bases after this import (incoming values unless a field is skipped or left unresolved).
+        var nameBase = lb?.NameHash;
+        var descBase = lb?.DescriptionHash;
+        var favBase = lb?.Favorite;
+        var tagBase = lb?.Tags;
+        var colBase = lb?.Collections;
+
+        // ---- name
+        {
+            var l = SyncHash.Text(local.Name);
+            var i = SyncHash.Text(p.Name);
+            var (take, setBase) = Resolve(ThreeWay.Scalar(l, i, lb?.NameHash, ib?.NameHash, hints), key, ConflictField.Name, lb?.NameHash is null && ib?.NameHash is null,
+                local.Name, local.Name, p.Name, l, canMerge: false, out _);
+            if (take)
+            {
+                name = p.Name;
+                changed = true;
+            }
+
+            if (setBase)
+            {
+                nameBase = i;
+            }
+        }
+
+        // ---- description
+        if (Has(PortableCategories.Descriptions))
+        {
+            var l = SyncHash.Text(local.Description);
+            var i = SyncHash.Text(p.Description);
+            var (take, setBase) = Resolve(ThreeWay.Scalar(l, i, lb?.DescriptionHash, ib?.DescriptionHash, hints), key, ConflictField.Description,
+                lb?.DescriptionHash is null && ib?.DescriptionHash is null, local.Name, local.Description, p.Description, l, canMerge: false, out _);
+            if (take)
+            {
+                description = p.Description;
+                descriptionChanged = true;
+                changed = true;
+            }
+
+            if (setBase)
+            {
+                descBase = i;
+            }
+        }
+
+        // ---- favorite
+        if (Has(PortableCategories.Favorites))
+        {
+            var l = local.Favorite ? "1" : "0";
+            var i = p.Favorite ? "1" : "0";
+            var (take, setBase) = Resolve(ThreeWay.Scalar(l, i, Fav(lb?.Favorite), Fav(ib?.Favorite), hints), key, ConflictField.Favorite,
+                lb?.Favorite is null && ib?.Favorite is null, local.Name, l, i, l, canMerge: false, out _);
+            if (take)
+            {
+                favorite = p.Favorite;
+                changed = true;
+            }
+
+            if (setBase)
+            {
+                favBase = p.Favorite;
+            }
+        }
+
+        // ---- tags (restricted to the tags the package defines)
+        if (Has(PortableCategories.Tags))
+        {
+            var result = PlanSet(key, ConflictField.Tags, local.Name, local.Tags, MapTags(p.Tags), lb?.Tags, ib?.Tags is null ? null : MapTags(ib.Tags),
+                lb is not null && lb.Origin == _manifest.OriginDeviceId, ib is not null && ib.Origin == _thisDevice, _tagUniverse, TagNameLocal, hints);
+            if (result.NewValue is not null)
+            {
+                tags = result.NewValue;
+                changed = true;
+            }
+
+            if (result.SetBase)
+            {
+                tagBase = WithBase(lb?.Tags, MapTags(p.Tags), _tagUniverse);
+            }
+        }
+
+        // ---- manual collection memberships
+        if (Has(PortableCategories.Collections))
+        {
+            var incoming = InCollectionUniverse(p.Collections);
+            var result = PlanSet(key, ConflictField.Collections, local.Name, local.Collections, incoming, lb?.Collections,
+                ib?.Collections is null ? null : InCollectionUniverse(ib.Collections),
+                lb is not null && lb.Origin == _manifest.OriginDeviceId, ib is not null && ib.Origin == _thisDevice, _collectionUniverse, CollectionName, hints);
+            if (result.NewValue is not null)
+            {
+                collections = result.NewValue;
+                changed = true;
+            }
+
+            if (result.SetBase)
+            {
+                colBase = WithBase(lb?.Collections, incoming, _collectionUniverse);
+            }
+        }
+
+        var placeholder = !local.HasLocations;
+        if (changed)
+        {
+            Counters.ItemsUpdated++;
+        }
+        else
+        {
+            Counters.ItemsSame++;
+        }
+
+        batch.Items.Add(new ItemChange
+        {
+            LocalId = local.Id,
+            Name = name,
+            DescriptionChanged = descriptionChanged,
+            Description = description,
+            Favorite = favorite,
+            Tags = tags,
+            Collections = collections,
+            ForeignLocations = placeholder && Has(PortableCategories.Locations) ? p.Locations : null,
+            Media = placeholder ? p.Media : null,
+            ContentText = placeholder ? p.ContentText : null,
+            NewBase = new LocalItemBase(_manifest.OriginDeviceId, _manifest.Sequence, nameBase, descBase, favBase, tagBase, colBase) { Seen = MergeSeen(lb?.Seen, ib?.Seen) },
+        });
+    }
+
+    /// <summary>Pointwise maximum of both maps and this package (a version-vector merge).</summary>
+    private Dictionary<Guid, long> MergeSeen(IReadOnlyDictionary<Guid, long>? local, IReadOnlyDictionary<Guid, long>? incoming)
+    {
+        var map = new Dictionary<Guid, long>();
+        foreach (var source in new[] { local, incoming })
+        {
+            foreach (var (device, seq) in source ?? new Dictionary<Guid, long>())
+            {
+                if (device != _thisDevice && seq > map.GetValueOrDefault(device))
+                {
+                    map[device] = seq;
+                }
+            }
+        }
+
+        map[_manifest.OriginDeviceId] = Math.Max(map.GetValueOrDefault(_manifest.OriginDeviceId), _manifest.Sequence);
+        return map;
+    }
+
+    private static string? Fav(bool? value) => value is null ? null : value.Value ? "1" : "0";
+
+    /// <summary>The new base of a set field: the incoming value inside the universe, the old base outside it.</summary>
+    private static SortedSet<Guid> WithBase(IReadOnlySet<Guid>? oldBase, IReadOnlySet<Guid> incoming, HashSet<Guid> universe)
+    {
+        var result = new SortedSet<Guid>(incoming);
+        if (oldBase is not null)
+        {
+            foreach (var e in oldBase)
+            {
+                if (!universe.Contains(e))
+                {
+                    result.Add(e);
+                }
+            }
+        }
+
+        return result;
+    }
+
+    private readonly record struct SetResult(IReadOnlySet<Guid>? NewValue, bool SetBase);
+
+    private SetResult PlanSet(string key, ConflictField field, string label, IReadOnlySet<Guid> localAll, IReadOnlySet<Guid> incoming, IReadOnlySet<Guid>? localBaseAll,
+        IReadOnlySet<Guid>? incomingBase, bool localBaseIsAncestor, bool incomingBaseIsAncestor, HashSet<Guid> universe, Func<Guid, string> nameOf, AgreementHints hints)
+    {
+        var local = Restrict(localAll, universe);
+        var localBase = localBaseAll is null ? null : Restrict(localBaseAll, universe);
+        var ib = incomingBase is null ? null : Restrict(incomingBase, universe);
+        IReadOnlySet<Guid>? ancestor = localBaseIsAncestor && localBase is not null ? localBase
+            : incomingBaseIsAncestor && ib is not null ? ib
+            : localBase is not null && ib is not null && localBase.SetEquals(ib) ? localBase
+            : null;
+        var outcome = ThreeWay.Set(local, incoming, localBase, ib, ancestor, hints);
+        SortedSet<Guid>? inside = null;
+        var setBase = false;
+        switch (outcome)
+        {
+            case FieldOutcome.Same:
+                setBase = true;
+                break;
+            case FieldOutcome.KeepLocal:
+                Counters.FieldsKeptLocal++;
+                setBase = true;
+                break;
+            case FieldOutcome.TakeIncoming:
+                Counters.FieldsTakenIncoming++;
+                inside = new SortedSet<Guid>(incoming);
+                setBase = true;
+                break;
+            case FieldOutcome.Merge:
+                Counters.FieldsMerged++;
+                inside = ThreeWay.MergeSets(local, incoming, ancestor!);
+                setBase = true;
+                break;
+            default:
+            {
+                var resolution = Decide(new SyncConflict
+                {
+                    RecordKey = key, Field = field, Kind = localBase is null && ib is null ? ConflictKind.NoCommonBase : ConflictKind.BothChanged,
+                    Label = label, LocalText = Display(Names(local, nameOf)), IncomingText = Display(Names(incoming, nameOf)),
+                    LocalHash = SyncHash.SetText(local), CanMerge = true,
+                });
+                switch (resolution)
+                {
+                    case ConflictResolution.AcceptIncoming:
+                        inside = new SortedSet<Guid>(incoming);
+                        setBase = true;
+                        break;
+                    case ConflictResolution.Merge:
+                        inside = new SortedSet<Guid>(local.Union(incoming));
+                        setBase = true;
+                        break;
+                    case ConflictResolution.KeepLocal:
+                        setBase = true;
+                        break;
+                }
+
+                break;
+            }
+        }
+
+        if (inside is null || inside.SetEquals(local))
+        {
+            return new SetResult(null, setBase);
+        }
+
+        // Elements outside the package's universe are never touched.
+        var result = new SortedSet<Guid>(localAll.Where(e => !universe.Contains(e)));
+        result.UnionWith(inside);
+        return new SetResult(result, setBase);
+    }
+
+    private static HashSet<Guid> Restrict(IReadOnlySet<Guid> set, HashSet<Guid> universe) => set.Where(universe.Contains).ToHashSet();
+
+    private static string Names(IReadOnlySet<Guid> ids, Func<Guid, string> nameOf) =>
+        string.Join(", ", ids.Select(nameOf).Order(StringComparer.CurrentCultureIgnoreCase));
+
+    private string TagNameLocal(Guid id) => _defs.Tags.TryGetValue(id, out var t) ? t.Name
+        : _tagMap.FirstOrDefault(kv => kv.Value == id) is { Key: var k } && _incomingTagNames.TryGetValue(k, out var n) ? n : id.ToString("D")[..8];
+
+    private string CollectionName(Guid id) => _collectionNames.TryGetValue(id, out var n) ? n : id.ToString("D")[..8];
+
+    private HashSet<Guid> MapTags(IEnumerable<Guid> incomingIds)
+    {
+        var set = new HashSet<Guid>();
+        foreach (var id in incomingIds)
+        {
+            if (_tagMap.TryGetValue(id, out var local))
+            {
+                set.Add(local);
+            }
+        }
+
+        return set;
+    }
+
+    private HashSet<Guid> InCollectionUniverse(IEnumerable<Guid> ids) => ids.Where(_collectionUniverse.Contains).ToHashSet();
+
+    /// <summary>
+    /// Decides a scalar field. Returns whether to take the incoming value and whether the base moves to the incoming value.
+    /// </summary>
+    private (bool Take, bool SetBase) Resolve(FieldOutcome outcome, string key, ConflictField field, bool noBase, string label, string? localText,
+        string? incomingText, string localHash, bool canMerge, out ConflictResolution resolution)
+    {
+        resolution = ConflictResolution.Unresolved;
+        switch (outcome)
+        {
+            case FieldOutcome.Same:
+                return (false, true);
+            case FieldOutcome.KeepLocal:
+                Counters.FieldsKeptLocal++;
+                return (false, true);
+            case FieldOutcome.TakeIncoming:
+                Counters.FieldsTakenIncoming++;
+                return (true, true);
+            default:
+                resolution = Decide(new SyncConflict
+                {
+                    RecordKey = key, Field = field, Kind = noBase ? ConflictKind.NoCommonBase : ConflictKind.BothChanged, Label = label,
+                    LocalText = Display(localText), IncomingText = Display(incomingText), LocalHash = localHash, CanMerge = canMerge,
+                });
+                return resolution switch
+                {
+                    ConflictResolution.AcceptIncoming => (true, true),
+                    ConflictResolution.KeepLocal => (false, true),
+                    _ => (false, false),
+                };
+        }
+    }
+
+    /// <summary>
+    /// Analysis: records the conflict and returns Unresolved (nothing is applied). Apply: returns the stored resolution when the local
+    /// value is still the one the user reviewed; otherwise the field is left alone and counted as changed since the review.
+    /// </summary>
+    private ConflictResolution Decide(SyncConflict conflict)
+    {
+        Counters.Conflicts++;
+        if (_mode == PlanMode.Analyze)
+        {
+            NewConflicts.Add(conflict);
+            return ConflictResolution.Unresolved;
+        }
+
+        var stored = StoredConflict(conflict.RecordKey, conflict.Field);
+        if (stored is null || !string.Equals(stored.LocalHash, conflict.LocalHash, StringComparison.Ordinal))
+        {
+            Counters.ChangedSinceReview++;
+            return ConflictResolution.Unresolved;
+        }
+
+        if (stored.Resolution is ConflictResolution.AcceptIncoming or ConflictResolution.Merge or ConflictResolution.KeepLocal)
+        {
+            Counters.ConflictsApplied++;
+        }
+
+        return stored.Resolution == ConflictResolution.Merge && !conflict.CanMerge ? ConflictResolution.Unresolved : stored.Resolution;
+    }
+
+    // ------------------------------------------------------------------ tombstones
+    public void PlanTombstones(IReadOnlyList<PortableTombstone> tombstones, IReadOnlyDictionary<Guid, LocalItem> localItems, ImportBatch batch)
+    {
+        ArgumentNullException.ThrowIfNull(tombstones);
+        ArgumentNullException.ThrowIfNull(localItems);
+        ArgumentNullException.ThrowIfNull(batch);
+        foreach (var t in tombstones)
+        {
+            switch (t.Kind)
+            {
+                case TombstoneKind.Tag:
+                {
+                    var localId = _defs.Tags.ContainsKey(t.Id) ? t.Id : _defs.TagIdMap.TryGetValue(t.Id, out var m) ? m : (Guid?)null;
+                    if (localId is not { } id || !_defs.Tags.TryGetValue(id, out var local))
+                    {
+                        continue;
+                    }
+
+                    var key = "t:" + id.ToString("D");
+                    PlanDeletion(key, local.Name, local.Hash, t.ValueHash, _defs.ObjectBases.GetValueOrDefault(key)?.Hash,
+                        () => batch.TagsToDelete.Add(id), local.Name);
+                    break;
+                }
+
+                case TombstoneKind.Collection:
+                {
+                    if (!_defs.Collections.TryGetValue(t.Id, out var local))
+                    {
+                        continue;
+                    }
+
+                    var key = "c:" + t.Id.ToString("D");
+                    if (local.HasChildren)
+                    {
+                        Counters.Invalid++;
+                        continue;
+                    }
+
+                    PlanDeletion(key, local.Name, local.Hash, t.ValueHash, _defs.ObjectBases.GetValueOrDefault(key)?.Hash,
+                        () => batch.CollectionsToDelete.Add(t.Id), local.Name);
+                    break;
+                }
+
+                default:
+                    if (localItems.TryGetValue(t.Id, out var item) && !item.Trashed)
+                    {
+                        Counters.DeletionsOffered++;
+                        if (_options.ApplyDeletions)
+                        {
+                            batch.ItemsToTrash.Add(item.Id); // reversible: the Trash, never a permanent deletion
+                            Counters.DeletionsApplied++;
+                        }
+                    }
+
+                    break;
+            }
+        }
+    }
+
+    private void PlanDeletion(string key, string label, string localHash, string? deletedHash, string? localBase, Action delete, string localText)
+    {
+        if (deletedHash is not null && (localHash == deletedHash || localHash == localBase))
+        {
+            Counters.DeletionsOffered++;
+            if (_options.ApplyDeletions)
+            {
+                delete();
+                Counters.DeletionsApplied++;
+            }
+
+            return;
+        }
+
+        var resolution = Decide(new SyncConflict
+        {
+            RecordKey = key, Field = ConflictField.Existence, Kind = ConflictKind.DeletedThereChangedHere, Label = label,
+            LocalText = localText, IncomingText = null, LocalHash = localHash,
+        });
+        if (resolution == ConflictResolution.AcceptIncoming)
+        {
+            delete();
+            Counters.DeletionsApplied++;
+        }
+    }
+
+    /// <summary>Hash of a tombstone's stored definition (written by the deletion triggers as JSON).</summary>
+    public static string? DeletedHash(string? valueJson, TombstoneKind kind)
+    {
+        if (string.IsNullOrEmpty(valueJson))
+        {
+            return null;
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(valueJson);
+            var r = doc.RootElement;
+            string? S(string n) => r.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+            if (kind == TombstoneKind.Tag)
+            {
+                return SyncHash.Tag(S("name") ?? string.Empty, S("color"));
+            }
+
+            var smart = r.TryGetProperty("smart", out var sm) && sm.ValueKind == JsonValueKind.Number && sm.GetInt32() == 1;
+            Guid? parent = Guid.TryParseExact(S("parent"), "D", out var p) ? p : null;
+            return SyncHash.Collection(parent, S("name") ?? string.Empty, S("description"), smart, S("filter"));
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static string? Display(string? text) =>
+        text is null ? null : text.Length <= MaxDisplay ? text : text[..MaxDisplay] + "…";
+
+    internal static string Invariant(long value) => value.ToString(CultureInfo.InvariantCulture);
+}

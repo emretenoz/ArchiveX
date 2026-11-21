@@ -86,6 +86,14 @@ public sealed class SqliteContentIndexStore : IContentIndexStore
                         continue; // keep the last good text and stamp; try again next time
                     }
 
+                    // Phase 16: a metadata-only item imported from another device has no copy here, so "missing" says nothing about
+                    // its text: the imported text is kept until a local copy exists.
+                    if (r.Outcome == ContentOutcome.Missing && hadText
+                        && c.Scalar<long>(tx, "SELECT count(*) FROM FileLocations WHERE item_id = $id", ("$id", r.ItemId.ToDb())) == 0)
+                    {
+                        continue;
+                    }
+
                     Set(c, tx, r.ItemId, StampKey, r.Stamp);
                     if (r.Outcome == ContentOutcome.Indexed && !string.IsNullOrEmpty(r.Text))
                     {

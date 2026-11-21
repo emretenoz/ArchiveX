@@ -883,9 +883,17 @@ public sealed class DatabaseHealthService : IDatabaseHealth, IDisposable
 
         var withoutCopies = connection.Scalar<long>(null,
             "SELECT count(*) FROM LibraryItems i WHERE NOT EXISTS (SELECT 1 FROM FileLocations l WHERE l.item_id = i.id)");
-        if (withoutCopies > 0)
+
+        // Phase 16: metadata imported from another device has no copy here by design (its file is on that device).
+        var imported = connection.Scalar<long>(null, Catalog.SqliteSyncCatalog.PlaceholderCountSql);
+        if (withoutCopies - imported > 0)
         {
-            findings.Add(new("locations", HealthStatus.Warning, $"{withoutCopies} item(s) have no recorded physical copy."));
+            findings.Add(new("locations", HealthStatus.Warning, $"{withoutCopies - imported} item(s) have no recorded physical copy."));
+        }
+
+        if (imported > 0)
+        {
+            findings.Add(new("locations", HealthStatus.Healthy, $"{imported} item(s) imported from another device are metadata only (no copy on this PC)."));
         }
     }
 

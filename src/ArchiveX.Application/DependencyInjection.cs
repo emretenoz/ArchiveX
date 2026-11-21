@@ -36,6 +36,10 @@ public static class DependencyInjection
         services.AddSingleton<Automation.AutomationRevertJobHandler>();
         services.AddSingleton<IJobHandler>(sp => sp.GetRequiredService<Automation.AutomationRunJobHandler>());
         services.AddSingleton<IJobHandler>(sp => sp.GetRequiredService<Automation.AutomationRevertJobHandler>());
+
+        // Phase 16: device sync and portability (metadata export/import; the LAN transport and transfers come from Infrastructure)
+        services.AddSingleton<Sync.MetadataExportService>();
+        services.AddSingleton<Sync.MetadataImportService>();
         return services;
     }
 
