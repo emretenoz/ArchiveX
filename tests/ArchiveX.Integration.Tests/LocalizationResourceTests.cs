@@ -13,6 +13,9 @@ public partial class LocalizationResourceTests
             .Root!.Elements("data")
             .ToDictionary(e => e.Attribute("name")!.Value, e => e.Element("value")?.Value ?? string.Empty, StringComparer.Ordinal);
 
+    /// <summary>Phase 16 transfer-plan exclusion reasons (TransferPlanner) as used in resource keys.</summary>
+    private static readonly string[] SyncExclusionReasons = ["notfound", "metadataonly", "missing", "offline", "linkorplaceholder", "unreadable"];
+
     [Fact]
     public void English_and_Turkish_have_identical_keys()
     {
@@ -100,7 +103,7 @@ public partial class LocalizationResourceTests
             .Concat(Enum.GetNames<Application.Sync.TransferState>().Select(n => "Sync_TransferState" + n))
             .Concat(Enum.GetNames<Application.Sync.TransferFileState>().Select(n => "Sync_FileState" + n))
             .Concat(Enum.GetNames<Application.Sync.SyncPhase>().Select(n => "Sync_Progress" + n))
-            .Concat(new[] { "notfound", "metadataonly", "missing", "offline", "linkorplaceholder", "unreadable" }.Select(n => "Sync_Exclusion_" + n));
+            .Concat(SyncExclusionReasons.Select(n => "Sync_Exclusion_" + n));
 
         var missing = expected.Where(k => !keys.Contains(k)).ToArray();
         Assert.True(missing.Length == 0, "Missing keys: " + string.Join(", ", missing));
