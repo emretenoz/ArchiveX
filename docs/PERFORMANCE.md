@@ -748,3 +748,10 @@ All transfer timings are from the loopback relay of `FileTransferTests` (`TcpRel
 last 8 MiB checkpoint (less than 20 MiB crosses the resumed connection); 40 ms latency per 16 KiB segment and a 4 MiB/s limit complete
 with monotonic progress; the real-app walk moved 2 GiB over loopback TLS, cancelled and resumed. These are local-harness results — no
 measurement on a real network or a second device exists yet (DEVICE_SYNC.md §9). Packet loss cannot be simulated below TCP on loopback.
+
+### 21.4 Phase 8 catalog benchmark, `main` vs. this branch (back to back, 100k)
+`CatalogBenchmarks` at 100k on `main` `fc5fbca` (detached worktree) and on this branch, run one after the other: every row equal within
+noise (text search "common word" count 79.4 → 80.2 ms, tag-name search count 51.1 → 53.0 ms, common-tag filter count 39.3 → 40.2 ms,
+folder count 21.1 → 21.5 ms, keyset pages 0.4–0.5 ms on both). Phase 16 changes no catalog query; the tombstone triggers add one primary-key
+delete per inserted item and one insert per deleted item. Both runs were slower than the Phase 14 record of §20.3 on the same machine
+(machine state, not code: `main` itself measured the same).
