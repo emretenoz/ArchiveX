@@ -581,7 +581,7 @@ reviewed). Optional: map display of GPS data without online tiles.
 Status: `[x]` implemented and verified on branch `phase-14-automation-engine` (2026-11-21), **built after Phase 15** by the owner's decision
 (the reversed order is recorded in `docs/PROGRESS.md`; Phase 14's own dependencies — Phases 3, 6, 10, 12 — were met). Branched from `main`
 `f0b4b4b` (Phase 15 merged). Not pushed, not merged. Details: `docs/AUTOMATION_ENGINE.md`, ADR-112…118, PERFORMANCE §20, ARCHITECTURE §15.
-CI after an approved push is still open (definition of done).
+Release validation passed on `7eaf528` (1,685 tests, 0 failed; unsigned MSIX verified, not installed). CI after an approved push is still open (definition of done).
 
 **Objective.** Safe, user-controlled automation for repetitive archive tasks.
 

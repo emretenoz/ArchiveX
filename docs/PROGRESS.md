@@ -1468,3 +1468,104 @@ verification passed. Annotation only: GitHub Actions warns that the pinned actio
 ### Next recommended step
 A manual check with a disposable USB drive; then Phase 14 (automation engine),
 which can now offer storage events as triggers.
+
+## 2026-11-21 — Milestone: Phase 14 (Automation engine) — complete (CI pending an approved push)
+
+Branch `phase-14-automation-engine` from `main` `f0b4b4b`. **Not pushed, not merged, nothing published, signed or installed.**
+Decisions ADR-112 … ADR-118; reference `docs/AUTOMATION_ENGINE.md`; architecture §15; numbers `docs/PERFORMANCE.md` §20; security
+`docs/SECURITY.md` §17; privacy `docs/PRIVACY.md` §2e; UI `docs/UI_UX.md` §13; storage interplay `docs/MULTI_STORAGE.md` §11.
+
+### Order of phases (recorded, history unchanged)
+Phase 15 was built and merged **before** Phase 14 by the owner's decision (see the Phase 15 entry above); this phase was built after
+it, on `main` with Phase 15 merged (`f0b4b4b`, CI run 44826682391 green). Phase 14's own dependencies (Phases 3, 6, 10, 12) were met.
+The Phase 15 record is not changed: its HDD/cold-cache measurements and the real removable-drive check stay open.
+
+### Baseline (verified before any change)
+`main` = `origin/main` = `f0b4b4b`, clean; Phase 15 merged and pushed; schema 8; Debug suite 1,576 tests, 1,537 passed, 0 failed,
+39 skipped (same as the Phase 15 record). A second `main` run later in the session (detached worktree) gave the same result.
+
+### What was built
+- **Rules** (ADR-112): Phase 12 conditions (same language, Turkish/English, stored-filter format) + up to 8 of six metadata actions
+  (add/remove tag, add to/remove from manual collection, set/clear favorite); versioned definition; invalid stored rules listed, never
+  run; disabled by default; order + id precedence.
+- **Engine** (ADR-113/114): `AutomationRun` job — read batch (500 items, one snapshot) → pure `AutomationPlanner` → one commit
+  transaction (planned rows for a dry run; conditional apply + journal + conflicts + counts + cursor for a real run). Dry run = same
+  path; real runs from a dry run are compared with it and refused if a rule changed.
+- **Journal and undo** (ADR-115): `AutomationRevert` job, newest first, never overwrites a newer value (kept + reported, Partial).
+- **Triggers** (ADR-116): after imports (imported items) and folder scans (that folder), one run per job ever, 24 h start-up
+  catch-up, never retroactive, no feedback loops.
+- **Scheduled scans** (ADR-116): interval/daily/weekly/at start-up, computed from persisted last run + current zone (DST, clock
+  jumps), missed once, offline skipped, paused scans never resumed.
+- **Folder watching** (ADR-118): opt-in; FileSystemWatcher hints on verified Available fixed folders only, counted not queued,
+  quiet/max-delay coalescing, overflow/error/(re)start → scan, back-off; never marks anything missing.
+- **Recovery** (ADR-117): cursor committed with each batch, stale commits ignored, start-up reconciliation of runs.
+- **Schema 9** (migration 0009, additive): `AutomationRules`, `AutomationRuns`, `AutomationChanges`, `AutomationConflicts`,
+  `AutomationSchedules`. Activity uses the existing Metadata category (no change to the ActivityLog CHECK).
+- **UI**: Automation page (rules, editor, preview, history/undo, watching, schedules), 182 strings in en-US and tr-TR; app start-up
+  reconciles runs, starts the coordinator, catches up triggers and starts the monitor; the monitor stops before the job engine.
+
+### Fixed along the way (outside the new code)
+- **Phase 15 latent race** (`WindowsStorageInspector`): a finished probe could be handed to a later check of the same folder (its
+  in-flight entry is removed by a lagging thread-pool continuation): a recreated folder looked Verified, a renamed root still
+  Available. Found because two Phase 15 tests failed in this branch's full-suite runs (heavier load) while `main` stayed green;
+  fixed (finished probes are never reused) with a deterministic regression test that fails without the fix.
+- **Phase 12 timing** (`TextContentExtractor`): a zero time limit could report Indexed when the `CancelAfter` timer fired late on a
+  busy machine (first Release run); the elapsed time now decides as well.
+- **Real-app walk**: the Automation page failed to load (`ItemWidth="Auto"`: XAML parse error that compiled; with a mouse click it
+  would have ended the app) — fixed, rule test added; the rule editor was wider than the default dialog (clipped) — widened; the
+  watch status said "0 folders" until the monitor's first pass — now says it is starting.
+- **Performance** (§20.2): rule matching and undo state their access paths (dry run at 100k 4.0 → 1.2 s; undo at 1M 217 → 83 s).
+
+### Tests added (Debug suite 1,576 → 1,684; real SQLite and the production services unless noted)
+`AutomationPlannerTests` (8, Domain), `ScheduleCalculatorTests` (11, Domain: DST gap/overlap with a custom zone, clock back/forward,
+missed runs, zone change), `AutomationEngineTests` (19: persistence, references, dry run changes nothing, dry-run = real run on 4
+random catalogs, conflicts, idempotence, every kind reverted exactly, partial/idempotent undo, undo after restart and rule edit,
+stale plans, stale apply, duplicate requests, trash, paging, deleted targets), `AutomationRecoveryTests` (12: in-process kills after a
+batch / before a commit / after the last batch, undo killed midway, cancel, injected failure inside a batch, never-started runs,
+duplicated job, **real `Process.Kill`** at four points), `AutomationTriggerTests` (3), `AutomationMonitorTests` (20: watching off by
+default, coalescing 10,000 events, overflow/error restart, registration back-off, offline folder, watchability by state/class (11
+cases), paused scans, schedules, **real FileSystemWatcher overflow** and a watcher-driven scan), `AutomationSecurityTests` (15: 10
+hostile stored rules, schema checks, unreadable frozen rules, SQL-looking text, every file byte/time/attribute unchanged, code
+capability scan), `Schema9MigrationTests` (10: upgrade from schemas 1–8 with catalog facts compared, refusal by a schema-8 build,
+constraints), `AutomationViewModelTests` (7, Presentation: EN/TR editor, localized errors, dry run → apply → undo, watching,
+schedules, invalid rules), `A_finished_probe_is_never_handed_to_a_later_check`, `No_item_size_or_spacing_property_is_set_to_auto`,
+opt-in `AutomationBenchmarks` (2). Updated: `ReliabilityContractTests` (JobKind 12, 13), `LocalizationResourceTests` (automation
+and job-kind enum keys), crash helper scenarios `automation <stage>` and `seed-walk`.
+
+### Real-app walkthrough (Debug x64, unpackaged, `ARCHIVEX_DATA_DIR=%TEMP%\ArchiveX.Tests\Phase14Walk\appdata`, synthetic files only)
+Seeded by the crash helper (`seed-walk`: one folder of 6 generated files under the test root, scanned; tags "Belge", "Fotoğraf";
+collection "Proje"). Driven with UI Automation patterns only (no mouse or keyboard injection), window-only captures. Verified in the
+real app: Automation in the sidebar; creating a rule in the editor (saved **Off**, condition shown canonically, action "Add tag
+'Belge'"); editing it (condition shown with current names; an invalid condition keeps the dialog open with the localized error and the
+input); dry run → "Dry run: 2 change(s) would be made", "nothing has been changed", the two PDFs listed (the draft excluded); apply →
+confirmation → Tags page shows Belge 2 items; History shows the run and the dry run; Undo → confirmation → "undone (2 restored)", Belge
+0 items; Activity shows "Rules ran …" and "Automation run undone …"; enabling the scan trigger and the rule (confirmation text names
+the triggers); turning watching on → the watcher's first reconciliation scan triggered a run (2 changes); adding `yeni-fatura.pdf` →
+scan within ≈ 10 s, "1 added", triggered run tagged it; weekly schedule saved and shown with next time; restart → rules, history,
+schedule and watching kept; Turkish → every automation text in Turkish, Turkish condition errors ("Sonda bir koşul eksik (16.
+karakter)", "\"YokBöyle\" adında bir etiket yok."); normal close ("ArchiveX stopped").
+Not exercised in the real app: a scheduled time actually arriving (covered by tests with a fake clock), cancelling a long run, a
+crash during a run (tests, including real process kills), the MSIX build (not installed).
+
+### Verification
+- Debug full suite (after the inspector fix): 1,684 tests, 1,643 passed, 0 failed, 41 skipped (the 39 of Phase 15 plus the two
+  opt-in automation benchmarks).
+- Release validation (`scripts\release\Build-ArchiveXRelease.ps1`, unsigned, commit `7eaf5286`): clean Release build with warnings as
+  errors — succeeded; full suite in Release — **1,685 tests, 1,644 passed, 0 failed, 41 skipped**; MSIX `ArchiveX_0.1.0.0_x64_unsigned.msix`
+  built; package check (unpacks, manifest, capabilities within policy, write virtualization disabled, 451 files — no new executable,
+  service or scheduled task — no forbidden content), checksums and release manifest verified. **Not signed, not installed.** The first
+  Release run (on `6b634bd`) stopped at the tests on the Phase 12 timing issue above; fixed in `0d8d803`.
+- Performance (§20): 10k–1M; a back-to-back Phase 8 `CatalogBenchmarks` comparison with `main` at 100k: equal within noise.
+
+### Known limitations / not done
+- Nothing runs while ArchiveX is closed (by design). Watching covers fixed drives only; removable drives and shares use schedules.
+- Undo cannot distinguish a value the user re-set to the same value after the run (ADR-115). Run journals are never pruned.
+- Every start with watching on scans each watched folder once (coverage after a restart is unknown), so a scan-triggered run with
+  0 changes appears in the history after each start.
+- Real-run throughput ≈ 18,000 changes/s (dominated by re-indexing search documents); a 1M-change run takes about a minute, its
+  undo about 80 s, both in the background with searches unaffected.
+- Rule templates (optional deliverable) not built. Schema 9 still ships as package version 0.1.0-preview (bump before distribution).
+- Phase 15 open items unchanged (HDD and cold-cache numbers, real removable-drive check).
+
+### Next recommended step
+Owner review of `phase-14-automation-engine`; on approval push it and let CI run (definition of done). Then Phase 16 (device sync).
