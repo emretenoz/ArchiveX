@@ -17,9 +17,13 @@ public sealed class FailureIsolationTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private static async Task<(PluginLab Lab, List<Guid> Ids)> PreparedAsync(int items = 3)
+    /// <summary>
+    /// Short deadlines (3 s) only where a hang is the point; everything else keeps the production deadlines. A crashing host can take
+    /// longer than 3 s to exit under load (FailFast goes through Windows Error Reporting), which would turn "Crashed" into "TimedOut".
+    /// </summary>
+    private static async Task<(PluginLab Lab, List<Guid> Ids)> PreparedAsync(int items = 3, bool shortDeadlines = false)
     {
-        var lab = await PluginLab.CreateAsync(PluginLab.ShortDeadlines);
+        var lab = await PluginLab.CreateAsync(shortDeadlines ? PluginLab.ShortDeadlines : PluginDeadlines.Default);
         var ids = await lab.AddItemsAsync(items);
         return (lab, ids);
     }
@@ -71,7 +75,7 @@ public sealed class FailureIsolationTests
     [Fact]
     public async Task A_hanging_plugin_is_ended_at_the_deadline()
     {
-        var (lab, ids) = await PreparedAsync();
+        var (lab, ids) = await PreparedAsync(shortDeadlines: true);
         using var _ = lab;
         var watch = Stopwatch.StartNew();
         Assert.Equal(PluginFailureKind.TimedOut, await FaultAfterGoodRunAsync(lab, "hang"));
@@ -152,7 +156,7 @@ public sealed class FailureIsolationTests
     [InlineData("init-crash", PluginFailureKind.Crashed)]
     public async Task A_plugin_that_cannot_initialize_is_not_enabled(string mode, PluginFailureKind expected)
     {
-        var (lab, _) = await PreparedAsync();
+        var (lab, _) = await PreparedAsync(shortDeadlines: mode == "init-hang");
         using var __ = lab;
         await lab.InstallFaultAsync(mode, enable: false);
         var (result, detail) = await lab.Plugins.EnableAsync(PluginLab.FaultId, [PluginPermissions.ReadItems, PluginPermissions.WriteLabels, PluginPermissions.WriteExport], Ct);
