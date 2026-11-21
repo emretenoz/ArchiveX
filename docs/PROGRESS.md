@@ -1580,3 +1580,100 @@ passed, 0 failed, 38 skipped), artifact verification passed.
 
 ### Next recommended step
 Phase 16 (device sync). Phase 15 open items (HDD/cold-cache numbers, real removable-drive check) remain.
+
+## 2026-11-21 — Milestone: Phase 16 (Device sync and portability) — implemented, partially complete (local branch, not pushed)
+
+Branch `phase-16-device-sync-portability` from `main` `fc5fbca` (Phases 14 and 15 merged). **Local commits only: nothing pushed, merged,
+published, signed or installed.** Decisions ADR-119 … ADR-127; references `docs/DEVICE_SYNC.md`, `docs/PORTABLE_FORMAT.md`; architecture §8
+and §16; security `docs/SECURITY.md` §18; privacy `docs/PRIVACY.md` §2f; recovery `docs/BACKUP_RECOVERY.md` §14; storage
+`docs/MULTI_STORAGE.md` §12; UI `docs/UI_UX.md` §14; numbers `docs/PERFORMANCE.md` §21.
+
+### Baseline (verified before any change)
+`main` = `origin/main` = `fc5fbca`, clean; Phase 15 (`f0b4b4b`) and Phase 14 (`efcd0c8`, record `fc5fbca`) both merged — Phase 15 was built
+before Phase 14 by the owner's recorded decision; that order and Phase 15's open items (HDD/cold-cache numbers, real removable-drive check)
+are unchanged. Schema 9. Debug suite 1,685 tests: 1,643 passed, 1 failed, 41 skipped — the failure
+(`JobSchedulerTests.Disk_slots_bound_concurrency_while_cpu_jobs_run_alongside`, a timing assertion) passed 3/3 when run alone (flaky under
+full-suite load, pre-existing).
+
+### What was built
+- **Device identity** (ADR-119): random 128-bit id, label, export sequence, DPAPI binding; copied/damaged detection blocks sync; renewal
+  keeps previous ids; device folder outside catalog backups.
+- **Portable format** (ADR-120, ADR-127): `.axmeta` = ZIP of streamed `records.jsonl` + `manifest.json` (versions, origin, sequence,
+  categories, counts, SHA-256); strict bounded reader; complete validation before any change; temporary file + read-back + rename.
+- **Export** (ADR-122): Phase 12 scopes, exclusions, privacy categories (private ones off by default, counted in the preview),
+  folder-relative locations, dependency expansion by definitions only, two bounded passes.
+- **Import and conflicts** (ADR-121, ADR-123): private verified copy, analysis without writes, review with folder mappings (lookups of
+  catalogued paths only), paged conflicts with decisions (keep local / incoming / both / skip), batched apply with cursor, one planner for
+  review and apply (changes after the review are left alone and reported), three-way comparison with stored bases and seen maps, set
+  merges, stale packages, tombstones by triggers (deletions offered, applied only on request, items to the Trash), metadata-only entries.
+- **Schema 10** (`0010_device_sync.sql`, additive): sync bases, tombstones + triggers, peers, id/folder maps, foreign locations, imports,
+  conflicts, transfer journal.
+- **LAN** (ADR-124, ADR-125): off by default; listener only during a user-started session (≤ 60 min, ≤ 4 connections, all interfaces or
+  loopback); TLS 1.2/1.3 with pinned ECDSA device keys; pairing by commitment + nonces → six-digit code confirmed on both devices (≤ 3
+  attempts); revocation, key renewal; frames ≤ 256 KiB, operation allowlist (metadata offer → inbox; transfer offer → approval).
+- **File transfer** (ADR-126): plan with SHA-256 → sender approval → receiver approval with destination (checks: plain names, plan
+  checksum, folder rules, free space) → staging in an owned folder → SHA-256 of staged bytes → rename without replacing → registered as a
+  referenced copy (metadata-only entries become real) → per-file journal, resume from flushed offsets, start-up recovery.
+- **UI**: Devices & sync page (five separate cards, pairing and offer dialogs), 256 strings in en-US and tr-TR; start-up recovery of
+  imports and transfers.
+
+### Fixed along the way
+- **Phase 3 importer** (`ManagedImporter`): verification progress went through `Progress<long>` (thread pool), so a late "Verifying"
+  report could arrive after "Completed" and race with the caller; now reported synchronously. Found because `ManagedImporterTests` failed
+  in two Release runs of this branch.
+- **Content index** (Phase 12): an imported metadata-only item keeps its imported text when extraction reports "missing" (it has no copy).
+- **Database check**: metadata-only items are reported as such, not as items without a copy.
+- **Performance** (PERFORMANCE §21.2): export paging over the primary key; filtered exports through a selection spool (1M partial export
+  999 → 17 s).
+- **Real-app walk** (UI_UX §14): clipped Turkish labels, focus-dependent saves, label spacing, review counts, history refresh; a release run
+  found overlapping LAN refreshes in the view model (serialized).
+
+### Tests added (Release suite 1,685 → 1,774; real SQLite, real loopback TLS sockets, production services)
+`PortableMetadataTests` (19: round trip compared row by row, idempotent re-import, determinism, partial export with dependencies,
+exclusions, privacy categories, local GPS setting, newer major/minor versions, 8 damaged/malformed packages, own package, cancelled export,
+failed verification, no write permission), `SyncConflictTests` (17: one-sided changes both ways, concurrent edits, keep local remembered,
+per-field accept, set merges, no common base, favorites and memberships, stale packages, reverse order, deletions both ways, item
+deletions to the Trash, changed after review, same-name tags, mapped folders, interrupted apply resumed), `LanSecurityTests` (14: no
+listener when disabled/idle/expired/stopped/disposed, composition opens none, pairing codes, declines, pairing limits, unpaired and
+impostor keys, revocation, TLS on the wire, sender ≠ origin, hostile frames, connection limits, copied identity, identity storage),
+`FileTransferTests` (16: verified registered transfer with untouched sources, no approval, refused destinations, resume after
+disconnect, hash mismatch, changed source, collision, duplicate offer, disk full, receiver killed at 5 stages, slow/latent link, plan
+exclusions), `Schema10MigrationTests` (12: upgrades from schemas 1–9, refusal by a schema-9 build, tombstone triggers, constraints),
+`DeviceSyncViewModelTests` (6, both languages), localization keys for the new enums, `SyncBenchmarks` (opt-in).
+
+### Real-app walkthrough (Debug x64, two isolated installations A and B on this PC, `%TEMP%\ArchiveX.Tests\Phase16Walk`, synthetic files)
+Launch both → Devices & sync (LAN off text; no listening socket per `Get-NetTCPConnection`) → export from A through the real save dialog
+(preview counts, "read back and verified") → import on B (review, metadata-only items "No copy · Unknown") → apply → conflicting
+descriptions edited in both apps → second export/import shows the conflict with both values, Apply disabled → "Use the incoming value" →
+apply → restart both → value persisted → LAN on (still no socket) → B receiving (loopback, pairing allowed, socket appears) → pair from A:
+same code `422 397` on both windows → confirmed → transfer plan on A (14 files, 2.0 GB, hashed) → B's offer dialog (sender, key, size,
+free space, policy) → folder chosen → receive → cancelled from A mid-transfer (13 files saved, 2 GiB file only in staging) → history shows
+"interrupted" → resume → B approves the resume → SHA-256 of the 2 GiB file equal, staging removed, source untouched, 14 items now
+"Referenced · Available" (13 placeholders became real) → revoke on B → LAN off (no socket) → Turkish UI after restart → normal shutdown
+of both. Screenshots were window-only. Not done in the UI: export categories other than the defaults, the identity renewal dialog
+(covered by tests).
+
+### Two-device LAN test
+**Not performed.** No second authorized Windows device was available. Everything above ran on one PC over loopback; it is not a
+two-device test. Outstanding: pairing, encrypted metadata sync, approved transfer, interruption and resume, SHA-256, revocation between two
+physical PCs on a LAN (and observation of Windows Firewall behaviour).
+
+### Verification
+- Release validation (`Build-ArchiveXRelease.ps1`, unsigned) on `91f0e9e`: clean Release build 0 warnings, 0 errors; **1,774 tests,
+  1,729 passed, 0 failed, 45 skipped**; unsigned MSIX built and verified (unpacks, manifest, capabilities, write virtualization off, 451
+  files, no forbidden content), checksums and release manifest verified. **Not installed, not signed, not published.**
+- Earlier runs of the same validation on this branch: run 1 failed in a new Phase 16 view-model test (overlapping refreshes — fixed);
+  runs 2–3 failed in `ManagedImporterTests` (Phase 3 progress race — fixed); run 4 failed once in
+  `MediaPresentationTests.Settings_show_status_and_apply_choices` (Phase 13 timing; passed 3/3 alone; not changed).
+- Benchmarks: PERFORMANCE §21 (10k–1M) and §21.4 (Phase 8 catalog suite equal to `main` back to back at 100k).
+- Secret/personal-data scan of the diff: no credentials, keys, user names or personal paths committed.
+
+### Known limitations / not done
+- Two-device LAN test outstanding (above); milestone `[~]`.
+- File packages are unsigned (integrity, not authenticity); metadata-only entries created without a folder mapping are not merged with
+  items a later scan creates; smart-collection folder conditions are not remapped; incoming offers need the page open; no discovery.
+- First import of 1M items takes ≈ 17 min (search documents written per item); analysis ≈ 1 min.
+- Phase 15's open items (HDD/cold-cache numbers, real removable-drive check) are unchanged.
+
+### Push and merge
+Nothing pushed or merged; waiting for the owner's decision.
