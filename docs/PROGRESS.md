@@ -1678,4 +1678,5 @@ physical PCs on a LAN (and observation of Windows Firewall behaviour).
 ### Push and CI
 Pushed (owner-approved) as `origin/phase-16-device-sync-portability` at `abef51b`. CI only runs on `main`/PR, so it was started with
 `gh workflow run build.yml --ref phase-16-device-sync-portability`: run 44939857425 **passed** (release script: build, 1,774 tests,
-1,732 passed, 0 failed, 42 skipped, unsigned MSIX built and verified). Not merged; nothing installed, signed or published.
+1,732 passed, 0 failed, 42 skipped, unsigned MSIX built and verified). **Fast-forward merged into `main` (owner-approved):** `fc5fbca` →
+`0765336`; main CI run 44943607557 passed (1,774 tests, 1,732 passed, 0 failed, 42 skipped). Nothing installed, signed or published.
