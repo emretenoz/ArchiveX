@@ -683,7 +683,7 @@ tests where available (skip reason documented); manual checks with a real remova
 ## Phase 16 — Device sync and portability
 Status: `[~]` implemented, **partially complete** (2026-11-21, branch `phase-16-device-sync-portability` from `main` `fc5fbca`, merged into `main` `fc5fbca` → `0765336` (fast-forward, owner-approved); CI runs 44939857425 (branch) and 44943607557 (`main`) passed: 1,774 tests, 0 failed). Schema 10, ADR-119 … ADR-127, `docs/DEVICE_SYNC.md`, `docs/PORTABLE_FORMAT.md`, SECURITY §18,
 ARCHITECTURE §8 and §16, PERFORMANCE §21. Open: the **manual two-device LAN test** (no second authorized Windows device was available;
-every LAN check ran between two isolated installations on one PC over loopback, which is not a two-device test).
+every LAN check ran between two isolated installations on one PC over loopback, which is not a two-device test). The two-PC test is planned in **Check #2** (owner decision, 2026-11-21); it may be done earlier when a second authorized PC is available.
 
 **Objective.** User-controlled portability and synchronization between Windows devices without any mandatory cloud service.
 
@@ -917,6 +917,10 @@ date is set; completion is not assumed.
 - [ ] Data-integrity verification on synthetic archives
 - [ ] Full regression and performance-regression testing (Phase 8 benchmarks and later baselines)
 - [ ] Clean Windows installation testing (clean VM; Windows 10 and 11)
+- [ ] Two-PC LAN test of device sync (carried over from Phase 16, synthetic data only): explicit pairing with the code confirmed on
+      both PCs, encrypted metadata transfer and import review, previewed and approved file transfer, interruption and resume, final
+      SHA-256 equal to the source, no unapproved transfer, revocation followed by refused requests, Windows Firewall behaviour on a
+      private network (DEVICE_SYNC.md §9)
 - [ ] Upgrade (from every earlier distributed version) and uninstall verification; Start-tile launch
 - [ ] Accessibility verification
 - [ ] Dependency and licensing review
