@@ -154,7 +154,7 @@ in [docs/PROGRESS.md](docs/PROGRESS.md).
 | 13, 13.1 | Media intelligence (non-AI), decoder isolation (restricted worker process) | done (merged into `main`) |
 | 13.2 | Media completion: video poster frames for vault copies, duration/size badges, MKV/WebM, WMV/WMA and HEIF metadata | done (merged into `main`) |
 | 15 | Multi-storage: removable drives, network shares, storage identity, offline/reconnect, drive-letter changes, pausable scans | done, partially complete (merged into `main`; built before Phase 14 by decision) |
-| 14 | Automation: rules (metadata only), dry runs, undo, import/scan triggers, scheduled scans, folder watching | implemented on branch `phase-14-automation-engine` (built after Phase 15; not merged) |
+| 14 | Automation: rules (metadata only), dry runs, undo, import/scan triggers, scheduled scans, folder watching | implemented on branch `phase-14-automation-engine` (built after Phase 15; pushed, CI passed, not merged) |
 | 16–20 | Device sync, plugins, accessibility, advanced file operations, power tools | planned |
 | Check #2 | Independent final audit and release readiness | planned |
 | 21 | Local AI features | planned, after Check #2 only |

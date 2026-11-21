@@ -1469,9 +1469,9 @@ verification passed. Annotation only: GitHub Actions warns that the pinned actio
 A manual check with a disposable USB drive; then Phase 14 (automation engine),
 which can now offer storage events as triggers.
 
-## 2026-11-21 — Milestone: Phase 14 (Automation engine) — complete (CI pending an approved push)
+## 2026-11-21 — Milestone: Phase 14 (Automation engine) — complete (CI passed on the pushed branch, not merged)
 
-Branch `phase-14-automation-engine` from `main` `f0b4b4b`. **Not pushed, not merged, nothing published, signed or installed.**
+Branch `phase-14-automation-engine` from `main` `f0b4b4b`. **Pushed (owner-approved), not merged; nothing published, signed or installed.**
 Decisions ADR-112 … ADR-118; reference `docs/AUTOMATION_ENGINE.md`; architecture §15; numbers `docs/PERFORMANCE.md` §20; security
 `docs/SECURITY.md` §17; privacy `docs/PRIVACY.md` §2e; UI `docs/UI_UX.md` §13; storage interplay `docs/MULTI_STORAGE.md` §11.
 
@@ -1567,5 +1567,14 @@ crash during a run (tests, including real process kills), the MSIX build (not in
 - Rule templates (optional deliverable) not built. Schema 9 still ships as package version 0.1.0-preview (bump before distribution).
 - Phase 15 open items unchanged (HDD and cold-cache numbers, real removable-drive check).
 
+### Push and CI (Phase 14)
+Owner-approved push of `phase-14-automation-engine` (2026-11-21); **not merged**. CI runs on `main` pushes and pull requests, so the
+workflow was started by hand on the branch (`workflow_dispatch`). Run 44899376541 (`da6a6a4`) failed on two tests that assumed local
+conditions: the regional time format (CI is en-US) and the order of a finished scan versus the start-up schedule pass — fixed in
+`bce1a8e`. Run 44900914014 failed once more: the real process-kill helper (seed 3,000 items, run, undo) exceeded the 2-minute safety
+timeout on the hosted runner — raised to 5 minutes in `9a3707b`. Run **44902689859** (`9a3707b`): **success** — build, test and package
+28 min (1,685 tests, 1,647 passed, 0 failed, 38 skipped on CI), artifact verification passed. No product code changed after the local
+Release run; only these three tests.
+
 ### Next recommended step
-Owner review of `phase-14-automation-engine`; on approval push it and let CI run (definition of done). Then Phase 16 (device sync).
+Owner review and merge of `phase-14-automation-engine` into `main` (fast-forward; CI then runs on `main`). Then Phase 16 (device sync).
