@@ -1208,3 +1208,107 @@ not Phase 19's general file-operation engine (no moves, no deletes, no renames o
 change is a schema migration. None of these versions has to equal another.
 **Consequences:** A newer build can keep exporting packages older builds read; a schema change does not invalidate packages; two devices
 with different builds can still pair while they share a protocol version.
+
+### ADR-128 — Plugin contract: one dependency-free SDK assembly versioned by contract major.minor
+**Date:** 2026-11-22 · **Status:** Accepted (Phase 17)
+**Context:** Plugins need a stable surface that does not move with every ArchiveX release and does not drag in WinUI, SQLite or internal
+services.
+**Decision:** `ArchiveX.Plugin.Abstractions` (net10.0, no package or project references) holds the only public types: `IArchiveXPlugin`,
+`IPluginContext`, the two extension interfaces, `CatalogItem`/`ItemLabels`/`ExportInfo`, the permission and extension-type names and the
+limits. `PluginContract` is 1.0. A plugin declares `"contract": "M.m"`; it runs when M equals the host major and m is not newer than the
+host minor. Additions bump the minor; anything a plugin could rely on that changes or disappears bumps the major (old majors stay in
+`PluginCompatibility.SupportedMajors` while they are still hosted; none is deprecated today). The assembly's `AssemblyVersion` is
+`Major.0.0.0` (exempt from the central version policy, test-enforced). Unknown manifest fields, permissions and extension types are
+refused, not ignored.
+**Consequences:** Plugins built for 1.0 keep binding to every 1.x host. Incompatible plugins are listed with a sentence that names both
+versions and are never started; start-up never depends on them.
+
+### ADR-129 — Manifest and package: strict JSON manifest v1 in a ZIP, static inspection, private copy
+**Date:** 2026-11-22 · **Status:** Accepted (Phase 17)
+**Decision:** A plugin is a `.axplugin` ZIP with `archivex-plugin.json` (manifest version 1) at its root. The parser is a bounded
+`JsonDocument` reader (64 KiB, depth 8, no comments or trailing commas, duplicate and unknown fields refused, every value typed, display
+text without control or direction characters); it never names a CLR type to create in ArchiveX. Ids are lower-case dotted names; ids
+starting with `archivex` are reserved because no first-party plugin exists and a look-alike would only help impersonation. Packages:
+≤ 64 MiB, ≤ 256 entries, depth ≤ 4, conservative names (no `..`, roots, drives, `:`, backslashes, device names), allowed types `.dll .pdb
+.json .txt .md .xml`, no copy of the SDK, sizes counted while decompressing (entry ≤ 32 MiB, total ≤ 64 MiB, ratio ≤ 100 for entries over
+1 MiB). The picked file is copied into `plugins\staging` before inspection; installation uses that copy and re-verifies its SHA-256,
+every extracted file's hash and the tree (no links).
+**Consequences:** Nothing in a package runs before the user enables it; a file swapped after the preview cannot be installed. Publisher
+names are claims (shown as "stated, not verified"); there is no signing infrastructure (ADR-133).
+
+### ADR-130 — Isolation: every plugin out of process in its own AppContainer; no in-process plugins
+**Date:** 2026-11-22 · **Status:** Accepted (Phase 17)
+**Context:** An interface handed to in-process .NET code is not a security boundary: such code can use reflection, P/Invoke, the file
+system and the network with ArchiveX's full authority. The decoder worker (ADR-099) runs at Low integrity, which can still read the
+user's files.
+**Decision:** Plugins run only in `ArchiveX.PluginHost.exe` (references nothing but the SDK), one process per session, started in an
+AppContainer created for that plugin and data folder (`ArchiveX.Plugin.<hash>`), with **no capabilities**, inside a job object (kill on
+close, 512 MiB commit per process, active-process limit, UI limits), child processes blocked, extension-point DLLs and remote image loads
+disabled, three inherited handles, a minimal environment and `DOTNET_EnableDiagnostics=0`. The AppContainer SID is granted read/execute
+on the plugin's package folder and modify on its data folder. A copy of the public host binaries under `plugins\runtime\<hash>` is
+readable by all AppContainers, because the install folder of an MSIX cannot be granted. The media worker is not reused. A trusted
+in-process mode was evaluated and **not implemented**: ArchiveX ships no first-party plugin that would need it, and offering it would
+turn "trusted" into a user-facing switch for full authority.
+**Consequences:** OS-enforced and verified by tests from outside and inside the process: no network (loopback included), no access to the
+user's files, the catalog, the vault, the registry file or other plugins' data, no child processes, Low integrity. Residual: whatever any
+AppContainer may read (system folders, `Program Files`, the public host copy), CPU time, DNS name resolution (not separately verified),
+the kernel attack surface (docs/PLUGIN_SECURITY.md §8).
+
+### ADR-131 — Plugin host protocol v1: anonymous pipes, closed operation set, ArchiveX validates everything
+**Date:** 2026-11-22 · **Status:** Accepted (Phase 17)
+**Decision:** Frames `AXPH`, version 1, operation, request id, length; requests ≤ 16 MiB, answers ≤ 32 MiB, JSON of fixed DTO types
+(source-generated, depth 8, unmapped members refused). Operations: Hello (version and process id, which must match), Initialize,
+Classify, ExportBegin/Items/End, Cancel, Shutdown. Deadlines: start 15 s, initialize 10 s, call 30 s; a cancel gets 2 s of grace; then the
+process is ended. Any framing, id, operation or JSON violation ends the process. Answers are validated in ArchiveX
+(`PluginOutputValidator`) before anything is stored or written: ids from the request only, at most 16 labels of at most 64 characters,
+no control or direction characters, export text at most 4 Mi characters per piece and 256 Mi per export, no NUL, well-formed UTF-16.
+**Consequences:** The host is treated like the decoder worker: untrusted output, bounded input, ended rather than trusted. A plugin that
+writes to the console cannot corrupt the stream by accident (console output is discarded); deliberate stream writes end it.
+
+### ADR-132 — Lifecycle: install disabled, enable with a trial start and explicit grants, no silent permission growth
+**Date:** 2026-11-22 · **Status:** Accepted (Phase 17)
+**Decision:** Plan → inspect → validate → preview → approve → stage → verify → register **disabled with no grants**. Enabling is a
+separate action with an explicit grant set (every required permission, any declared optional ones) and a trial initialization in the
+restricted host; a plugin that fails it stays disabled. Updates need a newer version of the same id from a local package; grants are kept
+only where the new manifest still declares them, new permissions are never granted, a new required permission leaves the plugin disabled
+until reviewed; the old version is deleted only after the registry names the new one, and a failure leaves the old version untouched and
+is recorded. Disable and revocation end the plugin's host at once (running calls fail as "disabled"). Removal persists its intent, ends
+sessions, deletes the code and, on request, the data (folder and labels) and the AppContainer profile; a removal that cannot finish is
+recorded and completed at the next start. Start-up recovery deletes staging leftovers, unnamed version folders and pending label runs.
+Runtime states (starting, running, stopping) are never persisted. Three failures within 10 minutes quarantine an enabled plugin (it is
+disabled until the user enables it again), which bounds restart storms.
+**Consequences:** Discovery and start-up never run plugin code. Nothing is enabled as a side effect of installing, updating, restoring a
+backup or importing metadata.
+
+### ADR-133 — Permission enforcement at the ArchiveX boundary; four narrow permissions; identity is a claim
+**Date:** 2026-11-22 · **Status:** Accepted (Phase 17)
+**Decision:** Permissions (contract 1.0): `catalog.items.read`, `catalog.tags.read`, `labels.write`, `export.write`. No full-access,
+file-content, path, GPS, network or database permission exists. `PluginGate.Check` decides every session and every call in ArchiveX:
+installed, enabled, not quarantined or awaiting approval, compatible, extension declared, each needed permission declared **and**
+granted. What a plugin receives is shaped by the grants (tags removed without `catalog.tags.read`; paths, content, descriptions and GPS
+are never part of `CatalogItem`). Refusals are logged and recorded (redacted). Publisher names are shown as unverified claims; package
+integrity (SHA-256 of every file) is checked before each start, which detects changes, not authorship.
+**Consequences:** A plugin cannot use a capability it did not declare or the user did not grant (tests at the real boundary). Because the
+host is OS-restricted, a plugin cannot reach around the SDK either: enforcement does not rest on the plugin's cooperation.
+
+### ADR-134 — Plugin state outside the catalog; plugin data in per-plugin folders
+**Date:** 2026-11-22 · **Status:** Accepted (Phase 17)
+**Decision:** Installed plugins, grants, file hashes and failure history live in `<root>\plugins\registry.json` (atomic replace, `.bak`;
+a corrupt file is set aside and the backup is used; with neither, no plugin is registered, which is the safe side). Code in
+`plugins\packages\<id>\<version>-<hash>\`, data in `plugins\data\<id>\` (only that plugin's AppContainer may write there; a 256 MiB limit
+is checked after each session and a plugin over it is quarantined), staging in `plugins\staging\`, the host copy in `plugins\runtime\`.
+Disable and update keep data; removal keeps it unless the user asks; data of "removed, data kept" plugins can be deleted later. Uninstalling
+the MSIX does not touch the data root (ADR-055), so plugin folders survive like the rest of the user data.
+**Consequences:** Restoring a catalog backup never re-enables or re-grants anything. One plugin's removal cannot delete another's data.
+
+### ADR-135 — Two extension points: metadata classifier (labels, schema 11) and metadata exporter (user-chosen file)
+**Date:** 2026-11-22 · **Status:** Accepted (Phase 17)
+**Decision:** Classifier runs are a persistent job (`PluginClassification`, one per plugin, not retried, started over after an
+interruption) over keyset pages of 500 items; validated answers become pending rows of a label run; completing the run is one transaction
+that makes it current and deletes the previous run (`PluginLabelRuns`/`PluginLabels`, schema 11, additive, cascade on item deletion, one
+current run per plugin through a unique partial index). Labels are not tags: they never change core metadata or files, are shown with the
+plugin id and go with the plugin's data. Exports: the user picks scope and destination; text is validated and written to a temporary file
+next to the destination, which replaces it only when complete. Search, automation-condition and media-metadata extensions were evaluated
+and deferred: each needs its own query, determinism or decoder-isolation design and the milestone does not require them.
+**Consequences:** A failing classifier leaves exactly the labels of the last complete run; a failing exporter leaves the destination as it
+was. The catalog works unchanged without any plugin.
