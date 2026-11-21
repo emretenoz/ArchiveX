@@ -1007,3 +1007,84 @@ location rows stay, so adding the same folder again brings the source back (same
 catalog record is deleted and no file is touched. Overlapping registrations are refused while a removed folder holds its paths.
 **Consequences:** There is still no permanent deletion of catalog records anywhere in ArchiveX (milestone 19 owns destructive
 operations).
+
+### ADR-112 — Automation rules are data: Phase 12 conditions and six metadata actions, stored versioned and disabled
+**Date:** 2026-11-21 · **Status:** Accepted (Phase 14)
+**Decision:** A rule is a condition plus at most 8 actions. The condition is a Phase 12 `SearchExpression` stored in the smart-collection
+filter format (`SmartFilterJson` v2, the same parser, validation, Turkish/English syntax and SQL compiler as search); there is no second
+query language and no expression evaluator. Actions are an allowlist of pinned kinds — add/remove tag, add to/remove from a **manual**
+collection, set/clear favorite — each naming its target by id. `AutomationRules.definition_json` is versioned (v1); an unknown version,
+action kind, property or malformed condition makes the rule *invalid*: listed with a reason, never run, never a crash. Rules are created
+disabled; enabling records `enabled_utc`. Limits: 200 rules, 100-character names, 64 KiB definitions (schema CHECK).
+**Consequences:** No action can touch a file, a path, a source registration, the vault, a smart collection's contents, names,
+descriptions or embedded metadata; file operations stay with Phase 19's planner. Disabled rules can still be dry-run or run by hand.
+
+### ADR-113 — Deterministic evaluation and conflict policy
+**Date:** 2026-11-21 · **Status:** Accepted (Phase 14)
+**Decision:** Rules are ordered by `sort_order`, ties by rule id (UUIDv7, creation order). Every condition of a run is evaluated against
+the item **as it was before the run touched it** (an item's facts are read once, in one read transaction per batch; actions only change
+the item itself), so rules never see each other's effects within a run. Per item, the first rule (in that order) that claims a slot — tag
+T, collection C, favorite — decides it; a later rule with the same value is a *duplicate*, one with the opposite value is a *conflict*,
+recorded with both rules and actions (winner = higher precedence). A winning value equal to the current one is *already satisfied*.
+Items are processed in ascending id order; the journal order is item, then precedence, then action order.
+**Consequences:** The same catalog and rules give the same changes, conflicts and journal order every time (tested by randomized
+equivalence and reordering tests). A rule that depends on another rule's tag sees it on the next run, not the same one. Conflicts are
+always counted; at most 10,000 conflict rows per run are kept.
+
+### ADR-114 — Dry run and real run are one code path; equivalence is tested, not assumed
+**Date:** 2026-11-21 · **Status:** Accepted (Phase 14)
+**Decision:** Both are an `AutomationRun` job executing read batch → `AutomationPlanner.Plan` → commit. The only difference is inside the
+commit transaction: a dry run writes `Planned` journal rows; a real run applies each change **only if the value is still the planned
+"before"** (otherwise `Stale`, nothing written). A real run started from a dry run requires the same rule ids and versions (otherwise the
+user must repeat the dry run) and is then compared with it (changes, conflicts and counts): `matches_preview` records the result, and a
+difference is shown, never hidden. Runs use one "now" for the whole run and freeze their rule definitions in `rules_json`.
+**Consequences:** Tests compare the full change and conflict sets of a dry run and a real run on the same state (random catalogs), and
+check that a dry run changes no byte of the catalog facts. If the catalog changed in between, the real run applies the current plan
+(metadata only, undoable) and reports the difference.
+
+### ADR-115 — Reversible metadata journal and undo that never overwrites newer values
+**Date:** 2026-11-21 · **Status:** Accepted (Phase 14)
+**Decision:** Each applied change is written together with its journal row (`AutomationChanges`: item, rule, action, target, before,
+after, original membership time) and the run's counters and cursor in **one** `BEGIN IMMEDIATE` transaction of at most 500 items; a
+failure rolls back changes and journal together. Undo (`AutomationRevert` job) processes applied rows newest first in batches of 500,
+each in one transaction with its new state: the previous value is restored only while the slot still holds the value the run set;
+otherwise the row becomes `KeptChanged` (changed since, by the user or another run) or `KeptGone` (item/tag/collection deleted). The run
+ends `Reverted` or `Partial` with counts. Journal rows have no foreign keys to items or targets, so history survives deletions.
+**Consequences:** Undo is idempotent (a second undo finds nothing applied), works after restarts, rule edits and rule deletion, and never
+silently undoes a user's later change. Limitation: if the user removed and re-added the same tag after the run, the value equals what the
+run set and undo removes it (no per-relation provenance). Journals are not pruned automatically (retention would remove undo data).
+
+### ADR-116 — Triggers, schedules and the watcher only ask for ordinary jobs; no service, no backlog, no feedback loops
+**Date:** 2026-11-21 · **Status:** Accepted (Phase 14)
+**Decision:** Triggers: a completed `FolderScan` (scope: that folder's items) or `ManagedImport` (scope: the items it imported) starts one
+run per job, keyed `scan:<job>` / `import:<job>` (unique index): repeated signals, retries and the start-up catch-up (completed jobs of
+the last 24 h without a run) never run the same event twice. Only rules enabled before the job finished take part. Runs never trigger
+runs. Schedules (interval, daily, weekly, at start-up) are evaluated from the persisted last run with `ScheduleCalculator`: local
+wall-clock times are recomputed with the current time zone (DST gaps run after the gap, repeated times once), an anchor later than now
+(clock set back) is replaced by now, and a missed occurrence runs **once** at the next start. Schedules and the watcher request
+`FolderScan` jobs at Normal priority: never for offline/unreachable/mismatched sources, never resuming a scan the user paused, deduplicated
+per folder. Nothing runs while ArchiveX is closed; there is no Windows service or scheduled task.
+**Consequences:** All Phase 15 protections (identity checks, offline handling, no false deletion, pausable scans) apply unchanged, because
+the only thing automation can do to storage is ask for a scan.
+
+### ADR-117 — Crash recovery of runs and undos
+**Date:** 2026-11-21 · **Status:** Accepted (Phase 14)
+**Decision:** Runs and undos resume automatically (`ResumePolicy.Automatic`, lock `automation`, so they never overlap). The run's cursor
+(last item id of the committed batch, an "end" sentinel after the last) moves in the same transaction as the batch; a commit whose
+expected cursor no longer matches is ignored, so a resumed or duplicated job never applies a batch twice, and a finished run is never
+executed again. At start-up `ReconcileRunsAsync` closes runs whose job was cancelled, failed or is gone, re-queues triggered runs that
+never got a job, and closes manual runs that never started. Undo state lives in the journal rows themselves.
+**Consequences:** Tested by in-process termination at each commit point (before/after a batch, after the last batch, during undo),
+by real `Process.Kill` of the crash helper at the same points, by an injected failure inside a batch, and by duplicated jobs.
+
+### ADR-118 — FileSystemWatcher is a hint source tied to Phase 15 storage states
+**Date:** 2026-11-21 · **Status:** Accepted (Phase 14)
+**Decision:** Watching is opt-in (library setting `automation.watch.enabled`, off). Only sources that are enabled, not removed, Available
+with a recorded identity, not being relocated and on fixed (or subst) storage are watched — at most 64, one watcher each (64 KiB buffer,
+subfolders). Removable drives are not watched (an open directory handle blocks safe removal) and network shares are left to schedules.
+Events are only counted per folder (no event list, so memory is constant); a scan is requested when the folder has been quiet 5 s, or at
+the latest 60 s after the first event, at most once per 30 s per folder. Buffer overflow, any watcher error, and every (re)start of a
+watcher (start-up, reconnection, restart after an error) mean coverage is uncertain and request a scan. A source that becomes
+unavailable or changes path is no longer watched under the old path; failed registrations back off from 1 to 10 minutes.
+**Consequences:** A watcher event can never mark anything missing, deleted or renamed; the scanner decides, with its identity checks.
+Watching a folder costs one handle and a kernel buffer; changes on unwatched storage are found by scheduled or manual scans.

@@ -34,6 +34,10 @@ Everything listed here is implemented and covered by automated tests. Planned wo
   drive or silent share makes its files *offline*, never deleted; a drive that comes back — also under another drive letter — is
   recognised and reconciled; a different device at the old letter is never scanned. Scans can be paused and survive disconnects;
   renamed-and-moved files keep their tags on NTFS. See [docs/MULTI_STORAGE.md](docs/MULTI_STORAGE.md).
+- **Automation (Phase 14)** — rules that tag items, put them in collections or mark favourites, written in the advanced search
+  language; dry runs that show exactly what would change; run history with undo that never overwrites your later changes; optional
+  runs after imports and folder scans; scheduled scans and optional folder watching while ArchiveX is open. Rules only change catalog
+  metadata — never files. See [docs/AUTOMATION_ENGINE.md](docs/AUTOMATION_ENGINE.md).
 
 **Organize and find**
 - Tags, nested collections, favourites, descriptions, trash with restore.
@@ -150,7 +154,8 @@ in [docs/PROGRESS.md](docs/PROGRESS.md).
 | 13, 13.1 | Media intelligence (non-AI), decoder isolation (restricted worker process) | done (merged into `main`) |
 | 13.2 | Media completion: video poster frames for vault copies, duration/size badges, MKV/WebM, WMV/WMA and HEIF metadata | done (merged into `main`) |
 | 15 | Multi-storage: removable drives, network shares, storage identity, offline/reconnect, drive-letter changes, pausable scans | done, partially complete (merged into `main`; built before Phase 14 by decision) |
-| 14, 16–20 | Automation, device sync, plugins, accessibility, advanced file operations, power tools | planned |
+| 14 | Automation: rules (metadata only), dry runs, undo, import/scan triggers, scheduled scans, folder watching | implemented on branch `phase-14-automation-engine` (built after Phase 15; not merged) |
+| 16–20 | Device sync, plugins, accessibility, advanced file operations, power tools | planned |
 | Check #2 | Independent final audit and release readiness | planned |
 | 21 | Local AI features | planned, after Check #2 only |
 
@@ -193,6 +198,7 @@ Layer rules are enforced by tests. Details: [docs/ARCHITECTURE.md](docs/ARCHITEC
 | Search and discovery | [docs/SEARCH_DISCOVERY.md](docs/SEARCH_DISCOVERY.md) |
 | Media intelligence | [docs/MEDIA_INTELLIGENCE.md](docs/MEDIA_INTELLIGENCE.md) |
 | Multi-storage (drives, shares, identity, offline) | [docs/MULTI_STORAGE.md](docs/MULTI_STORAGE.md) |
+| Automation (rules, dry runs, undo, schedules, watching) | [docs/AUTOMATION_ENGINE.md](docs/AUTOMATION_ENGINE.md) |
 | Decoder worker (isolation) | [docs/MEDIA_WORKER.md](docs/MEDIA_WORKER.md) |
 | UI and interaction | [docs/UI_UX.md](docs/UI_UX.md) |
 | Performance | [docs/PERFORMANCE.md](docs/PERFORMANCE.md) |
@@ -206,7 +212,7 @@ Layer rules are enforced by tests. Details: [docs/ARCHITECTURE.md](docs/ARCHITEC
 
 ## Known limitations
 - **Preview status**: no signed public release, no updater; Windows 10 and clean-VM installs are not yet tested; the package
-  version has not been raised since the catalog schema moved to 5, 6, 7 and 8 (must happen before any distribution).
+  version has not been raised since the catalog schema moved to 5, 6, 7, 8 and 9 (must happen before any distribution).
 - **Optional codecs**: WebP, HEIF/HEIC, AVIF, HEVC and others depend on Microsoft Store extensions being installed.
 - **Content extraction** covers plain-text formats only (no PDF/Office text, no OCR).
 - **Decoder isolation**: the helper process can still read files your account can read (no AppContainer); playback runs

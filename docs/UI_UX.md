@@ -189,3 +189,31 @@ up a different window's item), so those attempts were stopped. The planner and t
 - **Updates:** the page follows storage state changes while it is shown (coalesced to one reload per 400 ms); checks never run on
   the UI thread.
 - All new strings exist in en-US and tr-TR (80 keys; parity, placeholder and "every key exists" tests).
+
+## 13. Automation (Phase 14)
+- **Place:** a new sidebar destination *Automation* (after Duplicates); one scrolling page of cards in the Phase 11 card style: Rules,
+  the dry-run / run changes card (shown when there is something to show), History, Folder watching and scheduled scans.
+- **Rules card:** New (Ctrl+N), Edit (double-click), Enable / disable (asks first and says when the rule will run), Move up / down
+  (precedence, "higher rules win conflicts"), Delete (confirmation, default Cancel; history and undo stay). Each row shows name, On /
+  Off / Invalid as text, the condition in the search language with current names, the actions, and the triggers ("by hand, after folder
+  scans"). Dry run / Dry run all enabled / Run now / Run all enabled; the run buttons are disabled while a manual run is going, and a
+  second click starts nothing (message "A run is already in progress").
+- **Rule editor:** separate sections *Condition: which items*, *Actions: what changes, in this order*, *Triggers: when it runs by
+  itself*, then "Enabled" (unticked by default) and the safety sentence ("never move, rename, delete or change files; every run can be
+  undone"). The condition is typed in the search language (English or Turkish names); errors are the Phase 12 localized syntax and
+  name messages, shown in the dialog, which stays open with the input unchanged. Actions: kind + target pickers (tags; manual collections
+  only), add/remove lines, at most 8.
+- **Preview card:** title "Dry run: N change(s) would be made" or "Run: N change(s) made", and a sentence that says plainly whether
+  anything changed ("Dry run: nothing has been changed …" / "These changes were made by this run …"); counts by action, already
+  satisfied, conflicts, skipped targets; conflict lines naming winner, loser and why; changes 100 at a time ("Show more"). *Apply these
+  changes* confirms first and is refused (message) if a rule changed since the dry run.
+- **History card:** rule names, mode, trigger, time, result ("Completed: 120 change(s), 2 conflict(s), 0 skipped …", "differs from the
+  dry run", "partly undone: 98 restored, 2 kept because they changed since …"). Show changes, Undo (confirmation, default Cancel),
+  Cancel run. A run is never described as fully undone when values were kept.
+- **Watching and schedules card:** the watch switch with status ("Watching 2 folder(s). Not watched: 1 (offline, removable, network or
+  not verified)"), the schedules list ("Mon Fri at 09:30 - All folders", last run, next run, last result), New / Edit / Delete. The
+  schedule editor shows only the fields of the chosen kind (interval, time, days).
+- **Accessibility foundations:** every icon-only button has an automation name and tooltip text in both languages; list rows carry the
+  item name as automation name; states are text, never colour alone; the editor is a ContentDialog (keyboard focus and Esc as usual);
+  button rows scroll horizontally in narrow windows and the page scrolls vertically. Full verification is Phase 18.
+- All new strings exist in en-US and tr-TR (182 keys; parity, placeholder, "every key exists" and enum-key tests).

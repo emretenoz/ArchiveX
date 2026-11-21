@@ -155,3 +155,24 @@ restore. A drive that got another letter since the backup is found and re-associ
   ("Locate folder…").
 - A drive that returns under the same letter without any change of the drive-letter set is noticed by the 5-minute check or "Check now".
 - Phase 14 (automation engine) was not built before this phase (owner's decision, 2026-11-21); there are no storage-event automations.
+
+## 11. Automation on multi-storage (Phase 14, added 2026-11-21)
+
+Phase 14 was built after this phase (the note above describes the state when Phase 15 was finished). What automation does with
+storage (`docs/AUTOMATION_ENGINE.md`, ADR-116, ADR-118):
+
+- Scheduled scans and folder watching only **request** ordinary `FolderScan` jobs. The scanner's identity check, offline handling, root
+  re-check and "never deleted" rules apply unchanged; automation has no other access to storage.
+- Schedules skip folders that are Offline, Unreachable, AccessDenied, FolderMissing or IdentityMismatch (counted as "offline skipped");
+  their reconnection already queues a scan. A scan the user paused is never resumed by a schedule or a watcher.
+- Watchers are created only for folders that are Available **with a recorded identity**, not being relocated, on fixed (or `subst`)
+  storage. A folder that goes offline, changes identity or is re-lettered stops being watched under its old path; when it is verified
+  again it is watched again and scanned once (events may have been missed). Removable drives are not watched (an open directory
+  handle blocks safe removal); network shares rely on schedules.
+- A watcher event never marks a file missing, deleted or renamed.
+
+Fixed in Phase 14 (found by the Phase 14 full-suite runs under load): `WindowsStorageInspector` could hand a **finished** probe of a
+folder to a later check of the same folder, because the in-flight entry is removed by a thread-pool continuation that can lag; a
+folder deleted and recreated then reported its old identity as Verified, and a scan right after its root was renamed still saw it as
+available (it then completed with errors instead of reporting the folder missing). A finished probe is now never reused
+(`A_finished_probe_is_never_handed_to_a_later_check`).

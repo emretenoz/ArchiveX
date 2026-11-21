@@ -316,3 +316,22 @@ folder is untrusted storage, read for metadata only, and nothing on it is ever w
 Residual: a server that reports no volume serial gives no identity (its path is trusted as before Phase 15); FAT volumes cloned with
 the same serial are indistinguishable (MULTI_STORAGE.md §10). Unplugging a real USB device was simulated (session-local mapping
 removal and scripted probes), not performed.
+
+## 17. Automation engine (Phase 14)
+
+Automation adds a way to change many catalog records at once, and three ways for ArchiveX to start work by itself (triggers,
+schedules, folder watching). The trust boundary does not move: rules change catalog metadata only, and the only thing automation can
+do to storage is ask for an ordinary folder scan.
+
+| Threat | Mitigation | Evidence |
+|---|---|---|
+| A rule (or a hostile stored rule) moves, renames, deletes or edits files, runs a program, opens a URL | The action model has six metadata kinds only (tag, manual collection, favorite; ADR-112); the store applies them through six fixed statements and their inverses; no automation code uses file, directory, process, shell or network APIs (source scan) | `Only_metadata_actions_exist`, `Automation_code_has_no_file_process_or_network_capability`, `Rules_and_undo_never_touch_a_file` (bytes, times and attributes of every file — originals, vault, cache — unchanged after runs and undos of every kind) |
+| A malformed, newer or tampered `definition_json` / `rules_json` executes unknown behaviour or crashes the app | Strict versioned JSON (unknown properties refused, depth 16, 64 KiB CHECK), the Phase 12 stored-filter validator for conditions, enum checks for actions; unreadable rules are listed as invalid and never run; a run with unreadable frozen rules fails permanently without writing | `A_hostile_or_malformed_stored_rule_is_shown_as_invalid_and_never_runs` (10 payloads), `A_run_with_unreadable_frozen_rules_fails_without_changing_anything`, schema CHECK tests |
+| SQL or FTS injection through rule names, tag names or condition text | Conditions are compiled by the Phase 12 compiler (parameters only, sanitized FTS terms); names are stored and shown as data | `Text_in_names_and_conditions_is_data_not_sql` |
+| Automation bypasses Phase 15 source validation (scans an unverified replacement disk, marks offline files missing) | Watchers only on verified Available fixed folders; schedules skip unreachable/mismatched sources; both only enqueue `FolderScan`, whose identity check runs first; a watcher event never writes the catalog | `Only_verified_available_fixed_folders_are_watchable`, `An_unavailable_folder_is_not_watched_and_a_delete_hint_marks_nothing_missing`, Phase 15 scanner tests |
+| A burst of file-system events exhausts memory or triggers a scan storm | Events are counted, not queued; one scan per folder after 5 s quiet / 60 s max, ≥ 30 s apart; ≤ 64 watchers; registration back-off | `A_burst_of_events_is_coalesced_into_one_scan_after_the_folder_is_quiet`, benchmark (1,000,000 events) |
+| A run applies a change twice, or an undo overwrites a user's later edit | Cursor committed with each batch; conditional apply (stale) and conditional undo (kept, reported) | `AutomationRecoveryTests` (real process kills), `Undo_is_idempotent_and_never_overwrites_later_changes` |
+| Work runs while the user believes ArchiveX is closed | No Windows service, scheduled task or background process; schedules run only while ArchiveX runs | packaging check (no new executable), code review |
+
+Residual: a user who can write the library database can store any rule — the same trust as for the rest of the catalog (rules still
+cannot leave the six metadata actions). Folder watching keeps one directory handle open per watched fixed folder while ArchiveX runs.

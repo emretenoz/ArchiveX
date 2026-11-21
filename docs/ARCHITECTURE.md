@@ -1,6 +1,6 @@
 # ArchiveX Architecture
 
-Status: living document. Last updated: 2026-11-21 (Phase 15: §5.5 multi-storage, §6 schema 8, §11.1 and §11.9).
+Status: living document. Last updated: 2026-11-21 (Phase 14: §15 automation engine, §6 schema 9, §11.1 and §11.9; Phase 15: §5.5 multi-storage, schema 8).
 
 ArchiveX is a local-first digital asset management and archival application for Windows.
 It manages two kinds of content in one library:
@@ -214,7 +214,7 @@ FolderScanner (Indexing): identity check → (path rewrite) → walk (DirectoryL
 File: `<root>\library\archivex.db`. Every connection sets `foreign_keys=ON`, `busy_timeout=5000`,
 `synchronous=FULL` (durability over speed). WAL journal mode is persistent and enabled by the migration runner.
 
-**Schema (migrations 0001–0008, `STRICT` tables; 0005 only adds `IX_LibraryItems_Presence`, ADR-064; 0006 adds `ItemNameTrigram` and `IX_FileLocations_SourceItem`, ADR-087/090; 0007 adds `MediaInfo` (Phase 13); 0008 adds the source storage columns and `IX_FileLocations_SourceAvailability`, ADR-107/108):**
+**Schema (migrations 0001–0009, `STRICT` tables; 0005 only adds `IX_LibraryItems_Presence`, ADR-064; 0006 adds `ItemNameTrigram` and `IX_FileLocations_SourceItem`, ADR-087/090; 0007 adds `MediaInfo` (Phase 13); 0008 adds the source storage columns and `IX_FileLocations_SourceAvailability`, ADR-107/108; 0009 adds the five `Automation*` tables, ADR-112…118):**
 
 | Table | Purpose |
 |---|---|
@@ -227,6 +227,7 @@ File: `<root>\library\archivex.db`. Every connection sets `foreign_keys=ON`, `bu
 | `FileVersions`, `Metadata` | Retained versions (future) and key/value metadata (`content.text` feeds search). |
 | `IndexDocuments`, `ItemSearch`, `ItemNameTrigram` | `doc_id` ↔ item map, the FTS5 table (`unicode61 remove_diacritics 2`, prefix 2/3) and (schema 6) the FTS5 trigram table over `sort_name` used as the "name contains" pre-filter once `Settings[search.trigram.state] = ready`. |
 | `ImportJobs`, `BackgroundJobs`, `JobErrors`, `IntegrityChecks`, `ActivityLog`, `Settings` | Per-file import journal (linked to its batch job), persistent jobs and their structured errors, integrity runs, activity history (category/result/job), library-scoped settings. Migration 0004 also adds `ManagedBlobs.verify_*` and `FileLocations.content_hash` + the size/time it was computed for. |
+| `AutomationRules`, `AutomationRuns`, `AutomationChanges`, `AutomationConflicts`, `AutomationSchedules` | Phase 14 (schema 9): rules (versioned definition, disabled by default), run records (frozen rules, cursor, counts; trigger key unique), the change journal and conflicts (no foreign keys to items or targets), scheduled scans. Counts and ids only, no paths (ADR-112…118). |
 | `schema_migrations` | Applied migrations with SHA-256 checksums. |
 
 Conventions: ids are UUID text, times are Unix milliseconds (UTC), enums store pinned numeric values.
@@ -576,6 +577,8 @@ Imports resume only when the user says so (Recovery page): the source drive may 
 | CacheMaintenance | CPU | no | automatic | `cache` | thumbnail trim + old "open with" copies |
 | BlobRestore (Phase 10) | Disk | no | user decision | — | from a user-picked copy, SHA-256 verified (ADR-079); one attempt |
 | SourceRemoval (Phase 15) | CPU | yes | automatic | `source:{id}` | items of a removed folder without other copies → Trash, 1,000 per transaction (ADR-111) |
+| AutomationRun (Phase 14) | CPU | yes | automatic | `automation` | dry run or real run of rules, 500 items per transaction, cursor moved with each batch (ADR-114, ADR-117) |
+| AutomationRevert (Phase 14) | CPU | yes | automatic | `automation` | undo of a real run, 500 journal rows per transaction, never overwrites newer values (ADR-115) |
 
 Thumbnail generation stays on demand (the cache is disposable and generations are already deduplicated and cancellable);
 text/metadata extraction into `content.text` has no extractor yet. Neither is a durable job.
@@ -690,6 +693,9 @@ kills (or fails) at that point: in-process (I) or real process kill (P).
 | **Source check** (Phase 15) | one transaction: state, facts, identity, activity → location availability in batches of 5,000 | the next check repeats it (idempotent) | I `MultiStorageTests` |
 | **Relocation** (Phase 15) | one transaction: new root + old root recorded → path rewrite in batches of 2,000 (paths, keys, search documents) → marker cleared | the next scan finishes the rewrite (rows still under the old root are found by key range) | I `MultiStorageTests` (restart mid-rewrite) |
 | **Removal with items** (Phase 15) | Removed state → Trash in batches of 1,000 | the job resumes automatically | I `MultiStorageTests` |
+| **Rule run batch** (Phase 14) | one transaction: metadata changes (or planned rows) + journal rows + conflicts + counts + run cursor | the run resumes after the last committed batch; a batch is never applied twice | P + I `AutomationRecoveryTests` (after a batch, before a commit, after the last batch; injected failure inside a batch) |
+| **Undo batch** (Phase 14) | one transaction: restored values + journal row states + counts | the undo resumes with the rows still marked applied | P + I `AutomationRecoveryTests` |
+| **Triggered run** (Phase 14) | run row keyed by the completed job (unique) → job queued | a run without a job is queued at start; a missed event is caught up (24 h) | I `AutomationRecoveryTests`, `AutomationTriggerTests` |
 | **Job state** | each transition is one conditional `UPDATE` | `Running` → Interrupted at start, re-queued per kind | Phase 6 job tests |
 | **Migration** | backup (staged, manifest) → each migration + bookkeeping in one transaction | rolled back by SQLite; re-run at the next start | `MigrationRunnerTests`, `UpgradeSafetyTests` |
 | **Catalog backup** | 1. `*.db.partial` pages copied → 2. journal mode → 3. flush → 4. validation | only a partial: never listed, removed by the next backup | P `ProcessKillTests` (backup), I cancel / disk full |
@@ -796,3 +802,36 @@ ArchiveX (UI process)                                       ArchiveX.MediaWorker
   indexing, settings or UI (architecture test).
 - Lifetime: workers start on demand, exit after 60 s idle, die with ArchiveX (job). Failure handling, limits and packaging:
   docs/MEDIA_WORKER.md.
+
+## 15. Automation engine (Phase 14, details: `docs/AUTOMATION_ENGINE.md`, ADR-112 … ADR-118)
+
+```
+Automation page (AutomationViewModel) ── AutomationService (Application): rules, dry run, run, cancel, undo, triggers, reconciliation
+        │                                   │ jobs
+        │                                   ▼
+        │                       AutomationRunJobHandler / AutomationRevertJobHandler (Application, lock "automation")
+        │                                   │  ReadBatch → AutomationPlanner.Plan (Domain, pure) → CommitBatch
+        ▼                                   ▼
+AutomationMonitor (Application)     IAutomationStore = SqliteAutomationStore (Infrastructure): rules (AutomationJson v1 + Phase 12 filter
+  schedules: ScheduleCalculator       format), runs, journal, conflicts, schedules; the six allowlisted metadata writes and their undo;
+  watcher: IDirectoryWatcherFactory   conditions compiled by SearchExpressionSql
+    = FileSystemDirectoryWatcherFactory (Infrastructure)
+AutomationCoordinator: JobChanged (scan/import completed → triggered run; automation job cancelled/failed → close its run)
+```
+
+- **Model** (ADR-112): `AutomationRule` (Domain) = Phase 12 `SearchExpression` + up to 8 `AutomationAction`s of six pinned kinds (tag,
+  manual collection, favorite); disabled when created; invalid stored definitions are listed, never run.
+- **Evaluation** (ADR-113): items in id order, batches of 500 read in one transaction; rules by order then id; each condition sees the
+  pre-run state; first claim per slot wins, the opposite value is a recorded conflict.
+- **Dry run = real run** (ADR-114): one job, one planner; the commit writes planned rows or applies each change conditionally (stale if
+  the value moved); real runs from a dry run require the same rule versions and are compared with it.
+- **Journal and undo** (ADR-115): change + journal row + counts + cursor in one transaction; undo newest first, conditional on the value
+  still being the run's, `KeptChanged` / `KeptGone` otherwise; no foreign keys from the journal, no automatic pruning.
+- **Triggers, schedules, watcher** (ADR-116, ADR-118): durable per-event run keys (`scan:`/`import:` + job id), 24 h catch-up, no runs
+  from runs; schedules from persisted last run + current zone, missed once; watcher = counted hints on verified Available fixed folders,
+  overflow/error/restart → scan; both only enqueue Normal-priority `FolderScan` jobs (never for offline sources, never resuming a paused
+  scan), so Phase 15's identity and offline rules decide everything.
+- **Recovery** (ADR-117): automatic resume; a commit whose expected cursor no longer matches is ignored; start-up reconciliation closes,
+  re-queues or cancels open runs.
+- **Boundaries:** no automation code uses file, directory, process, shell or network APIs other than the watcher factory
+  (`AutomationSecurityTests` scans the sources); nothing runs while ArchiveX is closed; no Windows service or scheduled task exists.

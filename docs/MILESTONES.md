@@ -211,7 +211,7 @@ The checklists above are unchanged; this table only assigns each open item to a 
 | Keyboard focus visuals, keyboard-only walkthrough (1) | Phase 11 (shortcuts), Phase 18 (full verification) |
 | High-contrast check (1) | Phase 18 |
 | Narrow-window layout (1) | Phase 11 |
-| FileSystemWatcher as a change hint (3) | Phase 14 |
+| FileSystemWatcher as a change hint (3) | Phase 14 — done (ADR-118) |
 | Pausable scans; file-ID based rename detection; unregistering a source with items (3) | Phase 15 — done (ADR-110, ADR-111) |
 | Drag and drop onto collections; editing name/description in the UI (4) | Phase 11 |
 | Decoder isolation process, ADR-037 (5, 6) | Phase 9 (decision, ADR-073) — implemented in Phase 13.1 (ADR-099…103) |
@@ -578,7 +578,10 @@ reviewed). Optional: map display of GPS data without online tiles.
 ---
 
 ## Phase 14 — Automation engine
-Status: `[ ]` not started.
+Status: `[x]` implemented and verified on branch `phase-14-automation-engine` (2026-11-21), **built after Phase 15** by the owner's decision
+(the reversed order is recorded in `docs/PROGRESS.md`; Phase 14's own dependencies — Phases 3, 6, 10, 12 — were met). Branched from `main`
+`f0b4b4b` (Phase 15 merged). Not pushed, not merged. Details: `docs/AUTOMATION_ENGINE.md`, ADR-112…118, PERFORMANCE §20, ARCHITECTURE §15.
+CI after an approved push is still open (definition of done).
 
 **Objective.** Safe, user-controlled automation for repetitive archive tasks.
 
@@ -606,12 +609,12 @@ actions — these are added only after Phase 19 and only through its approved op
 event never marks content missing by itself; reconciliation decides.
 
 **Acceptance criteria**
-- [ ] A dry run lists exactly the changes a real run on the same state makes (test)
-- [ ] Every rule run can be reverted; revert restores the previous metadata (test)
-- [ ] No rule action type can modify, move or delete files (test)
-- [ ] Watcher buffer overflow or lost events fall back to a scan
-- [ ] Conflicting rules resolve deterministically and the conflict is shown
-- [ ] An interrupted run resumes or reports without applying an action twice
+- [x] A dry run lists exactly the changes a real run on the same state makes (test) — one job, one planner, planned rows vs conditional apply (ADR-114); `Dry_run_equals_real_run_on_the_same_state` (4 random catalogs of 1,300 items, 5 random rules: identical changes in order, conflicts and counts; `matches_preview`), `A_dry_run_changes_nothing`, `A_stale_plan_is_detected_and_explained`
+- [x] Every rule run can be reverted; revert restores the previous metadata (test) — journal with each change, conditional undo (ADR-115): `Every_action_kind_is_reverted_exactly` (all six kinds, membership times, search documents), `Undo_is_idempotent_and_never_overwrites_later_changes`, `Undo_works_after_a_restart_and_after_the_rule_was_edited`, `An_undo_killed_midway_…`; later user changes are kept and reported (Partial)
+- [x] No rule action type can modify, move or delete files (test) — six metadata kinds only (ADR-112): `Only_metadata_actions_exist`, `Rules_and_undo_never_touch_a_file` (bytes, times, attributes of originals, vault and cache), `Automation_code_has_no_file_process_or_network_capability`, hostile stored rules never run
+- [x] Watcher buffer overflow or lost events fall back to a scan — overflow, watcher error and every (re)start request a scan (ADR-118): `Overflow_and_watcher_errors_fall_back_to_a_scan_and_restart_the_watcher`, real FileSystemWatcher overflow (`The_real_watcher_reports_changes_and_overflow`, 4 KiB buffer, blocked handler, 3,000 files), `The_real_watcher_drives_a_scan_that_finds_a_changed_file`
+- [x] Conflicting rules resolve deterministically and the conflict is shown — precedence then id, pre-run state (ADR-113); conflict rows with winner, loser and reason in the preview: `Conflicts_resolve_by_precedence_and_are_recorded`, `AutomationPlannerTests`, `Dry_run_then_apply_then_undo_through_the_page`
+- [x] An interrupted run resumes or reports without applying an action twice — cursor committed with each batch, ignored stale commits, start-up reconciliation (ADR-117): `AutomationRecoveryTests` (in-process termination after a batch, before a commit, after the last batch, during undo; real Process.Kill at the same four points; injected failure inside a batch; duplicated job; never-started runs)
 
 **Required tests.** Rule evaluation, dry-run equivalence, revert, conflict, idempotent-resume, watcher-overflow and
 resource-limit tests.

@@ -112,3 +112,13 @@ may have been found. For files on local NTFS volumes the file ID is stored with 
 storage devices, not people; they stay in the local catalog (and in its backups) until the folder is removed and are not included in
 diagnostic exports. ArchiveX never asks for, stores or logs share user names or passwords, never maps or connects network drives,
 and never contacts a share that is not registered. Activity entries name a folder the way you registered it.
+
+## 2e. Automation (Phase 14, ADR-112, ADR-115)
+
+Rules, their run history and scheduled scans are stored in the library database: rule names, descriptions, conditions (which may name
+your tags, collections or folders, stored by id) and actions; for every run the rules as they ran, times and counts; and a journal of the
+changes (item id, tag or collection id, previous and new value) so a run can be undone. No file names, paths or contents are copied into
+run records or the journal (the page shows current item names by joining the catalog). The history is kept until you delete the library;
+ArchiveX does not prune it, because undo needs it. Activity entries for runs name the rules. Folder watching (off by default) only
+counts that something changed below a registered folder; no event, file name or path from a notification is stored or logged. Nothing
+is sent anywhere, and nothing runs while ArchiveX is closed.
