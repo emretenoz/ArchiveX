@@ -698,3 +698,53 @@ are comparable; their undo rows are the pre-fix ones and marked so).
 row equal within noise (largest difference +8 % on a 13 ms count; text searches 42.8 → 43.0 ms, tag filter count 16.0 → 16.6 ms,
 folder count 8.8 → 9.4 ms). Phase 14 changes no catalog query; the new tables are not touched by ordinary searches. 1M was not
 re-compared (the Phase 12/15 1M records stand).
+
+## 21. Phase 16 (device sync and portability)
+
+`SyncBenchmarks` (opt-in: `ARCHIVEX_BENCH=1`, `ARCHIVEX_STRESS=1` for 500k/1M), on copies of the Phase 8 synthetic catalogs (upgraded to
+schema 10 on open), Debug build, 32 logical CPUs, warm cache, SSD, 2026-11-21. Import target: an empty library in its own folder. Wall-clock
+times of the whole operation. Conflicts: 1 % of the items edited differently on both sides. Memory: peak working set of the test process
+and the managed heap after a full collection (before → after the operation).
+
+### 21.1 Results
+
+| Scenario | 10k | 100k | 500k | 1M |
+|---|---:|---:|---:|---:|
+| Open + upgrade to schema 10 | 0.16 s | 0.95 s | 4.7 s | 14.3 s |
+| Export preview (whole catalog) | 0.12 s | 0.84 s | 4.9 s | 14.9 s |
+| Export, default categories (write + read-back verification) | 0.52 s | 4.1 s | 16.5 s | 52.0 s |
+| — package size | 403 KiB | 4.0 MiB | 19.7 MiB | 39.3 MiB |
+| Partial export by the most common tag (≈ 11 % of items): preview / export | 0.06 / 0.13 s | 0.36 / 0.90 s | 4.6 / 7.4 s | 10.9 / 16.8 s |
+| Partial export of favorites (≈ 2 %): preview / export | 7 / 32 ms | 0.13 / 0.27 s | 0.70 / 1.5 s | 1.4 / 2.6 s |
+| Full validation pass (checksum, structure, references) | 0.08 s | 0.37 s | 1.9 s | 7.1 s |
+| Import: copy + validate + analyse (empty catalog) | 0.72 s | 6.7 s | 15.2 s | 67.1 s |
+| Import: apply (new items with tags, memberships, search documents) | 4.5 s | 72 s | 305 s | 1,023 s |
+| — throughput / longest batch of 500 / median batch | 2,200/s · 0.28 s · 0.23 s | 1,380/s · 0.58 s · 0.37 s | 1,630/s · 1.3 s · 0.29 s | 970/s · 1.2 s · 0.52 s |
+| Re-import of the same package: analysis / apply (all unchanged) | 0.49 / 0.57 s | 5.8 / 9.5 s | 28 / 36 s | 53 / 85 s |
+| Conflict detection (analysis) — conflicts found | 0.43 s — 99 | 5.9 s — 995 | 16.9 s — 4,982 | 43.9 s — 9,959 |
+| Conflict page of 100 (first / last, keyset) | ≤ 1 ms | ≤ 1 ms | ≤ 2 ms | ≤ 1 ms |
+| Resolve all conflicts (one statement) | 3 ms | 4 ms | 16 ms | 13 ms |
+| Apply after resolution | 0.73 s | 7.8 s | 24.9 s | 57.9 s |
+| Peak working set / managed heap after | 139 MiB / 3 MiB | 135 MiB / 3 MiB | 126 MiB / 3 MiB | 139 MiB / 3 MiB |
+
+(The partial-export row is from the run after the fix in §21.2; the other rows are from the full run before it, whose unfiltered paths the
+fix does not touch.)
+
+- **Bounded memory:** the working set does not grow with the catalog (≈ 130–140 MiB at every size, as in Phase 14) and the managed heap
+  stays at 3 MiB: export streams records, the reader streams lines, analysis and apply work in batches of 500, conflicts are read in pages.
+- **Transactions are short:** the longest apply batch at 1M took 1.2 s (median 0.5 s); searches and other writers interleave between
+  batches. A first import of 1M items takes 17 minutes, dominated by writing the search document of every new item in the same
+  transaction (ARCHITECTURE §6 — catalog and index always agree); it is a one-time cost and can be cancelled and resumed.
+- **Analysis is linear:** 1M items analysed in 53–67 s (≈ 15,000–19,000 items/s), conflicts are found at the same speed.
+
+### 21.2 Findings fixed during the measurements
+| Finding | Cause | Fix | Before → after |
+|---|---|---|---|
+| Export grew faster than the catalog (100k preview 3.2 s, export 8.1 s) | paging `id > after ORDER BY id LIMIT 500` over a query the planner drove by another index, re-sorted per page | the unfiltered selection walks the primary-key index (`INDEXED BY`, ADR-062 practice) | 100k export 8.1 → 3.7 s, preview 3.2 → 1.1 s |
+| Partial export quadratic (1M, tag filter: preview 520 s, export 999 s) | the Phase 12 filter query was evaluated again for every page | the filtered selection is computed once by one statement into a temporary id spool (16 bytes per item, deleted on close) and both passes page from it | 1M: preview 520 → 10.9 s, export 999 → 16.8 s |
+
+### 21.3 Network (loopback harness, not a LAN)
+All transfer timings are from the loopback relay of `FileTransferTests` (`TcpRelay`): a 20 MiB transfer cut after 12 MiB resumes from the
+last 8 MiB checkpoint (less than 20 MiB crosses the resumed connection); 40 ms latency per 16 KiB segment and a 4 MiB/s limit complete
+with monotonic progress; the real-app walk moved 2 GiB over loopback TLS, cancelled and resumed. These are local-harness results — no
+measurement on a real network or a second device exists yet (DEVICE_SYNC.md §9). Packet loss cannot be simulated below TCP on loopback.

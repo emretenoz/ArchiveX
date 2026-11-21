@@ -50,7 +50,8 @@ public sealed class MetadataExportService
     public async Task<ExportPreview> PreviewAsync(ExportRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var selection = await SelectAsync(request, null, cancellationToken);
+        await using var pages = await SelectionPages.CreateAsync(_catalog, request, cancellationToken);
+        var selection = await SelectAsync(request, pages, null, cancellationToken);
         var all = await _catalog.CountExportItemsAsync(new ExportRequest(), cancellationToken);
         var (content, gps) = await _catalog.CountSensitiveAsync(request, cancellationToken);
         var notes = new List<string>();
@@ -82,18 +83,18 @@ public sealed class MetadataExportService
     private sealed record Selection(long Items, SortedSet<Guid> Tags, List<PortableCollection> Collections, SortedSet<Guid> Sources, int SmartReferences, int Ancestors);
 
     /// <summary>Pass 1: the selected items and every definition they need (dependency expansion: definitions only, never more items).</summary>
-    private async Task<Selection> SelectAsync(ExportRequest request, IProgress<SyncProgress>? progress, CancellationToken ct)
+    private async Task<Selection> SelectAsync(ExportRequest request, SelectionPages pages, IProgress<SyncProgress>? progress, CancellationToken ct)
     {
         var categories = request.Categories;
         var tags = new SortedSet<Guid>();
         var collections = new HashSet<Guid>();
         var sources = new SortedSet<Guid>();
         long items = 0;
-        Guid? after = null;
+        pages.Rewind();
         while (true)
         {
             ct.ThrowIfCancellationRequested();
-            var page = await _catalog.ReadExportRefsAsync(request, after, PageSize, ct);
+            var page = await pages.NextAsync(ct);
             foreach (var item in page)
             {
                 items++;
@@ -123,8 +124,6 @@ public sealed class MetadataExportService
             {
                 break;
             }
-
-            after = page[^1].Id;
         }
 
         // A collection selected explicitly in the filter is exported as a definition even when it is empty.
@@ -212,7 +211,8 @@ public sealed class MetadataExportService
         var directory = Path.GetDirectoryName(destination) ?? throw new UnsafePathException("The export file needs a folder.");
         var temporary = Path.Combine(directory, "." + Path.GetFileName(destination) + "." + Guid.NewGuid().ToString("N")[..8] + ".partial");
         var stopwatch = Stopwatch.StartNew();
-        var selection = await SelectAsync(request, progress, cancellationToken);
+        await using var pages = await SelectionPages.CreateAsync(_catalog, request, cancellationToken);
+        var selection = await SelectAsync(request, pages, progress, cancellationToken);
         var categories = request.Categories;
         if (!categories.HasFlag(PortableCategories.Locations))
         {
@@ -230,7 +230,7 @@ public sealed class MetadataExportService
             await using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 128 * 1024))
             {
                 using var writer = PortablePackageWriter.Create(file);
-                manifest = await WriteAsync(writer, request, categories, selection, identity, progress, cancellationToken);
+                manifest = await WriteAsync(writer, request, pages, categories, selection, identity, progress, cancellationToken);
                 await file.FlushAsync(cancellationToken);
                 file.Flush(flushToDisk: true);
             }
@@ -260,7 +260,7 @@ public sealed class MetadataExportService
         return new ExportResult(destination, manifest, length, stopwatch.Elapsed);
     }
 
-    private async Task<PortableManifest> WriteAsync(PortablePackageWriter writer, ExportRequest request, PortableCategories categories, Selection selection,
+    private async Task<PortableManifest> WriteAsync(PortablePackageWriter writer, ExportRequest request, SelectionPages pages, PortableCategories categories, Selection selection,
         DeviceIdentity identity, IProgress<SyncProgress>? progress, CancellationToken ct)
     {
         foreach (var tag in (await _catalog.ReadTagsAsync(selection.Tags, ct)).OrderBy(t => t.Id.ToString("D"), StringComparer.Ordinal))
@@ -289,11 +289,11 @@ public sealed class MetadataExportService
         var tagUniverse = new HashSet<Guid>(selection.Tags);
         var writtenSources = new HashSet<Guid>(sources.Select(s => s.Id));
         long done = 0;
-        Guid? after = null;
+        pages.Rewind();
         while (true)
         {
             ct.ThrowIfCancellationRequested();
-            var refs = await _catalog.ReadExportRefsAsync(request, after, PageSize, ct);
+            var refs = await pages.NextAsync(ct);
             if (refs.Count == 0)
             {
                 break;
@@ -320,8 +320,6 @@ public sealed class MetadataExportService
             {
                 break;
             }
-
-            after = refs[^1].Id;
         }
 
         if (categories.HasFlag(PortableCategories.Tombstones))
@@ -362,4 +360,98 @@ public sealed class MetadataExportService
             _logger.LogWarning(ex, "A temporary export file could not be removed");
         }
     }
+}
+
+/// <summary>
+/// The selected items page by page, in ascending id order. The whole catalog is paged directly over the primary key; a filtered
+/// selection is computed once by a single statement into a temporary id spool (16 bytes per item, deleted on close) and paged from
+/// there, so both export passes see the same items and no page re-evaluates the filter (measured quadratic otherwise).
+/// </summary>
+internal sealed class SelectionPages : IAsyncDisposable
+{
+    private const int PageSize = 500;
+
+    private readonly ISyncCatalog _catalog;
+    private readonly ExportRequest _request;
+    private readonly FileStream? _spool;
+    private Guid? _after;
+    private bool _done;
+
+    private SelectionPages(ISyncCatalog catalog, ExportRequest request, FileStream? spool)
+    {
+        _catalog = catalog;
+        _request = request;
+        _spool = spool;
+    }
+
+    public static async Task<SelectionPages> CreateAsync(ISyncCatalog catalog, ExportRequest request, CancellationToken ct)
+    {
+        if (request.Filter is null)
+        {
+            return new SelectionPages(catalog, request, null);
+        }
+
+        var path = Path.Combine(Path.GetTempPath(), "archivex-selection-" + Guid.NewGuid().ToString("N") + ".ids");
+        var spool = new FileStream(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 64 * 1024, FileOptions.DeleteOnClose);
+        try
+        {
+            await catalog.WriteSelectionAsync(request, spool, ct);
+            await spool.FlushAsync(ct);
+            return new SelectionPages(catalog, request, spool);
+        }
+        catch
+        {
+            await spool.DisposeAsync();
+            throw;
+        }
+    }
+
+    public void Rewind()
+    {
+        _after = null;
+        _done = false;
+        if (_spool is not null)
+        {
+            _spool.Position = 0;
+        }
+    }
+
+    public async Task<IReadOnlyList<ExportItemRef>> NextAsync(CancellationToken ct)
+    {
+        if (_done)
+        {
+            return [];
+        }
+
+        if (_spool is null)
+        {
+            var page = await _catalog.ReadExportRefsAsync(_request, _after, PageSize, ct);
+            _done = page.Count < PageSize;
+            if (page.Count > 0)
+            {
+                _after = page[^1].Id;
+            }
+
+            return page;
+        }
+
+        var buffer = new byte[PageSize * 16];
+        var read = 0;
+        int n;
+        while (read < buffer.Length && (n = await _spool.ReadAsync(buffer.AsMemory(read), ct)) > 0)
+        {
+            read += n;
+        }
+
+        var ids = new List<Guid>(read / 16);
+        for (var i = 0; i + 16 <= read; i += 16)
+        {
+            ids.Add(new Guid(buffer.AsSpan(i, 16), bigEndian: true));
+        }
+
+        _done = ids.Count < PageSize;
+        return ids.Count == 0 ? [] : await _catalog.ReadRefsAsync(ids, ct);
+    }
+
+    public ValueTask DisposeAsync() => _spool?.DisposeAsync() ?? ValueTask.CompletedTask;
 }

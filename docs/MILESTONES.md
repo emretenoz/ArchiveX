@@ -681,7 +681,10 @@ tests where available (skip reason documented); manual checks with a real remova
 ---
 
 ## Phase 16 — Device sync and portability
-Status: `[ ]` not started.
+Status: `[~]` implemented, **partially complete** (2026-11-21, branch `phase-16-device-sync-portability` from `main` `fc5fbca`, local commits
+only — not pushed or merged). Schema 10, ADR-119 … ADR-127, `docs/DEVICE_SYNC.md`, `docs/PORTABLE_FORMAT.md`, SECURITY §18,
+ARCHITECTURE §8 and §16, PERFORMANCE §21. Open: the **manual two-device LAN test** (no second authorized Windows device was available;
+every LAN check ran between two isolated installations on one PC over loopback, which is not a two-device test).
 
 **Objective.** User-controlled portability and synchronization between Windows devices without any mandatory cloud service.
 
@@ -710,15 +713,27 @@ real-time collaboration.
 Personal files are never uploaded or synchronized to external services. A newer portable format is refused untouched.
 
 **Acceptance criteria**
-- [ ] Export → import round trip on a synthetic catalog preserves all user metadata (compared by test)
-- [ ] Conflicts are never resolved silently; no edit is lost without being shown
-- [ ] An interrupted transfer resumes; the received file's SHA-256 matches the source
-- [ ] No file is copied or moved without a preview and approval
-- [ ] With LAN transfer disabled, ArchiveX opens no listening socket (test)
-- [ ] Threat model and ARCHITECTURE §8 updated for the network feature
+- [x] Export → import round trip on a synthetic catalog preserves all user metadata (compared by test) — `Round_trip_preserves_all_user_metadata`
+      (items, names, descriptions, favorites, tags and colors, nested collections, memberships, smart filters compared row by row; media
+      facts, extracted text, folder-relative locations), plus partial exports, privacy categories, idempotent re-import, determinism
+- [x] Conflicts are never resolved silently; no edit is lost without being shown — three-way model with stored bases (ADR-121): one-sided
+      changes are taken, everything else is a conflict that blocks the apply until decided (`SyncConflictTests`: concurrent edits, keep
+      local remembered, accept incoming per field, set merges, no common base, stale packages, reverse order, deleted vs. changed in both
+      directions, changed after the review, same-name tags); real-app walk (conflict shown with both values, applied after a decision)
+- [x] An interrupted transfer resumes; the received file's SHA-256 matches the source — `An_interrupted_transfer_resumes_…` (relay cut
+      after 12 MB of 20 MB, resumed from the flushed offset), disk full, receiver killed at five stages; real-app walk (2 GiB file cancelled
+      mid-transfer, resumed, SHA-256 equal)
+- [x] No file is copied or moved without a preview and approval — sender plan preview and confirmation, receiver offer dialog with
+      destination (`Without_approval_nothing_is_written_…`, declines, refused destinations, completed offers refused again); sources never
+      deleted or moved (`An_approved_transfer_arrives_…` compares bytes and times)
+- [x] With LAN transfer disabled, ArchiveX opens no listening socket (test) — `With_LAN_transfer_disabled_or_idle_…` and
+      `Starting_every_service_of_the_composition_…` (OS table of the process's listening sockets); real-app walk (`Get-NetTCPConnection`)
+- [x] Threat model and ARCHITECTURE §8 updated for the network feature — SECURITY §18 (boundaries B12–B15, 19 threats mapped), ARCHITECTURE
+      §8, PRIVACY §2f, ADR-124 … ADR-126
 
-**Required tests.** Round-trip, compatibility, conflict, resume/verification and transport-security tests; two-device
-manual test on a LAN.
+**Required tests.** Round-trip, compatibility, conflict, resume/verification and transport-security tests — done (`PortableMetadataTests`,
+`SyncConflictTests`, `LanSecurityTests`, `FileTransferTests`, `Schema10MigrationTests`, `DeviceSyncViewModelTests`); two-device manual test on
+a LAN — **not done** (no second authorized device; outstanding).
 
 **Deliverables.** Required: format specification, ADRs, threat-model update, user documentation. Optional: scheduled
 metadata sync between paired devices.

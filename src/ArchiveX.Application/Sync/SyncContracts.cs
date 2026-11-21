@@ -134,6 +134,11 @@ public interface ISyncCatalog
     /// <summary>Ids (ascending) of the selected items after <paramref name="afterId"/>, with the definitions they refer to.</summary>
     Task<IReadOnlyList<ExportItemRef>> ReadExportRefsAsync(ExportRequest request, Guid? afterId, int limit, CancellationToken cancellationToken);
 
+    /// <summary>Writes the ids of the whole selection (ascending, 16 bytes big-endian each) to <paramref name="output"/> in one statement.</summary>
+    Task<long> WriteSelectionAsync(ExportRequest request, Stream output, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<ExportItemRef>> ReadRefsAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<PortableTag>> ReadTagsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
 
     /// <summary>Collections in parent-before-child order, including the ancestors of the requested ones.</summary>

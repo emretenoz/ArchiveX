@@ -1088,3 +1088,123 @@ watcher (start-up, reconnection, restart after an error) mean coverage is uncert
 unavailable or changes path is no longer watched under the old path; failed registrations back off from 1 to 10 minutes.
 **Consequences:** A watcher event can never mark anything missing, deleted or renamed; the scanner decides, with its identity checks.
 Watching a folder costs one handle and a kernel buffer; changes on unwatched storage are found by scheduled or manual scans.
+
+### ADR-119 — Random device identity bound to the Windows user with DPAPI, kept outside the catalog
+**Date:** 2026-11-21 · **Status:** Accepted (Phase 16)
+**Decision:** Each installation (data folder) has a device identity: 128 bits from the operating system's CSPRNG, a user-editable label
+(default: the computer name, shown to other devices and written into packages) and a persisted export sequence, in
+`<data>\device\identity.json`. No hardware, serial number, MAC address or account is used. The file contains a *binding* — 32 random bytes
+protected with DPAPI (current user, fixed entropy) and their SHA-256 with the id. If the binding cannot be unprotected (the folder was
+copied to another account or PC) the identity is *copied*; if it does not match, *damaged*. Either way export, import, pairing and
+receiving are blocked until the user creates a new identity; the old id is kept in `PreviousIds` and the LAN key and pairings are
+deleted. The device folder is not part of catalog backups.
+**Consequences:** Two copies of one data folder never act as one device; a restore never resurrects an old identity or revoked pairing; a
+package whose origin is this device or a previous identity of it is refused. Reinstalling with the same data folder keeps the identity. A
+user moving the data folder to a new PC must renew the identity there (documented). The computer name in the default label is visible to
+paired devices and in packages (PRIVACY.md); the user can change it.
+
+### ADR-120 — Portable metadata package: ZIP of streamed JSON Lines and a manifest; integrity, not authentication
+**Date:** 2026-11-21 · **Status:** Accepted (Phase 16)
+**Decision:** The interchange format is `.axmeta`: a ZIP with `records.jsonl` (one JSON object per line, in a fixed order: tags,
+collections parent-first, folders, items by id, tombstones by kind and id) and `manifest.json` (format and minimum reader version, package
+id, origin device and label, sequence, catalog schema, categories, counts, SHA-256, bytes and lines of the records). Writing streams the
+records and computes the hash on the fly; the export is written to a temporary file, read back completely and renamed. Reading is strict:
+exactly two entries, bounded declared and actual sizes, the version check before any record, typed field parsers (no polymorphic
+deserialization), value rules shared with the catalog, references and order verified, counts and hash compared at the end. A full
+validation pass runs before anything changes. A raw SQLite copy was rejected (local paths, jobs and caches, schema-specific, not mergeable).
+**Consequences:** Constant memory in the number of items (definitions are bounded at 500,000). The checksum detects truncation and damage
+but does not prove who wrote the package; over the LAN the authenticated sender must be the package's origin. Compatibility rules:
+PORTABLE_FORMAT.md §5 and §7.
+
+### ADR-121 — Three-way sync model with stored bases, deterministic planner, one code path for review and apply
+**Date:** 2026-11-21 · **Status:** Accepted (Phase 16)
+**Decision:** Records keep their logical ids across devices. For every synchronized field the catalog stores the last agreed value
+(schema 10: `SyncItemState` per item — hashes for name and description, favorite, tag and manual-collection id lists, origin, origin
+sequence and a *seen* map; `SyncObjectState` per tag/collection definition). Packages carry the exporter's bases. Comparison (`ThreeWay`):
+equal → nothing; one side equal to a known base → the other side wins; both or neither → conflict, except that when both are known bases the
+seen maps decide when one side has already incorporated the other's agreement. Sets merge element-wise against a common ancestor (the
+base received from the same device, or the exporter's base when it came from this device). Set fields are compared only over the package's
+tags and collections. An older package from the same device (lower sequence than the one that set the base) changes nothing. Tombstones are
+written by triggers on every deletion. The same `ImportPlanner` runs the analysis (records conflicts, changes nothing) and the apply (reads
+the stored decisions; a record whose local value changed since the review is left alone and counted). Timestamps never decide.
+**Consequences:** No silent loss: anything that is not provably one-sided is shown as a conflict and needs a decision ("keep local" also
+moves the base so the same package does not ask again, "skip" asks again). Results are deterministic for the same inputs and decisions
+(tested with repeated and reverse-order imports and identical libraries). Version vectors are kept per item only (not per field): a field
+that was skipped keeps an older base — the result is an extra conflict, never a lost edit. Item tombstones only offer a move to the Trash.
+
+### ADR-122 — Export scope, privacy categories and dependency expansion by definitions only
+**Date:** 2026-11-21 · **Status:** Accepted (Phase 16)
+**Decision:** The selection uses the Phase 12 query model (scope filter, explicit ids) plus exclusions (folders, file types, collections
+with their sub-collections, unavailable items), trash excluded. Categories are explicit: descriptions, favorites, tags, collections, smart
+collections, folder-relative locations and deletions by default; full folder paths, media facts, photo locations and extracted text only
+when chosen, marked private in the UI, with counts in the preview. Locations are always relative to a registered folder; the folder's
+absolute path only with *full folder paths*. Dependencies add definitions (tags and manual collections used by the selection, ancestors,
+references of smart collections), never items. Export is two bounded passes (references, then records) over the primary-key index.
+**Consequences:** A partial export is marked partial and cannot delete anything on import. Local-only state (jobs, caches, histories,
+journals, settings, absolute paths by default) never leaves the device. Measured cost: PERFORMANCE.md §21.
+
+### ADR-123 — Import: private verified copy, review, folder mapping by lookup only, metadata-only entries, deletions opt-in
+**Date:** 2026-11-21 · **Status:** Accepted (Phase 16)
+**Decision:** Opening a package copies it into `<data>\sync\imports\` (owned folder), hashes and validates it and records an import
+(`SyncImports`) before the analysis; apply re-checks the copy's SHA-256. Matching order: same id, recorded match (`SyncIdMap`), aliases,
+a user-mapped folder (`SyncSourceMap`: lookup of the catalogued path `localRoot + relative path` with equal size — never a scan, never a
+registration), a unique SHA-256 (option), else a metadata-only entry (option). Metadata-only entries have no `FileLocations` (presence None,
+availability Unknown); their foreign locations live in `SyncForeignLocations`; media facts and extracted text are written only for them
+(local copies are analysed locally; imported GPS only if the local "store locations" setting is on; text kept while no copy exists).
+Apply runs in batches of 500, each one transaction with the cursor; an interrupted apply resumes. Incoming deletions of unchanged
+records are applied only with the "Apply deletions" option (items → Trash).
+**Consequences:** Foreign paths are never trusted or touched; a package cannot cause a scan, an access to another drive or a share, or a
+permanent deletion. The database check reports metadata-only entries separately. Limitation: an entry created without a mapping is not
+merged with an item a later scan creates for the same file.
+
+### ADR-124 — Opt-in LAN transport: no listener unless the user starts a session, no discovery, fixed operation allowlist
+**Date:** 2026-11-21 · **Status:** Accepted (Phase 16; supersedes the "no network calls" statement of ARCHITECTURE §8 for this feature)
+**Decision:** LAN transfer is off by default (`LanTransferEnabled`). Enabling it opens nothing. A receiving session (user-started, 1–60
+minutes) binds one `TcpListener` (IPv6 dual-mode on all interfaces, or loopback only) on a port Windows chooses, accepts at most 4
+connections and closes on expiry, stop, disable, identity reset and shutdown. Outgoing connections are made only for a user's pairing,
+metadata send or file send, to an address the user typed. No broadcast, mDNS, UPnP, relay, port forwarding or firewall rule. Protocol:
+TLS (ADR-125), then length-prefixed frames (≤ 256 KiB + 64), control messages as small JSON objects with fixed fields; after `Hello` a
+paired device may only offer a metadata package (→ inbox, never imported automatically, the package origin must equal the authenticated
+peer) or a file transfer (→ receiver approval, ADR-126). Timeouts on every read; one operation at a time per connection; offers are
+declined when the Devices & sync page is closed.
+**Consequences:** With LAN transfer disabled or idle, ArchiveX has no listening socket (tested against the OS table). The attack surface
+while receiving is the TLS handshake and two offer types; nothing can read files, list folders, query the catalog or run code. Windows
+Firewall may prompt once; on networks marked public the receiver may be unreachable (accepted, documented). The protocol version is
+negotiated (`min`/`max` in `Hello`).
+
+### ADR-125 — Pairing with pinned device keys and a six-digit code compared on both devices
+**Date:** 2026-11-21 · **Status:** Accepted (Phase 16)
+**Decision:** Each device has an ECDSA P-256 key with a self-signed certificate (`CertificateRequest`), stored DPAPI-protected as PKCS#12
+in the device folder and never installed in a certificate store. TLS 1.2/1.3 with mutual certificates; trust is the pinned SHA-256 of the
+peer's SubjectPublicKeyInfo — CA chains are not used, so chain/name errors are expected and ignored, while an unpinned key is refused.
+Only during a session that allows pairing (≤ 3 attempts) is an unknown key accepted, and only for the pairing exchange: commitment
+`SHA-256(nI)` → `nR` → reveal `nI` → both compute `SHA-256(label, pinI, pinR, nI, nR, idI, idR) mod 10^6`; both users must confirm that the
+codes match; then each side pins the other's key with id and label. Revocation removes the pin (open connections close); key renewal and
+identity reset remove all pairings. Same-identity peers are refused.
+**Consequences:** A man in the middle must make two independently derived codes equal without being able to choose its keys after seeing
+the other nonce: success probability 10⁻⁶ per attempt, ≤ 3 attempts per session. No custom cryptography (SChannel TLS, ECDSA, SHA-256,
+CSPRNG, DPAPI). Pairing is not end-to-end beyond TLS: a compromised paired device can offer packages and files, which still need review
+and approval.
+
+### ADR-126 — Physical transfer: plan, two approvals, staging, SHA-256 verification, no-overwrite finalize, journaled recovery
+**Date:** 2026-11-21 · **Status:** Accepted (Phase 16)
+**Decision:** The sender plans (copy selection, on-disk checks, SHA-256 per file; plan checksum over id, files, sizes, hashes) and the user
+approves the preview. The receiver validates the offer (plain names, sizes, hashes, plan checksum), asks its user (files, size,
+collisions, free space, policy) and requires an existing, non-link folder outside the data folder with enough space. Bytes go to
+`<dest>\.archivex-incoming-<id>\<n>.part` (owned folder); every 8 MiB the part is flushed and its length journaled. After the last byte the
+staged file is hashed from disk; only a match is renamed (by handle, never replacing) to the first free name and recorded as a referenced
+copy — of the named item when it exists (metadata-only entries become real), else a new item — with the verified hash. Journal states per
+file: Pending, Transferring, Received, Verified, Finalized, Registered, Failed, Skipped. Resume = the same plan offered again (sender reloads
+it from its journal), approved again, continuing at journaled offsets (later bytes truncated). Start-up recovery: Verified → verified
+again → finalized → registered; Finalized → registered if the hash still matches; unverified data never leaves the staging folder.
+**Consequences:** No file is copied without both approvals; sources are never deleted or moved; a cancelled or failed transfer never
+appears as a file; a crash at any stage either completes safely or leaves resumable, invisible staging data (tested at every stage). This is
+not Phase 19's general file-operation engine (no moves, no deletes, no renames of existing files).
+
+### ADR-127 — Separate version domains: catalog schema, portable format, LAN protocol, transfer checkpoints
+**Date:** 2026-11-21 · **Status:** Accepted (Phase 16)
+**Decision:** Schema 10 (migration `0010_device_sync.sql`, additive) follows ADR-056. The portable format has `formatVersion` and
+`minReaderVersion` (1/1). The LAN protocol is negotiated per connection (range 1–1). Transfer checkpoints are journal rows (format 1); a
+change is a schema migration. None of these versions has to equal another.
+**Consequences:** A newer build can keep exporting packages older builds read; a schema change does not invalidate packages; two devices
+with different builds can still pair while they share a protocol version.

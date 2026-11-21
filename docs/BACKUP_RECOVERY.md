@@ -233,3 +233,21 @@ disk-full test.
   asked. A different device at the old letter is never scanned (identity mismatch).
 - A backup taken before schema 8 restores into a build of this phase and is upgraded by the normal migration (with its pre-migration
   backup); its folders adopt their identity at the first check.
+
+## 14. Device sync and transfers (Phase 16)
+
+* **Backups** contain the catalog including the schema-10 sync tables (bases, tombstones, imports, transfer journal) — not the device
+  folder (`<data>\device\`: identity, LAN key, pairings), not packages and not transferred files. Restoring a backup therefore never brings
+  back an old identity or a revoked pairing; it can bring back older sync bases, which only makes the next import more conservative
+  (more conflicts, never silent changes).
+* **Interrupted import apply** (crash, cancel, disk full): every batch of 500 records was one transaction with the import cursor. At
+  start-up an import left *applying* becomes *interrupted*; *Continue* applies the rest from the cursor with the same decisions (tested by
+  killing the apply after the second batch and comparing with an uninterrupted import).
+* **Interrupted transfer**: received bytes stay in `<destination>\.archivex-incoming-<id>\` and are never shown as files. At start-up,
+  files whose bytes were verified are verified again, moved into place (without replacing anything) and recorded; files already moved are
+  recorded if their hash still matches. Everything else resumes when the sender offers the same transfer again and the user approves; or
+  *Discard partial files* removes the staged data. Tested by "killing" the receiver at each stage (transferring, received, verified,
+  finalized, registered).
+* **Export**: a failed or cancelled export leaves no file (temporary file next to the destination, removed; the destination is replaced
+  only after a successful read-back).
+* A copy of the data folder on another PC needs a new device identity there before it can sync (DEVICE_SYNC.md §1).

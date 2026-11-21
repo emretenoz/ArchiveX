@@ -35,8 +35,9 @@ below together with the tests that check it. Nothing here claims ArchiveX is fre
 5. **The user sharing a diagnostic report** with someone else.
 
 **Out of scope (non-goals, milestone Phase 9):** an administrator; malware already running as the same user (it can do
-anything ArchiveX can); anti-malware scanning; plugin sandboxing (Phase 17); network attackers (ArchiveX has no network
-features); physical theft of an unlocked machine. Encryption at rest is assessed in §8, not implemented.
+anything ArchiveX can); anti-malware scanning; plugin sandboxing (Phase 17); network attackers (ArchiveX had no network
+features until Phase 16 — the opt-in LAN boundary and its network attackers are analysed in §18); physical theft of an unlocked
+machine. Encryption at rest is assessed in §8, not implemented.
 
 ## 3. Trust boundaries and controls
 
@@ -55,7 +56,9 @@ features); physical theft of an unlocked machine. Encryption at rest is assessed
 | B11 | Decoder worker → ArchiveX (Phase 13.1) | every byte the worker sends back (it may be compromised) | Private anonymous pipes (no named endpoint), Hello with protocol version and process id, framed protocol with fixed limits, closed operation set, fixed DTO types, every picture checked (edge, pixels, exact length, total), text cleaned again, category decided by ArchiveX; any violation ends the worker | `WorkerContainmentTests`, `IsolatedProviderTests` |
 
 There is **no** network code, local IPC (pipes, sockets, COM servers) other than the private anonymous pipes to ArchiveX's own decoder worker (B11), URI handler, command-line parsing, plugin loading or
-dynamic code execution in ArchiveX (verified by search for the relevant APIs in Phase 9).
+dynamic code execution in ArchiveX (verified by search for the relevant APIs in Phase 9). **Phase 16 exception:** the opt-in LAN
+transport (`ArchiveX.Infrastructure.Sync.Lan`, boundaries B12–B15 in §18) opens TCP sockets — a listener only during a user-started
+receiving session, outgoing connections only for a user's pairing or send. Nothing else in ArchiveX uses the network.
 
 ## 4. STRIDE summary
 
@@ -335,3 +338,54 @@ do to storage is ask for an ordinary folder scan.
 
 Residual: a user who can write the library database can store any rule — the same trust as for the rest of the catalog (rules still
 cannot leave the six metadata actions). Folder watching keeps one directory handle open per watched fixed folder while ArchiveX runs.
+
+## 18. Device sync and the opt-in LAN boundary (Phase 16)
+
+Phase 16 adds the first network feature (ADR-124 … ADR-126) and a new file-based input (portable packages, ADR-120). New assets: the
+device identity and LAN key (`<data>\device\`), pairings, received packages and staged transfers. New boundaries:
+
+| # | Boundary | Untrusted input | Controls | Tests |
+|---|---|---|---|---|
+| B12 | Package file → importer | every byte of an `.axmeta` (it may be hand-made) | private owned copy (links refused), full strict validation before any change (sizes declared and actual, order, duplicates, references, types, value rules shared with user input, folder-relative paths only), version check first, SHA-256 re-checked before apply, smart filters parsed by the Phase 12 reader (data, never code), parameterized SQL only | `PortableMetadataTests` (8 damaged/malformed kinds, newer versions, own package), `Schema10MigrationTests` |
+| B13 | LAN peer → ArchiveX (receiving) | TCP connections, TLS handshakes, frames | listener only during a user-started session; ≤ 4 connections; TLS 1.2/1.3 with mutual keys; unpinned keys refused outside a pairing window (≤ 3 attempts); frames ≤ 256 KiB + 64 with timeouts; allowlist of two offers after `Hello`; fixed-field JSON | `LanSecurityTests` |
+| B14 | Paired peer → inbox / destination folder | metadata packages; file offers and bytes | inbox: size and count limits, free-space check, owned folder, SHA-256, package origin must equal the peer; files: receiver approval with destination, plain names, plan checksum, staging in an owned folder, offsets checked, SHA-256 before finalize, rename by handle without replacing, never into the data folder | `FileTransferTests`, `LanSecurityTests` |
+| B15 | ArchiveX → LAN peer (sending) | the peer's identity | connection only to a typed address, key pin checked before any data, sender files opened by handle without following links | `A_device_presenting_another_key_than_the_pinned_one_is_refused` |
+
+§3's statement "there is no network code" no longer holds: `ArchiveX.Infrastructure.Sync.Lan` opens TCP sockets, and only there. No other
+component gained network access; the Phase 14 automation source scan still finds none in automation code.
+
+### 18.1 Threats and controls
+
+| Threat | Control (or accepted residual risk) | Evidence |
+|---|---|---|
+| **Rogue LAN peer** connects while receiving | Handshake refused unless its key is pinned, or the session allows pairing and attempts remain; even then only the pairing exchange runs; any other frame closes the connection | `An_unpaired_device_cannot_open_a_session_or_deliver_anything`, `Incompatible_versions_oversized_and_unknown_frames_…` |
+| **Device impersonation** (another machine at the paired address) | Peer key must equal the pinned SHA-256 of its public key on both sides; device id in `Hello` must match the pinned entry | `A_device_presenting_another_key_than_the_pinned_one_is_refused` |
+| **Man in the middle** during pairing | Commitment + nonces + both key pins → 6-digit code shown on both devices; both users must confirm; ≤ 3 attempts per session. Residual: 10⁻⁶ guessing chance per attempt; users who confirm without comparing defeat it (UI says so) | `Pairing_needs_matching_codes_confirmed_on_both_devices`, `A_declined_pairing_…`, `Pairing_is_refused_…too_many_attempts` |
+| **Man in the middle** after pairing | TLS with pinned keys on both sides; no fallback, no unauthenticated mode, `RequireEncryption` | tests above; `Metadata_sent_over_the_LAN_is_encrypted…` (relay capture contains TLS records only, no package bytes or names) |
+| **Replay** of captured traffic or offers | TLS session keys and record sequence numbers; random transfer and package ids; a completed transfer or an already received package offered again is refused | `A_completed_transfer_offered_again_is_refused_…` |
+| **Malicious manifest / records** | Strict reader and validator (B12); nothing changes before a complete pass | `A_damaged_or_malformed_package_is_refused_before_anything_changes` |
+| **Path traversal** (relative paths, file names in offers, staging names) | Package paths must be plain relative paths and are only joined with a user-mapped registered root and checked with `PathPolicy.IsWithin`; offer names must be plain names (`PathPolicy.IsSafeName`, no `.archivex-` prefix); staging and finalize through `OwnedDirectory` | malformed-package case `path-traversal`; receiver name validation |
+| **Unauthorized file requests** | No protocol operation reads a file or lists a folder on the receiving or sending side; the sender sends only files its user planned and approved | protocol allowlist; `Without_approval_nothing_is_written_…` |
+| **Remote request silently authorizes file operations** | Every offer — new or resumed — needs the receiving user's approval and destination; offers are declined when the page is closed | `Without_approval_nothing_is_written_…`, `DeviceSyncViewModelTests` |
+| **Oversized messages / zip bombs** | Frame limit before allocation; package manifest/record/entry limits on declared and actual sizes; inbox ≤ 20 × 2 GiB with free-space check | `Incompatible_versions_oversized_…`, PORTABLE_FORMAT.md §4 |
+| **Resource exhaustion** (connections, slow peers, idle sockets) | ≤ 4 connections (extra closed at once), handshake 15 s, per-frame timeouts, session expiry; one operation per connection | `A_peer_that_sends_nothing_is_disconnected_…` |
+| **Transfer interruption / crash** | Journal per file, flush-then-record offsets, resume, start-up recovery; unverified data never leaves staging | `An_interrupted_transfer_resumes_…`, `A_receiver_killed_at_any_stage_…` (5 stages) |
+| **Checksum mismatch** (changed source, damaged data) | SHA-256 of the staged bytes on disk must equal the plan; mismatch → discarded, reported; changed sources skipped by the sender | `Bytes_that_do_not_match_the_planned_hash_…`, `A_source_changed_after_planning_…` |
+| **Malformed protocol frames** | Unknown type, wrong order, bad JSON, out-of-range values → connection closed; the listener keeps serving others | `Incompatible_versions_oversized_and_unknown_frames_…` |
+| **Pairing-code brute force** | One code per exchange, both users confirm, ≤ 3 attempts per session, session time-limited | `Pairing_is_refused_…too_many_attempts` |
+| **Network exposure after disabling LAN** | Disabling stops the listener and closes every connection; no socket while disabled or idle; identity reset and shutdown close everything | `With_LAN_transfer_disabled_or_idle_…`, `Starting_every_service_of_the_composition_…`, real-app walk (OS socket table) |
+| **Sensitive metadata leakage** | Private categories off by default and counted in the preview; folder-relative paths; packages written only where the user chooses; LAN payloads only to paired devices over TLS; no telemetry; logs contain ids and counts, never names or paths of package contents | `Default_categories_leave_out_…`, PRIVACY.md |
+| **Copied data folder** acting as a second instance of a device | DPAPI-bound identity → copied state blocks sync; own-identity packages and same-identity peers refused | `A_copied_identity_is_detected_and_blocks_LAN_transfer`, `A_package_from_this_device_is_refused` |
+| **Tampered device folder** (pairings, key) | DPAPI-protected files: tampering makes them unreadable → nothing trusted, key replaced | `PairingStore`/`LanKeyStore` behaviour; residual below |
+| **Destination swap** (junction placed in the destination during a transfer) | Destination opened as an owned folder (pinned chain, no links below), staging and rename by handle | Phase 9 `OwnedDirectory` tests |
+
+### 18.2 Residual risks (accepted)
+
+* Malware running as the same Windows user can read DPAPI-protected keys and act as the device — out of scope since Phase 9.
+* File packages are not signed; anyone can hand-craft one with any claimed origin. The review shows the origin as claimed; the import
+  still needs review and decisions, and never touches files.
+* A compromised **paired** device can offer packages and files at will while a session runs; both still need review and approval.
+* No two-physical-device test yet; behaviour of real Wi-Fi networks, firewalls of third parties and public networks is untested.
+* The default device label is the computer name (visible to paired devices and in packages) until the user changes it.
+* TLS implementation and cipher choice are Windows SChannel's (TLS 1.2 or 1.3, as negotiated); weak ciphers are whatever the OS still
+  enables for TLS 1.2.

@@ -217,3 +217,22 @@ up a different window's item), so those attempts were stopped. The planner and t
   item name as automation name; states are text, never colour alone; the editor is a ContentDialog (keyboard focus and Esc as usual);
   button rows scroll horizontally in narrow windows and the page scrolls vertically. Full verification is Phase 18.
 - All new strings exist in en-US and tr-TR (182 keys; parity, placeholder, "every key exists" and enum-key tests).
+
+## 14. Devices & sync page (Phase 16)
+
+- New sidebar entry **Devices & sync** (between Automation and Integrity Center). One page, five cards that never mix workflows:
+  *This device* (name, ID, LAN key fingerprint, identity status, renew), *Export metadata to a file*, *Import metadata from a file*
+  (review, folder mappings, options, paged conflicts with both values side by side, per-conflict and per-kind decisions, Apply is
+  disabled while a conflict is open), *LAN transfer* (off switch, receiving session with duration, pairing, paired devices, inbox of
+  received packages) and *Transfer files to a paired device* (plan preview, send, history with resume and discard).
+- Dialogs: the pairing code (large, monospaced, with the other device's key fingerprint; "Codes differ" is the default button), the
+  incoming transfer offer (sender, files, size, collisions, free space, policy; *Receive* stays disabled until a folder is chosen),
+  confirmations for apply, send, revoke, renew identity and discard (consequential ones default to Cancel).
+- Progress shows real counts (records, files, bytes) — never an estimated percentage — with a Cancel button.
+- Accessibility: list items carry names (conflicts read "item, field: local / incoming"), all controls are standard WinUI controls with
+  headers or labels; text boxes update while typing (no focus dependency). Comprehensive verification stays with Phase 18.
+- Real-app walk (Debug x64, two isolated installations, synthetic files, 2026-11-21): export via the save dialog, import with review,
+  conflict shown and resolved, restart persistence, LAN enable/receive/pair (codes equal on both windows), transfer plan, offer dialog
+  with destination, cancel mid-transfer of a 2 GiB file, resume, SHA-256 equal, revoke, LAN off (no socket), Turkish UI. Found and
+  fixed: clipped long Turkish category labels (wrap grid → vertical list), label save depending on focus, a missing space in Turkish
+  labels, review counts, history not refreshed after a cancelled send.

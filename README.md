@@ -5,7 +5,7 @@ whether you copy them into its verified vault or leave them where they are — a
 
 Windows 10 (2004) / Windows 11 · x64 · C# / .NET 10 · WinUI 3 · SQLite
 
-> **Development status: preview.** ArchiveX is under active development (roadmap Phases 0–13 implemented). There is no
+> **Development status: preview.** ArchiveX is under active development (roadmap Phases 0–15 implemented; Phase 16 on a branch). There is no
 > stable release, no download and no update channel yet; the package version is still `0.1.0-preview`. Build it from source
 > as described below, and keep copies of anything important elsewhere.
 
@@ -38,6 +38,12 @@ Everything listed here is implemented and covered by automated tests. Planned wo
   language; dry runs that show exactly what would change; run history with undo that never overwrites your later changes; optional
   runs after imports and folder scans; scheduled scans and optional folder watching while ArchiveX is open. Rules only change catalog
   metadata — never files. See [docs/AUTOMATION_ENGINE.md](docs/AUTOMATION_ENGINE.md).
+- **Device sync and portability (Phase 16)** — export catalog metadata (names, descriptions, favourites, tags, collections, saved
+  searches; private categories only when you choose them) to an `.axmeta` file and import it on another PC with a full review: every
+  change and conflict is shown, nothing is decided by timestamps, and nothing changes until you resolve the conflicts and apply.
+  Optional LAN transfer (off by default, nothing listens until you start receiving): devices pair with a six-digit code shown on both
+  screens, connections are TLS-encrypted with pinned keys, and files are copied only after both users approve, verified with SHA-256,
+  resumable and never overwriting anything. See [docs/DEVICE_SYNC.md](docs/DEVICE_SYNC.md).
 
 **Organize and find**
 - Tags, nested collections, favourites, descriptions, trash with restore.
@@ -125,8 +131,10 @@ ArchiveX process at a time. More build options, the MSIX package and the release
   [docs/BACKUP_RECOVERY.md](docs/BACKUP_RECOVERY.md).
 
 ## Privacy and security
-- **Local-first and offline.** No account, telemetry, analytics, crash upload or cloud processing; ArchiveX contains no network
-  code. Nothing leaves your computer unless you export a diagnostic report or copy files yourself.
+- **Local-first and offline.** No account, telemetry, analytics, crash upload or cloud processing. Nothing leaves your computer
+  unless you export a diagnostic report or a metadata package, copy files yourself, or use the opt-in LAN transfer (Phase 16: off by
+  default; while off ArchiveX opens no network port; only paired devices, TLS-encrypted, every file transfer approved on both sides).
+  Details: [docs/PRIVACY.md](docs/PRIVACY.md), [docs/SECURITY.md](docs/SECURITY.md) Â§18.
 - **Read-only reference folders.** Referenced files are never modified, moved or deleted. Previews and analysis open files
   read-only with sharing, and cloud placeholders are never downloaded without your explicit consent.
 - **Network shares.** ArchiveX uses Windows file access only: it never asks for or stores share passwords, never maps or connects a
@@ -155,7 +163,8 @@ in [docs/PROGRESS.md](docs/PROGRESS.md).
 | 13.2 | Media completion: video poster frames for vault copies, duration/size badges, MKV/WebM, WMV/WMA and HEIF metadata | done (merged into `main`) |
 | 15 | Multi-storage: removable drives, network shares, storage identity, offline/reconnect, drive-letter changes, pausable scans | done, partially complete (merged into `main`; built before Phase 14 by decision) |
 | 14 | Automation: rules (metadata only), dry runs, undo, import/scan triggers, scheduled scans, folder watching | implemented on branch `phase-14-automation-engine` done (merged into `main`, CI passed; built after Phase 15) |
-| 16–20 | Device sync, plugins, accessibility, advanced file operations, power tools | planned |
+| 16 | Device sync and portability: portable metadata format, export/import with conflict review, opt-in LAN pairing and verified, resumable file transfers | implemented on branch `phase-16-device-sync-portability`, partially complete (two-device LAN test outstanding; not pushed or merged) |
+| 17–20 | Plugins, accessibility, advanced file operations, power tools | planned |
 | Check #2 | Independent final audit and release readiness | planned |
 | 21 | Local AI features | planned, after Check #2 only |
 
@@ -199,6 +208,7 @@ Layer rules are enforced by tests. Details: [docs/ARCHITECTURE.md](docs/ARCHITEC
 | Media intelligence | [docs/MEDIA_INTELLIGENCE.md](docs/MEDIA_INTELLIGENCE.md) |
 | Multi-storage (drives, shares, identity, offline) | [docs/MULTI_STORAGE.md](docs/MULTI_STORAGE.md) |
 | Automation (rules, dry runs, undo, schedules, watching) | [docs/AUTOMATION_ENGINE.md](docs/AUTOMATION_ENGINE.md) |
+| Device sync, LAN transfer, portable format | [docs/DEVICE_SYNC.md](docs/DEVICE_SYNC.md), [docs/PORTABLE_FORMAT.md](docs/PORTABLE_FORMAT.md) |
 | Decoder worker (isolation) | [docs/MEDIA_WORKER.md](docs/MEDIA_WORKER.md) |
 | UI and interaction | [docs/UI_UX.md](docs/UI_UX.md) |
 | Performance | [docs/PERFORMANCE.md](docs/PERFORMANCE.md) |
@@ -212,7 +222,7 @@ Layer rules are enforced by tests. Details: [docs/ARCHITECTURE.md](docs/ARCHITEC
 
 ## Known limitations
 - **Preview status**: no signed public release, no updater; Windows 10 and clean-VM installs are not yet tested; the package
-  version has not been raised since the catalog schema moved to 5, 6, 7, 8 and 9 (must happen before any distribution).
+  version has not been raised since the catalog schema moved to 5, 6, 7, 8, 9 and 10 (must happen before any distribution).
 - **Optional codecs**: WebP, HEIF/HEIC, AVIF, HEVC and others depend on Microsoft Store extensions being installed.
 - **Content extraction** covers plain-text formats only (no PDF/Office text, no OCR).
 - **Decoder isolation**: the helper process can still read files your account can read (no AppContainer); playback runs

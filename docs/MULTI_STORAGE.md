@@ -176,3 +176,17 @@ folder to a later check of the same folder, because the in-flight entry is remov
 folder deleted and recreated then reported its old identity as Verified, and a scan right after its root was renamed still saw it as
 available (it then completed with errors instead of reporting the folder missing). A finished probe is now never reused
 (`A_finished_probe_is_never_handed_to_a_later_check`).
+
+## 12. Device sync and storage identity (Phase 16, added 2026-11-21)
+
+* Packages carry **folder-relative** locations (`folder id + relative path`); the other device's folder ids and (optional) root paths
+  are information only. Paths from another PC are never scanned, opened, registered or trusted.
+* **Cross-device mapping**: in the import review the user may map a folder of the other device to a folder registered here (for example
+  `D:\Media` there to `E:\Archive` here). The mapping is only used to look up paths **already catalogued** under the local folder
+  (`root + relative path`, same size); nothing is scanned or registered, and an unmapped folder matches nothing. Mappings are remembered
+  per device (`SyncSourceMap`) and removed with the local folder.
+* Phase 15 states are respected: an offline, unreachable or mismatched local folder is never interpreted as deleted by an import; item
+  tombstones only offer a move to the Trash; transfer planning excludes offline, missing, link and cloud-placeholder copies with the
+  reason. A received file inside a registered folder is recorded as a copy in that folder (the next scan sees it as known).
+* Volume and folder identities (Phase 15), device identity (ADR-119), LAN key pins (ADR-125) and catalog record ids are different
+  identities and are never mixed.

@@ -97,6 +97,9 @@ ArchiveX/
 | Thumbnail cache | `<root>\cache\thumbnails\ab\<key>.axt` — derived data, size-limited (setting), safe to delete |
 | "Open with" copies of vault items | `<root>\cache\open\<guid>\<item name>` — read-only, removed after one day |
 | Data version record | `<root>\archivex-data.json` (+ `.bak`): ArchiveX versions that opened this library, schema and data format (ADR-056) |
+| Device identity (Phase 16) | `<root>\device\identity.json` (random id, label, export sequence, DPAPI binding), `lan-key.bin` and `pairings.json` (DPAPI-protected). Not part of catalog backups (ADR-119) |
+| Sync working files (Phase 16) | `<root>\sync\imports\<id>.axmeta` (private copy of a package under review; deleted after apply or discard), `<root>\sync\inbox\` (packages received over the LAN, waiting for review) |
+| Incoming transfers (Phase 16) | `<destination>\.archivex-incoming-<id>\<n>.part` inside the folder the receiving user chose; removed when the transfer completes or is discarded (ADR-126) |
 
 `ARCHIVEX_DATA_DIR` exists so that tests, smoke checks and experiments never touch the real user profile.
 
@@ -384,9 +387,17 @@ Enum numeric values that are persisted are pinned by `EnumContractTests`.
 - Serilog, file sink, invariant culture formatting. Logs contain operational metadata only:
   never file contents, never secrets. File paths may appear in logs and are treated as sensitive local data.
   Logs are local operational records; shareable diagnostics are the redacted report (§11.7, ADR-068).
-- No telemetry, no network calls, no account. Any future AI integration is optional and behind interfaces.
-  Planned exceptions (user-started LAN transfer in Phase 16, user-approved model downloads in Phase 21) each need an ADR and
-  an update of this section and of `docs/PRIVACY.md`.
+- No telemetry, no account, no network calls except the opt-in LAN transport of Phase 16. Any future AI integration is optional
+  and behind interfaces. Exceptions each need an ADR and an update of this section and of `docs/PRIVACY.md`:
+  - **Phase 16 — LAN transfer (ADR-124 … ADR-126), implemented.** Off by default (`settings.json` `LanTransferEnabled`); while off,
+    and while on but not receiving, ArchiveX has no listening socket and makes no connection (tested against the OS socket table).
+    A receiving session is started by the user, listens on one Windows-chosen port (all interfaces or loopback), allows at most 4
+    connections and ends by itself (≤ 60 min), on stop, disable, identity reset and shutdown. Outgoing connections go only to an
+    address the user typed, for a pairing or a send. No discovery, relay, cloud, port forwarding or firewall rule. Every connection is
+    TLS 1.2/1.3 with mutual authentication by pinned device keys (paired after a six-digit code was confirmed on both devices); a
+    paired device can only *offer* a metadata package (→ inbox, reviewed like a file import) or a file transfer (→ receiving user's
+    approval). Only `ArchiveX.Infrastructure.Sync.Lan` uses sockets. Threat model: `docs/SECURITY.md` §18.
+  - Phase 21 — user-approved model downloads (planned).
 - Runs `asInvoker`; administrator rights are never requested. MSIX `runFullTrust` is install integrity, not a sandbox.
 - Threat model, trust boundaries, filesystem entry points and residual risks: `docs/SECURITY.md`. What is stored where and
   for how long: `docs/PRIVACY.md`.
@@ -835,3 +846,25 @@ AutomationCoordinator: JobChanged (scan/import completed → triggered run; auto
   re-queues or cancels open runs.
 - **Boundaries:** no automation code uses file, directory, process, shell or network APIs other than the watcher factory
   (`AutomationSecurityTests` scans the sources); nothing runs while ArchiveX is closed; no Windows service or scheduled task exists.
+
+## 16. Device sync and portability (Phase 16, details: `docs/DEVICE_SYNC.md`, `docs/PORTABLE_FORMAT.md`, ADR-119 … ADR-127)
+
+- **Layers:** `ArchiveX.Application.Sync` holds the format (`PortablePackageWriter`/`Reader`/`Validator`), the sync model (`ThreeWay`,
+  `ImportPlanner`), `MetadataExportService`, `MetadataImportService` and the contracts (`ISyncCatalog`, `IDeviceIdentityStore`,
+  `ILanSyncService`, `ITransferPlanner`). `ArchiveX.Infrastructure` implements them: `SqliteSyncCatalog` and `SqliteTransferStore`
+  (schema 10), `DeviceIdentityStore` and `Dpapi` (device folder), `Sync.Lan` (`LanSyncService`, `LanFrames`, `LanKeyStore`,
+  `PairingStore`, `TransferPlanner`). `DeviceSyncViewModel` (Presentation) and `DeviceSyncPage` (App) are the only UI.
+- **Schema 10** (`0010_device_sync.sql`, additive): sync bases (`SyncItemState`, `SyncObjectState`), tombstones written by triggers on
+  every deletion of items, tags and collections (and cleared when a record with the same id comes back), `SyncPeers`, `SyncIdMap`,
+  `SyncSourceMap`, `SyncForeignLocations`, `SyncImports` + `SyncImportConflicts`, `SyncTransfers` + `SyncTransferFiles`.
+- **Export:** two bounded passes over the primary-key index (references, then records), temporary file, read-back validation, rename.
+- **Import:** private copy → validation → analysis (`ImportPlanner`, no writes) → review and decisions → apply in batches of 500, each a
+  transaction with its cursor; the same planner re-derives every decision during apply.
+- **Metadata-only items:** imported records without a local copy have no `FileLocations` (presence None, availability Unknown); their
+  foreign locations are separate. Content indexing keeps their imported text; media analysis skips them (no readable copy); the
+  database check lists them as metadata-only.
+- **LAN:** off by default; listener only during a receiving session; TLS with pinned keys; two offer types; see §8.
+- **Transfers:** plan (hash) → approvals → staging inside the destination → SHA-256 → rename without replacing → register as a
+  referenced copy; per-file journal; start-up recovery in `App.StartJobsAsync` together with the import recovery.
+- **Boundaries:** no sync code scans or registers folders, follows links, deletes files permanently or runs content; the receiving side
+  never reads files for a peer.

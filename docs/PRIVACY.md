@@ -122,3 +122,25 @@ run records or the journal (the page shows current item names by joining the cat
 ArchiveX does not prune it, because undo needs it. Activity entries for runs name the rules. Folder watching (off by default) only
 counts that something changed below a registered folder; no event, file name or path from a notification is stored or logged. Nothing
 is sent anywhere, and nothing runs while ArchiveX is closed.
+
+## 2f. Device sync and LAN transfer (Phase 16, ADR-119 … ADR-126)
+
+Nothing leaves this PC unless you export a package, send one over the LAN, or send files to a paired device. There is no cloud service,
+account, relay, discovery broadcast or telemetry, and nothing is sent automatically.
+
+| Path | What can leave the device | Who can read it |
+|---|---|---|
+| **Export to a file** | Item names, sizes, added times, SHA-256 content hashes when known; by default also descriptions, favorites, tags and colors, collections and memberships, smart collection filters, folder-relative paths with your folder *names*, deletion records. Only when you tick them: full folder paths of this PC, media facts (camera, lens, title, artist, album, genre, year, dimensions, duration, capture time), photo locations (GPS), extracted document text. Always: this device's random id and label (default: the computer name) | Anyone who gets the file: it is not encrypted and not signed. Store and share it like the catalog itself. |
+| **Metadata over the LAN** | The same package content, to a device you paired | The paired device; TLS-encrypted on the network. It lands in that device's inbox and is imported only after review there. |
+| **File transfer over the LAN** | Copies of the files you selected, their names, sizes and SHA-256 hashes, and the catalog item ids | The paired device, after its user approved the transfer; TLS-encrypted on the network. |
+| **Pairing** | Device id, device label, the public LAN key | The device you are pairing with. |
+
+Stored on this PC for sync: the device identity (`<data>\device\`: random id, label, export sequence, DPAPI-protected binding, LAN key and
+paired devices with their labels and key fingerprints); in the catalog (schema 10) the last agreed values of synchronized fields as
+hashes and id lists, deletion records (ids, deleted tag/collection definitions), devices you imported from (id, label, last sequence),
+folder mappings, imports with their conflicts (the local and incoming values you reviewed, kept with the import record), transfers with
+file names, sizes, hashes, the local paths of files you sent and the destination folder of files you received. Private copies of
+packages under review (`<data>\sync\imports\`) are deleted when the import is applied or discarded; received packages stay in
+`<data>\sync\inbox\` until you remove them. Logs record ids, counts and states (for example "transfer x: 14 verified"), not package
+contents, item names or file names. Imported GPS coordinates are stored only if this library stores locations (Phase 13 setting); a
+copied data folder's identity is disabled, not reused.
