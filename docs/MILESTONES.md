@@ -740,7 +740,7 @@ metadata sync between paired devices.
 ---
 
 ## Phase 17 — Plugin architecture and SDK
-Status: `[ ]` not started.
+Status: `[x]` implemented and verified on branch `phase-17-plugin-architecture-sdk` from `main` `3ab00b7` (2026-11-22, local commits, **not pushed or merged**). Schema 11, ADR-128 … ADR-135, `docs/PLUGIN_SDK.md`, `docs/PLUGIN_SECURITY.md`, SECURITY §19, PRIVACY §2g, ARCHITECTURE §17, PERFORMANCE §22. All plugins run out of process in a per-plugin AppContainer (no in-process mode, ADR-130). Not verified: plugin hosting inside an **installed** MSIX (no package was installed). Evidence: PROGRESS.md, Phase 17 entry.
 
 **Objective.** A controlled extension platform with an honest security model.
 
@@ -765,13 +765,22 @@ Status: `[ ]` not started.
 In-process plugins are **not** described as sandboxed: interface boundaries are not a security boundary.
 
 **Acceptance criteria**
-- [ ] A failing plugin (exception, hang, crash where out-of-process) cannot corrupt the catalog; behavior per isolation mode
-      is documented and tested
-- [ ] A plugin cannot use an SDK capability it did not declare and the user did not grant (test), with the in-process limit
-      stated
-- [ ] Incompatible contract versions are refused with an explanation
-- [ ] Removal unloads the plugin and, on request, removes its data
-- [ ] Two example plugins build against the SDK and pass their tests
+- [x] A failing plugin (exception, hang, crash where out-of-process) cannot corrupt the catalog; behavior per isolation mode
+      is documented and tested — `FailureIsolationTests` with real host processes (crash, hang, cancel, throw, invalid and oversized
+      answers, protocol abuse, memory exhaustion, quarantine), database check clean after each; only the out-of-process mode exists
+      (PLUGIN_SECURITY.md §2, §6)
+- [x] A plugin cannot use an SDK capability it did not declare and the user did not grant (test), with the in-process limit
+      stated — `PluginGate` at session open and every call (`GateTests`, `ContainmentTests`: undeclared extension, declared but
+      ungranted permission, revoked tags, tampered grants); the host is OS-restricted, so it cannot reach around the SDK; in-process
+      plugins are not offered because an interface is not a security boundary (ADR-130)
+- [x] Incompatible contract versions are refused with an explanation — wrong major and newer minor refused at preview and
+      never started, a sentence names both versions; start-up unaffected (`Incompatible_contract_versions_are_refused…`)
+- [x] Removal unloads the plugin and, on request, removes its data — host ended, code deleted, data folder, labels and AppContainer
+      profile on request; user items and files untouched; incomplete removals finished at the next start (`LifecycleTests`, real-app walk)
+- [x] Two example plugins build against the SDK and pass their tests — `samples/ArchiveX.Sample.MetadataClassifier` and
+      `samples/ArchiveX.Sample.MetadataExporter` (SDK-only references, architecture test), installed and run in the real host by
+      `ExamplePluginTests`, `PluginsViewModelTests` and the real-app walk; a third plugin built outside the repository against the SDK DLL
+      alone also ran
 
 **Required tests.** Contract versioning, loader, permission, failure-isolation and lifecycle tests.
 

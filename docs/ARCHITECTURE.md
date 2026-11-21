@@ -1,6 +1,6 @@
 # ArchiveX Architecture
 
-Status: living document. Last updated: 2026-11-21 (Phase 14: §15 automation engine, §6 schema 9, §11.1 and §11.9; Phase 15: §5.5 multi-storage, schema 8).
+Status: living document. Last updated: 2026-11-22 (Phase 17: §1, §2, §4, §6 schema 11, §17 plugins; Phase 14: §15 automation engine, §6 schema 9, §11.1 and §11.9; Phase 15: §5.5 multi-storage, schema 8).
 
 ArchiveX is a local-first digital asset management and archival application for Windows.
 It manages two kinds of content in one library:
@@ -24,6 +24,8 @@ ArchiveX/
 │   ├── ArchiveX.Indexing/        Discovery, metadata extraction, reconciliation, FTS documents.
 │   ├── ArchiveX.Preview/         Type detection, thumbnails, previews (read-only; decoding in the worker, see §10, §14).
 │   ├── ArchiveX.MediaWorker/     Restricted decoder worker process (Phase 13.1, docs/MEDIA_WORKER.md).
+│   ├── ArchiveX.Plugin.Abstractions/  Public plugin SDK (contract 1.0, no dependencies; Phase 17, docs/PLUGIN_SDK.md).
+│   ├── ArchiveX.PluginHost/      Restricted plugin host process (AppContainer; Phase 17, docs/PLUGIN_SECURITY.md).
 │   ├── ArchiveX.Presentation/    View models and UI interaction logic, no WinUI (Phase 11, ADR-081).
 │   └── ArchiveX.App/             WinUI 3 desktop app; composition root; views (XAML) and WinUI adapters.
 ├── tests/
@@ -34,6 +36,7 @@ ArchiveX/
 │   ├── ArchiveX.Preview.Tests/       Preview engine with synthetic fixtures (Windows TFM: real Windows decoders).
 │   ├── ArchiveX.Presentation.Tests/  View models on real libraries and services, WinUI seams faked (Phase 11).
 │   └── Support/                      Shared test helpers (isolated temp dirs, fakes), linked into each test project.
+├── samples/                  Two example plugins built against the SDK only (not part of the app or the MSIX).
 ├── docs/  scripts/  assets/
 ├── Directory.Build.props      Shared compiler/analyzer settings (warnings are errors in libraries).
 ├── Directory.Packages.props   Central, pinned package versions.
@@ -60,6 +63,8 @@ ArchiveX/
 - `Application` references only `Domain`. It defines the interfaces (ports) that outer layers implement.
 - `Infrastructure`, `Storage`, `Indexing`, `Preview` reference only `Application` and `Domain` — never each other.
   When they must collaborate, they do so through `Application` interfaces wired by the composition root.
+- `ArchiveX.Plugin.Abstractions` references nothing; `ArchiveX.Application` references it (contract types and permission names). `ArchiveX.PluginHost`
+  references only the SDK; the examples in `samples/` reference only the SDK (architecture test).
 - `ArchiveX.Presentation` (view models) references Domain, Application, Storage, Indexing and Preview — not Infrastructure and
   no Windows App SDK package (ADR-081). Only `ArchiveX.App` references everything. No project references `ArchiveX.App`.
 - These rules are **enforced by tests** (`ArchitectureTests`), as is central package pinning.
@@ -100,6 +105,7 @@ ArchiveX/
 | Device identity (Phase 16) | `<root>\device\identity.json` (random id, label, export sequence, DPAPI binding), `lan-key.bin` and `pairings.json` (DPAPI-protected). Not part of catalog backups (ADR-119) |
 | Sync working files (Phase 16) | `<root>\sync\imports\<id>.axmeta` (private copy of a package under review; deleted after apply or discard), `<root>\sync\inbox\` (packages received over the LAN, waiting for review) |
 | Incoming transfers (Phase 16) | `<destination>\.archivex-incoming-<id>\<n>.part` inside the folder the receiving user chose; removed when the transfer completes or is discarded (ADR-126) |
+| Plugins (Phase 17) | `<root>\plugins\registry.json` (+ `.bak`; installed plugins, grants, file hashes, failure history — not part of catalog backups, ADR-134), `packages\<id>\<version>-<hash>\` (installed code), `data\<id>\` (each plugin's own writable folder), `staging\` (inspection copies and unpacking; cleaned at start), `runtime\<hash>\` (copy of the public host binaries readable by AppContainers). Per-plugin AppContainer profiles `ArchiveX.Plugin.<hash>` (Windows user profile), deleted with the plugin's data |
 
 `ARCHIVEX_DATA_DIR` exists so that tests, smoke checks and experiments never touch the real user profile.
 
@@ -217,7 +223,7 @@ FolderScanner (Indexing): identity check → (path rewrite) → walk (DirectoryL
 File: `<root>\library\archivex.db`. Every connection sets `foreign_keys=ON`, `busy_timeout=5000`,
 `synchronous=FULL` (durability over speed). WAL journal mode is persistent and enabled by the migration runner.
 
-**Schema (migrations 0001–0009, `STRICT` tables; 0005 only adds `IX_LibraryItems_Presence`, ADR-064; 0006 adds `ItemNameTrigram` and `IX_FileLocations_SourceItem`, ADR-087/090; 0007 adds `MediaInfo` (Phase 13); 0008 adds the source storage columns and `IX_FileLocations_SourceAvailability`, ADR-107/108; 0009 adds the five `Automation*` tables, ADR-112…118):**
+**Schema (migrations 0001–0011, `STRICT` tables; 0010 adds the Phase 16 sync tables, ADR-121; 0011 adds `PluginLabelRuns` and `PluginLabels` (plugin-produced labels, one current run per plugin, cascade on item deletion), ADR-135; 0005 only adds `IX_LibraryItems_Presence`, ADR-064; 0006 adds `ItemNameTrigram` and `IX_FileLocations_SourceItem`, ADR-087/090; 0007 adds `MediaInfo` (Phase 13); 0008 adds the source storage columns and `IX_FileLocations_SourceAvailability`, ADR-107/108; 0009 adds the five `Automation*` tables, ADR-112…118):**
 
 | Table | Purpose |
 |---|---|
@@ -868,3 +874,34 @@ AutomationCoordinator: JobChanged (scan/import completed → triggered run; auto
   referenced copy; per-file journal; start-up recovery in `App.StartJobsAsync` together with the import recovery.
 - **Boundaries:** no sync code scans or registers folders, follows links, deletes files permanently or runs content; the receiving side
   never reads files for a peer.
+
+## 17. Plugins (Phase 17, details: `docs/PLUGIN_SDK.md`, `docs/PLUGIN_SECURITY.md`, ADR-128 … ADR-135)
+
+```
+Plugins page (PluginsViewModel) ── PluginService (Application): previews, install/update, enable (trial start), disable, revoke, remove,
+        │                            recovery, failure history + quarantine, OpenSessionAsync ── PluginGate (every session and call)
+        │                                │                      │
+        │                                │                      └ IPluginHostLauncher = PluginHostLauncher (Infrastructure)
+        │                                │                          AppContainer (no capabilities) + job + no children, pipes, protocol v1
+        │                                │                             └──► ArchiveX.PluginHost.exe ── plugin assembly (own load context)
+        │                                ├ IPluginRegistryStore = JsonPluginRegistryStore (plugins\registry.json)
+        │                                ├ IPluginSandbox = AppContainerPluginSandbox (profiles, folder grants)
+        │                                └ IPluginCatalog = SqlitePluginCatalog (item pages, label runs; schema 11)
+        ├ PluginClassificationJobHandler (job PluginClassification, lock plugin:<id>) ── PluginSessionHandle.ClassifyAsync ── PluginOutputValidator
+        └ PluginExportService (user-picked file, temp file + replace) ── PluginSessionHandle.Export*Async ── PluginOutputValidator
+```
+
+- **SDK:** `ArchiveX.Plugin.Abstractions` (contract 1.0): `IArchiveXPlugin`, `IPluginContext`, `IMetadataClassifier`, `IMetadataExporter`,
+  `CatalogItem`, `ItemLabels`, `ExportInfo`, permission and extension-type names, limits. No dependencies.
+- **Packages:** `.axplugin` ZIP with `archivex-plugin.json` (manifest v1, strict parser). Inspection copies the picked file into
+  `plugins\staging`, checks entries while decompressing and hashes every file; nothing is loaded.
+- **Lifecycle:** install (disabled, no grants) → enable with explicit grants after a trial start → run/export on a user-chosen scope →
+  disable/revoke (host ended) → update (newer version, no permission growth) → remove (code; data on request). Start-up recovery runs in
+  `App.StartJobsAsync` **before** the job engine starts (a resumed classifier run starts over). No plugin code runs at start-up.
+- **Isolation:** one host process per session, per-plugin AppContainer SID, read/execute on its package folder, modify on its data folder,
+  no network, Low integrity, job object (512 MiB, kill on close), child processes blocked; deadlines 15/10/30 s; failures recorded
+  (redacted) and three within 10 minutes quarantine the plugin. Not the media worker (different purpose and restrictions).
+- **Extension points:** metadata classifier (labels in `PluginLabelRuns`/`PluginLabels`, replaced only by a complete run) and metadata
+  exporter (text written by ArchiveX to the user's file). No plugin writes core catalog data or files.
+- **Boundaries:** the catalog works without plugins; plugin state is outside the catalog and its backups; the MSIX ships the host and the
+  SDK but no plugin (package verification forbids `ArchiveX.Sample.*`, the fault plugin and `*.axplugin`).

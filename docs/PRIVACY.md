@@ -144,3 +144,22 @@ packages under review (`<data>\sync\imports\`) are deleted when the import is ap
 `<data>\sync\inbox\` until you remove them. Logs record ids, counts and states (for example "transfer x: 14 verified"), not package
 contents, item names or file names. Imported GPS coordinates are stored only if this library stores locations (Phase 13 setting); a
 copied data folder's identity is disabled, not reused.
+
+## 2g. Plugins (Phase 17, ADR-128 … ADR-135)
+
+Plugins are off until you install one and enable it; ArchiveX ships none and downloads none.
+
+| Data | Who sees it | Where it goes |
+|---|---|---|
+| Name, extension, kind, size, added/modified time and favorite flag of the items you run a plugin on | That plugin's restricted process | Its answers (labels or export text) come back to ArchiveX; the process has no network access and cannot open your files |
+| Tag names on those items | Only if you granted "Read tag names" | Same |
+| File contents, folder paths, descriptions, locations (GPS), other catalog data | **Never** sent to plugins | — |
+| Labels a classifier returns | Shown on the Plugins page with the plugin id | Catalog tables `PluginLabelRuns`/`PluginLabels`; part of catalog backups; deleted with the plugin's data |
+| An export | Written by ArchiveX to the file you choose | That file only |
+| Plugin data | The plugin itself | `<data>\plugins\data\<id>\` (only that plugin can write there); kept on disable and update; deleted on request when removing |
+
+Stored on this PC for plugins: `<data>\plugins\registry.json` (installed plugins, your permission grants, file hashes, a failure history
+made of codes and times), installed packages, plugin data folders, and one AppContainer profile per plugin in your Windows profile
+(deleted with the plugin's data). Logs record plugin events as codes ("Plugin failure recorded: Crashed (exit-0x…)"), never plugin
+messages, item names or paths. A plugin may encode what it was given into its labels or export: grant only what you would show it.
+Details and residual risks: [PLUGIN_SECURITY.md](PLUGIN_SECURITY.md).

@@ -44,6 +44,13 @@ Everything listed here is implemented and covered by automated tests. Planned wo
   Optional LAN transfer (off by default, nothing listens until you start receiving): devices pair with a six-digit code shown on both
   screens, connections are TLS-encrypted with pinned keys, and files are copied only after both users approve, verified with SHA-256,
   resumable and never overwriting anything. See [docs/DEVICE_SYNC.md](docs/DEVICE_SYNC.md).
+- **Plugins (Phase 17)** — install plugin packages (`.axplugin`) from a local file; installing runs nothing, and a plugin stays
+  disabled until you enable it with the permissions you choose (each explained in plain words). Two extension points: *metadata
+  classifiers* (labels stored separately from your tags; a run replaces earlier labels only if it completes) and *metadata exporters*
+  (a file you choose, written by ArchiveX). Every plugin runs in its own restricted Windows process (an AppContainer with no network
+  access and no access to your files, the catalog or the vault); crashes and hangs end that process, not ArchiveX. Publishers are
+  **not verified** (packages are unsigned). No marketplace, no downloads, no automatic updates. Two example plugins and an SDK guide:
+  [docs/PLUGIN_SDK.md](docs/PLUGIN_SDK.md), security model: [docs/PLUGIN_SECURITY.md](docs/PLUGIN_SECURITY.md).
 
 **Organize and find**
 - Tags, nested collections, favourites, descriptions, trash with restore.
@@ -148,6 +155,11 @@ ArchiveX process at a time. More build options, the MSIX package and the release
   (`ArchiveX.MediaWorker.exe`: low integrity, job object, no child processes, read-only file handles, bounded protocol); a codec
   crash or hang ends that helper, not ArchiveX ([docs/MEDIA_WORKER.md](docs/MEDIA_WORKER.md)). Playback you start yourself still
   runs inside ArchiveX.
+- **Plugins.** None is installed or downloaded by ArchiveX. An enabled plugin receives only basic metadata of the items you run it on
+  (name, type, size, dates, favourite; tag names only if you allow it) — never file contents, paths, descriptions or locations — and
+  runs in an AppContainer without network or file access. This is operating-system isolation with documented limits (it can read what
+  any AppContainer may read, such as system folders; DNS resolution was not separately verified), not a guarantee against every attack:
+  install plugins only from sources you trust. Details: [docs/PLUGIN_SECURITY.md](docs/PLUGIN_SECURITY.md).
 - ArchiveX has **not** been through an external security certification. Threat model and residual risks:
   [docs/SECURITY.md](docs/SECURITY.md); data handling: [docs/PRIVACY.md](docs/PRIVACY.md).
 
@@ -164,7 +176,8 @@ in [docs/PROGRESS.md](docs/PROGRESS.md).
 | 15 | Multi-storage: removable drives, network shares, storage identity, offline/reconnect, drive-letter changes, pausable scans | done, partially complete (merged into `main`; built before Phase 14 by decision) |
 | 14 | Automation: rules (metadata only), dry runs, undo, import/scan triggers, scheduled scans, folder watching | implemented on branch `phase-14-automation-engine` done (merged into `main`, CI passed; built after Phase 15) |
 | 16 | Device sync and portability: portable metadata format, export/import with conflict review, opt-in LAN pairing and verified, resumable file transfers | partially complete (merged into `main`, CI passed; two-device LAN test outstanding) |
-| 17–20 | Plugins, accessibility, advanced file operations, power tools | planned |
+| 17 | Plugins: versioned SDK, manifest and package validation, AppContainer plugin host, permissions, lifecycle, two extension points, two example plugins | implemented on branch `phase-17-plugin-architecture-sdk` (local, not pushed or merged) |
+| 18–20 | Accessibility, advanced file operations, power tools | planned |
 | Check #2 | Independent final audit and release readiness | planned |
 | 21 | Local AI features | planned, after Check #2 only |
 
@@ -210,6 +223,7 @@ Layer rules are enforced by tests. Details: [docs/ARCHITECTURE.md](docs/ARCHITEC
 | Automation (rules, dry runs, undo, schedules, watching) | [docs/AUTOMATION_ENGINE.md](docs/AUTOMATION_ENGINE.md) |
 | Device sync, LAN transfer, portable format | [docs/DEVICE_SYNC.md](docs/DEVICE_SYNC.md), [docs/PORTABLE_FORMAT.md](docs/PORTABLE_FORMAT.md) |
 | Decoder worker (isolation) | [docs/MEDIA_WORKER.md](docs/MEDIA_WORKER.md) |
+| Plugins: SDK guide and manifest specification, security model | [docs/PLUGIN_SDK.md](docs/PLUGIN_SDK.md), [docs/PLUGIN_SECURITY.md](docs/PLUGIN_SECURITY.md) |
 | UI and interaction | [docs/UI_UX.md](docs/UI_UX.md) |
 | Performance | [docs/PERFORMANCE.md](docs/PERFORMANCE.md) |
 | Security | [docs/SECURITY.md](docs/SECURITY.md) |
@@ -222,7 +236,7 @@ Layer rules are enforced by tests. Details: [docs/ARCHITECTURE.md](docs/ARCHITEC
 
 ## Known limitations
 - **Preview status**: no signed public release, no updater; Windows 10 and clean-VM installs are not yet tested; the package
-  version has not been raised since the catalog schema moved to 5, 6, 7, 8, 9 and 10 (must happen before any distribution).
+  version has not been raised since the catalog schema moved to 5, 6, 7, 8, 9, 10 and 11 (must happen before any distribution).
 - **Optional codecs**: WebP, HEIF/HEIC, AVIF, HEVC and others depend on Microsoft Store extensions being installed.
 - **Content extraction** covers plain-text formats only (no PDF/Office text, no OCR).
 - **Decoder isolation**: the helper process can still read files your account can read (no AppContainer); playback runs
@@ -234,6 +248,9 @@ Layer rules are enforced by tests. Details: [docs/ARCHITECTURE.md](docs/ARCHITEC
 - **Multi-storage**: one managed vault only (no transfers between drives); no cloud providers, FTP or WebDAV; no synchronisation
   (Phase 16); HDD and cold-cache numbers not measured; unplugging a real USB device was simulated, not performed; automatic
   re-association after a letter change needs a real volume (subst and mapped drives are relocated by hand).
+- **Plugins**: packages are unsigned and publishers unverified; only two extension points (classifier labels, metadata export) — no
+  search, automation or media plugins yet; plugin labels are shown on the Plugins page, not yet in the item details or in search; the
+  AppContainer host has not yet been exercised inside an installed MSIX; CPU time of a plugin is bounded only by per-call deadlines.
 - Backups cover the catalog only, not file contents.
 
 ## License

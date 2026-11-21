@@ -755,3 +755,68 @@ noise (text search "common word" count 79.4 → 80.2 ms, tag-name search count 5
 folder count 21.1 → 21.5 ms, keyset pages 0.4–0.5 ms on both). Phase 16 changes no catalog query; the tombstone triggers add one primary-key
 delete per inserted item and one insert per deleted item. Both runs were slower than the Phase 14 record of §20.3 on the same machine
 (machine state, not code: `main` itself measured the same).
+
+## 22. Phase 17 (plugin architecture and SDK)
+
+Measured 2026-11-21 (UTC) with `PluginBenchmarks` (opt-in): Debug build, this development PC (32 logical CPUs, SSD, warm cache), the real
+restricted host (`ArchiveX.PluginHost.exe` in an AppContainer), the two example plugins and the Phase 8 synthetic catalogs.
+
+```powershell
+$env:ARCHIVEX_BENCH = "1"; $env:ARCHIVEX_STRESS = "1"; $env:ARCHIVEX_PERF_OUT = "$env:TEMP\archivex-perf17.txt"; dotnet test --project tests\ArchiveX.Plugins.Tests\ArchiveX.Plugins.Tests.csproj -- --filter-class "*PluginBenchmarks"
+```
+
+### 22.1 Platform costs
+
+| Scenario | Result |
+|---|---|
+| Start-up recovery + discovery, no plugins | 3.5 ms |
+| Start-up recovery + discovery, 20 disabled + 5 invalid plugins | 13.9 ms (no host started, no plugin code loaded) |
+| Manifest parse + validate | 17.8 µs each (10,000 in 178 ms) |
+| Package inspection with per-file SHA-256 (example package) | 0.17 ms each |
+| Enable (integrity check + first host start + initialize + shutdown; includes the one-time copy of the host binaries) | 258 ms |
+| Session start (verify files, AppContainer start, Hello, Initialize), ×10 | p50 82 ms, p95 85 ms, max 85 ms |
+| Classify round trip, 1 item (×200) | p50 0.09 ms, p95 0.13 ms (first call 19 ms: JIT in the host) |
+| Classify round trip, 500 items (×50) | p50 3.1 ms, p95 3.4 ms; host peak working set 51 MiB |
+| Disable with an open session → host process exited | 14 ms |
+| First successful run after a host crash (50 items, end to end) | 110 ms (fresh host, no restart storm) |
+
+Plugin discovery does not load code, so start-up is unaffected by installed plugins (≈ 10 ms for 25 registered ones); hosts start only
+when the user enables, runs or exports.
+
+### 22.2 Extension points on large catalogs
+
+Classifier: example A with the tag permission (pages of 500, every answer validated, labels stored as a pending run, then made current
+in one transaction). Exporter: example B to a CSV file with tags. "Catalog first page" is an ordinary `QueryItemsAsync` (100 items) before
+and after the run — plugin data must not slow the catalog.
+
+| Catalog | Classifier run | Items/s | Test-process peak WS | Label summary (top 12) | Labels of one item | Catalog page before → after | CSV export | Export items/s |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10k | 0.37 s | 26,761 | 137 MiB | 12.8 ms | 0.1 ms | 8.1 → 0.5 ms | 0.17 s (1 MiB) | 56,871 |
+| 100k | 2.7 s | 36,695 | 130 MiB | 148 ms | 0.1 ms | 1.5 → 0.6 ms | 0.82 s (13 MiB) | 121,626 |
+| 500k | 14.0 s | 35,718 | 130 MiB | 758 ms | 0.5 ms | 5.2 → 0.7 ms | 3.0 s (66 MiB) | 164,963 |
+| 1M | 26.0 s | 38,496 | 139 MiB | 1,523 ms | 0.1 ms | 0.9 → 0.7 ms | 5.4 s (133 MiB) | 185,689 |
+
+(The "before" catalog page includes the first query of a freshly opened library; "after" is warm.)
+
+- Both extension points are linear in the catalog size with constant memory (keyset pages over the primary key; managed heap 3 MiB
+  before and after at every size): the whole catalog is never handed to a plugin or held in memory.
+- The label summary groups all labels of the plugin's current run (≈ 4 per item) and takes 1.5 s at 1M; it runs off the UI thread when
+  the Plugins page shows a plugin. Labels of one item use `IX_PluginLabels_Item` (sub-millisecond at every size).
+- Ordinary catalog queries are unaffected (no plugin table joins the item queries).
+
+### 22.3 Resource limits (enforced)
+
+| Resource | Limit |
+|---|---|
+| Concurrent plugin hosts | 2 (sessions per plugin: 1) |
+| Host memory | 512 MiB commit per process (job), GC heap ¾ of it |
+| Deadlines | start 15 s, initialize 10 s, call 30 s, cancel grace 2 s |
+| IPC | request 16 MiB, answer 32 MiB, JSON depth 8 |
+| Items per request | 500 |
+| Labels | 16 per item, 64 characters each |
+| Export text | 4 Mi characters per answer, 256 Mi per export |
+| Plugin data folder | 256 MiB (checked after each session; over it → quarantined) |
+| Packages | 64 MiB file, 64 MiB uncompressed, 32 MiB per entry, 256 entries |
+| Failures | 3 within 10 minutes → quarantined; no automatic retry |
+
+Not measured: HDD or cold cache, an installed MSIX, CPU-heavy third-party plugins (CPU time is bounded only by the deadlines).

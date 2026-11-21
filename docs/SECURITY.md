@@ -1,6 +1,6 @@
 # ArchiveX security model and threat analysis
 
-Status: Phase 9 (2026-11-17). Living document — update it with every change to a trust boundary.
+Status: Phase 9 (2026-11-17), extended through Phase 17 (§19 plugins, 2026-11-22). Living document — update it with every change to a trust boundary.
 Related: [PRIVACY.md](PRIVACY.md) (what data exists and where), ARCHITECTURE §8 and §10.7, ADR-067 … ADR-073.
 
 ArchiveX is a single-user, local, offline desktop application. It is **not a sandbox**: it runs with the full rights of the
@@ -389,3 +389,41 @@ component gained network access; the Phase 14 automation source scan still finds
 * The default device label is the computer name (visible to paired devices and in packages) until the user changes it.
 * TLS implementation and cipher choice are Windows SChannel's (TLS 1.2 or 1.3, as negotiated); weak ciphers are whatever the OS still
   enables for TLS 1.2.
+
+## 19. Plugins: a new trust boundary (Phase 17)
+
+Phase 17 lets ArchiveX run code written by others (ADR-128 … ADR-135). The full model, with every control's level and the residual risks,
+is in [PLUGIN_SECURITY.md](PLUGIN_SECURITY.md); this section maps it into the threat model. New assets: the plugin registry
+(`plugins\registry.json`, grants and file hashes), installed plugin code, each plugin's data folder, plugin labels in the catalog.
+
+| # | Boundary | Untrusted input | Controls | Tests |
+|---|---|---|---|---|
+| B16 | Package file → installer | every byte of an `.axplugin` and its manifest | private copy before inspection; ZIP walked with counted sizes (entry, total, ratio, count, depth); conservative entry names; allowed file types; SDK copy refused; strict manifest v1 (64 KiB, depth 8, no unknown/duplicate fields, typed values, safe display text, reserved ids); SHA-256 per file re-checked after extraction and before every start; no code runs | `PackageTests`, `ManifestTests`, `LifecycleTests` |
+| B17 | Plugin host process → ArchiveX | frames, JSON, labels, export text from code ArchiveX does not trust | anonymous pipes; Hello with real process id; closed operation set; size limits before allocation; fixed DTOs; request ids; deadlines and process termination; `PluginOutputValidator` before anything is stored or written; parameterized SQL only | `FailureIsolationTests`, `GateTests` |
+| B18 | Plugin code → the PC | arbitrary .NET and native code inside the host | per-plugin AppContainer with no capabilities (no network, no user files, catalog, vault, registry file or other plugins' data), Low integrity, job object (memory, kill on close, UI limits), child processes blocked, minimal environment, no diagnostics endpoint | `ContainmentTests` (token and job read from outside; probes from inside) |
+| B19 | ArchiveX → plugin (what it is given) | — | `PluginGate`: enabled, compatible, extension declared, each permission declared **and** granted, at session open and every call; `CatalogItem` never carries paths, content, descriptions or GPS; tags only with `catalog.tags.read` | `ContainmentTests`, `GateTests`, `ExamplePluginTests` |
+
+### 19.1 Threats and controls
+
+| Threat | Control (level) or residual risk | Evidence |
+|---|---|---|
+| **Malicious package** (traversal, absolute/drive paths, ADS, device names, links) | Entry-name rules, extraction only into a new staging folder with a path check, tree verification refusing reparse points (contract validation) | `Unsafe_entry_names_are_refused`, `A_junction_inside_an_installed_folder_is_refused` |
+| **Decompression bomb / oversized package** | Sizes counted while decompressing; ratio, entry, total and count limits (contract validation) | `Decompression_bombs_are_refused…`, `Packages_that_expand_beyond…` |
+| **Hostile manifest** (huge, deep, duplicate fields, unknown fields, type confusion, CLR type names) | Strict bounded parser; nothing is instantiated in ArchiveX from a manifest (contract validation) | `ManifestTests` |
+| **DLL loading risks / dependency confusion** | Entry assembly must be a root file of the package; dependencies resolve only from the plugin's folder; the SDK always from the host and never from a package (refused); native DLLs by name not resolved from the package; host runs in the AppContainer (OS) | `A_package_carrying_the_sdk_is_refused`, host load context |
+| **Plugin impersonation** (claims to be first-party or another publisher) | `archivex*` ids reserved; publisher shown as unverified claim; no signing infrastructure (**residual:** authorship is not verified) | `Ids_that_look_first_party_are_refused` |
+| **Update substitution** (a different package as "update") | Same id only, newer version only, preview shows the change, grants never grow, integrity re-checked; the old version stays on failure | `Duplicate_ids_are_updates_only…`, `A_failed_update_leaves_the_installed_version_untouched…` |
+| **Permission escalation** | Gate at the boundary; enable requires all required and only declared grants; tampered grant lists cannot make undeclared calls (application authorization) and the OS limits what the code can reach anyway | `Each_refusal_reason_is_reported`, `A_declared_but_ungranted_permission_is_refused…`, `An_undeclared_extension_is_refused…` |
+| **Unauthorized catalog / file access** | No connection or SQL handed out; AppContainer denies the database, data root and user files (OS) | `The_plugin_cannot_read_user_files_the_catalog_or_other_data_folders` |
+| **Network exfiltration** | No network capability (OS). **Residual:** DNS name resolution not separately verified (PLUGIN_SECURITY.md §8) | `The_plugin_has_no_network_access` |
+| **Crash, hang, memory exhaustion, protocol abuse** | Process isolation, deadlines, job memory and GC heap limits, frame limits; runs discard partial results (process-level containment) | `FailureIsolationTests` |
+| **Crash storms** | Quarantine after 3 failures in 10 minutes; no automatic restart; runs are not retried | `Repeated_failures_quarantine_the_plugin` |
+| **Oversized IPC payloads** | Announced length checked before allocation; process ended | `Misbehaving_plugins_are_contained(huge)` |
+| **TOCTOU** (package swapped after preview, files changed after install) | Private copy + SHA-256 at extraction; per-file hashes verified before every start | `A_package_swapped_after_inspection_is_not_extracted`, `Files_changed_after_installation_stop_the_plugin_from_running` |
+| **Shared runtime authority** (one plugin reading another's data) | One AppContainer SID per plugin; data folders granted only to their own SID (OS) | read of another plugin's state file denied |
+| **Sensitive logging** | Logs and failure history carry codes only; plugin exception messages are never stored; non-code details become `redacted` | `Plugin_exception_text_never_reaches_the_failure_history`, `Failure_details_are_redacted_to_tokens` |
+| **Plugin-data removal deleting user data** | Removal deletes only the plugin's code folder, its data folder, its labels and its profile; never items or files | `Removal_keeps_data_on_request_and_never_touches_user_items`, `Removing_one_plugin_with_data…` |
+| **In-process authority** | Not applicable: no in-process plugin mode exists (ADR-130) | architecture test: the app loads no plugin assembly |
+
+The level of each protection is stated in PLUGIN_SECURITY.md §4–§5; contract validation and application authorization are not presented as
+operating-system isolation, and vice versa. Packaged (MSIX) plugin behavior was not exercised in Phase 17 (no package was installed).
