@@ -47,7 +47,7 @@ public class ProcessKillTests
         var lines = new List<string>();
         var stderr = process.StandardError.ReadToEndAsync(Ct);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Ct);
-        timeout.CancelAfter(TimeSpan.FromMinutes(2));
+        timeout.CancelAfter(TimeSpan.FromMinutes(5)); // a safety net only: on a slow CI runner the automation helper (seed 3,000 items, run, undo) needed more than 2 min
         try
         {
             while (await process.StandardOutput.ReadLineAsync(timeout.Token) is { } line)

@@ -245,7 +245,7 @@ public class AutomationRecoveryTests
             {
                 var r = (await store.GetRunAsync(runId, Ct))!;
                 return r.IsFinished && (stage != "revert" || r.RevertState == AutomationRevertState.Reverted);
-            }, TimeSpan.FromMinutes(2));
+            }, TimeSpan.FromMinutes(5));
             var run = (await store.GetRunAsync(runId, Ct))!;
             using var c = library.Connections.Open();
             long Count(string sql)
