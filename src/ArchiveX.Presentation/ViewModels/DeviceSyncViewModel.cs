@@ -777,7 +777,23 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
         });
     }
 
+    private readonly SemaphoreSlim _lanRefresh = new(1, 1);
+
+    /// <summary>One refresh at a time (events from the LAN service and the page's own operations can overlap).</summary>
     private async Task RefreshLanAsync()
+    {
+        await _lanRefresh.WaitAsync();
+        try
+        {
+            await RefreshLanCoreAsync();
+        }
+        finally
+        {
+            _lanRefresh.Release();
+        }
+    }
+
+    private async Task RefreshLanCoreAsync()
     {
         var (state, session, peers, inbox) = await Task.Run(() => (_lan.State, _lan.Session, _lan.PairedDevices, _identity.GetIdentity().IsUsable ? _lan.Inbox : []));
         LanEnabled = state != LanState.Disabled;
@@ -904,7 +920,14 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
         await RefreshLanAsync();
     }
 
-    private void OnLanChanged(object? sender, EventArgs e) => _dispatcher.TryEnqueue(() => _ = RefreshLanAsync());
+    // While an operation of this page runs it refreshes the LAN section itself when it ends.
+    private void OnLanChanged(object? sender, EventArgs e) => _dispatcher.TryEnqueue(() =>
+    {
+        if (!IsBusy)
+        {
+            _ = RefreshLanAsync();
+        }
+    });
 
     private void OnPairingRequested(object? sender, PairingPrompt prompt)
     {
