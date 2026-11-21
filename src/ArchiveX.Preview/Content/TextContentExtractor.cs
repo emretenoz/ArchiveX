@@ -26,6 +26,7 @@ internal static class TextContentExtractor
             return (ContentOutcome.Empty, null);
         }
 
+        var elapsed = System.Diagnostics.Stopwatch.StartNew();
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         limit.CancelAfter(timeout);
         byte[] bytes;
@@ -74,9 +75,11 @@ internal static class TextContentExtractor
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        if (limit.IsCancellationRequested)
+        if (limit.IsCancellationRequested || elapsed.Elapsed >= timeout)
         {
-            return (ContentOutcome.TimedOut, null); // the time limit passed while reading (a fast read may not observe it)
+            // The time limit passed while reading. A fast read may not observe it, and the CancelAfter timer itself can fire late on a
+            // busy thread pool (Phase 14 finding: a zero limit was reported as Indexed in a loaded Release test run), so the clock decides.
+            return (ContentOutcome.TimedOut, null);
         }
 
         return Decode(bytes);
