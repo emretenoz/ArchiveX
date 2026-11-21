@@ -145,12 +145,14 @@ public class AutomationSecurityTests
     private static bool IsDatabaseOrLog(string path) =>
         path.Contains(@"\library\", StringComparison.OrdinalIgnoreCase) || path.Contains(@"\logs\", StringComparison.OrdinalIgnoreCase);
 
+    // Database and log files are not compared and are not even looked at: SQLite may delete the -wal/-shm files between the listing and
+    // the stat (a race the Phase 17 release run hit as FileNotFoundException).
     private static List<(string Path, long Size, DateTime Written, DateTime Created, FileAttributes Attributes, string Hash)> FileSnapshot(string root) =>
-        Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories).Order(StringComparer.OrdinalIgnoreCase).Select(p =>
+        Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories).Where(p => !IsDatabaseOrLog(p)).Order(StringComparer.OrdinalIgnoreCase).Select(p =>
         {
             var info = new FileInfo(p);
             return (p, info.Length, info.LastWriteTimeUtc, info.CreationTimeUtc, info.Attributes,
-                IsDatabaseOrLog(p) ? string.Empty : Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(p))));
+                Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(p))));
         }).ToList();
 
     /// <summary>The automation code has no capability beyond the catalog: no file, directory, process, shell or URL API.</summary>
