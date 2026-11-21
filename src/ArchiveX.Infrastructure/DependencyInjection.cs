@@ -79,6 +79,13 @@ public static class DependencyInjection
         // Phase 16: device identity and the catalog side of sync (ADR-119, ADR-121)
         services.AddSingleton<Application.Sync.IDeviceIdentityStore, Sync.DeviceIdentityStore>();
         services.AddSingleton<Application.Sync.ISyncCatalog, SqliteSyncCatalog>();
+
+        // Phase 16: opt-in LAN transport and file transfers (ADR-124…126). Nothing listens until the user starts a receiving session.
+        services.AddSingleton<SqliteTransferStore>();
+        services.AddSingleton<Sync.Lan.LanSyncService>();
+        services.AddSingleton<Application.Sync.ILanSyncService>(sp => sp.GetRequiredService<Sync.Lan.LanSyncService>());
+        services.AddSingleton<Application.Sync.ITransferPlanner>(sp => new Sync.Lan.TransferPlanner(
+            sp.GetRequiredService<ILibraryCatalog>(), sp.GetRequiredService<IManagedStorageLocation>(), sp.GetRequiredService<SqliteTransferStore>()));
         return services;
     }
 }

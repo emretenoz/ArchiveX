@@ -49,6 +49,12 @@ public sealed record AppSettings
     /// <summary>Phase 11: the Dashboard "Get started" card; the user can hide it. Older files load with the default (shown).</summary>
     public bool ShowGettingStarted { get; init; } = true;
 
+    /// <summary>
+    /// Phase 16: whether LAN transfer may be used at all (ADR-124). Off by default. While off, ArchiveX opens no listening socket and
+    /// makes no connection; turning it on opens nothing either — a receiving session is always started by hand and expires.
+    /// </summary>
+    public bool LanTransferEnabled { get; init; }
+
     public long ThumbnailCacheLimitBytes() =>
         Math.Clamp(ThumbnailCacheMegabytes, MinThumbnailCacheMegabytes, MaxThumbnailCacheMegabytes) * 1024L * 1024;
 }
