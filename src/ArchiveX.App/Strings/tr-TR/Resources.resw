@@ -1865,4 +1865,188 @@
   <data name="Sync_DiscardTransferPrimary" xml:space="preserve"><value>Sil</value></data>
   <data name="Sync_LanToggle.OnContent" xml:space="preserve"><value>Açık</value></data>
   <data name="Sync_LanToggle.OffContent" xml:space="preserve"><value>Kapalı</value></data>
+  <data name="Nav_Plugins.Content" xml:space="preserve"><value>Eklentiler</value></data>
+  <data name="JobKind_PluginClassification" xml:space="preserve"><value>Eklenti ile sınıflandırma</value></data>
+  <data name="Plugins_Title.Text" xml:space="preserve"><value>Eklentiler</value></data>
+  <data name="Plugins_Subtitle.Text" xml:space="preserve"><value>ArchiveX'i yerel bir paketten kurduğunuz eklentilerle genişletin. Eklentiler siz etkinleştirene kadar kapalıdır ve yalnızca izin verdiğiniz bilgileri alır.</value></data>
+  <data name="Plugins_CancelButton.Content" xml:space="preserve"><value>İptal</value></data>
+  <data name="Plugins_SecurityBar.Title" xml:space="preserve"><value>Eklentiler nasıl sınırlandırılır</value></data>
+  <data name="Plugins_SecurityBar.Message" xml:space="preserve"><value>Her eklenti kendi kısıtlı Windows işleminde çalışır (ağ erişimi olmayan, dosyalarınızı, kataloğu ve kasayı açamayan bir AppContainer). Yalnızca ArchiveX'in gönderdiği öğe meta verilerini görür ve ArchiveX her yanıtı denetler. ArchiveX bir eklentiyi kimin yaptığını doğrulamaz: paketleri yalnızca güvendiğiniz kaynaklardan kurun.</value></data>
+  <data name="Plugins_InstalledHeader.Text" xml:space="preserve"><value>Kurulu eklentiler</value></data>
+  <data name="Plugins_InstalledHelp.Text" xml:space="preserve"><value>Bu bilgisayardaki bir dosyadan eklenti paketi (.axplugin) kurun. Kurmak eklentiyi çalıştırmaz: ayrıca etkinleştirir ve izinlerini seçersiniz.</value></data>
+  <data name="Plugins_InstallButton.Content" xml:space="preserve"><value>Dosyadan kur…</value></data>
+  <data name="Plugins_RefreshButton.Content" xml:space="preserve"><value>Yenile</value></data>
+  <data name="Plugins_Empty.Text" xml:space="preserve"><value>Kurulu eklenti yok. ArchiveX eklentiler olmadan da tam olarak çalışır.</value></data>
+  <data name="Plugins_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Kurulu eklentiler</value></data>
+  <data name="Plugins_PermissionsHeader.Text" xml:space="preserve"><value>İzinler</value></data>
+  <data name="Plugins_EnableButton.Content" xml:space="preserve"><value>Etkinleştir…</value></data>
+  <data name="Plugins_PermissionsButton.Content" xml:space="preserve"><value>İzinleri değiştir…</value></data>
+  <data name="Plugins_DisableButton.Content" xml:space="preserve"><value>Devre dışı bırak</value></data>
+  <data name="Plugins_UpdateButton.Content" xml:space="preserve"><value>Dosyadan güncelle…</value></data>
+  <data name="Plugins_RemoveButton.Content" xml:space="preserve"><value>Kaldır…</value></data>
+  <data name="Plugins_DeleteDataButton.Content" xml:space="preserve"><value>Eklenti verilerini sil…</value></data>
+  <data name="Plugins_RetryRemovalButton.Content" xml:space="preserve"><value>Kaldırmayı tamamla</value></data>
+  <data name="Plugins_ClassifyHeader.Text" xml:space="preserve"><value>Öğeleri sınıflandır</value></data>
+  <data name="Plugins_ClassifyHelp.Text" xml:space="preserve"><value>Seçilen öğelerin temel meta verilerini eklentiye gönderir ve etiketlerini sizin etiketlerinizden ayrı saklar. Yeni etiketler, bu eklentinin önceki etiketlerinin yerini yalnızca çalıştırmanın tamamı başarılı olursa alır. Dosyalarınız açılmaz ve değiştirilmez.</value></data>
+  <data name="Plugins_ScopeBox.Header" xml:space="preserve"><value>Öğeler</value></data>
+  <data name="Plugins_ClassifyButton.Content" xml:space="preserve"><value>Sınıflandırıcıyı çalıştır</value></data>
+  <data name="Plugins_ExportHeader.Text" xml:space="preserve"><value>Meta verileri dışa aktar</value></data>
+  <data name="Plugins_ExportHelp.Text" xml:space="preserve"><value>Eklenti, seçilen öğelerin temel meta verilerini kaydedeceğiniz bir dosyaya dönüştürür. Dosyayı ArchiveX yazar; eklenti dosyanın nereye kaydedildiğini öğrenmez.</value></data>
+  <data name="Plugins_ExportScopeBox.Header" xml:space="preserve"><value>Öğeler</value></data>
+  <data name="Plugins_ExportButton.Content" xml:space="preserve"><value>Dışa aktar…</value></data>
+  <data name="Plugins_LabelsHeader.Text" xml:space="preserve"><value>Son tamamlanan çalıştırmanın etiketleri</value></data>
+  <data name="Plugins_FailuresHeader.Text" xml:space="preserve"><value>Son sorunlar</value></data>
+  <data name="Plugins_DevHeader.Text" xml:space="preserve"><value>Eklenti geliştiricileri için</value></data>
+  <data name="Plugins_DevHelp.Text" xml:space="preserve"><value>Eklentiler, ArchiveX eklenti SDK'sına (ArchiveX.Plugin.Abstractions, sözleşme 1.0) karşı derlenen .NET 10 sınıf kitaplıklarıdır. SDK kılavuzu, manifest belirtimi, güvenlik modeli ve iki örnek eklenti ArchiveX deposundadır: docs/PLUGIN_SDK.md, docs/PLUGIN_SECURITY.md ve samples/.</value></data>
+  <data name="Plugins_ScopeAll" xml:space="preserve"><value>Tüm öğeler (Çöp Kutusu hariç)</value></data>
+  <data name="Plugins_ScopeCollection" xml:space="preserve"><value>Koleksiyon: {0}</value></data>
+  <data name="Plugins_ScopeTag" xml:space="preserve"><value>Etiket: {0}</value></data>
+  <data name="Plugins_VersionText" xml:space="preserve"><value>Sürüm {0}</value></data>
+  <data name="Plugins_PublisherClaim" xml:space="preserve"><value>Yayımcı (eklentinin beyanı, doğrulanmadı): {0}</value></data>
+  <data name="Plugins_DetailId" xml:space="preserve"><value>Eklenti kimliği: {0}</value></data>
+  <data name="Plugins_DetailVersion" xml:space="preserve"><value>Kurulu sürüm: {0}</value></data>
+  <data name="Plugins_DetailUnsigned" xml:space="preserve"><value>Paket imzalı değil. ArchiveX dosyalarının kurulumdan beri değişmediğini denetler, ancak kimin yaptığını doğrulayamaz.</value></data>
+  <data name="Plugins_DetailContract" xml:space="preserve"><value>SDK sözleşmesi {0} için derlendi; bu ArchiveX {1} sağlıyor.</value></data>
+  <data name="Plugins_ManifestProblem" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Plugins_DetailPackage" xml:space="preserve"><value>Paket parmak izi (SHA-256): {0}…</value></data>
+  <data name="Plugins_DetailInstalled" xml:space="preserve"><value>Kurulma: {0}</value></data>
+  <data name="Plugins_DetailData" xml:space="preserve"><value>Eklenti verisi: {0}</value></data>
+  <data name="Plugins_DetailIsolation" xml:space="preserve"><value>Ayrı bir işlemde, bir AppContainer içinde çalışır: ağ yok; dosyalarınıza, kataloğa, kasaya ve diğer eklentilerin verilerine erişim yok. Yalnızca kendi veri klasörüne yazabilir.</value></data>
+  <data name="Plugins_PermGranted" xml:space="preserve"><value>verildi</value></data>
+  <data name="Plugins_PermNotGranted" xml:space="preserve"><value>verilmedi</value></data>
+  <data name="Plugins_PermRequired" xml:space="preserve"><value>zorunlu</value></data>
+  <data name="Plugins_PermOptional" xml:space="preserve"><value>isteğe bağlı</value></data>
+  <data name="Plugins_FailureLine" xml:space="preserve"><value>{0} — {1}</value></data>
+  <data name="Plugins_LabelsItems" xml:space="preserve"><value>Bu eklentinin etiket verdiği öğe sayısı: {0}.</value></data>
+  <data name="Plugins_LabelCount" xml:space="preserve"><value>{0}: {1} öğe</value></data>
+  <data name="Plugins_Inspecting" xml:space="preserve"><value>Paket inceleniyor (hiçbir şey çalıştırılmıyor)…</value></data>
+  <data name="Plugins_PreviewRefusedTitle" xml:space="preserve"><value>Bu paket kurulamaz</value></data>
+  <data name="Plugins_PreviewUpdateTitle" xml:space="preserve"><value>{0}, {1} sürümüne güncellensin mi?</value></data>
+  <data name="Plugins_PreviewInstallTitle" xml:space="preserve"><value>{0} {1} kurulsun mu?</value></data>
+  <data name="Plugins_PreviewFiles" xml:space="preserve"><value>{0} dosya, {1}</value></data>
+  <data name="Plugins_PreviewNotNewer" xml:space="preserve"><value>Bu sürüm, kurulu {0} sürümünden yeni değil. Yalnızca daha yeni bir sürüm onun yerini alabilir.</value></data>
+  <data name="Plugins_PreviewUpdateFrom" xml:space="preserve"><value>Kurulu {0} sürümünün yerini alır. Verileri ve etiketleri korunur.</value></data>
+  <data name="Plugins_PreviewNewPermission" xml:space="preserve"><value>Yeni izin isteniyor: {0}. Otomatik olarak verilmez.</value></data>
+  <data name="Plugins_PreviewRequests" xml:space="preserve"><value>Eklentinin istedikleri:</value></data>
+  <data name="Plugins_PreviewUpdateNote" xml:space="preserve"><value>Daha önce verdiğiniz izinler, yalnızca yeni sürüm onları hâlâ bildiriyorsa verili kalır. Yeni bir zorunlu izne ihtiyaç duyarsa, siz onaylayana kadar devre dışı kalır.</value></data>
+  <data name="Plugins_PreviewInstallNote" xml:space="preserve"><value>Kurulum, paketi ArchiveX'in eklenti klasörüne kopyalar. Eklenti devre dışı kalır; siz etkinleştirip izinlerini seçene kadar hiçbir parçası çalışmaz.</value></data>
+  <data name="Plugins_Installing" xml:space="preserve"><value>Kuruluyor ve doğrulanıyor…</value></data>
+  <data name="Plugins_UpdatedNeedsApproval" xml:space="preserve"><value>{0}, {1} sürümüne güncellendi. Yeni bir izne ihtiyaç duyuyor ve siz izinlerini gözden geçirene kadar devre dışı kalıyor.</value></data>
+  <data name="Plugins_Updated" xml:space="preserve"><value>{0}, {1} sürümüne güncellendi.</value></data>
+  <data name="Plugins_Installed" xml:space="preserve"><value>{0} {1} kuruldu. Siz etkinleştirene kadar devre dışı.</value></data>
+  <data name="Plugins_PermissionsChanged" xml:space="preserve"><value>{0} eklentisinin izinleri değiştirildi.</value></data>
+  <data name="Plugins_Starting" xml:space="preserve"><value>Eklenti kısıtlı işleminde başlatılıyor…</value></data>
+  <data name="Plugins_Enabled" xml:space="preserve"><value>{0} etkin.</value></data>
+  <data name="Plugins_EnableFailed" xml:space="preserve"><value>{0} başlatılamadı ve devre dışı kalıyor: {1}</value></data>
+  <data name="Plugins_EnableRefused" xml:space="preserve"><value>{0} bu izinlerle etkinleştirilemez.</value></data>
+  <data name="Plugins_Disabled" xml:space="preserve"><value>{0} devre dışı. Bu eklentinin çalışan işleri durduruldu.</value></data>
+  <data name="Plugins_RunStarted" xml:space="preserve"><value>{0} arka planda sınıflandırıyor (Arka plan görevleri'ne bakın).</value></data>
+  <data name="Plugins_RunAlready" xml:space="preserve"><value>{0} zaten çalışıyor.</value></data>
+  <data name="Plugins_ExportProgress" xml:space="preserve"><value>{1} öğeden {0} tanesi dışa aktarıldı…</value></data>
+  <data name="Plugins_Exported" xml:space="preserve"><value>Dışa aktarma bitti: {0} öğe, {1}.</value></data>
+  <data name="Plugins_Cancelled" xml:space="preserve"><value>İptal edildi. Tamamlanmamış hiçbir şey saklanmadı.</value></data>
+  <data name="Plugins_CallFailed" xml:space="preserve"><value>Eklenti başarısız oldu: {0} Tamamlanmamış hiçbir şey saklanmadı.</value></data>
+  <data name="Plugins_RunCompleted" xml:space="preserve"><value>{0} ile sınıflandırma bitti.</value></data>
+  <data name="Plugins_RunFailed" xml:space="preserve"><value>{0} ile sınıflandırma tamamlanmadı. Önceki etiketler korundu.</value></data>
+  <data name="Plugins_RunCancelled" xml:space="preserve"><value>{0} ile sınıflandırma iptal edildi. Önceki etiketler korundu.</value></data>
+  <data name="Plugins_UpdatePrimary" xml:space="preserve"><value>Güncelle</value></data>
+  <data name="Plugins_InstallPrimary" xml:space="preserve"><value>Kur</value></data>
+  <data name="Plugins_PermissionDialogTitle" xml:space="preserve"><value>{0} için izinler</value></data>
+  <data name="Plugins_PermissionDialogIntro" xml:space="preserve"><value>{0} yalnızca aşağıda izin verdiklerinizi yapabilir. Zorunlu izinler eklentinin çalışması için gereklidir; isteğe bağlı olanları istediğiniz zaman geri alabilirsiniz.</value></data>
+  <data name="Plugins_PermissionDialogIsolation" xml:space="preserve"><value>Neye izin verirseniz verin, eklenti dosyalarınızı değiştiremez, öğe silemez ve ağa ulaşamaz: kısıtlı bir işlemde çalışır ve ArchiveX her yanıtı kullanmadan önce denetler.</value></data>
+  <data name="Plugins_EnablePrimary" xml:space="preserve"><value>Etkinleştir</value></data>
+  <data name="Plugins_PermissionsPrimary" xml:space="preserve"><value>Kaydet</value></data>
+  <data name="Plugins_RemoveTitle" xml:space="preserve"><value>Eklentiyi kaldır</value></data>
+  <data name="Plugins_RemoveText" xml:space="preserve"><value>{0} durdurulacak ve kodu kaldırılacak. Dosyalarınız ve katalog öğeleriniz etkilenmez.</value></data>
+  <data name="Plugins_RemoveDataOption" xml:space="preserve"><value>Eklentinin kendi verilerini de sil (veri klasörü ve ürettiği etiketler)</value></data>
+  <data name="Plugins_RemovePrimary" xml:space="preserve"><value>Kaldır</value></data>
+  <data name="Plugins_DeleteDataTitle" xml:space="preserve"><value>Eklenti verilerini sil</value></data>
+  <data name="Plugins_DeleteDataText" xml:space="preserve"><value>{0} eklentisinin veri klasörü ve ürettiği etiketler silinecek. Bu işlem geri alınamaz. Dosyalarınız ve katalog öğeleriniz etkilenmez.</value></data>
+  <data name="Plugins_DeleteDataPrimary" xml:space="preserve"><value>Sil</value></data>
+  <data name="Plugins_Status_Disabled" xml:space="preserve"><value>Devre dışı</value></data>
+  <data name="Plugins_Status_Enabled" xml:space="preserve"><value>Etkin</value></data>
+  <data name="Plugins_Status_Loading" xml:space="preserve"><value>Başlatılıyor</value></data>
+  <data name="Plugins_Status_Active" xml:space="preserve"><value>Çalışıyor</value></data>
+  <data name="Plugins_Status_Unloading" xml:space="preserve"><value>Durduruluyor</value></data>
+  <data name="Plugins_Status_Failed" xml:space="preserve"><value>Tekrarlanan hatalar nedeniyle devre dışı</value></data>
+  <data name="Plugins_Status_Incompatible" xml:space="preserve"><value>Bu ArchiveX ile uyumsuz</value></data>
+  <data name="Plugins_Status_Invalid" xml:space="preserve"><value>Geçersiz manifest</value></data>
+  <data name="Plugins_Status_NeedsApproval" xml:space="preserve"><value>İzin incelemesi bekleniyor</value></data>
+  <data name="Plugins_Status_RemovedDataKept" xml:space="preserve"><value>Kaldırıldı (veriler korundu)</value></data>
+  <data name="Plugins_Status_RemovalIncomplete" xml:space="preserve"><value>Kaldırma tamamlanmadı</value></data>
+  <data name="Plugins_Failure_LoadFailed" xml:space="preserve"><value>eklenti manifestinin bildirdiği şekilde yüklenemedi.</value></data>
+  <data name="Plugins_Failure_InitializationFailed" xml:space="preserve"><value>eklenti başlarken hata verdi.</value></data>
+  <data name="Plugins_Failure_PluginError" xml:space="preserve"><value>eklenti bir hata bildirdi.</value></data>
+  <data name="Plugins_Failure_Crashed" xml:space="preserve"><value>eklenti işlemi beklenmedik şekilde sona erdi.</value></data>
+  <data name="Plugins_Failure_TimedOut" xml:space="preserve"><value>eklenti zamanında yanıt vermedi ve durduruldu.</value></data>
+  <data name="Plugins_Failure_InvalidOutput" xml:space="preserve"><value>eklenti ArchiveX'in reddettiği bir yanıt döndürdü.</value></data>
+  <data name="Plugins_Failure_ProtocolViolation" xml:space="preserve"><value>eklenti işlemi iletişim kurallarını ihlal etti ve durduruldu.</value></data>
+  <data name="Plugins_Failure_PermissionDenied" xml:space="preserve"><value>gerekli izni olmayan bir çağrı reddedildi.</value></data>
+  <data name="Plugins_Failure_Incompatible" xml:space="preserve"><value>eklenti bu ArchiveX ile uyumsuz.</value></data>
+  <data name="Plugins_Failure_UpdateFailed" xml:space="preserve"><value>bir güncelleme başarısız oldu; kurulu sürüm korundu.</value></data>
+  <data name="Plugins_Failure_RemovalFailed" xml:space="preserve"><value>bir dosya kullanımda olduğu için kaldırma tamamlanamadı.</value></data>
+  <data name="Plugins_Failure_IntegrityFailed" xml:space="preserve"><value>eklentinin dosyaları kurulumdan sonra değişti; başlatılmadı.</value></data>
+  <data name="Plugins_Failure_HostUnavailable" xml:space="preserve"><value>kısıtlı eklenti işlemi başlatılamadı.</value></data>
+  <data name="Plugins_Failure_DataLimitExceeded" xml:space="preserve"><value>eklentinin veri klasörü boyut sınırını aştı.</value></data>
+  <data name="Plugins_Refusal_NotInstalled" xml:space="preserve"><value>Bu eklenti kurulu değil.</value></data>
+  <data name="Plugins_Refusal_NotEnabled" xml:space="preserve"><value>Bu eklenti devre dışı.</value></data>
+  <data name="Plugins_Refusal_NotCompatible" xml:space="preserve"><value>Bu eklenti bu ArchiveX ile uyumsuz.</value></data>
+  <data name="Plugins_Refusal_ExtensionNotDeclared" xml:space="preserve"><value>Bu eklenti o işlevi sunmuyor.</value></data>
+  <data name="Plugins_Refusal_PermissionNotDeclared" xml:space="preserve"><value>Bu eklenti, o işlevin gerektirdiği izni bildirmedi.</value></data>
+  <data name="Plugins_Refusal_PermissionNotGranted" xml:space="preserve"><value>O işlev, bu eklentiye vermediğiniz bir izin gerektiriyor.</value></data>
+  <data name="Plugins_Refusal_Quarantined" xml:space="preserve"><value>Bu eklenti tekrarlanan hatalar nedeniyle devre dışı bırakıldı. Yeniden denemek için tekrar etkinleştirin.</value></data>
+  <data name="Plugins_Refusal_NeedsApproval" xml:space="preserve"><value>Bu eklenti izinlerini gözden geçirmenizi bekliyor.</value></data>
+  <data name="Plugins_Refusal_Busy" xml:space="preserve"><value>Bu eklenti meşgul. Bitince tekrar deneyin.</value></data>
+  <data name="Plugins_Package_NotFound" xml:space="preserve"><value>Paket dosyası okunamadı.</value></data>
+  <data name="Plugins_Package_TooLarge" xml:space="preserve"><value>Paket 64 MB'tan büyük.</value></data>
+  <data name="Plugins_Package_NotAZip" xml:space="preserve"><value>Bu geçerli bir eklenti paketi değil.</value></data>
+  <data name="Plugins_Package_TooManyEntries" xml:space="preserve"><value>Paket çok fazla dosya içeriyor.</value></data>
+  <data name="Plugins_Package_UnsafeEntryName" xml:space="preserve"><value>Paket, eklenti klasörünün dışını gösterebilecek bir dosya adı içeriyor.</value></data>
+  <data name="Plugins_Package_DisallowedFileType" xml:space="preserve"><value>Paket, eklentilerin içeremeyeceği bir dosya türü içeriyor (örneğin bir program).</value></data>
+  <data name="Plugins_Package_DuplicateEntry" xml:space="preserve"><value>Paket aynı dosyayı iki kez içeriyor.</value></data>
+  <data name="Plugins_Package_EntryTooLarge" xml:space="preserve"><value>Paketteki bir dosya çok büyük.</value></data>
+  <data name="Plugins_Package_ExpandsTooMuch" xml:space="preserve"><value>Paket açıldığında 64 MB'ı aşıyor.</value></data>
+  <data name="Plugins_Package_SuspiciousCompression" xml:space="preserve"><value>Paketteki bir dosya şüpheli derecede yüksek oranda sıkıştırılmış.</value></data>
+  <data name="Plugins_Package_ManifestMissing" xml:space="preserve"><value>Pakette archivex-plugin.json manifesti yok.</value></data>
+  <data name="Plugins_Package_ManifestInvalid" xml:space="preserve"><value>Paketin manifesti geçersiz.</value></data>
+  <data name="Plugins_Package_EntryAssemblyMissing" xml:space="preserve"><value>Manifestte adı geçen derleme pakette yok.</value></data>
+  <data name="Plugins_Package_BundlesSdk" xml:space="preserve"><value>Paket, ArchiveX SDK'sının kendi kopyasını içeriyor; buna izin verilmez.</value></data>
+  <data name="Plugins_Package_ReparsePoint" xml:space="preserve"><value>Eklenti klasörü bir bağlantı içeriyor; buna izin verilmez.</value></data>
+  <data name="Plugins_Package_ContentChanged" xml:space="preserve"><value>Kurulum sırasında paket ya da eklenti dosyaları değişti.</value></data>
+  <data name="Plugins_Manifest_TooLarge" xml:space="preserve"><value>Manifest çok büyük</value></data>
+  <data name="Plugins_Manifest_NotJson" xml:space="preserve"><value>Manifest geçerli JSON değil</value></data>
+  <data name="Plugins_Manifest_TooDeep" xml:space="preserve"><value>Manifest çok derin iç içe</value></data>
+  <data name="Plugins_Manifest_NotAnObject" xml:space="preserve"><value>Manifest bir JSON nesnesi değil</value></data>
+  <data name="Plugins_Manifest_DuplicateField" xml:space="preserve"><value>Bir alan iki kez geçiyor</value></data>
+  <data name="Plugins_Manifest_UnknownField" xml:space="preserve"><value>Bilinmeyen alan</value></data>
+  <data name="Plugins_Manifest_MissingField" xml:space="preserve"><value>Zorunlu alan eksik</value></data>
+  <data name="Plugins_Manifest_WrongType" xml:space="preserve"><value>Yanlış değer türü</value></data>
+  <data name="Plugins_Manifest_UnsupportedManifestVersion" xml:space="preserve"><value>Desteklenmeyen manifest sürümü</value></data>
+  <data name="Plugins_Manifest_InvalidId" xml:space="preserve"><value>Geçersiz eklenti kimliği</value></data>
+  <data name="Plugins_Manifest_ReservedId" xml:space="preserve"><value>Ayrılmış eklenti kimliği</value></data>
+  <data name="Plugins_Manifest_InvalidText" xml:space="preserve"><value>Geçersiz metin</value></data>
+  <data name="Plugins_Manifest_InvalidVersion" xml:space="preserve"><value>Geçersiz sürüm</value></data>
+  <data name="Plugins_Manifest_InvalidContract" xml:space="preserve"><value>Geçersiz sözleşme sürümü</value></data>
+  <data name="Plugins_Manifest_InvalidEntryPoint" xml:space="preserve"><value>Geçersiz giriş noktası</value></data>
+  <data name="Plugins_Manifest_InvalidExtension" xml:space="preserve"><value>Geçersiz uzantı bildirimi</value></data>
+  <data name="Plugins_Manifest_DuplicateExtension" xml:space="preserve"><value>Uzantı iki kez bildirilmiş</value></data>
+  <data name="Plugins_Manifest_UnknownPermission" xml:space="preserve"><value>Bilinmeyen izin</value></data>
+  <data name="Plugins_Manifest_DuplicatePermission" xml:space="preserve"><value>İzin iki kez listelenmiş</value></data>
+  <data name="Plugins_Manifest_MissingRequiredPermission" xml:space="preserve"><value>Bildirilen bir işlevin zorunlu izni eksik</value></data>
+  <data name="Plugins_Removed_Removed" xml:space="preserve"><value>{0} verileriyle birlikte kaldırıldı.</value></data>
+  <data name="Plugins_Removed_RemovedDataKept" xml:space="preserve"><value>{0} kaldırıldı. Verileri korundu; daha sonra silebilirsiniz.</value></data>
+  <data name="Plugins_Removed_Incomplete" xml:space="preserve"><value>{0} bir dosya kullanımda olduğu için tamamen kaldırılamadı. ArchiveX bir sonraki başlangıçta tamamlayacak; isterseniz "Kaldırmayı tamamla"yı kullanın.</value></data>
+  <data name="Plugins_Removed_NotFound" xml:space="preserve"><value>{0} kurulu değil.</value></data>
+  <data name="Plugins_Compat_WrongMajor" xml:space="preserve"><value>SDK sözleşmesi {0} için derlenmiş; bu ArchiveX (sözleşme {1}) onu çalıştıramaz: sözleşme arada uyumsuz biçimde değişti.</value></data>
+  <data name="Plugins_Compat_NeedsNewerArchiveX" xml:space="preserve"><value>SDK sözleşmesi {0} gerekiyor; bu ArchiveX {1} sağlıyor. Bu eklentiyi kullanmak için ArchiveX'i güncelleyin.</value></data>
+  <data name="Plugins_Extension_metadataClassifier" xml:space="preserve"><value>İşlev: öğeleri sınıflandırır ve etiketleri saklar (sizin etiketlerinizden ayrı).</value></data>
+  <data name="Plugins_Extension_metadataExporter" xml:space="preserve"><value>İşlev: öğe meta verilerini seçtiğiniz bir dosyaya aktarır.</value></data>
+  <data name="Plugins_Perm_catalog_items_read_Title" xml:space="preserve"><value>Temel öğe meta verilerini okuma</value></data>
+  <data name="Plugins_Perm_catalog_items_read_Text" xml:space="preserve"><value>Eklenti, çalıştırdığınız öğelerin adını, uzantısını, türünü, boyutunu, tarihlerini ve favori işaretini alır. Dosya içeriklerini, klasör yollarını, açıklamaları ya da konumları (GPS) asla almaz.</value></data>
+  <data name="Plugins_Perm_catalog_tags_read_Title" xml:space="preserve"><value>Etiket adlarını okuma</value></data>
+  <data name="Plugins_Perm_catalog_tags_read_Text" xml:space="preserve"><value>Eklenti, bu öğelerdeki etiketlerin adlarını da alır.</value></data>
+  <data name="Plugins_Perm_labels_write_Title" xml:space="preserve"><value>Etiket saklama</value></data>
+  <data name="Plugins_Perm_labels_write_Text" xml:space="preserve"><value>ArchiveX, eklentinin döndürdüğü etiketleri bu eklentinin etiketleri olarak saklar. Bunlar sizin etiketlerinizden ayrıdır, dosyalarınızı asla değiştirmez ve eklentinin verileriyle birlikte silinir.</value></data>
+  <data name="Plugins_Perm_export_write_Title" xml:space="preserve"><value>Dışa aktarma yazma</value></data>
+  <data name="Plugins_Perm_export_write_Text" xml:space="preserve"><value>ArchiveX, eklentinin döndürdüğü metni seçtiğiniz bir dosyaya yazar. Eklenti dosyanın nereye kaydedildiğini öğrenmez.</value></data>
 </root>

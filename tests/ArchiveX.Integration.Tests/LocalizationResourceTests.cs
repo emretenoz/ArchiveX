@@ -14,6 +14,12 @@ public partial class LocalizationResourceTests
             .ToDictionary(e => e.Attribute("name")!.Value, e => e.Element("value")?.Value ?? string.Empty, StringComparer.Ordinal);
 
     /// <summary>Phase 16 transfer-plan exclusion reasons (TransferPlanner) as used in resource keys.</summary>
+    private static readonly string[] PluginRunEnds = ["Completed", "Failed", "Cancelled"];
+
+    private static readonly string[] PluginExtensionTypes = [ArchiveX.Plugin.PluginExtensionTypes.MetadataClassifier, ArchiveX.Plugin.PluginExtensionTypes.MetadataExporter];
+
+    private static readonly string[] PermissionSuffixes = ["_Title", "_Text"];
+
     private static readonly string[] SyncExclusionReasons = ["notfound", "metadataonly", "missing", "offline", "linkorplaceholder", "unreadable"];
 
     [Fact]
@@ -103,7 +109,18 @@ public partial class LocalizationResourceTests
             .Concat(Enum.GetNames<Application.Sync.TransferState>().Select(n => "Sync_TransferState" + n))
             .Concat(Enum.GetNames<Application.Sync.TransferFileState>().Select(n => "Sync_FileState" + n))
             .Concat(Enum.GetNames<Application.Sync.SyncPhase>().Select(n => "Sync_Progress" + n))
-            .Concat(SyncExclusionReasons.Select(n => "Sync_Exclusion_" + n));
+            .Concat(SyncExclusionReasons.Select(n => "Sync_Exclusion_" + n))
+            // Phase 17: every plugin state, failure, refusal and package/manifest problem has a sentence (no raw codes in the UI).
+            .Concat(Enum.GetNames<Application.Plugins.PluginStatus>().Select(n => "Plugins_Status_" + n))
+            .Concat(Enum.GetNames<Application.Plugins.PluginFailureKind>().Select(n => "Plugins_Failure_" + n))
+            .Concat(Enum.GetNames<Application.Plugins.PluginRefusal>().Select(n => "Plugins_Refusal_" + n))
+            .Concat(Enum.GetNames<Application.Plugins.PackageError>().Select(n => "Plugins_Package_" + n))
+            .Concat(Enum.GetNames<Application.Plugins.ManifestError>().Select(n => "Plugins_Manifest_" + n))
+            .Concat(Enum.GetNames<Application.Plugins.PluginRemovalResult>().Select(n => "Plugins_Removed_" + n))
+            .Concat(Enum.GetNames<Application.Plugins.CompatibilityState>().Where(n => n != "Compatible").Select(n => "Plugins_Compat_" + n))
+            .Concat(PluginRunEnds.Select(n => "Plugins_Run" + n))
+            .Concat(PluginExtensionTypes.Select(n => "Plugins_Extension_" + n))
+            .Concat(Application.Plugins.PluginManifestParser.KnownPermissions.SelectMany(p => PermissionSuffixes.Select(s => "Plugins_Perm_" + p.Replace('.', '_') + s)));
 
         var missing = expected.Where(k => !keys.Contains(k)).ToArray();
         Assert.True(missing.Length == 0, "Missing keys: " + string.Join(", ", missing));

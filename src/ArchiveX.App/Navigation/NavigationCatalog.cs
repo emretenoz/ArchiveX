@@ -27,6 +27,7 @@ public static class NavigationCatalog
         [NavigationKeys.Duplicates] = new(NavigationKeys.Duplicates, typeof(DuplicatesPage)),
         [NavigationKeys.Automation] = new(NavigationKeys.Automation, typeof(AutomationPage)),
         [NavigationKeys.DeviceSync] = new(NavigationKeys.DeviceSync, typeof(DeviceSyncPage)),
+        [NavigationKeys.Plugins] = new(NavigationKeys.Plugins, typeof(PluginsPage)),
         [NavigationKeys.Integrity] = new(NavigationKeys.Integrity, typeof(IntegrityPage)),
         [NavigationKeys.Tasks] = new(NavigationKeys.Tasks, typeof(BackgroundTasksPage)),
         [NavigationKeys.Recovery] = new(NavigationKeys.Recovery, typeof(RecoveryPage)),

@@ -36,6 +36,7 @@ public static class PresentationServiceCollectionExtensions
         services.AddTransient<DiagnosticsViewModel>();
         services.AddTransient<AutomationViewModel>();
         services.AddTransient<DeviceSyncViewModel>();
+        services.AddTransient<PluginsViewModel>();
         return services;
     }
 }

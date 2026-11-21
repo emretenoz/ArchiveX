@@ -18,6 +18,7 @@ public static class NavigationKeys
     public const string Duplicates = "Duplicates";
     public const string Automation = "Automation";
     public const string DeviceSync = "DeviceSync";
+    public const string Plugins = "Plugins";
     public const string Integrity = "Integrity";
     public const string Tasks = "Tasks";
     public const string Recovery = "Recovery";

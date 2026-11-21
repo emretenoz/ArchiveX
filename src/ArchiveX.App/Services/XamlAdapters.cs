@@ -107,4 +107,10 @@ public static class Ui
 
     /// <summary>Phase 12: matched words in a snippet are bold.</summary>
     public static Windows.UI.Text.FontWeight Bold(bool bold) => bold ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal;
+
+    /// <summary>Phase 17: visibility from a flag (used where the flag comes through a nullable path, with a FallbackValue).</summary>
+    public static Microsoft.UI.Xaml.Visibility Visible(bool value) => value ? Microsoft.UI.Xaml.Visibility.Visible : Microsoft.UI.Xaml.Visibility.Collapsed;
+
+    /// <summary>Phase 17: visible when the flag is false (empty states).</summary>
+    public static Microsoft.UI.Xaml.Visibility Not(bool value) => value ? Microsoft.UI.Xaml.Visibility.Collapsed : Microsoft.UI.Xaml.Visibility.Visible;
 }

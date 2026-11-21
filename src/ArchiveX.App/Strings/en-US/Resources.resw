@@ -1865,4 +1865,188 @@
   <data name="Sync_DiscardTransferPrimary" xml:space="preserve"><value>Discard</value></data>
   <data name="Sync_LanToggle.OnContent" xml:space="preserve"><value>On</value></data>
   <data name="Sync_LanToggle.OffContent" xml:space="preserve"><value>Off</value></data>
+  <data name="Nav_Plugins.Content" xml:space="preserve"><value>Plugins</value></data>
+  <data name="JobKind_PluginClassification" xml:space="preserve"><value>Plugin classification</value></data>
+  <data name="Plugins_Title.Text" xml:space="preserve"><value>Plugins</value></data>
+  <data name="Plugins_Subtitle.Text" xml:space="preserve"><value>Extend ArchiveX with plugins you install from a local package. Plugins are off until you enable them, and they only receive what you allow.</value></data>
+  <data name="Plugins_CancelButton.Content" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Plugins_SecurityBar.Title" xml:space="preserve"><value>How plugins are contained</value></data>
+  <data name="Plugins_SecurityBar.Message" xml:space="preserve"><value>Each plugin runs in its own restricted Windows process (an AppContainer without network access, unable to open your files, the catalog or the vault). It only sees the item metadata ArchiveX sends it, and ArchiveX checks every answer. ArchiveX does not verify who made a plugin: install packages only from sources you trust.</value></data>
+  <data name="Plugins_InstalledHeader.Text" xml:space="preserve"><value>Installed plugins</value></data>
+  <data name="Plugins_InstalledHelp.Text" xml:space="preserve"><value>Install a plugin package (.axplugin) from a file on this PC. Installing does not run it: you enable it separately and choose its permissions.</value></data>
+  <data name="Plugins_InstallButton.Content" xml:space="preserve"><value>Install from file…</value></data>
+  <data name="Plugins_RefreshButton.Content" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Plugins_Empty.Text" xml:space="preserve"><value>No plugins are installed. ArchiveX works fully without plugins.</value></data>
+  <data name="Plugins_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Installed plugins</value></data>
+  <data name="Plugins_PermissionsHeader.Text" xml:space="preserve"><value>Permissions</value></data>
+  <data name="Plugins_EnableButton.Content" xml:space="preserve"><value>Enable…</value></data>
+  <data name="Plugins_PermissionsButton.Content" xml:space="preserve"><value>Change permissions…</value></data>
+  <data name="Plugins_DisableButton.Content" xml:space="preserve"><value>Disable</value></data>
+  <data name="Plugins_UpdateButton.Content" xml:space="preserve"><value>Update from file…</value></data>
+  <data name="Plugins_RemoveButton.Content" xml:space="preserve"><value>Remove…</value></data>
+  <data name="Plugins_DeleteDataButton.Content" xml:space="preserve"><value>Delete plugin data…</value></data>
+  <data name="Plugins_RetryRemovalButton.Content" xml:space="preserve"><value>Finish removal</value></data>
+  <data name="Plugins_ClassifyHeader.Text" xml:space="preserve"><value>Classify items</value></data>
+  <data name="Plugins_ClassifyHelp.Text" xml:space="preserve"><value>Sends the basic metadata of the chosen items to the plugin and stores its labels separately from your tags. The new labels replace this plugin's previous labels only if the whole run succeeds. Your files are not opened or changed.</value></data>
+  <data name="Plugins_ScopeBox.Header" xml:space="preserve"><value>Items</value></data>
+  <data name="Plugins_ClassifyButton.Content" xml:space="preserve"><value>Run classifier</value></data>
+  <data name="Plugins_ExportHeader.Text" xml:space="preserve"><value>Export metadata</value></data>
+  <data name="Plugins_ExportHelp.Text" xml:space="preserve"><value>The plugin turns the basic metadata of the chosen items into a file you save. ArchiveX writes the file; the plugin never learns where it goes.</value></data>
+  <data name="Plugins_ExportScopeBox.Header" xml:space="preserve"><value>Items</value></data>
+  <data name="Plugins_ExportButton.Content" xml:space="preserve"><value>Export…</value></data>
+  <data name="Plugins_LabelsHeader.Text" xml:space="preserve"><value>Labels from the last complete run</value></data>
+  <data name="Plugins_FailuresHeader.Text" xml:space="preserve"><value>Recent problems</value></data>
+  <data name="Plugins_DevHeader.Text" xml:space="preserve"><value>For plugin developers</value></data>
+  <data name="Plugins_DevHelp.Text" xml:space="preserve"><value>Plugins are .NET 10 class libraries built against the ArchiveX plugin SDK (ArchiveX.Plugin.Abstractions, contract 1.0). The SDK guide, the manifest specification, the security model and two example plugins are in the ArchiveX repository: docs/PLUGIN_SDK.md, docs/PLUGIN_SECURITY.md and samples/.</value></data>
+  <data name="Plugins_ScopeAll" xml:space="preserve"><value>All items (not in Trash)</value></data>
+  <data name="Plugins_ScopeCollection" xml:space="preserve"><value>Collection: {0}</value></data>
+  <data name="Plugins_ScopeTag" xml:space="preserve"><value>Tag: {0}</value></data>
+  <data name="Plugins_VersionText" xml:space="preserve"><value>Version {0}</value></data>
+  <data name="Plugins_PublisherClaim" xml:space="preserve"><value>Publisher (stated by the plugin, not verified): {0}</value></data>
+  <data name="Plugins_DetailId" xml:space="preserve"><value>Plugin id: {0}</value></data>
+  <data name="Plugins_DetailVersion" xml:space="preserve"><value>Installed version: {0}</value></data>
+  <data name="Plugins_DetailUnsigned" xml:space="preserve"><value>The package is not signed. ArchiveX checks that its files are unchanged since installation, but cannot confirm who made it.</value></data>
+  <data name="Plugins_DetailContract" xml:space="preserve"><value>Built for SDK contract {0}; this ArchiveX provides {1}.</value></data>
+  <data name="Plugins_ManifestProblem" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Plugins_DetailPackage" xml:space="preserve"><value>Package fingerprint (SHA-256): {0}…</value></data>
+  <data name="Plugins_DetailInstalled" xml:space="preserve"><value>Installed: {0}</value></data>
+  <data name="Plugins_DetailData" xml:space="preserve"><value>Plugin data: {0}</value></data>
+  <data name="Plugins_DetailIsolation" xml:space="preserve"><value>Runs out of process in an AppContainer: no network, no access to your files, the catalog, the vault or other plugins' data. It can write only to its own data folder.</value></data>
+  <data name="Plugins_PermGranted" xml:space="preserve"><value>granted</value></data>
+  <data name="Plugins_PermNotGranted" xml:space="preserve"><value>not granted</value></data>
+  <data name="Plugins_PermRequired" xml:space="preserve"><value>required</value></data>
+  <data name="Plugins_PermOptional" xml:space="preserve"><value>optional</value></data>
+  <data name="Plugins_FailureLine" xml:space="preserve"><value>{0} — {1}</value></data>
+  <data name="Plugins_LabelsItems" xml:space="preserve"><value>{0} items have labels from this plugin.</value></data>
+  <data name="Plugins_LabelCount" xml:space="preserve"><value>{0}: {1} items</value></data>
+  <data name="Plugins_Inspecting" xml:space="preserve"><value>Inspecting the package (nothing is run)…</value></data>
+  <data name="Plugins_PreviewRefusedTitle" xml:space="preserve"><value>This package cannot be installed</value></data>
+  <data name="Plugins_PreviewUpdateTitle" xml:space="preserve"><value>Update {0} to {1}?</value></data>
+  <data name="Plugins_PreviewInstallTitle" xml:space="preserve"><value>Install {0} {1}?</value></data>
+  <data name="Plugins_PreviewFiles" xml:space="preserve"><value>{0} files, {1}</value></data>
+  <data name="Plugins_PreviewNotNewer" xml:space="preserve"><value>This version is not newer than the installed version {0}. Only a newer version can replace it.</value></data>
+  <data name="Plugins_PreviewUpdateFrom" xml:space="preserve"><value>Replaces the installed version {0}. Its data and labels are kept.</value></data>
+  <data name="Plugins_PreviewNewPermission" xml:space="preserve"><value>New permission requested: {0}. It is not granted automatically.</value></data>
+  <data name="Plugins_PreviewRequests" xml:space="preserve"><value>The plugin asks for:</value></data>
+  <data name="Plugins_PreviewUpdateNote" xml:space="preserve"><value>Permissions you granted before stay granted only where the new version still declares them. If it needs a new required permission, it stays disabled until you approve it.</value></data>
+  <data name="Plugins_PreviewInstallNote" xml:space="preserve"><value>Installing copies the package into ArchiveX's plugin folder. The plugin stays disabled; nothing of it runs until you enable it and choose its permissions.</value></data>
+  <data name="Plugins_Installing" xml:space="preserve"><value>Installing and verifying…</value></data>
+  <data name="Plugins_UpdatedNeedsApproval" xml:space="preserve"><value>{0} was updated to {1}. It needs a new permission and stays disabled until you review its permissions.</value></data>
+  <data name="Plugins_Updated" xml:space="preserve"><value>{0} was updated to {1}.</value></data>
+  <data name="Plugins_Installed" xml:space="preserve"><value>{0} {1} was installed. It is disabled until you enable it.</value></data>
+  <data name="Plugins_PermissionsChanged" xml:space="preserve"><value>The permissions of {0} were changed.</value></data>
+  <data name="Plugins_Starting" xml:space="preserve"><value>Starting the plugin in its restricted process…</value></data>
+  <data name="Plugins_Enabled" xml:space="preserve"><value>{0} is enabled.</value></data>
+  <data name="Plugins_EnableFailed" xml:space="preserve"><value>{0} could not be started and stays disabled: {1}</value></data>
+  <data name="Plugins_EnableRefused" xml:space="preserve"><value>{0} cannot be enabled with these permissions.</value></data>
+  <data name="Plugins_Disabled" xml:space="preserve"><value>{0} is disabled. Running work of this plugin was stopped.</value></data>
+  <data name="Plugins_RunStarted" xml:space="preserve"><value>{0} is classifying in the background (see Background tasks).</value></data>
+  <data name="Plugins_RunAlready" xml:space="preserve"><value>{0} is already running.</value></data>
+  <data name="Plugins_ExportProgress" xml:space="preserve"><value>Exported {0} of {1} items…</value></data>
+  <data name="Plugins_Exported" xml:space="preserve"><value>Export finished: {0} items, {1}.</value></data>
+  <data name="Plugins_Cancelled" xml:space="preserve"><value>Cancelled. Nothing incomplete was kept.</value></data>
+  <data name="Plugins_CallFailed" xml:space="preserve"><value>The plugin failed: {0} Nothing incomplete was kept.</value></data>
+  <data name="Plugins_RunCompleted" xml:space="preserve"><value>Classification by {0} finished.</value></data>
+  <data name="Plugins_RunFailed" xml:space="preserve"><value>Classification by {0} did not finish. The previous labels were kept.</value></data>
+  <data name="Plugins_RunCancelled" xml:space="preserve"><value>Classification by {0} was cancelled. The previous labels were kept.</value></data>
+  <data name="Plugins_UpdatePrimary" xml:space="preserve"><value>Update</value></data>
+  <data name="Plugins_InstallPrimary" xml:space="preserve"><value>Install</value></data>
+  <data name="Plugins_PermissionDialogTitle" xml:space="preserve"><value>Permissions for {0}</value></data>
+  <data name="Plugins_PermissionDialogIntro" xml:space="preserve"><value>{0} can only do what you allow below. Required permissions are needed for the plugin to work; optional ones can be revoked at any time.</value></data>
+  <data name="Plugins_PermissionDialogIsolation" xml:space="preserve"><value>Whatever you allow, the plugin cannot change your files, delete items or reach the network: it runs in a restricted process and ArchiveX checks every answer before using it.</value></data>
+  <data name="Plugins_EnablePrimary" xml:space="preserve"><value>Enable</value></data>
+  <data name="Plugins_PermissionsPrimary" xml:space="preserve"><value>Save</value></data>
+  <data name="Plugins_RemoveTitle" xml:space="preserve"><value>Remove plugin</value></data>
+  <data name="Plugins_RemoveText" xml:space="preserve"><value>{0} will be stopped and its code removed. Your files and catalog items are not affected.</value></data>
+  <data name="Plugins_RemoveDataOption" xml:space="preserve"><value>Also delete the plugin's own data (its data folder and the labels it produced)</value></data>
+  <data name="Plugins_RemovePrimary" xml:space="preserve"><value>Remove</value></data>
+  <data name="Plugins_DeleteDataTitle" xml:space="preserve"><value>Delete plugin data</value></data>
+  <data name="Plugins_DeleteDataText" xml:space="preserve"><value>The data folder and the labels produced by {0} will be deleted. This cannot be undone. Your files and catalog items are not affected.</value></data>
+  <data name="Plugins_DeleteDataPrimary" xml:space="preserve"><value>Delete</value></data>
+  <data name="Plugins_Status_Disabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="Plugins_Status_Enabled" xml:space="preserve"><value>Enabled</value></data>
+  <data name="Plugins_Status_Loading" xml:space="preserve"><value>Starting</value></data>
+  <data name="Plugins_Status_Active" xml:space="preserve"><value>Running</value></data>
+  <data name="Plugins_Status_Unloading" xml:space="preserve"><value>Stopping</value></data>
+  <data name="Plugins_Status_Failed" xml:space="preserve"><value>Disabled after repeated failures</value></data>
+  <data name="Plugins_Status_Incompatible" xml:space="preserve"><value>Incompatible with this ArchiveX</value></data>
+  <data name="Plugins_Status_Invalid" xml:space="preserve"><value>Invalid manifest</value></data>
+  <data name="Plugins_Status_NeedsApproval" xml:space="preserve"><value>Waiting for permission review</value></data>
+  <data name="Plugins_Status_RemovedDataKept" xml:space="preserve"><value>Removed (data kept)</value></data>
+  <data name="Plugins_Status_RemovalIncomplete" xml:space="preserve"><value>Removal incomplete</value></data>
+  <data name="Plugins_Failure_LoadFailed" xml:space="preserve"><value>the plugin could not be loaded as its manifest declares.</value></data>
+  <data name="Plugins_Failure_InitializationFailed" xml:space="preserve"><value>the plugin failed while starting.</value></data>
+  <data name="Plugins_Failure_PluginError" xml:space="preserve"><value>the plugin reported an error.</value></data>
+  <data name="Plugins_Failure_Crashed" xml:space="preserve"><value>the plugin process ended unexpectedly.</value></data>
+  <data name="Plugins_Failure_TimedOut" xml:space="preserve"><value>the plugin did not answer in time and was stopped.</value></data>
+  <data name="Plugins_Failure_InvalidOutput" xml:space="preserve"><value>the plugin returned an answer that ArchiveX refused.</value></data>
+  <data name="Plugins_Failure_ProtocolViolation" xml:space="preserve"><value>the plugin process broke the communication rules and was stopped.</value></data>
+  <data name="Plugins_Failure_PermissionDenied" xml:space="preserve"><value>a call without the required permission was refused.</value></data>
+  <data name="Plugins_Failure_Incompatible" xml:space="preserve"><value>the plugin is incompatible with this ArchiveX.</value></data>
+  <data name="Plugins_Failure_UpdateFailed" xml:space="preserve"><value>an update failed; the installed version was kept.</value></data>
+  <data name="Plugins_Failure_RemovalFailed" xml:space="preserve"><value>a removal could not finish because a file was in use.</value></data>
+  <data name="Plugins_Failure_IntegrityFailed" xml:space="preserve"><value>the plugin's files changed after installation; it was not started.</value></data>
+  <data name="Plugins_Failure_HostUnavailable" xml:space="preserve"><value>the restricted plugin process could not be started.</value></data>
+  <data name="Plugins_Failure_DataLimitExceeded" xml:space="preserve"><value>the plugin's data folder exceeded its size limit.</value></data>
+  <data name="Plugins_Refusal_NotInstalled" xml:space="preserve"><value>This plugin is not installed.</value></data>
+  <data name="Plugins_Refusal_NotEnabled" xml:space="preserve"><value>This plugin is disabled.</value></data>
+  <data name="Plugins_Refusal_NotCompatible" xml:space="preserve"><value>This plugin is incompatible with this ArchiveX.</value></data>
+  <data name="Plugins_Refusal_ExtensionNotDeclared" xml:space="preserve"><value>This plugin does not offer that function.</value></data>
+  <data name="Plugins_Refusal_PermissionNotDeclared" xml:space="preserve"><value>This plugin did not declare the permission that function needs.</value></data>
+  <data name="Plugins_Refusal_PermissionNotGranted" xml:space="preserve"><value>That function needs a permission you have not granted to this plugin.</value></data>
+  <data name="Plugins_Refusal_Quarantined" xml:space="preserve"><value>This plugin was disabled after repeated failures. Enable it again to retry.</value></data>
+  <data name="Plugins_Refusal_NeedsApproval" xml:space="preserve"><value>This plugin waits for you to review its permissions.</value></data>
+  <data name="Plugins_Refusal_Busy" xml:space="preserve"><value>This plugin is busy. Try again when it has finished.</value></data>
+  <data name="Plugins_Package_NotFound" xml:space="preserve"><value>The package file could not be read.</value></data>
+  <data name="Plugins_Package_TooLarge" xml:space="preserve"><value>The package is larger than 64 MB.</value></data>
+  <data name="Plugins_Package_NotAZip" xml:space="preserve"><value>This is not a valid plugin package.</value></data>
+  <data name="Plugins_Package_TooManyEntries" xml:space="preserve"><value>The package contains too many files.</value></data>
+  <data name="Plugins_Package_UnsafeEntryName" xml:space="preserve"><value>The package contains a file name that could point outside the plugin folder.</value></data>
+  <data name="Plugins_Package_DisallowedFileType" xml:space="preserve"><value>The package contains a file type that plugins may not include (for example a program).</value></data>
+  <data name="Plugins_Package_DuplicateEntry" xml:space="preserve"><value>The package contains the same file twice.</value></data>
+  <data name="Plugins_Package_EntryTooLarge" xml:space="preserve"><value>A file in the package is too large.</value></data>
+  <data name="Plugins_Package_ExpandsTooMuch" xml:space="preserve"><value>The package expands to more than 64 MB.</value></data>
+  <data name="Plugins_Package_SuspiciousCompression" xml:space="preserve"><value>A file in the package is compressed suspiciously strongly.</value></data>
+  <data name="Plugins_Package_ManifestMissing" xml:space="preserve"><value>The package has no archivex-plugin.json manifest.</value></data>
+  <data name="Plugins_Package_ManifestInvalid" xml:space="preserve"><value>The package's manifest is invalid.</value></data>
+  <data name="Plugins_Package_EntryAssemblyMissing" xml:space="preserve"><value>The assembly named in the manifest is not in the package.</value></data>
+  <data name="Plugins_Package_BundlesSdk" xml:space="preserve"><value>The package contains its own copy of the ArchiveX SDK, which is not allowed.</value></data>
+  <data name="Plugins_Package_ReparsePoint" xml:space="preserve"><value>The plugin folder contains a link, which is not allowed.</value></data>
+  <data name="Plugins_Package_ContentChanged" xml:space="preserve"><value>The package or plugin files changed during installation.</value></data>
+  <data name="Plugins_Manifest_TooLarge" xml:space="preserve"><value>The manifest is too large</value></data>
+  <data name="Plugins_Manifest_NotJson" xml:space="preserve"><value>The manifest is not valid JSON</value></data>
+  <data name="Plugins_Manifest_TooDeep" xml:space="preserve"><value>The manifest is nested too deeply</value></data>
+  <data name="Plugins_Manifest_NotAnObject" xml:space="preserve"><value>The manifest is not a JSON object</value></data>
+  <data name="Plugins_Manifest_DuplicateField" xml:space="preserve"><value>A field appears twice</value></data>
+  <data name="Plugins_Manifest_UnknownField" xml:space="preserve"><value>Unknown field</value></data>
+  <data name="Plugins_Manifest_MissingField" xml:space="preserve"><value>Required field missing</value></data>
+  <data name="Plugins_Manifest_WrongType" xml:space="preserve"><value>Wrong value type</value></data>
+  <data name="Plugins_Manifest_UnsupportedManifestVersion" xml:space="preserve"><value>Unsupported manifest version</value></data>
+  <data name="Plugins_Manifest_InvalidId" xml:space="preserve"><value>Invalid plugin id</value></data>
+  <data name="Plugins_Manifest_ReservedId" xml:space="preserve"><value>Reserved plugin id</value></data>
+  <data name="Plugins_Manifest_InvalidText" xml:space="preserve"><value>Invalid text</value></data>
+  <data name="Plugins_Manifest_InvalidVersion" xml:space="preserve"><value>Invalid version</value></data>
+  <data name="Plugins_Manifest_InvalidContract" xml:space="preserve"><value>Invalid contract version</value></data>
+  <data name="Plugins_Manifest_InvalidEntryPoint" xml:space="preserve"><value>Invalid entry point</value></data>
+  <data name="Plugins_Manifest_InvalidExtension" xml:space="preserve"><value>Invalid extension declaration</value></data>
+  <data name="Plugins_Manifest_DuplicateExtension" xml:space="preserve"><value>Extension declared twice</value></data>
+  <data name="Plugins_Manifest_UnknownPermission" xml:space="preserve"><value>Unknown permission</value></data>
+  <data name="Plugins_Manifest_DuplicatePermission" xml:space="preserve"><value>Permission listed twice</value></data>
+  <data name="Plugins_Manifest_MissingRequiredPermission" xml:space="preserve"><value>A declared function lacks its required permission</value></data>
+  <data name="Plugins_Removed_Removed" xml:space="preserve"><value>{0} was removed together with its data.</value></data>
+  <data name="Plugins_Removed_RemovedDataKept" xml:space="preserve"><value>{0} was removed. Its data was kept; you can delete it later.</value></data>
+  <data name="Plugins_Removed_Incomplete" xml:space="preserve"><value>{0} could not be removed completely because a file is in use. ArchiveX will finish at the next start, or use "Finish removal".</value></data>
+  <data name="Plugins_Removed_NotFound" xml:space="preserve"><value>{0} is not installed.</value></data>
+  <data name="Plugins_Compat_WrongMajor" xml:space="preserve"><value>Built for SDK contract {0}, which this ArchiveX (contract {1}) cannot run: the contract changed incompatibly in between.</value></data>
+  <data name="Plugins_Compat_NeedsNewerArchiveX" xml:space="preserve"><value>Needs SDK contract {0}; this ArchiveX provides {1}. Update ArchiveX to use this plugin.</value></data>
+  <data name="Plugins_Extension_metadataClassifier" xml:space="preserve"><value>Function: classifies items and stores labels (separate from your tags).</value></data>
+  <data name="Plugins_Extension_metadataExporter" xml:space="preserve"><value>Function: exports item metadata to a file you choose.</value></data>
+  <data name="Plugins_Perm_catalog_items_read_Title" xml:space="preserve"><value>Read basic item metadata</value></data>
+  <data name="Plugins_Perm_catalog_items_read_Text" xml:space="preserve"><value>The plugin receives the name, extension, kind, size, dates and favorite flag of the items you run it on. It never receives file contents, folder paths, descriptions or locations (GPS).</value></data>
+  <data name="Plugins_Perm_catalog_tags_read_Title" xml:space="preserve"><value>Read tag names</value></data>
+  <data name="Plugins_Perm_catalog_tags_read_Text" xml:space="preserve"><value>The plugin also receives the names of the tags on those items.</value></data>
+  <data name="Plugins_Perm_labels_write_Title" xml:space="preserve"><value>Store labels</value></data>
+  <data name="Plugins_Perm_labels_write_Text" xml:space="preserve"><value>ArchiveX stores the labels the plugin returns as this plugin's labels. They are separate from your tags, never change your files, and are removed with the plugin's data.</value></data>
+  <data name="Plugins_Perm_export_write_Title" xml:space="preserve"><value>Write an export</value></data>
+  <data name="Plugins_Perm_export_write_Text" xml:space="preserve"><value>ArchiveX writes the text the plugin returns into a file you choose. The plugin does not learn where the file is saved.</value></data>
 </root>
