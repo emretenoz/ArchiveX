@@ -1,0 +1,23 @@
+<Project>
+  <!--
+    Packs a plugin after every build (docs/PLUGIN_SDK.md §9): the plugin assembly, its own dependencies (copy-local) and
+    archivex-plugin.json go into $(OutDir)$(AssemblyName).axplugin, a ZIP with the manifest at its root. The SDK assembly
+    (ArchiveX.Plugin.Abstractions.dll) is never packed: ArchiveX's plugin host provides it, and packages that carry it are refused.
+    Import this file from a plugin project; no other tooling is needed.
+  -->
+  <Target Name="PackArchiveXPlugin" AfterTargets="Build" Condition="'$(TargetPath)' != ''">
+    <PropertyGroup>
+      <ArchiveXPluginStage>$(BaseIntermediateOutputPath)axplugin\$(Configuration)\</ArchiveXPluginStage>
+      <ArchiveXPluginPackage>$(TargetDir)$(AssemblyName).axplugin</ArchiveXPluginPackage>
+    </PropertyGroup>
+    <ItemGroup>
+      <_ArchiveXPluginFile Include="$(TargetPath)" />
+      <_ArchiveXPluginFile Include="$(MSBuildProjectDirectory)\archivex-plugin.json" />
+      <_ArchiveXPluginFile Include="@(ReferenceCopyLocalPaths)" Condition="'%(Extension)' == '.dll' and '%(Filename)' != 'ArchiveX.Plugin.Abstractions'" />
+    </ItemGroup>
+    <RemoveDir Directories="$(ArchiveXPluginStage)" />
+    <Copy SourceFiles="@(_ArchiveXPluginFile)" DestinationFolder="$(ArchiveXPluginStage)" />
+    <ZipDirectory SourceDirectory="$(ArchiveXPluginStage)" DestinationFile="$(ArchiveXPluginPackage)" Overwrite="true" />
+    <Message Importance="high" Text="ArchiveX plugin package: $(ArchiveXPluginPackage)" />
+  </Target>
+</Project>

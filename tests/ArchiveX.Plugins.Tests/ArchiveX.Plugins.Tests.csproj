@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Windows TFM: the plugin host runs in a real AppContainer and the tests read its token and job from outside. -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ArchiveX.Infrastructure\ArchiveX.Infrastructure.csproj" />
+    <!-- The real host executable is copied next to the tests (HostDirectory = test output). -->
+    <ProjectReference Include="..\..\src\ArchiveX.PluginHost\ArchiveX.PluginHost.csproj" />
+    <!-- The examples are referenced for their pure functions and built so their .axplugin packages exist. -->
+    <ProjectReference Include="..\..\samples\ArchiveX.Sample.MetadataClassifier\ArchiveX.Sample.MetadataClassifier.csproj" />
+    <ProjectReference Include="..\..\samples\ArchiveX.Sample.MetadataExporter\ArchiveX.Sample.MetadataExporter.csproj" />
+    <ProjectReference Include="..\Helpers\ArchiveX.Plugin.FaultSample\ArchiveX.Plugin.FaultSample.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\SupportDatabase\**\*.cs" Link="SupportDatabase\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+  <!-- The packages the example projects produced (their own build output, not rebuilt here) are copied into plugins\. -->
+  <Target Name="CopyPluginPackages" AfterTargets="Build">
+    <ItemGroup>
+      <_PluginPackage Include="..\..\samples\*\bin\$(Configuration)\net10.0\*.axplugin" />
+      <_PluginPackage Include="..\Helpers\ArchiveX.Plugin.FaultSample\bin\$(Configuration)\net10.0\*.axplugin" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_PluginPackage)" DestinationFolder="$(OutDir)plugins" SkipUnchangedFiles="false" />
+  </Target>
+</Project>

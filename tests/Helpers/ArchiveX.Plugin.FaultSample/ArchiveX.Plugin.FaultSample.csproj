@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Test-only plugin (never shipped, never in the MSIX): misbehaves on purpose inside the real restricted host so the failure-isolation
+    and OS-restriction tests run against real processes. Its behavior is chosen by a mode file the test writes into the plugin's data
+    folder (the only place the plugin can read besides its own package).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>ArchiveX.Plugin.FaultSample</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\ArchiveX.Plugin.Abstractions\ArchiveX.Plugin.Abstractions.csproj" Private="false" ExcludeAssets="runtime" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="archivex-plugin.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Import Project="..\..\..\samples\ArchiveX.Plugin.Package.targets" />
+</Project>

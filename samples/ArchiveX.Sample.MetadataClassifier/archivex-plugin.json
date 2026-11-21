@@ -1,0 +1,20 @@
+{
+  "manifestVersion": 1,
+  "id": "samples.metadata-classifier",
+  "name": "Metadata classifier (sample)",
+  "description": "Labels items by kind, size band and modification year using catalog metadata only. Optional: marks items as tagged or untagged.",
+  "version": "1.0.0",
+  "publisher": "ArchiveX SDK samples",
+  "contract": "1.0",
+  "entryPoint": {
+    "assembly": "ArchiveX.Sample.MetadataClassifier.dll",
+    "type": "ArchiveX.Sample.MetadataClassifier.ClassifierPlugin"
+  },
+  "extensions": [
+    { "type": "metadataClassifier" }
+  ],
+  "permissions": {
+    "required": [ "catalog.items.read", "labels.write" ],
+    "optional": [ "catalog.tags.read" ]
+  }
+}

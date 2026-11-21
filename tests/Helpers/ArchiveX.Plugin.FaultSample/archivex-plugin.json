@@ -1,0 +1,21 @@
+{
+  "manifestVersion": 1,
+  "id": "tests.fault-sample",
+  "name": "Fault sample (tests only)",
+  "description": "Misbehaves on purpose for the failure-isolation tests.",
+  "version": "1.0.0",
+  "publisher": "ArchiveX tests",
+  "contract": "1.0",
+  "entryPoint": {
+    "assembly": "ArchiveX.Plugin.FaultSample.dll",
+    "type": "ArchiveX.Plugin.FaultSample.FaultPlugin"
+  },
+  "extensions": [
+    { "type": "metadataClassifier" },
+    { "type": "metadataExporter", "fileExtension": "txt", "formatName": "Text" }
+  ],
+  "permissions": {
+    "required": [ "catalog.items.read", "labels.write", "export.write" ],
+    "optional": [ "catalog.tags.read" ]
+  }
+}

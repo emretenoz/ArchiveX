@@ -1,0 +1,20 @@
+{
+  "manifestVersion": 1,
+  "id": "samples.metadata-exporter",
+  "name": "CSV metadata exporter (sample)",
+  "description": "Exports the basic metadata of the items you choose as a CSV file (RFC 4180, UTF-8). Optional: includes tag names.",
+  "version": "1.0.0",
+  "publisher": "ArchiveX SDK samples",
+  "contract": "1.0",
+  "entryPoint": {
+    "assembly": "ArchiveX.Sample.MetadataExporter.dll",
+    "type": "ArchiveX.Sample.MetadataExporter.CsvExporterPlugin"
+  },
+  "extensions": [
+    { "type": "metadataExporter", "fileExtension": "csv", "formatName": "CSV" }
+  ],
+  "permissions": {
+    "required": [ "catalog.items.read", "export.write" ],
+    "optional": [ "catalog.tags.read" ]
+  }
+}
