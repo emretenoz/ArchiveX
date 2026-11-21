@@ -681,8 +681,7 @@ tests where available (skip reason documented); manual checks with a real remova
 ---
 
 ## Phase 16 — Device sync and portability
-Status: `[~]` implemented, **partially complete** (2026-11-21, branch `phase-16-device-sync-portability` from `main` `fc5fbca`, local commits
-only — not pushed or merged). Schema 10, ADR-119 … ADR-127, `docs/DEVICE_SYNC.md`, `docs/PORTABLE_FORMAT.md`, SECURITY §18,
+Status: `[~]` implemented, **partially complete** (2026-11-21, branch `phase-16-device-sync-portability` from `main` `fc5fbca`, pushed, not merged; CI run 44939857425 passed: 1,774 tests, 0 failed). Schema 10, ADR-119 … ADR-127, `docs/DEVICE_SYNC.md`, `docs/PORTABLE_FORMAT.md`, SECURITY §18,
 ARCHITECTURE §8 and §16, PERFORMANCE §21. Open: the **manual two-device LAN test** (no second authorized Windows device was available;
 every LAN check ran between two isolated installations on one PC over loopback, which is not a two-device test).
 

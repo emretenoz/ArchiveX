@@ -1675,5 +1675,7 @@ physical PCs on a LAN (and observation of Windows Firewall behaviour).
 - First import of 1M items takes ≈ 17 min (search documents written per item); analysis ≈ 1 min.
 - Phase 15's open items (HDD/cold-cache numbers, real removable-drive check) are unchanged.
 
-### Push and merge
-Nothing pushed or merged; waiting for the owner's decision.
+### Push and CI
+Pushed (owner-approved) as `origin/phase-16-device-sync-portability` at `abef51b`. CI only runs on `main`/PR, so it was started with
+`gh workflow run build.yml --ref phase-16-device-sync-portability`: run 44939857425 **passed** (release script: build, 1,774 tests,
+1,732 passed, 0 failed, 42 skipped, unsigned MSIX built and verified). Not merged; nothing installed, signed or published.

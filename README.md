@@ -163,7 +163,7 @@ in [docs/PROGRESS.md](docs/PROGRESS.md).
 | 13.2 | Media completion: video poster frames for vault copies, duration/size badges, MKV/WebM, WMV/WMA and HEIF metadata | done (merged into `main`) |
 | 15 | Multi-storage: removable drives, network shares, storage identity, offline/reconnect, drive-letter changes, pausable scans | done, partially complete (merged into `main`; built before Phase 14 by decision) |
 | 14 | Automation: rules (metadata only), dry runs, undo, import/scan triggers, scheduled scans, folder watching | implemented on branch `phase-14-automation-engine` done (merged into `main`, CI passed; built after Phase 15) |
-| 16 | Device sync and portability: portable metadata format, export/import with conflict review, opt-in LAN pairing and verified, resumable file transfers | implemented on branch `phase-16-device-sync-portability`, partially complete (two-device LAN test outstanding; not pushed or merged) |
+| 16 | Device sync and portability: portable metadata format, export/import with conflict review, opt-in LAN pairing and verified, resumable file transfers | implemented on branch `phase-16-device-sync-portability`, partially complete (two-device LAN test outstanding; pushed, CI passed, not merged) |
 | 17–20 | Plugins, accessibility, advanced file operations, power tools | planned |
 | Check #2 | Independent final audit and release readiness | planned |
 | 21 | Local AI features | planned, after Check #2 only |
