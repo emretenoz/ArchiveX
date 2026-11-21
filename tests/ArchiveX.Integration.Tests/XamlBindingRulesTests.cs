@@ -29,4 +29,19 @@ public partial class XamlBindingRulesTests
         // The six images that show view-model pictures use the converter (which is also called for null).
         Assert.Equal(6, XamlFiles().Sum(f => ImageSourceThroughConverter().Count(File.ReadAllText(f))));
     }
+
+    /// <summary>
+    /// Phase 14 real-app walk: <c>ItemWidth="Auto"</c> on a VariableSizedWrapGrid compiled, then failed to parse when the page opened
+    /// ("Failed to create a Double from the text Auto"), which would end the app. Only Width/Height-like layout properties accept Auto.
+    /// </summary>
+    [Fact]
+    public void No_item_size_or_spacing_property_is_set_to_auto()
+    {
+        var offenders = XamlFiles().Where(f => AutoOnNonLayoutDouble().IsMatch(File.ReadAllText(f))).Select(Path.GetFileName).ToArray();
+
+        Assert.Empty(offenders);
+    }
+
+    [GeneratedRegex(@"(ItemWidth|ItemHeight|Spacing|RowSpacing|ColumnSpacing|MaxWidth|MaxHeight|MinWidth|MinHeight|FontSize|Opacity)=""Auto""")]
+    private static partial Regex AutoOnNonLayoutDouble();
 }

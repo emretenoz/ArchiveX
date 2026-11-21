@@ -194,13 +194,13 @@ public sealed partial class AutomationPage : Page
         var description = new TextBox { Header = _l.GetString("Automation_DescriptionHeader"), Text = input?.Description ?? string.Empty, MaxLength = AutomationRule.MaxDescriptionLength, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap };
         var condition = new TextBox
         {
-            Header = _l.GetString("Automation_ConditionHeader"),
             PlaceholderText = _l.GetString("Automation_ConditionPlaceholder"),
             Text = input?.ConditionText ?? string.Empty,
             AcceptsReturn = false,
             TextWrapping = TextWrapping.Wrap,
             FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Consolas"),
         };
+        AutomationProperties.SetName(condition, _l.GetString("Automation_ConditionHeader"));
         var conditionHelp = new TextBlock { Text = _l.GetString("Automation_ConditionHelp"), TextWrapping = TextWrapping.Wrap, Style = (Style)Microsoft.UI.Xaml.Application.Current.Resources["MutedBodyStyle"] };
         var actionsPanel = new StackPanel { Spacing = 8 };
         var lines = new List<ActionLine>();
@@ -283,7 +283,7 @@ public sealed partial class AutomationPage : Page
 
         addAction.Click += (_, _) => AddLine(null);
 
-        var panel = new StackPanel { Spacing = 12, MinWidth = 520, MaxWidth = 640 };
+        var panel = new StackPanel { Spacing = 12, Width = 600 };
         panel.Children.Add(name);
         panel.Children.Add(description);
         panel.Children.Add(Header("Automation_ConditionSection"));
@@ -309,6 +309,7 @@ public sealed partial class AutomationPage : Page
             CloseButtonText = _l.GetString("Common_Cancel"),
             DefaultButton = ContentDialogButton.Primary,
         };
+        dialog.Resources["ContentDialogMaxWidth"] = 720.0; // the editor needs more than the default 548 px (walk finding: clipped right edge)
         dialog.PrimaryButtonClick += async (_, args) =>
         {
             var deferral = args.GetDeferral();

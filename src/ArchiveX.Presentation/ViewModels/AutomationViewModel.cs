@@ -321,6 +321,7 @@ public sealed partial class AutomationViewModel : ObservableObject, IDisposable
         var status = _monitor.GetWatchStatus();
         WatchStatusText = !WatchingEnabled
             ? _l.GetString("Automation_WatchOff")
+            : status.Count == 0 ? _l.GetString("Automation_WatchStarting")
             : _l.Format("Automation_WatchOn", N(status.Count(s => s.IsWatching)), N(status.Count(s => !s.IsWatching)));
     }
 

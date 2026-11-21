@@ -1608,4 +1608,5 @@
   <data name="Activity_automation_revert_partial" xml:space="preserve"><value>Otomasyon çalıştırması kısmen geri alındı: {0} geri yüklendi, sonradan değiştikleri veya artık olmadıkları için {1} korundu.</value></data>
   <data name="Automation_UpButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Yukarı taşı (üstteki kural çakışmayı kazanır)</value></data>
   <data name="Automation_DownButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Aşağı taşı</value></data>
+  <data name="Automation_WatchStarting" xml:space="preserve"><value>İzleme açık. Uygun klasörler birkaç saniye içinde eklenir (görmek için sayfayı yeniden açın).</value></data>
 </root>

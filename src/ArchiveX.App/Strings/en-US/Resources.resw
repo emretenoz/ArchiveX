@@ -1608,4 +1608,5 @@
   <data name="Activity_automation_revert_partial" xml:space="preserve"><value>Automation run partly undone: {0} restored, {1} kept because they changed since or are gone.</value></data>
   <data name="Automation_UpButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Move up (higher rules win conflicts)</value></data>
   <data name="Automation_DownButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Move down</value></data>
+  <data name="Automation_WatchStarting" xml:space="preserve"><value>Watching is on. Eligible folders are added within a few seconds (reopen the page to see them).</value></data>
 </root>

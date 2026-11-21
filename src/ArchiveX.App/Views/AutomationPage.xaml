@@ -35,26 +35,26 @@
           <StackPanel Spacing="12">
             <TextBlock x:Uid="Automation_RulesHeader" Style="{StaticResource SectionHeaderStyle}" />
             <TextBlock x:Uid="Automation_RulesHelp" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" />
-            <VariableSizedWrapGrid Orientation="Horizontal" ItemHeight="40" ItemWidth="Auto" HorizontalAlignment="Left">
-              <Button x:Uid="Automation_NewButton" Style="{StaticResource AccentButtonStyle}" Click="OnNewClick" Margin="0,0,8,8">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" HorizontalScrollMode="Auto" VerticalScrollMode="Disabled"><StackPanel Orientation="Horizontal" Spacing="8">
+              <Button x:Uid="Automation_NewButton" Style="{StaticResource AccentButtonStyle}" Click="OnNewClick">
                 <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE710;" FontSize="14" /><TextBlock x:Uid="Automation_NewText" /></StackPanel>
               </Button>
-              <Button x:Uid="Automation_EditButton" Click="OnEditClick" IsEnabled="{x:Bind ViewModel.HasRuleSelection, Mode=OneWay}" Margin="0,0,8,8">
+              <Button x:Uid="Automation_EditButton" Click="OnEditClick" IsEnabled="{x:Bind ViewModel.HasRuleSelection, Mode=OneWay}">
                 <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE70F;" FontSize="14" /><TextBlock x:Uid="Automation_EditText" /></StackPanel>
               </Button>
-              <Button x:Uid="Automation_ToggleButton" Click="OnToggleClick" IsEnabled="{x:Bind ViewModel.HasRuleSelection, Mode=OneWay}" Margin="0,0,8,8">
+              <Button x:Uid="Automation_ToggleButton" Click="OnToggleClick" IsEnabled="{x:Bind ViewModel.HasRuleSelection, Mode=OneWay}">
                 <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE8FB;" FontSize="14" /><TextBlock x:Uid="Automation_ToggleText" /></StackPanel>
               </Button>
-              <Button x:Uid="Automation_UpButton" Click="OnUpClick" IsEnabled="{x:Bind ViewModel.HasRuleSelection, Mode=OneWay}" Margin="0,0,8,8">
+              <Button x:Uid="Automation_UpButton" Click="OnUpClick" IsEnabled="{x:Bind ViewModel.HasRuleSelection, Mode=OneWay}">
                 <FontIcon Glyph="&#xE74A;" FontSize="14" />
               </Button>
-              <Button x:Uid="Automation_DownButton" Click="OnDownClick" IsEnabled="{x:Bind ViewModel.HasRuleSelection, Mode=OneWay}" Margin="0,0,8,8">
+              <Button x:Uid="Automation_DownButton" Click="OnDownClick" IsEnabled="{x:Bind ViewModel.HasRuleSelection, Mode=OneWay}">
                 <FontIcon Glyph="&#xE74B;" FontSize="14" />
               </Button>
-              <Button x:Uid="Automation_DeleteButtonUi" Click="OnDeleteClick" IsEnabled="{x:Bind ViewModel.HasRuleSelection, Mode=OneWay}" Margin="0,0,8,8">
+              <Button x:Uid="Automation_DeleteButtonUi" Click="OnDeleteClick" IsEnabled="{x:Bind ViewModel.HasRuleSelection, Mode=OneWay}">
                 <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE74D;" FontSize="14" /><TextBlock x:Uid="Automation_DeleteText" /></StackPanel>
               </Button>
-            </VariableSizedWrapGrid>
+            </StackPanel></ScrollViewer>
             <ListView x:Name="RulesList" x:Uid="Automation_RulesList" ItemsSource="{x:Bind ViewModel.Rules}" SelectionMode="Single" MaxHeight="360"
                       SelectedItem="{x:Bind ViewModel.SelectedRule, Mode=TwoWay, Converter={StaticResource Identity}}" DoubleTapped="OnRulesDoubleTapped"
                       Visibility="{x:Bind ViewModel.HasRules, Mode=OneWay}">
@@ -84,20 +84,20 @@
               </ListView.ItemTemplate>
             </ListView>
             <TextBlock x:Uid="Automation_NoRules" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" Visibility="{x:Bind ViewModel.HasNoRules, Mode=OneWay}" />
-            <VariableSizedWrapGrid Orientation="Horizontal" ItemHeight="40" ItemWidth="Auto" HorizontalAlignment="Left">
-              <Button x:Uid="Automation_PreviewButton" Click="OnPreviewClick" IsEnabled="{x:Bind ViewModel.HasRuleSelection, Mode=OneWay}" Margin="0,0,8,8">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" HorizontalScrollMode="Auto" VerticalScrollMode="Disabled"><StackPanel Orientation="Horizontal" Spacing="8">
+              <Button x:Uid="Automation_PreviewButton" Click="OnPreviewClick" IsEnabled="{x:Bind ViewModel.HasRuleSelection, Mode=OneWay}">
                 <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE7B3;" FontSize="14" /><TextBlock x:Uid="Automation_PreviewText" /></StackPanel>
               </Button>
-              <Button x:Uid="Automation_PreviewAllButton" Click="OnPreviewAllClick" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" Margin="0,0,8,8">
+              <Button x:Uid="Automation_PreviewAllButton" Click="OnPreviewAllClick" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}">
                 <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE7B3;" FontSize="14" /><TextBlock x:Uid="Automation_PreviewAllText" /></StackPanel>
               </Button>
-              <Button x:Uid="Automation_RunButton" Click="OnRunClick" IsEnabled="{x:Bind ViewModel.HasRuleSelection, Mode=OneWay}" Margin="0,0,8,8">
+              <Button x:Uid="Automation_RunButton" Click="OnRunClick" IsEnabled="{x:Bind ViewModel.HasRuleSelection, Mode=OneWay}">
                 <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE768;" FontSize="14" /><TextBlock x:Uid="Automation_RunText" /></StackPanel>
               </Button>
-              <Button x:Uid="Automation_RunAllButton" Click="OnRunAllClick" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" Margin="0,0,8,8">
+              <Button x:Uid="Automation_RunAllButton" Click="OnRunAllClick" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}">
                 <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE768;" FontSize="14" /><TextBlock x:Uid="Automation_RunAllText" /></StackPanel>
               </Button>
-            </VariableSizedWrapGrid>
+            </StackPanel></ScrollViewer>
             <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}">
               <ProgressRing IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" Width="16" Height="16" />
               <TextBlock Text="{x:Bind ViewModel.BusyText, Mode=OneWay}" Style="{StaticResource MutedBodyStyle}" />
