@@ -40,6 +40,7 @@ public sealed partial class LibraryPage : Page
             LibraryContent.ChildrenTransitions?.Clear(); // Phase 18: no reposition motion when Windows animations are off
         }
         Overlay.ViewModel = ViewModel.Preview;
+        PageRoot.SizeChanged += (_, e) => UpdateWidthStates(e.NewSize.Width);
 
         // ListView/GridView mark Enter as handled (item invocation), so listen to handled key events too.
         ItemsList.AddHandler(KeyDownEvent, new KeyEventHandler(OnItemsKeyDown), handledEventsToo: true);
@@ -318,6 +319,26 @@ public sealed partial class LibraryPage : Page
         {
             ActiveList.Focus(FocusState.Programmatic);
         }
+    }
+
+    private static readonly Windows.UI.ViewManagement.UISettings TextSettings = new();
+
+    /// <summary>Phase 18: details pane and toolbar follow the page width and the Windows text size (AdaptiveLayout.LibraryLayout).</summary>
+    private void UpdateWidthStates(double pageWidth)
+    {
+        double scale;
+        try
+        {
+            scale = TextSettings.TextScaleFactor;
+        }
+        catch (System.Runtime.InteropServices.COMException)
+        {
+            scale = 1;
+        }
+
+        var (showDetails, compactToolbar) = AdaptiveLayout.LibraryLayout(pageWidth, scale);
+        VisualStateManager.GoToState(this, showDetails ? "Wide" : "Narrow", false);
+        VisualStateManager.GoToState(this, compactToolbar ? "CompactToolbar" : "FullToolbar", false);
     }
 
     /// <summary>Fade and slide the filter panel in and out (WinUI Visibility changes have no transition of their own).</summary>

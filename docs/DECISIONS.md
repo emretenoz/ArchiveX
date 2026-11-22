@@ -1312,3 +1312,73 @@ next to the destination, which replaces it only when complete. Search, automatio
 and deferred: each needs its own query, determinism or decoder-isolation design and the milestone does not require them.
 **Consequences:** A failing classifier leaves exactly the labels of the last complete run; a failing exporter leaves the destination as it
 was. The catalog works unchanged without any plugin.
+
+### ADR-136 — Focus management: platform defaults plus three explicit repairs
+**Date:** 2026-11-22 · **Status:** Accepted (Phase 18)
+**Context:** The keyboard walk showed focus landing on the Back button after a system picker, after Ctrl+, / Alt+Left / an in-page link,
+and invisible tab stops on every plain ItemsControl.
+**Decision:** Keep WinUI's focus behaviour (dialogs focus their first field or their default button, return focus to the invoker; sidebar
+navigation keeps focus in the sidebar) and repair only what it gets wrong in ArchiveX: (1) `WindowContext` gives focus back to the control
+that opened a picker, deferring until it is enabled again when the work it started disables it, unless the user moved focus meanwhile;
+(2) a navigation that started while focus was inside the page moves focus to the first focusable element of the new page; (3) an implicit
+style turns `IsTabStop` off for plain `ItemsControl`. Background refreshes never set focus. No focus-tracking service, no per-page focus
+code.
+**Consequences:** Keyboard and screen-reader users keep their place after pickers and shortcuts. A page whose first control is not the
+natural start would need its own `XYFocus`/tab order (none found). Covered by the walk, not by an automated WinUI test.
+
+### ADR-137 — Accessibility testing: static rules in CI, Axe.Windows and UIA walks on the desktop
+**Date:** 2026-11-22 · **Status:** Accepted (Phase 18)
+**Context:** The milestone asks for automated scans with no errors on every page. WinUI 3 UI cannot run headless in CI.
+**Decision:** Three layers. (1) `XamlAccessibilityTests` (CI): names for every interactive control, explicit names for icon-only buttons,
+no hard-coded text, no duplicate names on a page, focus visuals never disabled, no ItemsControl tab stops. (2) Axe.Windows 2.4.2 (the rules
+engine of Accessibility Insights for Windows, MIT, approved by the owner as a developer-tool dependency) in `tools/ArchiveX.AccessibilityScan`,
+driven by `scripts/accessibility/Invoke-ArchiveXAccessibilityScan.ps1` against a running development build with an isolated data folder.
+(3) Scripted UI Automation walks (tab matrix, keyboard workflow, pseudo-localization). View-model tests check what the UI is given
+(names, announcements) and are labelled as stand-ins, not WinUI tests. The tool is not in `ArchiveX.sln` and is never packaged.
+**Consequences:** CI catches regressions in the XAML and resources; desktop scans must be run by hand before a release (RELEASE_CHECKLIST).
+Axe.Windows reports errors only (no warnings via its API) and only the current UI tree.
+
+### ADR-138 — Screen-reader announcements through UIA notifications, rate-limited
+**Date:** 2026-11-22 · **Status:** Accepted (Phase 18)
+**Decision:** View models call `IAnnouncer.Announce(text, Status|Important, activity)`; the app raises a UI Automation `NotificationEvent`
+on the window content (`MostRecent` for status, `ImportantAll` for important). `AnnouncementThrottle` drops a repeat of the same text within
+3 s and limits status announcements to one per activity per 1.5 s, speaking only the newest text of a burst; important announcements are
+never deferred. Announced now: search outcome (count or no results) and InfoBar messages that change while the bar is open (WinUI already
+announces an InfoBar when it opens). Progress percentages are not announced. The text is never logged. Live regions (`LiveSetting`) stay
+only where a visible text changes in place (selection count).
+**Consequences:** Outcomes reach screen readers without moving focus. Whether a given screen reader speaks notifications depends on it
+(Narrator does; not verified with Narrator in this phase).
+
+### ADR-139 — Resource fallback: MRT default language, then a visible key
+**Date:** 2026-11-22 · **Status:** Accepted (Phase 18)
+**Decision:** A key missing in one language falls back to en-US through MRT. A key missing everywhere shows `[Key]` and logs a warning;
+it never throws. Tests make both cases fail before a release (parity, enum-derived keys, code keys in App and Presentation). Error texts
+from lower layers go through `ErrorText`; user-facing problem codes get one resource each (`Sync_Problem_*`).
+**Consequences:** A missing translation is visible in development instead of silently English or blank; users of a shipped build never see
+a crash because of a string.
+
+### ADR-140 — Pseudo-localization as a development build, not a language
+**Date:** 2026-11-22 · **Status:** Accepted (Phase 18)
+**Decision:** `PseudoLocalizer` (bracketed, accented, +40 %, format items untouched) writes `artifacts/pseudo-localization/tr-TR/Resources.resw`;
+`-p:ArchiveXPseudoLocalization=true` builds the app with it in place of the Turkish resources (the swap happens in a target because the SDK
+adds default PRI items after the project body). Choosing Türkçe in such a build shows pseudo text. The build refuses to package; no pseudo
+language is registered, no code path exists in normal builds. A walk compares every UI Automation name against the brackets; a unit test
+pseudo-localizes and formats every resource.
+**Consequences:** Hard-coded text and fixed-width layouts show up in the real app without a user-visible test language. The walk covers the
+states it opens; resources-only states rely on the static tests.
+
+### ADR-141 — Right-to-left languages: feasible, not implemented
+**Date:** 2026-11-22 · **Status:** Accepted (Phase 18, assessment only)
+**Assessment:** WinUI mirrors layout when `FlowDirection=RightToLeft` is set on the window content (NavigationView, grids, stack panels,
+scroll bars, dialogs and text alignment follow). Work an RTL language would need: (1) set `FlowDirection` from the resolved language at
+startup (one place: `LanguageSetup`), (2) review about 30 directional glyphs (back/forward, chevrons, sort arrows, preview next/previous —
+Segoe Fluent glyphs do not mirror themselves; use `MirroredWhenRightToLeft` icons or swap glyphs), (3) the preview's left/right keys and
+image panning, (4) fixed margins in about a dozen templates that assume left-to-right, (5) **bidirectional paths and file names**: paths
+must stay LTR runs inside RTL text (wrap in LRI…PDI isolates when composing), while Phase 9's rule stays — bidi controls *inside* untrusted
+names are shown as markers, never applied, (6) mixed Arabic/English sentences with format items need isolates around arguments,
+(7) numbers and dates already follow the culture, (8) keyboard navigation in mirrored layouts (arrow-key meaning in grids and the sidebar),
+(9) tests: an RTL pseudo-locale (for example `qps-plocm`-style mirrored pseudo text) and RTL screenshots. Estimate: about two to three weeks
+of development plus a native-speaker review per language.
+**Decision:** No RTL language and no RTL code in Phase 18. The localization infrastructure (one resource file per language, keyed
+`x:Uid`, culture formatting, pseudo-localization) does not block it.
+**Consequences:** Adding Arabic or Hebrew later is a project of its own with the steps above; nothing in ArchiveX claims RTL support.

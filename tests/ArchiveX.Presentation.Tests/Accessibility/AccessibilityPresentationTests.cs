@@ -136,3 +136,42 @@ public class AnnouncementThrottleTests
     public void Empty_text_is_never_spoken(string text) =>
         Assert.Equal(AnnouncementDecision.Suppress, new AnnouncementThrottle().Decide(text, AnnouncementKind.Important, "x", T0, out _));
 }
+
+/// <summary>Phase 18: the sidebar width that follows the Windows text size (pure layout arithmetic).</summary>
+public class AdaptiveLayoutTests
+{
+    [Theory]
+    [InlineData(1.0, 260)]
+    [InlineData(1.5, 362)]
+    [InlineData(2.0, 464)]
+    [InlineData(2.25, 515)]
+    public void The_sidebar_grows_with_the_label_text_only(double scale, double width) =>
+        Assert.Equal(width, AdaptiveLayout.SidebarWidth(scale));
+
+    [Theory]
+    [InlineData(0.5)]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    public void Odd_scale_values_fall_back_to_the_default_or_the_limit(double scale) =>
+        Assert.InRange(AdaptiveLayout.SidebarWidth(scale), AdaptiveLayout.SidebarWidthAtDefaultText, 515);
+}
+
+/// <summary>Phase 18: library layout states for page width and text size.</summary>
+public class LibraryLayoutTests
+{
+    [Theory]
+    [InlineData(840, 1.0, true)]   // the Phase 11 rule: a 1,100 px window with the 260 px sidebar
+    [InlineData(839, 1.0, false)]
+    [InlineData(1052, 1.0, true)]  // 1,320 px window at 100 %
+    [InlineData(856, 2.0, false)]  // 1,320 px window at 200 % text with the 464 px sidebar: the list needs the room
+    [InlineData(1470, 2.0, true)]
+    public void The_details_pane_needs_more_room_when_text_is_larger(double width, double scale, bool showDetails) =>
+        Assert.Equal(showDetails, AdaptiveLayout.LibraryLayout(width, scale).ShowDetails);
+
+    [Theory]
+    [InlineData(1052, 1.0, false)]
+    [InlineData(820, 1.0, true)]
+    [InlineData(856, 2.0, true)]
+    public void The_toolbar_turns_compact_before_the_import_button_is_cut_off(double width, double scale, bool compact) =>
+        Assert.Equal(compact, AdaptiveLayout.LibraryLayout(width, scale).CompactToolbar);
+}

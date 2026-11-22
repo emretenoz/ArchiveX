@@ -40,6 +40,8 @@ public sealed partial class MainWindow : Window
 
         themeService.Attach(this);
         announcer.Attach(this);
+        ApplyTextScale();
+        _uiSettings.TextScaleFactorChanged += (_, _) => DispatcherQueue.TryEnqueue(ApplyTextScale);
         RegisterKeyboardShortcuts();
 
         NavigateTo(NavigationCatalog.Dashboard);
@@ -176,6 +178,21 @@ public sealed partial class MainWindow : Window
     }
 
     private bool _focusWasInPage;
+
+    private readonly Windows.UI.ViewManagement.UISettings _uiSettings = new();
+
+    /// <summary>Phase 18: the sidebar grows with the Windows text size (its labels were cut off at 200 %).</summary>
+    private void ApplyTextScale()
+    {
+        try
+        {
+            NavView.OpenPaneLength = AdaptiveLayout.SidebarWidth(_uiSettings.TextScaleFactor);
+        }
+        catch (COMException ex)
+        {
+            _logger.LogDebug(ex, "Text scale factor not available");
+        }
+    }
 
     private bool IsFocusInside(DependencyObject container)
     {

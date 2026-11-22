@@ -14,23 +14,28 @@
   </Page.KeyboardAccelerators>
 
   <Grid x:Name="PageRoot" AllowDrop="True" DragOver="OnDragOver" DragLeave="OnDragLeave" Drop="OnDrop">
-    <!-- Phase 11: narrow windows hide the details pane (the preview and context menu still show everything). -->
+    <!-- Phase 11: narrow layouts hide the details pane (the preview and context menu still show everything). Phase 18: the state follows
+         the page width and the Windows text size (code-behind, AdaptiveLayout.LibraryLayout), not the window width: at 200 % text the
+         wider sidebar left too little room and the Import button was cut off. Narrow also shows the Import button as an icon (its
+         accessible name and tooltip stay). -->
     <VisualStateManager.VisualStateGroups>
-      <VisualStateGroup>
-        <VisualState x:Name="Wide">
-          <VisualState.StateTriggers>
-            <AdaptiveTrigger MinWindowWidth="1100" />
-          </VisualState.StateTriggers>
-        </VisualState>
+      <VisualStateGroup x:Name="WidthStates">
+        <VisualState x:Name="Wide" />
         <VisualState x:Name="Narrow">
-          <VisualState.StateTriggers>
-            <AdaptiveTrigger MinWindowWidth="0" />
-          </VisualState.StateTriggers>
           <VisualState.Setters>
             <Setter Target="DetailsColumn.Width" Value="0" />
             <Setter Target="DetailsPane.Visibility" Value="Collapsed" />
             <Setter Target="BodyGrid.ColumnSpacing" Value="0" />
             <Setter Target="LibraryContent.Padding" Value="16,12,16,16" />
+          </VisualState.Setters>
+        </VisualState>
+      </VisualStateGroup>
+      <VisualStateGroup x:Name="ToolbarStates">
+        <VisualState x:Name="FullToolbar" />
+        <VisualState x:Name="CompactToolbar">
+          <VisualState.Setters>
+            <Setter Target="ImportText.Visibility" Value="Collapsed" />
+            <Setter Target="SearchColumn.MinWidth" Value="160" />
           </VisualState.Setters>
         </VisualState>
       </VisualStateGroup>
@@ -59,7 +64,7 @@
     <!-- Search is always visible; filters open on demand. -->
     <Grid Grid.Row="1" ColumnSpacing="8">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="3*" MinWidth="280" MaxWidth="560" />
+        <ColumnDefinition x:Name="SearchColumn" Width="3*" MinWidth="280" MaxWidth="560" />
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="Auto" />
@@ -98,7 +103,7 @@
               IsEnabled="{x:Bind ViewModel.IsImporting, Mode=OneWay, Converter={StaticResource InverseBool}}">
         <StackPanel Orientation="Horizontal" Spacing="8">
           <FontIcon Glyph="&#xE898;" FontSize="14" />
-          <TextBlock x:Uid="Library_ImportText" />
+          <TextBlock x:Name="ImportText" x:Uid="Library_ImportText" />
         </StackPanel>
       </Button>
     </Grid>
