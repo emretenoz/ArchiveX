@@ -2083,4 +2083,5 @@
   <data name="Sync_Problem_TooLarge" xml:space="preserve"><value>Paket, ArchiveX'in kabul ettiği boyuttan büyük.</value></data>
   <data name="Sync_Problem_OwnPackage" xml:space="preserve"><value>Bu paket, bu kurulumun kendi cihaz kimliğiyle yazılmış: ya bu bilgisayarın kendi dışa aktarımıdır ya da veri klasörü başka bir bilgisayara kopyalanmıştır. Bu durumda diğer bilgisayarda yeni bir cihaz kimliği oluşturup yeniden dışa aktarın.</value></data>
   <data name="Sync_Problem_WrongOrder" xml:space="preserve"><value>Bu paket, aynı cihazdan daha önce içe aktarılmış bir paketten daha eski.</value></data>
+  <data name="Sync_ConflictAccessible" xml:space="preserve"><value>{0}, {1}: bu cihazda {2}, pakette {3}, {4}</value></data>
 </root>

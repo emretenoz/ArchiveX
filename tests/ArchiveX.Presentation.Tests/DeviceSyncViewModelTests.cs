@@ -110,6 +110,9 @@ public class DeviceSyncViewModelTests
         var first = vmB.Conflicts[0];
         Assert.StartsWith("B ", first.LocalText, StringComparison.Ordinal);
         Assert.StartsWith("A ", first.IncomingText, StringComparison.Ordinal);
+        // Phase 18: the spoken row says which value is where and that a decision is needed.
+        Assert.Equal(b.Localizer.Format("Sync_ConflictAccessible", first.Title, first.FieldText, first.LocalText, first.IncomingText, first.ResolutionText),
+            first.AccessibleName);
 
         vmB.SelectedConflict = first;
         await vmB.ResolveAsync(ConflictResolution.AcceptIncoming, all: false);

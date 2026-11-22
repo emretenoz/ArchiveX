@@ -2083,4 +2083,5 @@
   <data name="Sync_Problem_TooLarge" xml:space="preserve"><value>The package is larger than ArchiveX accepts.</value></data>
   <data name="Sync_Problem_OwnPackage" xml:space="preserve"><value>This package was written with this installation's own device identity: it is this PC's own export, or the data folder was copied to another PC. In that case create a new device identity on the other PC and export again.</value></data>
   <data name="Sync_Problem_WrongOrder" xml:space="preserve"><value>This package is older than one already imported from the same device.</value></data>
+  <data name="Sync_ConflictAccessible" xml:space="preserve"><value>{0}, {1}: on this device {2}, in the package {3}, {4}</value></data>
 </root>

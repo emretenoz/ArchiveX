@@ -14,7 +14,11 @@ public sealed record SyncScopeOption(string Key, string Label, Guid? CollectionI
 
 public sealed record SyncConflictRow(long Seq, string Title, string FieldText, string KindText, string LocalText, string IncomingText, bool CanMerge, string ResolutionText)
 {
-    public string AccessibleName => $"{Title}, {FieldText}: {LocalText} / {IncomingText}";
+    /// <summary>
+    /// Phase 18: what a screen reader says for the row — which value is on this device, which is in the package, and the decision.
+    /// It was "{title}, {field}: {local} / {incoming}", which did not say which side was which (a sighted user sees the labels).
+    /// </summary>
+    public string AccessibleName { get; init; } = Title + ", " + FieldText;
 }
 
 public sealed record SyncImportRow(Guid Id, string Title, string StateText, bool CanResume);
@@ -672,8 +676,13 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
         string Value(string? text) => c.Field == ConflictField.Favorite
             ? _l.GetString(text == "1" ? "Sync_FavoriteYes" : "Sync_FavoriteNo")
             : text is null ? _l.GetString(c.Field == ConflictField.Existence ? "Sync_ValueDeleted" : "Sync_ValueEmpty") : text.Length == 0 ? _l.GetString("Sync_ValueEmpty") : text;
-        return new SyncConflictRow(c.Seq, c.Label ?? c.RecordKey, _l.GetString("Sync_Field" + c.Field), KindText(c.Kind), Value(c.LocalText), Value(c.IncomingText), c.CanMerge,
-            _l.GetString("Sync_Resolution" + c.Resolution));
+        var title = c.Label ?? c.RecordKey;
+        var field = _l.GetString("Sync_Field" + c.Field);
+        var resolution = _l.GetString("Sync_Resolution" + c.Resolution);
+        return new SyncConflictRow(c.Seq, title, field, KindText(c.Kind), Value(c.LocalText), Value(c.IncomingText), c.CanMerge, resolution)
+        {
+            AccessibleName = _l.Format("Sync_ConflictAccessible", title, field, Value(c.LocalText), Value(c.IncomingText), resolution),
+        };
     }
 
     private string KindText(ConflictKind kind) => _l.GetString("Sync_Kind" + kind);
