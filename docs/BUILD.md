@@ -143,3 +143,20 @@ dotnet test --project tests\ArchiveX.Plugins.Tests\ArchiveX.Plugins.Tests.csproj
 
 The plugin tests start real host processes in AppContainers and remove the AppContainer profiles they create. Benchmarks are opt-in
 (`$env:ARCHIVEX_BENCH = "1"`, filter `*PluginBenchmarks`; PERFORMANCE §22). Writing your own plugin: `docs/PLUGIN_SDK.md`.
+
+## Accessibility and localization checks (Phase 18)
+
+Headless (also in CI):
+```bash
+dotnet test --project tests\ArchiveX.Integration.Tests -- --filter-class "*XamlAccessibilityTests" --filter-class "*Localization*"
+dotnet test --project tests\ArchiveX.Presentation.Tests -- --filter-namespace "*Accessibility*"
+dotnet test --project tests\ArchiveX.Infrastructure.Tests -- --filter-class "*SettingsUpgradeTests"
+```
+
+Desktop only (interactive, unlocked session; isolated data under `%TEMP%\ArchiveX.Tests`; never in CI):
+```powershell
+dotnet build tools\ArchiveX.AccessibilityScan
+powershell -ExecutionPolicy Bypass -File scripts\accessibility\Invoke-ArchiveXAccessibilityScan.ps1 -DataDir $env:TEMP\ArchiveX.Tests\Scan\A
+```
+Pseudo-localization build and walk: `docs/LOCALIZATION.md` §5. Keyboard, Narrator, high-contrast and scaling procedures and results:
+`docs/ACCESSIBILITY.md`. `tools\ArchiveX.AccessibilityScan` is not part of `ArchiveX.sln` and never goes into a package.

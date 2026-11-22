@@ -16,6 +16,7 @@ Licenses were read from nuget.org package metadata on 2026-11-16.
 | Serilog.Extensions.Hosting | 10.0.0 | Apache-2.0 | Infrastructure, App | `AddSerilog` integration |
 | Microsoft.Data.Sqlite | 10.0.14 | MIT | Infrastructure | SQLite access; brings SQLitePCLRaw.bundle_e_sqlite3 2.1.13 (Apache-2.0) with SQLite 3.53.3 + FTS5 |
 | xunit.v3 | 4.0.2 | Apache-2.0 | tests | Test framework on Microsoft.Testing.Platform |
+| Axe.Windows | 2.4.2 (published 2024-11-01) | MIT | `tools/ArchiveX.AccessibilityScan` only (Phase 18, owner-approved) | Accessibility rules engine of Accessibility Insights for Windows; brings Newtonsoft.Json 13.0.3 (MIT), System.Drawing.Common 8.0.10, System.IO.Packaging 8.0.1, Microsoft.Win32.Registry 5.0.0 (MIT). Developer tool, not in `ArchiveX.sln`, never packaged
 
 Toolchain: .NET SDK 10.0.400 (pinned in `global.json`, `rollForward: latestFeature`), .NET runtime 10.0.11.
 

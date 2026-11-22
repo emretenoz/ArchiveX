@@ -78,6 +78,10 @@ Everything listed here is implemented and covered by automated tests. Planned wo
 **Desktop experience**
 - WinUI 3 interface in English and Turkish, light and dark themes, virtualized list and grid views for large libraries,
   keyboard shortcuts, multi-selection and batch actions, drag and drop into the library and onto collections.
+- **Accessibility (Phase 18)** — every page works with the keyboard alone; controls, list rows and dialogs have meaningful
+  screen-reader names in both languages; search results and status messages are announced; focus stays where you are after dialogs,
+  file pickers and shortcuts; Windows high-contrast themes, larger text and reduced animation are followed. Verification status:
+  [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md).
 
 ## Screenshots
 All screenshots show synthetic test data in an isolated data folder.
@@ -176,8 +180,9 @@ in [docs/PROGRESS.md](docs/PROGRESS.md).
 | 15 | Multi-storage: removable drives, network shares, storage identity, offline/reconnect, drive-letter changes, pausable scans | done, partially complete (merged into `main`; built before Phase 14 by decision) |
 | 14 | Automation: rules (metadata only), dry runs, undo, import/scan triggers, scheduled scans, folder watching | implemented on branch `phase-14-automation-engine` done (merged into `main`, CI passed; built after Phase 15) |
 | 16 | Device sync and portability: portable metadata format, export/import with conflict review, opt-in LAN pairing and verified, resumable file transfers | partially complete (merged into `main`, CI passed; two-device LAN test outstanding) |
-| 17 | Plugins: versioned SDK, manifest and package validation, AppContainer plugin host, permissions, lifecycle, two extension points, two example plugins | implemented on branch `phase-17-plugin-architecture-sdk` (local, not pushed or merged) |
-| 18–20 | Accessibility, advanced file operations, power tools | planned |
+| 17 | Plugins: versioned SDK, manifest and package validation, AppContainer plugin host, permissions, lifecycle, two extension points, two example plugins | done (merged into `main`, CI passed) |
+| 18 | Accessibility and localization: keyboard and focus, screen-reader names and announcements, high contrast, text and display scaling, reduced motion, en/tr review, pseudo-localization, upgrade-safe language preference | implemented on branch `phase-18-accessibility-localization` (local, not pushed); partially complete: 200 % display scaling verified only at 175 % (test display limit) |
+| 19–20 | Advanced file operations, power tools | planned |
 | Check #2 | Independent final audit and release readiness | planned |
 | 21 | Local AI features | planned, after Check #2 only |
 
@@ -225,6 +230,7 @@ Layer rules are enforced by tests. Details: [docs/ARCHITECTURE.md](docs/ARCHITEC
 | Decoder worker (isolation) | [docs/MEDIA_WORKER.md](docs/MEDIA_WORKER.md) |
 | Plugins: SDK guide and manifest specification, security model | [docs/PLUGIN_SDK.md](docs/PLUGIN_SDK.md), [docs/PLUGIN_SECURITY.md](docs/PLUGIN_SECURITY.md) |
 | UI and interaction | [docs/UI_UX.md](docs/UI_UX.md) |
+| Accessibility checklist and results; localization guide | [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md), [docs/LOCALIZATION.md](docs/LOCALIZATION.md) |
 | Performance | [docs/PERFORMANCE.md](docs/PERFORMANCE.md) |
 | Security | [docs/SECURITY.md](docs/SECURITY.md) |
 | Privacy | [docs/PRIVACY.md](docs/PRIVACY.md) |
@@ -252,6 +258,10 @@ Layer rules are enforced by tests. Details: [docs/ARCHITECTURE.md](docs/ARCHITEC
   search, automation or media plugins yet; plugin labels are shown on the Plugins page, not yet in the item details or in search; the
   AppContainer host has not yet been exercised inside an installed MSIX; CPU time of a plugin is bounded only by per-call deadlines.
 - Backups cover the catalog only, not file contents.
+- **Accessibility and languages**: English and Turkish only; no right-to-left language (assessed, ADR-141). Keyboard, screen-reader
+  (Narrator, five core flows), high-contrast and 200 % text checks were done on one machine; 200 % *display* scaling was not available
+  there (checked at 175 %). Error texts of some internal checks are still English in the Turkish UI. No accessibility certification is
+  claimed. Details: [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md), [docs/LOCALIZATION.md](docs/LOCALIZATION.md).
 
 ## License
 No license has been specified for this repository yet. Until one is added, no rights to use, copy, modify or distribute the

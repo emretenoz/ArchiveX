@@ -208,8 +208,8 @@ The checklists above are unchanged; this table only assigns each open item to a 
 
 | Open item (origin) | Planned in |
 |---|---|
-| Keyboard focus visuals, keyboard-only walkthrough (1) | Phase 11 (shortcuts), Phase 18 (full verification) |
-| High-contrast check (1) | Phase 18 |
+| Keyboard focus visuals, keyboard-only walkthrough (1) | Phase 11 (shortcuts), Phase 18 (full verification) — done (Phase 18) |
+| High-contrast check (1) | Phase 18 — done |
 | Narrow-window layout (1) | Phase 11 |
 | FileSystemWatcher as a change hint (3) | Phase 14 — done (ADR-118) |
 | Pausable scans; file-ID based rename detection; unregistering a source with items (3) | Phase 15 — done (ADR-110, ADR-111) |
@@ -789,7 +789,7 @@ In-process plugins are **not** described as sandboxed: interface boundaries are 
 ---
 
 ## Phase 18 — Accessibility and localization
-Status: `[ ]` not started.
+Status: `[~]` implemented, **partially complete** (2026-11-22, branch `phase-18-accessibility-localization` from `main` `6477eac`, local only — not pushed or merged). ADR-136 … ADR-141, `docs/ACCESSIBILITY.md`, `docs/LOCALIZATION.md`, ARCHITECTURE §18, SECURITY §20, PRIVACY §2h, PERFORMANCE §23. No schema change. Open: **200 % display scaling** — the test display (1920 × 1080) offers at most 175 %, which was tested; 200 % needs a higher-resolution display. Evidence: PROGRESS.md, Phase 18 entry.
 
 **Objective.** Make ArchiveX accessible and practical for more users and languages.
 
@@ -813,12 +813,12 @@ Status: `[ ]` not started.
 **Data safety and compatibility.** Existing language and theme preferences are preserved after upgrade.
 
 **Acceptance criteria**
-- [ ] Every page is operable keyboard-only with visible focus (documented walkthrough)
-- [ ] Automated accessibility scan reports no errors on any page
-- [ ] Narrator walkthrough of the core flows (add source, search, import, collections, recovery) succeeds
-- [ ] High-contrast themes, 200 % display scaling and 200 % text scaling show no clipped or hidden controls on core pages
-- [ ] Pseudo-localization reveals no hard-coded strings; en/tr parity tests pass
-- [ ] A stored language preference survives upgrade (test)
+- [x] Every page is operable keyboard-only with visible focus (documented walkthrough: 18 pages, 20-step workflow, ACCESSIBILITY.md §3, §5)
+- [x] Automated accessibility scan reports no errors on any page (Axe.Windows 2.4.2: 18 pages in English, Turkish, high contrast, 200 % text and 175 % display, plus dialogs and deep states; 9 errors found and fixed)
+- [x] Narrator walkthrough of the core flows (add source, search, import, collections, recovery) succeeds (owner listened and confirmed, 2026-11-22)
+- [~] High-contrast themes, 200 % display scaling and 200 % text scaling show no clipped or hidden controls on core pages (high contrast and 200 % text: yes, after fixing the sidebar and the library toolbar; display scaling: 175 % only, the maximum of the test display)
+- [x] Pseudo-localization reveals no hard-coded strings; en/tr parity tests pass (three hard-coded strings found and fixed)
+- [x] A stored language preference survives upgrade (test: settings files written by 0.1.0-preview, Phase 11 and Phase 17 code; MSIX upgrade itself not run)
 
 **Required tests.** Automated accessibility checks per page, localization parity and pseudo-localization tests, preference
 migration test, manual Narrator and keyboard checklists.

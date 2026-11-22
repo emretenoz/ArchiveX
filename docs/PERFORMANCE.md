@@ -820,3 +820,39 @@ and after the run — plugin data must not slow the catalog.
 | Failures | 3 within 10 minutes → quarantined; no automatic retry |
 
 Not measured: HDD or cold cache, an installed MSIX, CPU-heavy third-party plugins (CPU time is bounded only by the deadlines).
+
+## 23. Phase 18 (accessibility and localization)
+
+Phase 18 changes no catalog query, scan or thumbnail path; what it adds on the UI path is a composed accessible name per realized row
+(two cached resource strings and one `string.Format`), a picker focus hook and a throttled announcement after a search. Measured
+2026-11-22 on the same machine, Release, 1M-record synthetic catalog (template `catalog-g2-1000000.db`), `main` (`6477eac`, separate
+worktree) and the Phase 18 branch back to back, two runs each.
+
+**View models (`ViewModelBenchmarks`, all cores, p50 ms):**
+
+| Scenario at 1M | `main` run 1 / 2 | Phase 18 run 1 / 2 |
+|---|---:|---:|
+| Dashboard: full load | 278.3 / 277.0 | 281.7 / 279.0 |
+| All Files: first page shown | 39.5 / 42.2 | 40.7 / 40.0 |
+| All Files: first page + total count | 37.1 / 39.3 | 37.4 / 39.0 |
+| Search (common word): first page shown | 448.9 / 441.7 | 449.5 / 462.3 |
+| Back navigation: restore and scroll to row 900 | 31.7 / 31.6 | 31.6 / 32.2 |
+| Recovery page load | 25.5 / 25.3 | 25.6 / 25.4 |
+| Peak working set (MiB) | 160 / 159 | 161 / 157 |
+
+**Real app, frame times while scrolling the 1M catalog (`ARCHIVEX_FRAME_PROBE`, 900 frames each):**
+
+| Build | List p50 / p95 / max ms | Grid p50 / p95 / max ms | Frames > 33 ms |
+|---|---|---|---:|
+| Phase 18 (run a) | 5.6 / 7.9 / 18.1 | 5.5 / 7.7 / 16.7 | 0 |
+| `main` (run a) | 5.6 / 8.2 / 17.8 | 5.5 / 7.7 / 17.7 | 0 |
+| Phase 18 (run b) | 5.6 / 8.2 / 18.2 | 5.5 / 7.5 / 14.9 | 0 |
+| `main` (run b) | 5.6 / 8.1 / 18.5 | 5.5 / 7.8 / 17.4 | 0 |
+
+**UI Automation tree at 1M (Phase 18, All Files):** a full descendant walk of the window returned 418 elements in 71 ms; the list
+exposed 51 realized rows — virtualization keeps the automation tree small regardless of catalog size.
+
+**Reading:** equal within run-to-run noise on every scenario; no regression accepted or hidden. Startup with the 1M catalog was about
+7.0 s for both builds (window shown); the first run of each data folder was longer because the copied template was migrated.
+Not measured: Narrator running during the benchmarks; announcement cost under a screen reader; frame times at 200 % text or 175 %
+display scale.

@@ -21,6 +21,7 @@ Tick items in the release PR or tracking issue, not in this file.
       test totals with 0 failures.
 - [ ] `Test-ArchiveXReleaseArtifacts.ps1 -Directory artifacts\<version>` exits 0.
 - [ ] CI run for the same commit is green (build + verify jobs); compare its unsigned package hash only with an unsigned local build.
+- [ ] Accessibility scan of every page on the release build (scripts/accessibility/Invoke-ArchiveXAccessibilityScan.ps1, docs/ACCESSIBILITY.md): 0 errors.
 
 ## Verify the package on a test machine (synthetic data only, never a personal archive)
 - [ ] Clean VM or Windows Sandbox if available; otherwise state "development machine" in the results.

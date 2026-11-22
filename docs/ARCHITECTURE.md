@@ -905,3 +905,25 @@ Plugins page (PluginsViewModel) ── PluginService (Application): previews, in
   exporter (text written by ArchiveX to the user's file). No plugin writes core catalog data or files.
 - **Boundaries:** the catalog works without plugins; plugin state is outside the catalog and its backups; the MSIX ships the host and the
   SDK but no plugin (package verification forbids `ArchiveX.Sample.*`, the fault plugin and `*.axplugin`).
+
+## 18. Accessibility and localization (Phase 18, details: `docs/ACCESSIBILITY.md`, `docs/LOCALIZATION.md`, ADR-136 … ADR-141)
+
+```
+View models (Presentation) ── IAnnouncer ──► UiaAnnouncer (App): AnnouncementThrottle → UIA NotificationEvent on the window content
+        │                                         └ watches InfoBar.Message on every loaded page
+        ├ row records expose AccessibleName (ItemRow, SyncConflictRow, TagChip/CollectionChip.RemoveLabel, PluginRow …)
+        └ AdaptiveLayout (pure): sidebar width and library layout from page width + Windows text size
+MainWindow: focus after in-page navigation (first control of the new page) · Alt+Left in PreviewKeyDown · OpenPaneLength from text size
+WindowContext: every picker gives focus back to the control that opened it (deferred while that control is disabled)
+Motion: page / drill-in transitions only when Windows animation effects are on
+Theme.xaml: implicit ItemsControl style (no tab stop); ThemeService: caption buttons in system colours under high contrast
+```
+
+- No WinUI type in Presentation (ArchitectureTests unchanged): announcements, names and layout arithmetic are plain .NET and tested there;
+  the App only maps them onto WinUI.
+- Localization: one MRT `.resw` per language (en-US default), `x:Uid` in XAML, `ILocalizer` in code; language applied before XAML loads,
+  changes need a restart; a pseudo-localized build (`-p:ArchiveXPseudoLocalization=true`) replaces the Turkish resources in development
+  only (ADR-140).
+- Tooling outside the product: `tools/ArchiveX.AccessibilityScan` (Axe.Windows rules; `pseudo` command), not in `ArchiveX.sln`, never
+  packaged; `scripts/accessibility/Invoke-ArchiveXAccessibilityScan.ps1`.
+- No schema change, no catalog query change, no change to confirmations, permission prompts or file-safety rules.

@@ -4,7 +4,8 @@ What ArchiveX does for keyboard, screen-reader, high-contrast, scaling and reduc
 not verified. Automated evidence and manual evidence are kept apart. Nothing here is a certification or a claim of full compliance with
 any standard.
 
-Status: **partially verified** — see §8 for the acceptance criteria one by one. Record: `docs/PROGRESS.md` (Phase 18 entry), ADR-136 …
+Status: **implemented; five of six acceptance criteria met, one partly** (200 % display scaling could only be run at 175 %, the
+maximum of the test display) — see §8. Record: `docs/PROGRESS.md` (Phase 18 entry), ADR-136 …
 ADR-141. Localization: `docs/LOCALIZATION.md`.
 
 ## 1. Approach
@@ -61,25 +62,26 @@ Legend: ✔ verified in the real app (Debug x64, isolated data, synthetic files)
 
 | Page | Tab stops | Focus order | Names (Axe, en + tr) | Row names | Keyboard workflow | Narrator | High contrast | 200 % scale | Pseudo-loc walk |
 |---|---:|---|---|---|---|---|---|---|---|
-| Dashboard | 4 | ✔ | ✔ 0 errors | — | ✔ (links) | ○ | ○ | ○ | ✔ |
-| All Files / Managed / Favorites / Recent | 10 | ✔ | ✔ 0 (+ filters, details, grid states) | ✔ | ✔ search, preview, context menu, import, F2 | ○ | ○ | ○ | ✔ |
-| Referenced Folders | 4 | ✔ | ✔ 0 | ✔ | ✔ add folder | ○ | ○ | ○ | ✔ |
-| Collections | 5 | ✔ | ✔ 0 (+ new-collection dialog) | ✔ | ✔ Ctrl+N, create | ○ | ○ | ○ | ✔ |
-| Tags | 4 | ✔ | ✔ 0 (+ new-tag dialog after fix) | ✔ | ✔ Ctrl+N dialog | ○ | ○ | ○ | ✔ |
-| Duplicates | 3 | ✔ | ✔ 0 | — (no duplicates in the data) | ✔ reachable | ○ | ○ | ○ | ✔ |
-| Automation | 7 | ✔ | ✔ 0 (+ rule and schedule editors) | ✔ | ✔ editors open/cancel | ○ | ○ | ○ | ✔ |
-| Devices & sync | 25 | ✔ | ✔ 0 | ✔ conflicts (after fix) | ✔ export, new identity, open package, conflict decision | ○ | ○ | ○ | ✔ |
-| Plugins | 4 | ✔ | ✔ 0 | ✔ | ✔ install, permission dialog | ○ | ○ | ○ | ✔ |
-| Integrity Center | 9 | ✔ | ✔ 0 | — | ✔ reachable | ○ | ○ | ○ | ✔ |
-| Background Tasks | 4 | ✔ | ✔ 0 | — (no tasks) | ✔ reachable | ○ | ○ | ○ | ✔ |
-| Recovery | 8 | ✔ | ✔ 0 | — | ✔ reachable | ○ | ○ | ○ | ✔ |
-| Activity | 5 | ✔ | ✔ 0 | ✔ | ✔ reachable | ○ | ○ | ○ | ✔ |
-| Diagnostics | 8 | ✔ | ✔ 0 | — | ✔ reachable | ○ | ○ | ○ | ✔ |
-| Settings | 17 | ✔ | ✔ 0 | — | ✔ Ctrl+, language change | ○ | ○ | ○ | ✔ |
+| Dashboard | 4 | ✔ | ✔ 0 errors | — | ✔ (links) | ○ | ✔ | ✔ T200 · D175 | ✔ |
+| All Files / Managed / Favorites / Recent | 10 | ✔ | ✔ 0 (+ filters, details, grid states) | ✔ | ✔ search, preview, context menu, import, F2 | ✔ owner | ✔ | ✔ T200 · D175 | ✔ |
+| Referenced Folders | 4 | ✔ | ✔ 0 | ✔ | ✔ add folder | ✔ owner | ✔ | ✔ T200 · D175 | ✔ |
+| Collections | 5 | ✔ | ✔ 0 (+ new-collection dialog) | ✔ | ✔ Ctrl+N, create | ✔ owner | ✔ | ✔ T200 · D175 | ✔ |
+| Tags | 4 | ✔ | ✔ 0 (+ new-tag dialog after fix) | ✔ | ✔ Ctrl+N dialog | ○ | ✔ | ✔ T200 · D175 | ✔ |
+| Duplicates | 3 | ✔ | ✔ 0 | — (no duplicates in the data) | ✔ reachable | ○ | ✔ | ✔ T200 · D175 | ✔ |
+| Automation | 7 | ✔ | ✔ 0 (+ rule and schedule editors) | ✔ | ✔ editors open/cancel | ○ | ✔ | ✔ T200 · D175 | ✔ |
+| Devices & sync | 25 | ✔ | ✔ 0 | ✔ conflicts (after fix) | ✔ export, new identity, open package, conflict decision | ○ | ✔ | ✔ T200 · D175 | ✔ |
+| Plugins | 4 | ✔ | ✔ 0 | ✔ | ✔ install, permission dialog | ○ | ✔ | ✔ T200 · D175 | ✔ |
+| Integrity Center | 9 | ✔ | ✔ 0 | — | ✔ reachable | ○ | ✔ | ✔ T200 · D175 | ✔ |
+| Background Tasks | 4 | ✔ | ✔ 0 | — (no tasks) | ✔ reachable | ○ | ✔ | ✔ T200 · D175 | ✔ |
+| Recovery | 8 | ✔ | ✔ 0 | — | ✔ reachable | ✔ owner | ✔ | ✔ T200 · D175 | ✔ |
+| Activity | 5 | ✔ | ✔ 0 | ✔ | ✔ reachable | ○ | ✔ | ✔ T200 · D175 | ✔ |
+| Diagnostics | 8 | ✔ | ✔ 0 | — | ✔ reachable | ○ | ✔ | ✔ T200 · D175 | ✔ |
+| Settings | 17 | ✔ | ✔ 0 | — | ✔ Ctrl+, language change | ○ | ✔ | ✔ T200 · D175 | ✔ |
 
 Localization of every name: ✔s (static tests: every accessible-name resource exists in both languages and differs from English) and ✔
-(the Turkish scan and the pseudo-localization walk). The High contrast / scaling / Narrator columns are filled in §6–§7 when they were
-run; ○ means not run.
+(the Turkish scan and the pseudo-localization walk). Narrator "✔ owner" = the five core flows run with Narrator on, heard and confirmed by
+the owner (§6); ○ = that page was not part of the Narrator pass. "T200 · D175" = checked with Windows text size 200 % and display scale
+175 %, the maximum this 1920 × 1080 display offers (§7).
 
 ## 4. Automated scan results (Axe.Windows 2.4.2)
 
@@ -144,16 +146,25 @@ accelerators, Alt+Left is never a text-editing key).
 7. Two "Refresh" buttons on Settings, two "Cancel" buttons on Library, two "Items" boxes on Plugins.
 8. Sync conflict rows did not say which value was local and which incoming; a refused package showed an English reason in Turkish.
 9. Plugin permission check boxes: spoken name lacked the visible "(required)".
+10. At 200 % text size the sidebar cut off its labels, and the library toolbar then cut off the Import button (found in the text-size
+    check, §7).
 
 ## 6. Screen reader (Narrator)
 
-**Not verified with Narrator in this phase** unless stated in PROGRESS.md. What *is* verified: every control exposes a name, role and
-state through UI Automation (§3–§5); dialogs expose title, explanation, consequences and button names as text (the plugin install and
-permission dialogs were read out of the UIA tree in full); notifications are raised (log evidence, §1). What is not verified: what
-Narrator actually speaks, in which order and verbosity, scan-mode reading, and how it handles the notifications. The environment has no
-reliable way to observe Narrator's speech without recording desktop audio, which this project does not do.
+**Owner-verified Narrator pass, 2026-11-22 23:16–23:20.** Narrator (Windows 11, Turkish Windows display language) was started by the
+walk script, which then drove the five core flows with the keyboard only on an isolated synthetic library (English UI): (1) add a
+referenced folder, (2) search and move into the results, (3) import a file, (4) create a collection, (5) Recovery actions and creating a
+verified backup. The owner listened and confirmed that every flow was announced meaningfully (control name and role, outcome messages).
+Their remark: some speech was Turkish although the app was English — Narrator speaks role names ("düğme") in the Windows display
+language, and the file and folder pickers are Turkish Windows dialogs; ArchiveX's own texts were English. Narrator was stopped with
+Win+Ctrl+Enter afterwards (its process cannot be ended from a normal process). Not covered by this pass: adding an item to a collection
+from the context menu (a script error sent those keys to the sidebar; the same steps are verified by keyboard in §5), scan-mode reading,
+verbosity settings, the Plugins and Devices & sync dialogs (their full UIA text was checked, §5). No audio was recorded.
 
-Manual checklist for an owner-run Narrator pass (Win+Ctrl+Enter; 15–20 minutes, synthetic data):
+What else is verified without listening: every control exposes a name, role and state through UI Automation (§3–§5); dialogs expose
+title, explanation, consequences and button names as text; notifications are raised (log evidence, §1).
+
+Checklist for a repeat or extended pass (Win+Ctrl+Enter; 15–20 minutes, synthetic data):
 1. Add a referenced folder (Referenced Folders → Add folder…): button name, picker, scan-complete message.
 2. Search the library (Ctrl+F, type, Enter): the result count is spoken without leaving the box; ↓ into the list reads "name, storage,
    availability".
@@ -165,10 +176,22 @@ Manual checklist for an owner-run Narrator pass (Win+Ctrl+Enter; 15–20 minutes
 
 ## 7. High contrast, display scaling, text scaling, reduced motion
 
-These need changes to global Windows settings (contrast theme, display scale, text size, animation effects). They were **not changed**
-unless PROGRESS.md records the owner's permission and the result. Design-level measures in place: theme/system brushes only, minimum
-widths and wrapping (Phase 11 narrow-window layout), scroll viewers on long pages, wrapping text in dialogs, Turkish strings up to 40 %
-longer exercised by the pseudo-localization walk (no clipped control reported by UI Automation bounds).
+With the owner's permission the global settings were changed for the duration of each check and restored right after (verified):
+
+| Setting | How | Pages | Result |
+|---|---|---|---|
+| High contrast (Windows contrast theme, black) | `SystemParametersInfo(SPI_SETHIGHCONTRAST)` while ArchiveX was running | 18 + new-tag dialog, English | Theme applied live (no restart); 0 Axe errors; screenshots: text, borders, links, selection, disabled buttons, focus border of the text box readable; caption buttons in system colours; status keeps glyph + text. Tag colour dots stay coloured (always next to the tag name). |
+| Text size 200 % | `HKCU\Software\Microsoft\Accessibility\TextScaleFactor` = 200 before start (title text 38 → 50 px confirmed the setting took effect) | 18 + dialog, English and Turkish | **Before the fix:** sidebar labels cut off ("Referenced Folde", "Background Task"); after widening the sidebar, the library toolbar cut off the Import button. **After the fix** (sidebar follows the text size; library details pane and compact toolbar follow page width and text size): 0 Axe errors, no interactive control outside the window, all labels readable in both languages; content text wraps. |
+| Display scale | DisplayConfig DPI scale of the primary display; 200 % requested, Windows applied **175 %** (168 DPI) — the maximum for this 1920 × 1080 display | 18 + dialog, English and Turkish | 0 Axe errors, no control outside the window; the window (1,049 × 617 effective px) uses the compact sidebar, full toolbar, details pane; dialog fully visible. |
+| Text 100 % after the fixes | default | 18, English | unchanged layout (details pane and full toolbar as before). |
+
+**200 % display scaling itself could not be tested** on this machine (no display that offers it). The 175 % run with its 1,049 × 617
+effective window is the closest available; together with the 200 % text run it exercises the same layout limits, but it is not the
+200 % configuration the milestone names.
+
+Reduced motion: implemented (§1) but not toggled in a walk; page transitions read `UISettings.AnimationsEnabled` at each navigation.
+Visible focus: system focus visuals (never disabled, static test); seen in the screenshots of focused text boxes in dialogs (normal,
+high contrast, 200 %). A screenshot series of keyboard focus on every control type was not taken (the desktop was in use by then).
 
 ## 8. Acceptance criteria (Phase 18)
 
@@ -176,8 +199,8 @@ longer exercised by the pseudo-localization walk (no clipped control reported by
 |---|---|---|
 | Every page keyboard-operable with visible focus | **Met for operability** (all 18 pages, 20-step workflow); visible focus relies on the system focus visuals (static test) and was not judged on screenshots | §3, §5 |
 | Automated scan: no errors on any page | **Met** for the scanned states (18 pages × 2 languages + 7 deep states), with the scanner limits in §2 | §4 |
-| Narrator walkthrough of the core flows | **Not met** unless PROGRESS.md records an owner-run pass | §6 |
-| High contrast, 200 % display, 200 % text: no clipped/hidden controls | **Not verified** unless PROGRESS.md records it | §7 |
+| Narrator walkthrough of the core flows | **Met** (owner listened and confirmed all five flows; context-menu step of the collection flow not part of the Narrator run) | §6 |
+| High contrast, 200 % display, 200 % text: no clipped/hidden controls | **Partly met**: high contrast ✔, 200 % text ✔ (after two fixes), display scaling ✔ at 175 % only — 200 % display not available on the test machine | §7 |
 | Pseudo-localization reveals no hard-coded strings; en/tr parity | **Met** | LOCALIZATION.md §5 |
 | Stored language preference survives upgrade (test) | **Met** (file written by 0.1.0-preview, Phase 11 and Phase 17 code; real app opened Turkish from the 0.1.0 file); MSIX upgrade itself not run | LOCALIZATION.md §7 |
 

@@ -427,3 +427,18 @@ is in [PLUGIN_SECURITY.md](PLUGIN_SECURITY.md); this section maps it into the th
 
 The level of each protection is stated in PLUGIN_SECURITY.md §4–§5; contract validation and application authorization are not presented as
 operating-system isolation, and vice versa. Packaged (MSIX) plugin behavior was not exercised in Phase 17 (no package was installed).
+
+## 20. Accessibility and localization (Phase 18)
+
+Phase 18 adds no new trust boundary and no new input from outside the PC. What it touches:
+
+| Concern | Control | Tests |
+|---|---|---|
+| Accessible names carry user data to assistive technology | Only what is visible anyway (file, tag, collection, device names); no keys, tokens, passwords or LAN secrets in any name or help text; untrusted names keep `UntrustedText.ForDisplay` (bidi and control characters shown as markers), also inside composed names | `AccessibilityPresentationTests.Untrusted_names_in_accessible_labels_cannot_reorder_text` |
+| Translated format strings crash or garble messages | Format items must match exactly between languages; every value formats with hostile arguments (braces, quotes, RTL text, long text); no bidi/invisible characters in resources | `LocalizationQualityTests` |
+| Keyboard or screen-reader path skips a safety step | Same dialogs and gates for every input: consequential confirmations default to Cancel; plugin install shows identity and permissions and enables nothing; permission dialog locks required permissions; sync import needs a decision per conflict; shortcuts are ignored while a dialog is open; picker paths are only what the user typed | keyboard walk (ACCESSIBILITY.md §5), existing dialog and gate tests |
+| Announcements leak data into logs | The announced text is never logged (activity, kind and length only) | code review; walk log |
+| Development-only tooling in a release | Axe.Windows lives only in `tools/` (not in the solution, never packaged); the pseudo-localization build refuses `ArchiveXPackage=true`; the release package check is unchanged | release run (PROGRESS.md) |
+
+Residual: messages of some internal exceptions are shown untranslated (LOCALIZATION.md §9) — a usability gap, not a disclosure (they
+contain no paths or secrets beyond what the user selected).

@@ -90,7 +90,8 @@ standard text editing keys keep working there) and while a dialog is open.
 | Ctrl+I | Library | Import files into the managed archive |
 | Shift+F10, menu key | List or grid | Context menu |
 | ←/→, Ctrl +/−/0, Page Up/Down | Preview | Previous/next item, zoom, PDF pages |
-| Alt+Left, mouse back button | Anywhere | Back |
+| Ctrl+N | Collections, Tags | New collection / new tag |
+| Alt+Left, mouse back button | Anywhere | Back (Phase 18: also while a radio button group has focus) |
 | Ctrl+, | Anywhere | Settings |
 
 ## 6. Feedback, errors and dialogs
@@ -112,12 +113,19 @@ standard text editing keys keep working there) and while a dialog is open.
 - Restore: validation, a comparison with the current catalog and the consequences are shown before the restore is scheduled;
   cancelling a scheduled restore is reported as cancelled only when its marker is really gone (AUD-012).
 
-## 8. Accessibility foundations (full verification is Phase 18)
+## 8. Accessibility (Phase 18; checklist and results: `docs/ACCESSIBILITY.md`)
 
-- Every icon-only button and both item lists have automation names; the selection count is a polite live region.
-- The context menu, the selection bar and all list actions are reachable from the keyboard.
-- Layouts use star sizing and wrapping text; the library hides its details pane rather than clipping it in narrow windows.
-- Not yet verified: Narrator walkthrough of every page, high-contrast review, 200 % scaling on every page (Phase 18).
+- Every interactive control has a localized accessible name (static tests); list rows say what icons and colour show (storage,
+  availability, favourite, badge); remove buttons say what they remove; tag colours have spoken names.
+- Search results and InfoBar messages that change while open are announced (UI Automation notifications, rate-limited; ADR-138).
+- Focus (ADR-136): dialogs focus their first field (Cancel for consequential ones) and give focus back; after a file or folder picker
+  focus returns to the control that opened it; after Ctrl+, / Alt+Left / an in-page link it moves to the first control of the new page;
+  background refreshes never move it. No invisible tab stops (plain ItemsControls are not tab stops).
+- The sidebar grows with the Windows text size; the library shows its details pane and a full toolbar according to the page width and
+  the text size (at 100 % text the Phase 11 thresholds are unchanged); in compact mode Import is an icon button with name and tooltip.
+- With Windows animation effects off, page and drill-in transitions and list motion are not used.
+- Verified: keyboard-only workflow (20 steps), Axe.Windows 0 errors on 18 pages (en, tr, high contrast, 200 % text, 175 % display),
+  owner-heard Narrator pass of the five core flows. Not verified: 200 % display scaling (not offered by the test display).
 
 ## 9. Test architecture
 

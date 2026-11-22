@@ -163,3 +163,13 @@ made of codes and times), installed packages, plugin data folders, and one AppCo
 (deleted with the plugin's data). Logs record plugin events as codes ("Plugin failure recorded: Crashed (exit-0x…)"), never plugin
 messages, item names or paths. A plugin may encode what it was given into its labels or export: grant only what you would show it.
 Details and residual risks: [PLUGIN_SECURITY.md](PLUGIN_SECURITY.md).
+
+## 2h. Accessibility and languages (Phase 18, ADR-136 … ADR-141)
+
+- Screen readers and other UI Automation clients on this PC can read what ArchiveX shows, as for any Windows app: names of files, tags,
+  collections and devices, and short announcements ("12 matches", "1 imported …"). Nothing hidden is exposed through accessibility
+  properties; no secret (LAN key, pairing secret, plugin grant token) is ever in the UI.
+- Announcement texts are not written to the log; the log records only that one was raised (kind and length).
+- The display language is stored in `settings.json` as before; nothing is sent anywhere and no translation service is used.
+- The accessibility scan tool used in development reads only the ArchiveX window's UI tree and writes its results to a folder the
+  developer chooses; it is not part of the app.
