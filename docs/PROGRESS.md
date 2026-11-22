@@ -1785,3 +1785,83 @@ runner: build, 1,964 tests, 1,919 passed, 0 failed, 45 skipped, including the Ap
 artifact checksums verified). Not merged into `main`; nothing installed, signed or published.
 **Fast-forward merged into `main` (owner-approved):** `3ab00b7` → `1f692f1`; main CI run 44960302146 passed (1,964 tests, 1,919 passed,
 0 failed, 45 skipped; unsigned MSIX built and verified). Nothing installed, signed or published.
+
+## 2026-11-22 — Milestone: Phase 18 (Accessibility and localization) — implemented, partially complete (local branch, not pushed)
+
+Branch `phase-18-accessibility-localization` from `main` `6477eac`. Local commits only: nothing pushed, merged, installed, signed or
+published. Specification: MILESTONES.md Phase 18 (five of six acceptance criteria met; 200 % display scaling could only be run at
+175 %, the maximum of the test display). Checklist and results: `docs/ACCESSIBILITY.md`; guide: `docs/LOCALIZATION.md`.
+
+### Baseline (verified before any change)
+- `main` = `origin/main` = `6477eac` (Phase 17 merge record; Phase 17 fast-forward merged `3ab00b7` → `1f692f1`, main CI run
+  44960302146 passed per the record). One other worktree (`claude/gifted-knuth-629236`) left untouched. Working tree clean.
+  App 0.1.0-preview, catalog schema 11, resources 1,879 keys per language.
+- Baseline Debug run: **1,964 tests, 1,916 passed, 0 failed, 48 skipped** (matches the Phase 17 report).
+- Baseline Axe.Windows scan of the 18 pages in their default state: 0 errors (the scanner does not judge meaning or focus order; the
+  walks below found most defects).
+
+### What was built
+- **Test infrastructure:** `tools/ArchiveX.AccessibilityScan` (Axe.Windows 2.4.2, owner-approved developer dependency, not in the solution,
+  never packaged; also `pseudo` / `pseudo-text` commands), `scripts/accessibility/Invoke-ArchiveXAccessibilityScan.ps1`,
+  `XamlAccessibilityTests` (names, icon-only names, hard-coded text, duplicate names per page, focus visuals, ItemsControl tab stops),
+  `LocalizationQualityTests`, `SettingsUpgradeTests` with settings files written by the real code of `20982c2` (0.1.0-preview),
+  `9a1e29e` (Phase 11) and `6477eac` (Phase 17), view-model accessibility tests (stand-ins, labelled as such).
+- **Screen readers:** `IAnnouncer` + `AnnouncementThrottle` (Presentation) and `UiaAnnouncer` (UIA NotificationEvent; search results,
+  InfoBar messages changing while open); row accessible names (library rows with storage/availability/badge/favourite, sync conflict
+  rows naming both sides and the decision); remove buttons; tag colour names; distinct names where a page had two "Refresh", "Cancel"
+  or "Items"; plugin permission check boxes named as labelled (ADR-138).
+- **Keyboard and focus (ADR-136):** focus back to the control that opened a picker (also after it was disabled during the work), first
+  control of the new page after in-page navigation, Alt+Left from radio groups, no invisible ItemsControl tab stops.
+- **Visual adaptation:** sidebar width and library layout follow the Windows text size; caption buttons in system colours under high
+  contrast; transitions off when Windows animation effects are off (`Motion`).
+- **Localization:** pseudo-localization build (`-p:ArchiveXPseudoLocalization=true`, ADR-140); hard-coded "px", "WAL" and the title-bar
+  "X" fixed; refused sync packages explained per `PackageProblem` in both languages; Turkish "favori" / "cihaz" / "yinelenen öğe"
+  unified; 35 new resource keys (1,914 per language). RTL assessed only (ADR-141).
+
+### Fixed along the way (all found by real-app checks in this phase)
+Startup crash introduced and fixed within the phase (`AccessibilitySettings.HighContrastChanged` throws in an HWND app; `296ac5b`); nine
+unnamed colour radio buttons (Axe `NameNotNull`); invisible tab stops (Dashboard 2, Recovery 3); focus lost to the Back button after
+pickers and shortcuts; Alt+Left swallowed by RadioButtons; English exception text inside the Turkish sync refusal; sidebar labels and the
+Import button cut off at 200 % text.
+
+### Tests added
+XamlAccessibilityTests (per XAML file: names, icon-only, hard-coded text, shared names; focus visuals; ItemsControl style),
+LocalizationQualityTests (format items, hostile formatting en/tr, invisible/bidi characters, line breaks, untranslated values, Turkish İ,
+glossary, Presentation keys, localized accessible names, pseudo-localization), SettingsUpgradeTests (3 real fixtures),
+AccessibilityPresentationTests (row names en/tr, rename, search announcements, remove-tag name en/tr, bidi), AnnouncementThrottleTests,
+AdaptiveLayoutTests, LibraryLayoutTests, DeviceSyncViewModelTests (refused own package en/tr, conflict row name),
+LocalizationResourceTests (Sync_Problem_* keys).
+
+### Real-app verification (Debug x64, isolated `ARCHIVEX_DATA_DIR` under `%TEMP%\ArchiveX.Tests\Phase18Walk`, synthetic files)
+- Axe.Windows: 18 pages × English and Turkish, seven deeper states, high contrast, 200 % text (en, tr), 175 % display (en, tr):
+  0 errors after the fixes.
+- Tab matrix of all 18 pages: 0 invisible and 0 unnamed stops after the fixes.
+- Keyboard-only 20-step workflow incl. import, folder registration, collection, language change and restart, plugin install and
+  permission dialog, sync export / new identity / conflict decision, Alt+F4 (ACCESSIBILITY.md §5). Keyboard input only while the desktop
+  was idle and only into ArchiveX windows; the guard stopped input once when another window took the foreground.
+- Pseudo-localization walk of 18 pages + 7 states; Turkish UI from a settings file written by 0.1.0-preview.
+- **Narrator** (owner-approved, owner listened): five core flows, all confirmed meaningful (ACCESSIBILITY.md §6).
+- **Global settings** (owner-approved, each restored and checked): high contrast on/off (flags 126 → 127 → 126; the "High Contrast
+  Scheme" registry value had been set to "H" by an ANSI call and was reset to empty), `TextScaleFactor` 200 → removed, display scale
+  100 → 175 (200 requested; display maximum) → 100.
+
+### Performance (PERFORMANCE §23)
+1M catalog, Release, `main` vs Phase 18 back to back: view-model timings and scroll frame times equal within noise (All Files first page
+≈ 40 ms, list frames p50 5.6 ms / p95 ≈ 8 ms, 0 frames over 33 ms); UIA walk of the window 418 elements in 71 ms (51 realized rows).
+
+
+### Known limitations / not done
+- 200 % display scaling not tested (display maximum 175 %, which was tested). MSIX upgrade of the language preference not run (file-level
+  compatibility test and real-app start from an old file instead). Narrator pass covered the five core flows only; scan-mode and other
+  screen readers not tried.
+- Error texts of `ErrorKind.Domain` exceptions are still shown as written (English) in the Turkish UI (LOCALIZATION.md §9).
+- Plural handling is "item(s)"-style; dates/numbers follow the Windows region, not the UI language; no live language switch; no RTL.
+- Visible focus was judged from dialog screenshots and the static "focus visuals never off" rule, not a screenshot per control type.
+- Phase 15/16/17 open items unchanged: Phase 15 partial items (MULTI_STORAGE.md), the Phase 16 two-device LAN test (Check #2), plugin
+  hosting inside an installed MSIX.
+
+### Commits
+`64458ae` scan tool, static rules, announcements · `296ac5b` startup crash fix · `24b32e6` pseudo-localization, localization tests,
+upgrade fixtures · `d085b1f` colour radio names · `011392e` ItemsControl tab stops · `6a65775` distinct names · `2bab4f1` focus management,
+localized sync refusals · `44b61cf` conflict row names · `fb8c50f` announcement log line · `6c0960f` text-size layout · `9d0b9bc` docs · `58c6e8b` Alt+Left guard ·
+this record. Nothing pushed, merged, installed or published.
