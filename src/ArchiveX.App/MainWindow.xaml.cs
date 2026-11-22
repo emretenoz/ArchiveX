@@ -252,10 +252,33 @@ public sealed partial class MainWindow : Window
         return true;
     }
 
+    private long _lastKeyboardBack;
+
+    /// <summary>
+    /// Alt+Left reaches both the window's PreviewKeyDown handler and the accelerator; whichever sees a key press first goes back, the
+    /// other one within the same press does nothing (one press = one page back, never two).
+    /// </summary>
+    private bool GoBackOncePerKeyPress()
+    {
+        var now = Environment.TickCount64;
+        if (now - _lastKeyboardBack < 250)
+        {
+            return true;
+        }
+
+        if (!TryGoBack())
+        {
+            return false;
+        }
+
+        _lastKeyboardBack = now;
+        return true;
+    }
+
     private void RegisterKeyboardShortcuts()
     {
         var back = new KeyboardAccelerator { Key = VirtualKey.Left, Modifiers = VirtualKeyModifiers.Menu };
-        back.Invoked += (_, e) => e.Handled = TryGoBack();
+        back.Invoked += (_, e) => e.Handled = GoBackOncePerKeyPress();
 
         var settings = new KeyboardAccelerator { Key = (VirtualKey)0xBC /* comma */, Modifiers = VirtualKeyModifiers.Control };
         settings.Invoked += (_, e) =>
@@ -274,7 +297,7 @@ public sealed partial class MainWindow : Window
                 && Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Menu).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down)
                 && !Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down))
             {
-                e.Handled = TryGoBack();
+                e.Handled = GoBackOncePerKeyPress();
             }
         }), handledEventsToo: true);
         RootGrid.KeyboardAccelerators.Add(settings);
