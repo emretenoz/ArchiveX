@@ -2049,4 +2049,18 @@
   <data name="Plugins_Perm_labels_write_Text" xml:space="preserve"><value>ArchiveX stores the labels the plugin returns as this plugin's labels. They are separate from your tags, never change your files, and are removed with the plugin's data.</value></data>
   <data name="Plugins_Perm_export_write_Title" xml:space="preserve"><value>Write an export</value></data>
   <data name="Plugins_Perm_export_write_Text" xml:space="preserve"><value>ArchiveX writes the text the plugin returns into a file you choose. The plugin does not learn where the file is saved.</value></data>
+  <data name="A11y_ItemRow" xml:space="preserve"><value>{0}, {1}, {2}</value></data>
+  <data name="A11y_Favorite" xml:space="preserve"><value>favorite</value></data>
+  <data name="A11y_RemoveTag" xml:space="preserve"><value>Remove tag {0}</value></data>
+  <data name="A11y_RemoveFromCollection" xml:space="preserve"><value>Remove from collection {0}</value></data>
+  <data name="Tags_ColorRed" xml:space="preserve"><value>Red</value></data>
+  <data name="Tags_ColorOrange" xml:space="preserve"><value>Orange</value></data>
+  <data name="Tags_ColorYellow" xml:space="preserve"><value>Yellow</value></data>
+  <data name="Tags_ColorGreen" xml:space="preserve"><value>Green</value></data>
+  <data name="Tags_ColorTeal" xml:space="preserve"><value>Teal</value></data>
+  <data name="Tags_ColorBlue" xml:space="preserve"><value>Blue</value></data>
+  <data name="Tags_ColorPurple" xml:space="preserve"><value>Purple</value></data>
+  <data name="Tags_ColorPink" xml:space="preserve"><value>Pink</value></data>
+  <data name="Tags_ColorGray" xml:space="preserve"><value>Gray</value></data>
+  <data name="Sources_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Referenced folders</value></data>
 </root>

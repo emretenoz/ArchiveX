@@ -2049,4 +2049,18 @@
   <data name="Plugins_Perm_labels_write_Text" xml:space="preserve"><value>ArchiveX, eklentinin döndürdüğü etiketleri bu eklentinin etiketleri olarak saklar. Bunlar sizin etiketlerinizden ayrıdır, dosyalarınızı asla değiştirmez ve eklentinin verileriyle birlikte silinir.</value></data>
   <data name="Plugins_Perm_export_write_Title" xml:space="preserve"><value>Dışa aktarma yazma</value></data>
   <data name="Plugins_Perm_export_write_Text" xml:space="preserve"><value>ArchiveX, eklentinin döndürdüğü metni seçtiğiniz bir dosyaya yazar. Eklenti dosyanın nereye kaydedildiğini öğrenmez.</value></data>
+  <data name="A11y_ItemRow" xml:space="preserve"><value>{0}, {1}, {2}</value></data>
+  <data name="A11y_Favorite" xml:space="preserve"><value>favori</value></data>
+  <data name="A11y_RemoveTag" xml:space="preserve"><value>{0} etiketini kaldır</value></data>
+  <data name="A11y_RemoveFromCollection" xml:space="preserve"><value>{0} koleksiyonundan çıkar</value></data>
+  <data name="Tags_ColorRed" xml:space="preserve"><value>Kırmızı</value></data>
+  <data name="Tags_ColorOrange" xml:space="preserve"><value>Turuncu</value></data>
+  <data name="Tags_ColorYellow" xml:space="preserve"><value>Sarı</value></data>
+  <data name="Tags_ColorGreen" xml:space="preserve"><value>Yeşil</value></data>
+  <data name="Tags_ColorTeal" xml:space="preserve"><value>Turkuaz</value></data>
+  <data name="Tags_ColorBlue" xml:space="preserve"><value>Mavi</value></data>
+  <data name="Tags_ColorPurple" xml:space="preserve"><value>Mor</value></data>
+  <data name="Tags_ColorPink" xml:space="preserve"><value>Pembe</value></data>
+  <data name="Tags_ColorGray" xml:space="preserve"><value>Gri</value></data>
+  <data name="Sources_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Başvurulan klasörler</value></data>
 </root>

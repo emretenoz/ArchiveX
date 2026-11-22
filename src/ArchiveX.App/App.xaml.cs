@@ -94,6 +94,8 @@ public partial class App : Microsoft.UI.Xaml.Application
         builder.Services.AddSingleton(AppFactsReader.Read());
         // Phase 11 seams for ArchiveX.Presentation (ADR-081). The dispatcher is created lazily by the first page, on the UI thread.
         builder.Services.AddSingleton<IUiDispatcher, WinUiDispatcher>();
+        builder.Services.AddSingleton<UiaAnnouncer>(); // Phase 18 (ADR-138): screen-reader notifications
+        builder.Services.AddSingleton<IAnnouncer>(sp => sp.GetRequiredService<UiaAnnouncer>());
         builder.Services.AddSingleton<IImageFactory, XamlImageFactory>();
         builder.Services.AddSingleton<IIncrementalCollectionFactory, XamlIncrementalCollectionFactory>();
         builder.Services.AddSingleton<ShellNavigator>();

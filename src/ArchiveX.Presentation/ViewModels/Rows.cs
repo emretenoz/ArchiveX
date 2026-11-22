@@ -17,7 +17,30 @@ public sealed partial class ItemRow : ObservableObject
 
     /// <summary>Display name (Phase 11: editable in place, so a rename keeps the row and its selection).</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AccessibleName))]
     public partial string Name { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Phase 18: what a screen reader announces for the row — name, storage, availability, media badge and favorite state, which
+    /// the row otherwise shows only as icons, color or secondary text. Size and date stay out to keep it short.
+    /// </summary>
+    public string AccessibleName
+    {
+        get
+        {
+            var name = string.Format(CultureInfo.CurrentCulture, _accessibleFormat, Name, StorageText, AvailabilityText);
+            if (HasBadge)
+            {
+                name += ", " + BadgeText;
+            }
+
+            return IsFavorite ? name + ", " + _favoriteWord : name;
+        }
+    }
+
+    private string _accessibleFormat = "{0}, {1}, {2}";
+
+    private string _favoriteWord = "favorite";
 
     public required string StorageGlyph { get; init; }
 
@@ -34,6 +57,7 @@ public sealed partial class ItemRow : ObservableObject
     public AvailabilityStatus Availability { get; init; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AccessibleName))]
     public partial bool IsFavorite { get; set; }
 
     /// <summary>Generic icon for the item's kind, shown until (or instead of) a thumbnail.</summary>
@@ -95,6 +119,8 @@ public sealed partial class ItemRow : ObservableObject
             Storage = item.Storage,
             Availability = item.Availability,
             IsFavorite = item.IsFavorite,
+            _accessibleFormat = l.GetString("A11y_ItemRow"),
+            _favoriteWord = l.GetString("A11y_Favorite"),
         };
     }
 
@@ -138,15 +164,21 @@ public sealed record DateOption(string Label, int? Days, bool IsCustom = false)
 }
 
 /// <summary>A tag shown on an item. <see cref="Color"/> is <c>#RRGGBB</c> or null for the default color.</summary>
-public sealed record TagChip(Guid Id, string Name, string? Color)
+public sealed record TagChip(Guid Id, string Name, string? Color, string RemoveLabel = "")
 {
     public string Name { get; init; } = UntrustedText.ForDisplay(Name);
+
+    /// <summary>Phase 18: the remove button's accessible name and tooltip ("Remove tag Belge"), not just the tag name.</summary>
+    public string RemoveLabel { get; init; } = UntrustedText.ForDisplay(RemoveLabel);
 }
 
 /// <summary>A manual collection that contains the selected item.</summary>
-public sealed record CollectionChip(Guid Id, string Name)
+public sealed record CollectionChip(Guid Id, string Name, string RemoveLabel = "")
 {
     public string Name { get; init; } = UntrustedText.ForDisplay(Name);
+
+    /// <summary>Phase 18: the remove button's accessible name and tooltip ("Remove from collection Proje").</summary>
+    public string RemoveLabel { get; init; } = UntrustedText.ForDisplay(RemoveLabel);
 }
 
 /// <summary>One physical copy of the selected item: where its bytes actually are.</summary>

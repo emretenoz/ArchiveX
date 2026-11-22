@@ -25,5 +25,7 @@
   </ItemGroup>
   <ItemGroup Label="Testing">
     <PackageVersion Include="xunit.v3" Version="4.0.2" />
+    <!-- Phase 18: accessibility rule engine for the developer scan tool only (tools\ArchiveX.AccessibilityScan); never shipped. -->
+    <PackageVersion Include="Axe.Windows" Version="2.4.2" />
   </ItemGroup>
 </Project>

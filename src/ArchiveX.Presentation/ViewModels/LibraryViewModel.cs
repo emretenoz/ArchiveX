@@ -46,6 +46,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     private readonly IJobStore _jobStore;
     private readonly IManagedStorageLocation _vault;
     private readonly ILocalizer _l;
+    private readonly IAnnouncer _announcer;
     private readonly ILogger<LibraryViewModel> _logger;
     private readonly IThumbnailService _thumbnails;
     private readonly IImageFactory _images;
@@ -83,8 +84,10 @@ public sealed partial class LibraryViewModel : ObservableObject
         NavigationStateStore state,
         IMatchExplainer explainer,
         ISimilarItemsService similar,
-        ArchiveX.Application.Media.IMediaCatalog media)
+        ArchiveX.Application.Media.IMediaCatalog media,
+        IAnnouncer announcer)
     {
+        _announcer = announcer;
         _catalog = catalog;
         _collections = collections;
         _tags = tags;
@@ -736,6 +739,11 @@ public sealed partial class LibraryViewModel : ObservableObject
             var countText = count.ToString("N0", CultureInfo.CurrentCulture);
             CountText = searching ? _l.Format("Library_MatchCount", countText) : _l.Format("Library_Count", countText);
             IsEmpty = count == 0;
+            if (searching)
+            {
+                // Phase 18 (ADR-138): a screen reader hears the outcome of a search without leaving the search box.
+                _announcer.Announce(count == 0 ? EmptyTitle : CountText, AnnouncementKind.Status, "search");
+            }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -910,8 +918,8 @@ public sealed partial class LibraryViewModel : ObservableObject
                             location.SourceId is { } owner && sourceStates.TryGetValue(owner, out var state) ? state : null, _l)));
             }
 
-            Replace(SelectedTags, tags.Select(t => new TagChip(t.Id, t.Name, t.Color)));
-            Replace(SelectedCollections, collections.Select(c => new CollectionChip(c.Id, c.Name)));
+            Replace(SelectedTags, tags.Select(t => new TagChip(t.Id, t.Name, t.Color, _l.Format("A11y_RemoveTag", t.Name))));
+            Replace(SelectedCollections, collections.Select(c => new CollectionChip(c.Id, c.Name, _l.Format("A11y_RemoveFromCollection", c.Name))));
             SelectedHasTags = SelectedTags.Count > 0;
             SelectedHasCollections = SelectedCollections.Count > 0;
 

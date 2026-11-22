@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Phase 18 developer tool (not shipped, not part of ArchiveX.sln): runs the Axe.Windows rule engine (the engine of Accessibility
+    Insights for Windows) against a running ArchiveX window and writes one JSON line per scan. It needs an interactive desktop, so
+    CI does not run it; see docs/ACCESSIBILITY.md for the commands.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <!-- Axe.Windows brings its own UIA interop assemblies; their XML docs and analyzers are not ours. -->
+    <NoWarn>$(NoWarn);NU1701</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Axe.Windows" />
+  </ItemGroup>
+</Project>

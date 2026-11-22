@@ -81,7 +81,7 @@
     </StackPanel>
 
     <Grid Grid.Row="3">
-      <ListView x:Name="SourcesList" ItemsSource="{x:Bind ViewModel.Sources}" SelectionMode="Single"
+      <ListView x:Name="SourcesList" x:Uid="Sources_List" ItemsSource="{x:Bind ViewModel.Sources}" SelectionMode="Single"
                 SelectionChanged="OnSelectionChanged">
         <ListView.ItemContainerStyle>
           <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">

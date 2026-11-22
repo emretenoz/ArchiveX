@@ -19,8 +19,9 @@ namespace ArchiveX.Presentation.Tests.Support;
 /// </summary>
 public sealed class PresentationHost : IDisposable
 {
-    private PresentationHost(TestLibrary library, ResourceFileLocalizer localizer, InlineDispatcher dispatcher, FakeImageFactory images)
+    private PresentationHost(TestLibrary library, ResourceFileLocalizer localizer, InlineDispatcher dispatcher, FakeImageFactory images, RecordingAnnouncer announcer)
     {
+        Announcer = announcer;
         Library = library;
         Localizer = localizer;
         Dispatcher = dispatcher;
@@ -35,6 +36,8 @@ public sealed class PresentationHost : IDisposable
 
     public FakeImageFactory Images { get; }
 
+    public RecordingAnnouncer Announcer { get; }
+
     public T Get<T>() where T : notnull => Library.Get<T>();
 
     public static Task<PresentationHost> CreateAsync(Action<IServiceCollection>? configure = null, string language = "en-US") =>
@@ -46,17 +49,19 @@ public sealed class PresentationHost : IDisposable
         var localizer = new ResourceFileLocalizer(language);
         var dispatcher = new InlineDispatcher();
         var images = new FakeImageFactory();
+        var announcer = new RecordingAnnouncer();
         var library = await TestLibrary.CreateAsync(directory, s =>
         {
             s.AddArchiveXStorage().AddArchiveXIndexing().AddArchiveXPreview().AddArchiveXDiagnostics();
             s.AddSingleton<ILocalizer>(localizer);
             s.AddSingleton<IUiDispatcher>(dispatcher);
             s.AddSingleton<IImageFactory>(images);
+            s.AddSingleton<IAnnouncer>(announcer);
             s.AddSingleton(new ArchiveX.Application.Diagnostics.ApplicationInfo("0.0.0-test"));
             s.AddArchiveXPresentation();
             configure?.Invoke(s);
         });
-        return new PresentationHost(library, localizer, dispatcher, images);
+        return new PresentationHost(library, localizer, dispatcher, images, announcer);
     }
 
     public void Dispose() => Library.Dispose();

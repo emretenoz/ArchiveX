@@ -35,6 +35,10 @@ public sealed partial class LibraryPage : Page
         _localizer = App.Services.GetRequiredService<ILocalizer>();
         InitializeComponent();
         AttachFilterPanelAnimations();
+        if (!Motion.AnimationsEnabled)
+        {
+            LibraryContent.ChildrenTransitions?.Clear(); // Phase 18: no reposition motion when Windows animations are off
+        }
         Overlay.ViewModel = ViewModel.Preview;
 
         // ListView/GridView mark Enter as handled (item invocation), so listen to handled key events too.

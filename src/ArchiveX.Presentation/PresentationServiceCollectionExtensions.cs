@@ -18,6 +18,7 @@ public static class PresentationServiceCollectionExtensions
         services.TryAddSingleton(AppFacts.Unknown);
         services.TryAddSingleton<IIncrementalCollectionFactory, IncrementalCollectionFactory>();
         services.TryAddSingleton<NavigationStateStore>();
+        services.TryAddSingleton<IAnnouncer, SilentAnnouncer>(); // Phase 18: the app registers its UI Automation announcer first
         services.AddSingleton<ExternalOpen>();
         services.AddTransient<PreviewViewModel>();
         services.AddTransient<DashboardViewModel>();

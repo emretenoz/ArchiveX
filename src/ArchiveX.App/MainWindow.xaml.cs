@@ -19,12 +19,14 @@ public sealed partial class MainWindow : Window
 {
     private readonly ILogger<MainWindow> _logger;
     private readonly ILocalizer _localizer;
+    private readonly UiaAnnouncer _announcer;
     private bool _leaveConfirmed;
     private bool _syncingSelection;
 
-    public MainWindow(ThemeService themeService, WindowContext windowContext, ShellNavigator navigator, ILocalizer localizer, ILogger<MainWindow> logger)
+    public MainWindow(ThemeService themeService, WindowContext windowContext, ShellNavigator navigator, ILocalizer localizer, UiaAnnouncer announcer, ILogger<MainWindow> logger)
     {
         _logger = logger;
+        _announcer = announcer;
         _localizer = localizer;
         navigator.Target = key => NavigateTo(key);
         InitializeComponent();
@@ -36,6 +38,7 @@ public sealed partial class MainWindow : Window
         ResizeForDpi(1320, 860);
 
         themeService.Attach(this);
+        announcer.Attach(this);
         RegisterKeyboardShortcuts();
 
         NavigateTo(NavigationCatalog.Dashboard);
@@ -85,7 +88,7 @@ public sealed partial class MainWindow : Window
 
         var previous = CurrentParameter;
         CurrentParameter = parameter;
-        if (!ContentFrame.Navigate(section.PageType, parameter, transition ?? new EntranceNavigationTransitionInfo()))
+        if (!ContentFrame.Navigate(section.PageType, parameter, transition is not null && Motion.AnimationsEnabled ? transition : Motion.PageTransition()))
         {
             CurrentParameter = previous; // declined by a page with work in progress (see OnFrameNavigating)
             SyncSelection();
@@ -125,7 +128,7 @@ public sealed partial class MainWindow : Window
         else
         {
             CurrentParameter = parameter;
-            ContentFrame.Navigate(page, parameter, new EntranceNavigationTransitionInfo());
+            ContentFrame.Navigate(page, parameter, Motion.PageTransition());
         }
     }
 
@@ -144,7 +147,15 @@ public sealed partial class MainWindow : Window
     {
         CurrentParameter = e.Parameter is string s && s.Length > 0 ? s : null;
         SyncSelection();
+        if (e.Content is FrameworkElement page)
+        {
+            // Phase 18: InfoBars whose message changes while open are announced (ADR-138). Pages load after Navigated.
+            page.Loaded -= OnPageLoaded;
+            page.Loaded += OnPageLoaded;
+        }
     }
+
+    private void OnPageLoaded(object sender, RoutedEventArgs e) => _announcer.WatchInfoBars((FrameworkElement)sender);
 
     /// <summary>Keeps the sidebar selection and the window title in step with the page shown (also after back navigation).</summary>
     private void SyncSelection()

@@ -161,3 +161,28 @@ internal static class Repository
         throw new InvalidOperationException("Repository root (ArchiveX.sln) not found above " + AppContext.BaseDirectory);
     }
 }
+
+/// <summary>Phase 18: records announcements a view model asked for (the app speaks them through UI Automation).</summary>
+public sealed class RecordingAnnouncer : IAnnouncer
+{
+    private readonly List<(string Text, AnnouncementKind Kind, string Activity)> _said = [];
+
+    public IReadOnlyList<(string Text, AnnouncementKind Kind, string Activity)> Said
+    {
+        get
+        {
+            lock (_said)
+            {
+                return [.. _said];
+            }
+        }
+    }
+
+    public void Announce(string text, AnnouncementKind kind, string activity)
+    {
+        lock (_said)
+        {
+            _said.Add((text, kind, activity));
+        }
+    }
+}

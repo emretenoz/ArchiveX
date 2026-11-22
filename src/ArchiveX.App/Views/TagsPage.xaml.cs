@@ -5,7 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Navigation;
 using Windows.System;
 
@@ -52,7 +51,7 @@ public sealed partial class TagsPage : Page
     {
         if (ViewModel.Selected is { } tag)
         {
-            Frame.Navigate(typeof(LibraryPage), LibraryScope.ForTag(tag.Id), new DrillInNavigationTransitionInfo());
+            Frame.Navigate(typeof(LibraryPage), LibraryScope.ForTag(tag.Id), Motion.DrillIn());
         }
     }
 

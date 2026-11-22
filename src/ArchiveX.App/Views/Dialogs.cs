@@ -13,6 +13,10 @@ internal static class Dialogs
     public static readonly string[] TagColors =
         ["#E74856", "#F7630C", "#FFB900", "#16C60C", "#0E8C96", "#0078D4", "#8764B8", "#E3008C", "#7A7574"];
 
+    /// <summary>Phase 18: spoken names for <see cref="TagColors"/> (same order); a screen reader read "#E74856" before.</summary>
+    private static readonly string[] TagColorKeys =
+        ["Tags_ColorRed", "Tags_ColorOrange", "Tags_ColorYellow", "Tags_ColorGreen", "Tags_ColorTeal", "Tags_ColorBlue", "Tags_ColorPurple", "Tags_ColorPink", "Tags_ColorGray"];
+
     /// <summary>
     /// Shows a dialog unless one is already open. A window can show only one <see cref="ContentDialog"/> at a time: a second
     /// <c>ShowAsync</c> throws, and the click handlers that end up here are <c>async void</c>, so a double click on "Restore"
@@ -58,9 +62,9 @@ internal static class Dialogs
         };
         var colors = new RadioButtons { Header = l.GetString("Tags_ColorHeader"), MaxColumns = 10 };
         colors.Items.Add(ColorChoice(null, l.GetString("Tags_NoColor")));
-        foreach (var hex in TagColors)
+        for (var i = 0; i < TagColors.Length; i++)
         {
-            colors.Items.Add(ColorChoice(hex, hex));
+            colors.Items.Add(ColorChoice(TagColors[i], l.GetString(TagColorKeys[i])));
         }
 
         colors.SelectedIndex = initialColor is null ? 0 : Math.Max(0, Array.IndexOf(TagColors, initialColor) + 1);

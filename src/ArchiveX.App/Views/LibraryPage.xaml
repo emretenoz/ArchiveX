@@ -250,7 +250,7 @@
           </ListView.ItemContainerStyle>
           <ListView.ItemTemplate>
             <DataTemplate x:DataType="vm:ItemRow">
-              <Grid ColumnSpacing="12" Padding="0,6" AutomationProperties.Name="{x:Bind Name, Mode=OneWay}">
+              <Grid ColumnSpacing="12" Padding="0,6" AutomationProperties.Name="{x:Bind AccessibleName, Mode=OneWay}">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="*" />
@@ -301,7 +301,7 @@
           </GridView.KeyboardAccelerators>
           <GridView.ItemTemplate>
             <DataTemplate x:DataType="vm:ItemRow">
-              <Grid Width="148" RowSpacing="4" Padding="4" AutomationProperties.Name="{x:Bind Name, Mode=OneWay}">
+              <Grid Width="148" RowSpacing="4" Padding="4" AutomationProperties.Name="{x:Bind AccessibleName, Mode=OneWay}">
                 <Grid.RowDefinitions>
                   <RowDefinition Height="140" />
                   <RowDefinition Height="Auto" />
@@ -504,7 +504,7 @@
                         <Ellipse Width="10" Height="10" VerticalAlignment="Center" Fill="{x:Bind Color, Converter={StaticResource HexColorToBrush}}" />
                         <TextBlock Text="{x:Bind Name}" VerticalAlignment="Center" />
                         <Button Tag="{x:Bind Id}" Click="OnRemoveTagClick" Padding="6" Background="Transparent" BorderThickness="0"
-                                ToolTipService.ToolTip="{x:Bind Name}" AutomationProperties.Name="{x:Bind Name}">
+                                ToolTipService.ToolTip="{x:Bind RemoveLabel}" AutomationProperties.Name="{x:Bind RemoveLabel}">
                           <FontIcon Glyph="&#xE711;" FontSize="10" />
                         </Button>
                       </StackPanel>
@@ -533,7 +533,7 @@
                       <FontIcon Glyph="&#xE8F1;" FontSize="14" VerticalAlignment="Center" />
                       <TextBlock Grid.Column="1" Text="{x:Bind Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                       <Button Grid.Column="2" Tag="{x:Bind Id}" Click="OnRemoveCollectionClick" Padding="6" Background="Transparent" BorderThickness="0"
-                              ToolTipService.ToolTip="{x:Bind Name}" AutomationProperties.Name="{x:Bind Name}">
+                              ToolTipService.ToolTip="{x:Bind RemoveLabel}" AutomationProperties.Name="{x:Bind RemoveLabel}">
                         <FontIcon Glyph="&#xE711;" FontSize="10" />
                       </Button>
                     </Grid>
