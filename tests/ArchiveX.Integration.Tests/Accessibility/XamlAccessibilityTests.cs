@@ -41,6 +41,14 @@ public class XamlAccessibilityTests
         "CloseButtonText", "Message",
     ];
 
+    /// <summary>Same name on controls that are never visible at the same time (reviewed in Phase 18, docs/ACCESSIBILITY.md).</summary>
+    private static readonly HashSet<(string File, string Name)> NeverShownTogether =
+    [
+        ("LibraryPage.xaml", "Files"),             // list view or grid view, one at a time
+        ("LibraryPage.xaml", "Add tag"),           // bulk panel (several selected) or details pane (one selected)
+        ("LibraryPage.xaml", "Add to collection"), // same
+    ];
+
     public static TheoryData<string> XamlFiles()
     {
         var data = new TheoryData<string>();
@@ -143,6 +151,30 @@ public class XamlAccessibilityTests
         "TextBox", "PasswordBox", "AutoSuggestBox", "NumberBox", "RichEditBox", "ComboBox", "ListView", "GridView", "ListBox", "TreeView",
         "Slider", "CalendarDatePicker", "DatePicker", "TimePicker", "RatingControl", "ToggleSwitch",
     };
+
+    [Theory]
+    [MemberData(nameof(XamlFiles))]
+    public void Controls_on_one_page_do_not_share_an_accessible_name(string file)
+    {
+        // Phase 18: Settings had two buttons both announced as "Refresh". Names come from the resources of each x:Uid.
+        var en = XDocument.Load(Path.Combine(AppRoot, "Strings", "en-US", "Resources.resw")).Root!.Elements("data")
+            .ToDictionary(d => d.Attribute("name")!.Value, d => d.Element("value")?.Value ?? string.Empty, StringComparer.Ordinal);
+        var names = XDocument.Load(Path.Combine(AppRoot, file)).Descendants()
+            .Where(e => Interactive.Contains(e.Name.LocalName) && e.Name.LocalName is not ("NavigationViewItem" or "MenuFlyoutItem" or "ToggleMenuFlyoutItem")
+                && !e.Ancestors().Any(a => a.Name.LocalName == "DataTemplate"))
+            .Select(e => (string?)e.Attribute(X + "Uid"))
+            .OfType<string>()
+            .Distinct(StringComparer.Ordinal) // the same x:Uid twice is the same action (for example two "Open Recovery" links)
+            .Select(uid => (Uid: uid, Name: en.GetValueOrDefault(uid + ".[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name")
+                ?? en.GetValueOrDefault(uid + ".Content") ?? en.GetValueOrDefault(uid + ".Header")))
+            .Where(x => x.Name is not null && !NeverShownTogether.Contains((Path.GetFileName(file), x.Name)))
+            .GroupBy(x => x.Name!, StringComparer.Ordinal)
+            .Where(g => g.Count() > 1)
+            .Select(g => g.Key)
+            .ToArray();
+
+        Assert.True(names.Length == 0, $"{file}: shared accessible names: " + string.Join(", ", names));
+    }
 
     [Fact]
     public void Plain_items_controls_are_not_tab_stops()

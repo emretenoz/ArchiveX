@@ -2065,4 +2065,10 @@
   <data name="Sources_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Başvurulan klasörler</value></data>
   <data name="Diagnostics_DatabaseSizeValue" xml:space="preserve"><value>{0} + {1} önceden yazma günlüğü (WAL)</value></data>
   <data name="Common_PixelDimensions" xml:space="preserve"><value>{0:N0} × {1:N0} piksel</value></data>
+  <data name="ContentIndex_Refresh.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Belge metni dizini durumunu yenile</value></data>
+  <data name="Media_Refresh.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Medya analizi durumunu yenile</value></data>
+  <data name="Library_CancelImport.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>İçe aktarmayı iptal et</value></data>
+  <data name="Similar_Cancel.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Benzer öğe aramasını iptal et</value></data>
+  <data name="Plugins_ScopeBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Eklentiyle etiketlenecek öğeler</value></data>
+  <data name="Plugins_ExportScopeBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Eklentiyle dışa aktarılacak öğeler</value></data>
 </root>

@@ -2065,4 +2065,10 @@
   <data name="Sources_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Referenced folders</value></data>
   <data name="Diagnostics_DatabaseSizeValue" xml:space="preserve"><value>{0} + {1} write-ahead log (WAL)</value></data>
   <data name="Common_PixelDimensions" xml:space="preserve"><value>{0:N0} × {1:N0} px</value></data>
+  <data name="ContentIndex_Refresh.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Refresh document text index status</value></data>
+  <data name="Media_Refresh.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Refresh media analysis status</value></data>
+  <data name="Library_CancelImport.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Cancel import</value></data>
+  <data name="Similar_Cancel.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Cancel the search for similar items</value></data>
+  <data name="Plugins_ScopeBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Items to label with the plugin</value></data>
+  <data name="Plugins_ExportScopeBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Items to export with the plugin</value></data>
 </root>
