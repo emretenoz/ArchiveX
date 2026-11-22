@@ -375,7 +375,7 @@ public sealed partial class PreviewViewModel : ObservableObject
                     : _images.FromRaster(image.Image);
                 ct.ThrowIfCancellationRequested(); // another item was opened while the animation was read: show nothing of this one
                 Image = picture;
-                Subtitle += string.Format(CultureInfo.CurrentCulture, " · {0:N0} × {1:N0} px", image.PixelWidth, image.PixelHeight);
+                Subtitle += " · " + _l.Format("Common_PixelDimensions", image.PixelWidth, image.PixelHeight);
                 ImageNote = image.IsDownsampled
                     ? _l.Format("Preview_Downsampled", image.Image.Width.ToString("N0", CultureInfo.CurrentCulture), image.Image.Height.ToString("N0", CultureInfo.CurrentCulture))
                     : string.Empty;

@@ -6,6 +6,32 @@ using Axe.Windows.Automation;
 //   ArchiveX.AccessibilityScan --pid <process id> --label <page name> --out <directory>
 // Scans every top-level window of the process with the Axe.Windows rules and appends one JSON line per scan to
 // <out>\scan-results.jsonl. Exit code: 0 = no errors, 1 = errors found, 2 = usage or scan failure.
+//   ArchiveX.AccessibilityScan pseudo <en-US Resources.resw> <output Resources.resw>
+// Writes a pseudo-localized copy of the resources (docs/LOCALIZATION.md).
+if (args.Length == 3 && args[0] == "pseudo")
+{
+    var document = System.Xml.Linq.XDocument.Load(args[1]);
+    var count = 0;
+    foreach (var value in document.Root!.Elements("data").Select(d => d.Element("value")).OfType<System.Xml.Linq.XElement>())
+    {
+        value.Value = ArchiveX.Tools.PseudoLocalizer.Transform(value.Value);
+        count++;
+    }
+
+    Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(args[2]))!);
+    document.Save(args[2]);
+    Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"pseudo-localized {count} strings into {args[2]}"));
+    return 0;
+}
+
+//   ArchiveX.AccessibilityScan pseudo-text <text>   (prints the pseudo-localized form, used by walk scripts to find controls)
+if (args.Length == 2 && args[0] == "pseudo-text")
+{
+    Console.OutputEncoding = System.Text.Encoding.UTF8;
+    Console.WriteLine(ArchiveX.Tools.PseudoLocalizer.Transform(args[1]));
+    return 0;
+}
+
 var options = ParseArguments(args);
 if (options is null)
 {

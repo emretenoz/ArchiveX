@@ -22,7 +22,7 @@
       </Grid.ColumnDefinitions>
       <Border Width="20" Height="20" CornerRadius="5" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw"
               Background="{ThemeResource AccentFillColorDefaultBrush}">
-        <TextBlock Text="X" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
+        <TextBlock Text="X" AutomationProperties.AccessibilityView="Raw" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
                    Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
       </Border>
       <TextBlock Grid.Column="1" x:Uid="App_TitleText" VerticalAlignment="Center"

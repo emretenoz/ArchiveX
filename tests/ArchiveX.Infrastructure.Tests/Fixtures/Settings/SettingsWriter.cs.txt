@@ -1,0 +1,24 @@
+using ArchiveX.Application.Settings;
+using ArchiveX.Infrastructure.Paths;
+using ArchiveX.Infrastructure.Settings;
+using ArchiveX.Infrastructure.Time;
+using Microsoft.Extensions.Logging.Abstractions;
+
+// Writes settings.json with the JsonSettingsStore of the ArchiveX version this program is compiled against.
+var root = args[0];
+var store = new JsonSettingsStore(new AppPaths(root), new SystemClock(), NullLogger<JsonSettingsStore>.Instance);
+var settings = new AppSettings
+{
+    Theme = ThemePreference.Dark,
+    Language = LanguagePreference.Turkish,
+    ThumbnailCacheMegabytes = 1024,
+#if PHASE11
+    LibraryLayout = LibraryLayout.Grid,
+    ShowGettingStarted = false,
+#endif
+#if PHASE16
+    LanTransferEnabled = true,
+#endif
+};
+await store.SaveAsync(settings);
+Console.WriteLine(File.ReadAllText(Path.Combine(root, "settings.json")));

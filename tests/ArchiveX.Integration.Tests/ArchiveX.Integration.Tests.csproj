@@ -15,5 +15,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\SupportDatabase\**\*.cs" Link="SupportDatabase\%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- Phase 18: the pseudo-localization transform is shared with the developer tool that writes the pseudo resources. -->
+    <Compile Include="..\..\tools\ArchiveX.AccessibilityScan\PseudoLocalizer.cs" Link="Localization\PseudoLocalizer.cs" />
   </ItemGroup>
 </Project>

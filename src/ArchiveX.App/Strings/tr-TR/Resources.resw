@@ -1085,11 +1085,11 @@
   <data name="Error_NotFound" xml:space="preserve"><value>Öğe artık yok. Liste güncel olmayabilir; yenileyin.</value></data>
   <data name="Error_Cancelled" xml:space="preserve"><value>İşlem iptal edildi.</value></data>
   <data name="Error_UnexpectedDetail" xml:space="preserve"><value>İşlem tamamlanamadı: {0}</value></data>
-  <data name="Batch_FavoriteTitle" xml:space="preserve"><value>{0} öğe sık kullanılanlara eklensin mi?</value></data>
-  <data name="Batch_UnfavoriteTitle" xml:space="preserve"><value>{0} öğe sık kullanılanlardan çıkarılsın mı?</value></data>
-  <data name="Batch_FavoriteText" xml:space="preserve"><value>Sık kullanılanlar yalnızca ArchiveX'in bu öğeleri nasıl listelediğini değiştirir; dosyalarınız değişmez. Bunu istediğiniz zaman geri alabilirsiniz.</value></data>
-  <data name="Batch_FavoritePrimary" xml:space="preserve"><value>Sık kullanılanlara ekle</value></data>
-  <data name="Batch_UnfavoritePrimary" xml:space="preserve"><value>Sık kullanılanlardan çıkar</value></data>
+  <data name="Batch_FavoriteTitle" xml:space="preserve"><value>{0} öğe favorilere eklensin mi?</value></data>
+  <data name="Batch_UnfavoriteTitle" xml:space="preserve"><value>{0} öğe favorilerden çıkarılsın mı?</value></data>
+  <data name="Batch_FavoriteText" xml:space="preserve"><value>Favoriler yalnızca ArchiveX'in bu öğeleri nasıl listelediğini değiştirir; dosyalarınız değişmez. Bunu istediğiniz zaman geri alabilirsiniz.</value></data>
+  <data name="Batch_FavoritePrimary" xml:space="preserve"><value>Favorilere ekle</value></data>
+  <data name="Batch_UnfavoritePrimary" xml:space="preserve"><value>Favorilerden çıkar</value></data>
   <data name="Batch_TagTitle" xml:space="preserve"><value>“{1}” etiketi {0} öğeye eklensin mi?</value></data>
   <data name="Batch_TagText" xml:space="preserve"><value>Etiketler yalnızca ArchiveX kataloğunda saklanır; dosyalarınız değişmez. Etiketi daha sonra kaldırabilirsiniz.</value></data>
   <data name="Batch_TagPrimary" xml:space="preserve"><value>Etiketi ekle</value></data>
@@ -1121,7 +1121,7 @@
   <data name="DropRejection_Missing" xml:space="preserve"><value>{0} artık kullanılamıyor.</value></data>
   <data name="DropRejection_Link" xml:space="preserve"><value>{0} bağlantı (ArchiveX bağlantıları izlemez).</value></data>
   <data name="DropRejection_AccessDenied" xml:space="preserve"><value>{0} erişim reddedildi.</value></data>
-  <data name="DropRejection_Duplicate" xml:space="preserve"><value>{0} yineleme.</value></data>
+  <data name="DropRejection_Duplicate" xml:space="preserve"><value>{0} yinelenen öğe.</value></data>
   <data name="DropRejection_TooMany" xml:space="preserve"><value>{0} sınırın üzerinde.</value></data>
   <data name="Library_GridToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Izgara görünümü</value></data>
   <data name="Library_GridToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Liste yerine ızgarada küçük resimler göster (hatırlanır)</value></data>
@@ -1141,8 +1141,8 @@
   <data name="Menu_ShowInFolder" xml:space="preserve"><value>Dosya Gezgini'nde göster</value></data>
   <data name="Menu_CopyPath" xml:space="preserve"><value>Yolu kopyala</value></data>
   <data name="Menu_EditDetails" xml:space="preserve"><value>Ayrıntıları düzenle</value></data>
-  <data name="Menu_Favorite" xml:space="preserve"><value>Sık kullanılanlara ekle</value></data>
-  <data name="Menu_Unfavorite" xml:space="preserve"><value>Sık kullanılanlardan çıkar</value></data>
+  <data name="Menu_Favorite" xml:space="preserve"><value>Favorilere ekle</value></data>
+  <data name="Menu_Unfavorite" xml:space="preserve"><value>Favorilerden çıkar</value></data>
   <data name="Menu_AddTag" xml:space="preserve"><value>Etiket ekle</value></data>
   <data name="Menu_AddToCollection" xml:space="preserve"><value>Koleksiyona ekle</value></data>
   <data name="Menu_RemoveFromCollection" xml:space="preserve"><value>Bu koleksiyondan çıkar</value></data>
@@ -1369,7 +1369,7 @@
   <data name="Sources_ReadOnly" xml:space="preserve"><value>salt okunur</value></data>
   <data name="Sources_Checked" xml:space="preserve"><value>Denetlendi: {0}</value></data>
   <data name="Sources_Relocating" xml:space="preserve"><value>Yollar yeni konuma güncelleniyor…</value></data>
-  <data name="Sources_Attention_IdentityMismatch" xml:space="preserve"><value>{0} yolunda başka bir şey yanıt veriyor: kayıtlı sürücü veya klasör tanınmadı (bu sürücü harfini başka bir aygıt almış, disk biçimlendirilmiş ya da klasör yeniden oluşturulmuş olabilir). Hiçbir şey taranmadı ve hiçbir dosya eksik olarak işaretlenmedi. Bu sizin depolamanızsa "Bu depolamayı kullan"ı seçin; değilse özgün sürücüyü bağlayın.</value></data>
+  <data name="Sources_Attention_IdentityMismatch" xml:space="preserve"><value>{0} yolunda başka bir şey yanıt veriyor: kayıtlı sürücü veya klasör tanınmadı (bu sürücü harfini başka bir cihaz almış, disk biçimlendirilmiş ya da klasör yeniden oluşturulmuş olabilir). Hiçbir şey taranmadı ve hiçbir dosya eksik olarak işaretlenmedi. Bu sizin depolamanızsa "Bu depolamayı kullan"ı seçin; değilse özgün sürücüyü bağlayın.</value></data>
   <data name="Sources_Attention_Candidate" xml:space="preserve"><value>Bu klasörün sürücüsü {0} konumunda bağlı olabilir, ancak ArchiveX bunun aynı depolama olduğunu doğrulayamadı. "Bulunan konumu kullan"ı yalnızca gerçekten aynıysa seçin.</value></data>
   <data name="Sources_Attention_Offline" xml:space="preserve"><value>Dosyalar kitaplıkta kalır ve sürücü yeniden bağlanana kadar çevrimdışı gösterilir. ArchiveX sürücünün geri geldiğini, başka bir sürücü harfiyle gelse bile fark eder.</value></data>
   <data name="Sources_Attention_Unreachable" xml:space="preserve"><value>Dosyalar kitaplıkta kalır ve çevrimdışı gösterilir. ArchiveX paylaşımı kendiliğinden yeniden denetler; paylaşım ne kadar uzun süre yanıt vermezse o kadar seyrek denetler (30 saniyeden 10 dakikada bire kadar).</value></data>
@@ -1425,7 +1425,7 @@
   <data name="Automation_Title.Text" xml:space="preserve"><value>Otomasyon</value></data>
   <data name="Automation_Subtitle.Text" xml:space="preserve"><value>Katalog öğelerini etiketleyen ve düzenleyen kurallar, klasör izleme ve zamanlanmış taramalar. Kurallar yalnızca katalog bilgilerini değiştirir; dosyalara asla dokunulmaz.</value></data>
   <data name="Automation_RulesHeader.Text" xml:space="preserve"><value>Kurallar</value></data>
-  <data name="Automation_RulesHelp.Text" xml:space="preserve"><value>Bir kural, koşuluna uyan öğelere etiket, koleksiyon üyeliği veya sık kullanılan durumu verir. Yeni kurallar siz etkinleştirene kadar kapalıdır; deneme çalıştırması neyin değişeceğini tam olarak gösterir. İki kural çeliştiğinde listede üstte olan kazanır.</value></data>
+  <data name="Automation_RulesHelp.Text" xml:space="preserve"><value>Bir kural, koşuluna uyan öğelere etiket, koleksiyon üyeliği veya favori durumu verir. Yeni kurallar siz etkinleştirene kadar kapalıdır; deneme çalıştırması neyin değişeceğini tam olarak gösterir. İki kural çeliştiğinde listede üstte olan kazanır.</value></data>
   <data name="Automation_NewButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Yeni kural (Ctrl+N)</value></data>
   <data name="Automation_NewText.Text" xml:space="preserve"><value>Yeni kural</value></data>
   <data name="Automation_EditButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Kuralı düzenle</value></data>
@@ -1485,7 +1485,7 @@
   <data name="Automation_Error_Condition" xml:space="preserve"><value>Bir koşul girin, örneğin: uzantı:pdf</value></data>
   <data name="Automation_Error_NoAction" xml:space="preserve"><value>En az bir eylem ekleyin.</value></data>
   <data name="Automation_Error_Target" xml:space="preserve"><value>Her eylemin etiketini veya koleksiyonunu seçin.</value></data>
-  <data name="Automation_Error_Actions" xml:space="preserve"><value>Eylemler geçerli değil: bir eylem tekrarlanıyor ya da aynı etiket, koleksiyon veya sık kullanılan hem ekleniyor hem kaldırılıyor.</value></data>
+  <data name="Automation_Error_Actions" xml:space="preserve"><value>Eylemler geçerli değil: bir eylem tekrarlanıyor ya da aynı etiket, koleksiyon veya favori hem ekleniyor hem kaldırılıyor.</value></data>
   <data name="Automation_Error_Conflict" xml:space="preserve"><value>Kural bu arada değiştirildi veya silindi ya da kural sınırına ulaşıldı. Sayfayı yenileyip tekrar deneyin.</value></data>
   <data name="Automation_RuleCreated" xml:space="preserve"><value>Kural oluşturuldu: {0}</value></data>
   <data name="Automation_RuleSaved" xml:space="preserve"><value>Kural kaydedildi: {0}</value></data>
@@ -1515,8 +1515,8 @@
   <data name="Automation_Action_RemoveTag" xml:space="preserve"><value>Etiketi kaldır</value></data>
   <data name="Automation_Action_AddToCollection" xml:space="preserve"><value>Koleksiyona ekle</value></data>
   <data name="Automation_Action_RemoveFromCollection" xml:space="preserve"><value>Koleksiyondan çıkar</value></data>
-  <data name="Automation_Action_SetFavorite" xml:space="preserve"><value>Sık kullanılanlara ekle</value></data>
-  <data name="Automation_Action_ClearFavorite" xml:space="preserve"><value>Sık kullanılanlardan çıkar</value></data>
+  <data name="Automation_Action_SetFavorite" xml:space="preserve"><value>Favorilere ekle</value></data>
+  <data name="Automation_Action_ClearFavorite" xml:space="preserve"><value>Favorilerden çıkar</value></data>
   <data name="Automation_ActionWithTarget" xml:space="preserve"><value>{0} "{1}"</value></data>
   <data name="Automation_TriggerManual" xml:space="preserve"><value>elle</value></data>
   <data name="Automation_TriggerImport" xml:space="preserve"><value>içe aktarmalardan sonra</value></data>
@@ -1561,12 +1561,12 @@
   <data name="Automation_DeleteConfirmText" xml:space="preserve"><value>"{0}" silinecek. Daha önce yaptığı değişiklikler kalır; çalıştırmaları geçmişte kalır ve hâlâ geri alınabilir.</value></data>
   <data name="Automation_DeleteConfirm" xml:space="preserve"><value>Sil</value></data>
   <data name="Automation_RunTitle" xml:space="preserve"><value>Şimdi çalıştırılsın mı?</value></data>
-  <data name="Automation_RunConfirmText" xml:space="preserve"><value>Seçili kural şimdi eşleşen öğelerin etiketlerini, koleksiyonlarını veya sık kullanılanlarını değiştirir. Dosyalara dokunulmaz ve çalıştırma geri alınabilir.</value></data>
-  <data name="Automation_RunAllConfirmText" xml:space="preserve"><value>Etkin tüm kurallar şimdi eşleşen öğelerin etiketlerini, koleksiyonlarını veya sık kullanılanlarını değiştirir. Dosyalara dokunulmaz ve çalıştırma geri alınabilir.</value></data>
+  <data name="Automation_RunConfirmText" xml:space="preserve"><value>Seçili kural şimdi eşleşen öğelerin etiketlerini, koleksiyonlarını veya favorilerini değiştirir. Dosyalara dokunulmaz ve çalıştırma geri alınabilir.</value></data>
+  <data name="Automation_RunAllConfirmText" xml:space="preserve"><value>Etkin tüm kurallar şimdi eşleşen öğelerin etiketlerini, koleksiyonlarını veya favorilerini değiştirir. Dosyalara dokunulmaz ve çalıştırma geri alınabilir.</value></data>
   <data name="Automation_ApplyTitle" xml:space="preserve"><value>Deneme çalıştırmasındaki değişiklikler uygulansın mı?</value></data>
   <data name="Automation_ApplyConfirmText" xml:space="preserve"><value>Kurallar kataloğun şu anki hâli üzerinde yeniden çalışır. Deneme çalıştırmasından beri bir şey değiştiyse sonuç onunla karşılaştırılır ve fark gösterilir. Dosyalara dokunulmaz ve çalıştırma geri alınabilir.</value></data>
   <data name="Automation_RevertTitle" xml:space="preserve"><value>Bu çalıştırma geri alınsın mı?</value></data>
-  <data name="Automation_RevertConfirmText" xml:space="preserve"><value>Bu çalıştırmanın değiştirdiği etiketler, koleksiyon üyelikleri ve sık kullanılanlar önceki değerlerine döner. Çalıştırmadan sonra değişen değerler korunur ve bildirilir.</value></data>
+  <data name="Automation_RevertConfirmText" xml:space="preserve"><value>Bu çalıştırmanın değiştirdiği etiketler, koleksiyon üyelikleri ve favoriler önceki değerlerine döner. Çalıştırmadan sonra değişen değerler korunur ve bildirilir.</value></data>
   <data name="Automation_DeleteScheduleTitle" xml:space="preserve"><value>Zamanlama silinsin mi?</value></data>
   <data name="Automation_NameHeader" xml:space="preserve"><value>Ad</value></data>
   <data name="Automation_DescriptionHeader" xml:space="preserve"><value>Açıklama (isteğe bağlı)</value></data>
@@ -1577,7 +1577,7 @@
   <data name="Automation_TriggerImportOption" xml:space="preserve"><value>Her içe aktarmadan sonra da çalıştır (içe aktarılan öğelerde)</value></data>
   <data name="Automation_TriggerScanOption" xml:space="preserve"><value>Her klasör taramasından sonra da çalıştır (o klasörün öğelerinde)</value></data>
   <data name="Automation_EnabledOption" xml:space="preserve"><value>Etkin</value></data>
-  <data name="Automation_SafetyText" xml:space="preserve"><value>Kurallar yalnızca ArchiveX kataloğundaki etiketleri, elle oluşturulan koleksiyon üyeliklerini ve sık kullanılanları değiştirir. Dosyaları asla taşımaz, yeniden adlandırmaz, silmez veya değiştirmez; her çalıştırma geri alınabilir.</value></data>
+  <data name="Automation_SafetyText" xml:space="preserve"><value>Kurallar yalnızca ArchiveX kataloğundaki etiketleri, elle oluşturulan koleksiyon üyeliklerini ve favorileri değiştirir. Dosyaları asla taşımaz, yeniden adlandırmaz, silmez veya değiştirmez; her çalıştırma geri alınabilir.</value></data>
   <data name="Automation_ConditionSection" xml:space="preserve"><value>Koşul: hangi öğeler</value></data>
   <data name="Automation_ActionsSection" xml:space="preserve"><value>Eylemler: ne değişir, bu sırayla</value></data>
   <data name="Automation_TriggersSection" xml:space="preserve"><value>Tetikleyiciler: ne zaman kendiliğinden çalışır</value></data>
@@ -1627,7 +1627,7 @@
   <data name="Sync_ScopeBox.Header" xml:space="preserve"><value>Neler aktarılsın</value></data>
   <data name="Sync_IncludeLabel.Text" xml:space="preserve"><value>Dahil et</value></data>
   <data name="Sync_IncludeDescriptions.Content" xml:space="preserve"><value>Açıklamalar</value></data>
-  <data name="Sync_IncludeFavorites.Content" xml:space="preserve"><value>Sık kullanılanlar</value></data>
+  <data name="Sync_IncludeFavorites.Content" xml:space="preserve"><value>Favoriler</value></data>
   <data name="Sync_IncludeTags.Content" xml:space="preserve"><value>Etiketler ve renkleri</value></data>
   <data name="Sync_IncludeCollections.Content" xml:space="preserve"><value>Koleksiyonlar ve üyelikler</value></data>
   <data name="Sync_IncludeSmart.Content" xml:space="preserve"><value>Akıllı koleksiyonlar (kayıtlı aramalar)</value></data>
@@ -1706,7 +1706,7 @@
   <data name="Sync_IdentityCopied" xml:space="preserve"><value>Bu veri klasörü başka bir bilgisayardan veya Windows hesabından kopyalanmış görünüyor. İki kurulum asla tek cihaz gibi davranmasın diye yeni bir kimlik oluşturana kadar dışa aktarma, içe aktarma ve LAN aktarımı engelli kalır.</value></data>
   <data name="Sync_IdentityDamaged" xml:space="preserve"><value>Cihaz kimliği dosyası bozuk. Yeni bir kimlik oluşturun (kataloğunuz etkilenmez).</value></data>
   <data name="Sync_ScopeAll" xml:space="preserve"><value>Tüm katalog</value></data>
-  <data name="Sync_ScopeFavorites" xml:space="preserve"><value>Sık kullanılanlar</value></data>
+  <data name="Sync_ScopeFavorites" xml:space="preserve"><value>Favoriler</value></data>
   <data name="Sync_ScopeCollection" xml:space="preserve"><value>Koleksiyon: {0}</value></data>
   <data name="Sync_ScopeTag" xml:space="preserve"><value>Etiket: {0}</value></data>
   <data name="Sync_LabelSaved" xml:space="preserve"><value>Cihaz adı kaydedildi.</value></data>
@@ -1738,13 +1738,13 @@
   <data name="Sync_KindAll" xml:space="preserve"><value>Tüm çakışmalar</value></data>
   <data name="Sync_NoConflicts" xml:space="preserve"><value>Çakışma yok: her değişiklik güvenle uygulanabilir.</value></data>
   <data name="Sync_ConflictSummary" xml:space="preserve"><value>{0} çakışma, {1} tanesi hâlâ karar bekliyor. İçe aktarma ancak her çakışmanın bir kararı olduğunda uygulanabilir.</value></data>
-  <data name="Sync_FavoriteYes" xml:space="preserve"><value>Sık kullanılan</value></data>
-  <data name="Sync_FavoriteNo" xml:space="preserve"><value>Sık kullanılan değil</value></data>
+  <data name="Sync_FavoriteYes" xml:space="preserve"><value>Favori</value></data>
+  <data name="Sync_FavoriteNo" xml:space="preserve"><value>Favori değil</value></data>
   <data name="Sync_ValueDeleted" xml:space="preserve"><value>(silindi)</value></data>
   <data name="Sync_ValueEmpty" xml:space="preserve"><value>(boş)</value></data>
   <data name="Sync_FieldName" xml:space="preserve"><value>Ad</value></data>
   <data name="Sync_FieldDescription" xml:space="preserve"><value>Açıklama</value></data>
-  <data name="Sync_FieldFavorite" xml:space="preserve"><value>Sık kullanılan</value></data>
+  <data name="Sync_FieldFavorite" xml:space="preserve"><value>Favori</value></data>
   <data name="Sync_FieldTags" xml:space="preserve"><value>Etiketler</value></data>
   <data name="Sync_FieldCollections" xml:space="preserve"><value>Koleksiyonlar</value></data>
   <data name="Sync_FieldTagDefinition" xml:space="preserve"><value>Etiket</value></data>
@@ -2063,4 +2063,6 @@
   <data name="Tags_ColorPink" xml:space="preserve"><value>Pembe</value></data>
   <data name="Tags_ColorGray" xml:space="preserve"><value>Gri</value></data>
   <data name="Sources_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Başvurulan klasörler</value></data>
+  <data name="Diagnostics_DatabaseSizeValue" xml:space="preserve"><value>{0} + {1} önceden yazma günlüğü (WAL)</value></data>
+  <data name="Common_PixelDimensions" xml:space="preserve"><value>{0:N0} × {1:N0} piksel</value></data>
 </root>

@@ -50,7 +50,7 @@ internal static class PreviewText
 
         if (facts.Width is { } w && facts.Height is { } h)
         {
-            yield return new FactRow(l.GetString("Fact_Dimensions"), string.Format(c, "{0:N0} × {1:N0} px", w, h));
+            yield return new FactRow(l.GetString("Fact_Dimensions"), l.Format("Common_PixelDimensions", w, h));
         }
 
         if (facts.Orientation is { } o && o != 1)

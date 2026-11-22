@@ -78,7 +78,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
                 new(_l.GetString("Diagnostics_VaultDir"), s.VaultDirectory),
                 new(_l.GetString("Diagnostics_VaultFree"), s.VaultFreeBytes is { } free ? ReliabilityText.Bytes(free) : "—"),
                 new(_l.GetString("Diagnostics_DatabaseFile"), s.DatabasePath),
-                new(_l.GetString("Diagnostics_DatabaseSize"), ReliabilityText.Bytes(s.DatabaseBytes) + " + " + ReliabilityText.Bytes(s.WalBytes) + " WAL"),
+                new(_l.GetString("Diagnostics_DatabaseSize"), _l.Format("Diagnostics_DatabaseSizeValue", ReliabilityText.Bytes(s.DatabaseBytes), ReliabilityText.Bytes(s.WalBytes))),
                 new(_l.GetString("Diagnostics_CacheSize"), s.ThumbnailCache is { } c
                     ? _l.Format("Diagnostics_CacheValue", ReliabilityText.N(c.EntryCount), ReliabilityText.Bytes(c.TotalBytes), ReliabilityText.Bytes(c.LimitBytes))
                     : "—"),

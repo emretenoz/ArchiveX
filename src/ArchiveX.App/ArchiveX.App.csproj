@@ -53,6 +53,26 @@
     <Content Include="Assets\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!--
+    Phase 18 pseudo-localization build (development only, docs/LOCALIZATION.md): with -p:ArchiveXPseudoLocalization=true the Turkish
+    resources are replaced by a pseudo-localized copy of the English ones, written beforehand by
+    tools\ArchiveX.AccessibilityScan (pseudo command). Choosing "Türkçe" in Settings then shows pseudo text everywhere a resource is
+    used. Never combined with a package build.
+  -->
+  <PropertyGroup Condition="'$(ArchiveXPseudoLocalization)' == 'true'">
+    <!-- Outside the project folder: the default PRI glob would pick up a copy under obj\ as a second Turkish candidate. -->
+    <ArchiveXPseudoResources>$(MSBuildProjectDirectory)\..\..\artifacts\pseudo-localization\tr-TR\Resources.resw</ArchiveXPseudoResources>
+  </PropertyGroup>
+  <Target Name="ArchiveXCheckPseudoLocalization" BeforeTargets="BeforeBuild" Condition="'$(ArchiveXPseudoLocalization)' == 'true'">
+    <Error Condition="'$(ArchiveXPackage)' == 'true'" Text="A pseudo-localization build is never packaged." />
+    <Error Condition="!Exists('$(ArchiveXPseudoResources)')" Text="Run the pseudo command of tools\ArchiveX.AccessibilityScan first (docs/LOCALIZATION.md)." />
+    <!-- The SDK's default PRI items are added after this project body is evaluated, so the swap happens in a target. -->
+    <ItemGroup>
+      <PRIResource Remove="Strings\tr-TR\Resources.resw" />
+      <PRIResource Include="$(ArchiveXPseudoResources)" Link="Strings\tr-TR\Resources.resw" />
+    </ItemGroup>
+  </Target>
+
   <!-- MSIX packaging (only when ArchiveXPackage=true). -->
   <PropertyGroup Condition="'$(ArchiveXPackage)' == 'true'">
     <!-- Unsigned development identity by default; a signed release passes its certificate subject. -->

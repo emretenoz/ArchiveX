@@ -5,4 +5,8 @@
   <ItemGroup>
     <Compile Include="..\SupportDatabase\**\*.cs" Link="SupportDatabase\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Phase 18: settings.json files written by earlier versions (Fixtures/Settings/README.md). -->
+    <None Include="Fixtures\Settings\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

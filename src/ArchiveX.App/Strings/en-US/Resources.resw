@@ -2063,4 +2063,6 @@
   <data name="Tags_ColorPink" xml:space="preserve"><value>Pink</value></data>
   <data name="Tags_ColorGray" xml:space="preserve"><value>Gray</value></data>
   <data name="Sources_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Referenced folders</value></data>
+  <data name="Diagnostics_DatabaseSizeValue" xml:space="preserve"><value>{0} + {1} write-ahead log (WAL)</value></data>
+  <data name="Common_PixelDimensions" xml:space="preserve"><value>{0:N0} × {1:N0} px</value></data>
 </root>
