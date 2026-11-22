@@ -124,6 +124,31 @@ public class DeviceSyncViewModelTests
         Assert.StartsWith("B ", (await b.Library.Catalog.GetItemAsync(ids[5], Ct))!.Description, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("en-US")]
+    [InlineData("tr-TR")]
+    public async Task A_refused_own_package_is_explained_in_the_user_language(string language)
+    {
+        // Phase 18 walk: the reason was the English exception text inside a Turkish sentence.
+        var (host, vm) = await CreateAsync(language);
+        using var _ = host;
+        using var __ = vm;
+        await SeedAsync(host.Library, 2);
+        var path = host.Library.Directory.Combine("kendi.axmeta");
+        await vm.ExportAsync(path);
+
+        await vm.OpenPackageAsync(path);
+
+        Assert.Equal(NoticeSeverity.Error, vm.MessageSeverity);
+        Assert.Equal(host.Localizer.Format("Sync_PackageRefused", host.Localizer.Text("Sync_Problem_OwnPackage")), vm.Message);
+        if (language == "tr-TR")
+        {
+            Assert.DoesNotContain("package", vm.Message, StringComparison.OrdinalIgnoreCase);
+        }
+
+        Assert.False(vm.HasReview);
+    }
+
     [Fact]
     public async Task A_refused_package_is_explained_and_changes_nothing()
     {

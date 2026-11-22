@@ -1138,7 +1138,10 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
         }
         catch (PortablePackageException ex)
         {
-            Show(NoticeSeverity.Error, _l.Format("Sync_PackageRefused", ex.Message));
+            // Phase 18: the reason is a localized sentence per problem (the English detail went straight to the UI before); the
+            // technical detail stays in the log.
+            _logger.LogInformation(ex, "A metadata package was refused ({Problem})", ex.Problem);
+            Show(NoticeSeverity.Error, _l.Format("Sync_PackageRefused", _l.GetString("Sync_Problem_" + ex.Problem)));
         }
         catch (Exception ex) when (IsExpected(ex) || ex is TimeoutException || ex is System.Security.Authentication.AuthenticationException || ex is System.Net.Sockets.SocketException)
         {

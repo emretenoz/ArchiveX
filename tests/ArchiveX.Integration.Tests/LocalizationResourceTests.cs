@@ -110,6 +110,8 @@ public partial class LocalizationResourceTests
             .Concat(Enum.GetNames<Application.Sync.TransferFileState>().Select(n => "Sync_FileState" + n))
             .Concat(Enum.GetNames<Application.Sync.SyncPhase>().Select(n => "Sync_Progress" + n))
             .Concat(SyncExclusionReasons.Select(n => "Sync_Exclusion_" + n))
+            // Phase 18: every refused-package reason has its own sentence (the English exception text reached the Turkish UI).
+            .Concat(Enum.GetNames<Application.Sync.PackageProblem>().Select(n => "Sync_Problem_" + n))
             // Phase 17: every plugin state, failure, refusal and package/manifest problem has a sentence (no raw codes in the UI).
             .Concat(Enum.GetNames<Application.Plugins.PluginStatus>().Select(n => "Plugins_Status_" + n))
             .Concat(Enum.GetNames<Application.Plugins.PluginFailureKind>().Select(n => "Plugins_Failure_" + n))

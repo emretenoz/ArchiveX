@@ -125,17 +125,15 @@ public sealed partial class PluginsPage : Page
         panel.Children.Add(new TextBlock { Text = _l.Format("Plugins_PermissionDialogIntro", row.Title), TextWrapping = TextWrapping.Wrap });
         foreach (var choice in ViewModel.PermissionChoices)
         {
+            // Phase 18: the spoken name is the visible label, including "(required)" (it was the title alone).
+            var label = choice.Title + (choice.Required ? " (" + _l.GetString("Plugins_PermRequired") + ")" : string.Empty);
             var box = new CheckBox
             {
-                Content = new TextBlock
-                {
-                    Text = choice.Title + (choice.Required ? " (" + _l.GetString("Plugins_PermRequired") + ")" : string.Empty),
-                    TextWrapping = TextWrapping.Wrap,
-                },
+                Content = new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap },
                 IsChecked = choice.IsChecked,
                 IsEnabled = choice.CanToggle,
             };
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, choice.Title);
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, label);
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetHelpText(box, choice.Description);
             box.Checked += (_, _) => choice.IsChecked = true;
             box.Unchecked += (_, _) => choice.IsChecked = false;

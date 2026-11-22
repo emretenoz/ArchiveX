@@ -31,6 +31,7 @@ public sealed partial class MainWindow : Window
         navigator.Target = key => NavigateTo(key);
         InitializeComponent();
         windowContext.WindowId = AppWindow.Id;
+        RootGrid.Loaded += (_, _) => windowContext.XamlRoot = RootGrid.XamlRoot; // Phase 18: focus comes back after pickers
 
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
@@ -104,6 +105,7 @@ public sealed partial class MainWindow : Window
     /// </summary>
     private async void OnFrameNavigating(object sender, NavigatingCancelEventArgs e)
     {
+        _focusWasInPage = IsFocusInside(ContentFrame);
         if (_leaveConfirmed || ContentFrame.Content is not ILeaveGuard { LeaveWarning: { } warning })
         {
             _leaveConfirmed = false;
@@ -155,7 +157,44 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OnPageLoaded(object sender, RoutedEventArgs e) => _announcer.WatchInfoBars((FrameworkElement)sender);
+    private void OnPageLoaded(object sender, RoutedEventArgs e)
+    {
+        var page = (FrameworkElement)sender;
+        _announcer.WatchInfoBars(page);
+
+        // Phase 18 (ADR-136): when focus was inside the old page (a shortcut such as Ctrl+, or Alt+Left, or a link on the page), the
+        // focused control is gone and WinUI would put focus on the Back button. Keyboard and screen-reader users continue at the
+        // first control of the new page instead. Navigation from the sidebar keeps focus in the sidebar, as before.
+        if (_focusWasInPage)
+        {
+            _focusWasInPage = false;
+            if (FocusManager.FindFirstFocusableElement(page) is Control first)
+            {
+                first.Focus(FocusState.Programmatic);
+            }
+        }
+    }
+
+    private bool _focusWasInPage;
+
+    private bool IsFocusInside(DependencyObject container)
+    {
+        if (RootGrid.XamlRoot is not { } root)
+        {
+            return false;
+        }
+
+        for (var current = FocusManager.GetFocusedElement(root) as DependencyObject; current is not null;
+             current = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(current))
+        {
+            if (ReferenceEquals(current, container))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>Keeps the sidebar selection and the window title in step with the page shown (also after back navigation).</summary>
     private void SyncSelection()
@@ -209,6 +248,18 @@ public sealed partial class MainWindow : Window
         };
 
         RootGrid.KeyboardAccelerators.Add(back);
+
+        // Phase 18: controls that use the arrow keys themselves (RadioButtons in Settings) swallowed Alt+Left before the
+        // accelerator saw it. Alt+arrow is never a text-editing or selection key, so the window handles it first.
+        RootGrid.AddHandler(UIElement.PreviewKeyDownEvent, new KeyEventHandler((_, e) =>
+        {
+            if (e.Key == VirtualKey.Left && !Dialogs.IsOpen
+                && Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Menu).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down)
+                && !Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down))
+            {
+                e.Handled = TryGoBack();
+            }
+        }), handledEventsToo: true);
         RootGrid.KeyboardAccelerators.Add(settings);
     }
 

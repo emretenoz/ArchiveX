@@ -2071,4 +2071,16 @@
   <data name="Similar_Cancel.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Cancel the search for similar items</value></data>
   <data name="Plugins_ScopeBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Items to label with the plugin</value></data>
   <data name="Plugins_ExportScopeBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Items to export with the plugin</value></data>
+  <data name="Sync_Problem_NotAPackage" xml:space="preserve"><value>The file is not an ArchiveX metadata package.</value></data>
+  <data name="Sync_Problem_Corrupt" xml:space="preserve"><value>The package is damaged and cannot be read.</value></data>
+  <data name="Sync_Problem_Truncated" xml:space="preserve"><value>The package is incomplete (it may not have been copied completely).</value></data>
+  <data name="Sync_Problem_UnsupportedVersion" xml:space="preserve"><value>The package was written by a newer ArchiveX version. Update ArchiveX on this PC first.</value></data>
+  <data name="Sync_Problem_IntegrityMismatch" xml:space="preserve"><value>The package's contents do not match its checksums; it was changed or damaged after it was written.</value></data>
+  <data name="Sync_Problem_MissingField" xml:space="preserve"><value>A required value is missing in the package.</value></data>
+  <data name="Sync_Problem_InvalidField" xml:space="preserve"><value>The package contains a value that is not valid.</value></data>
+  <data name="Sync_Problem_DuplicateId" xml:space="preserve"><value>The package lists the same record twice.</value></data>
+  <data name="Sync_Problem_InvalidReference" xml:space="preserve"><value>The package refers to a record it does not contain.</value></data>
+  <data name="Sync_Problem_TooLarge" xml:space="preserve"><value>The package is larger than ArchiveX accepts.</value></data>
+  <data name="Sync_Problem_OwnPackage" xml:space="preserve"><value>This package was written with this installation's own device identity: it is this PC's own export, or the data folder was copied to another PC. In that case create a new device identity on the other PC and export again.</value></data>
+  <data name="Sync_Problem_WrongOrder" xml:space="preserve"><value>This package is older than one already imported from the same device.</value></data>
 </root>

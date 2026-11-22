@@ -2071,4 +2071,16 @@
   <data name="Similar_Cancel.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Benzer öğe aramasını iptal et</value></data>
   <data name="Plugins_ScopeBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Eklentiyle etiketlenecek öğeler</value></data>
   <data name="Plugins_ExportScopeBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Eklentiyle dışa aktarılacak öğeler</value></data>
+  <data name="Sync_Problem_NotAPackage" xml:space="preserve"><value>Dosya bir ArchiveX meta veri paketi değil.</value></data>
+  <data name="Sync_Problem_Corrupt" xml:space="preserve"><value>Paket hasarlı ve okunamıyor.</value></data>
+  <data name="Sync_Problem_Truncated" xml:space="preserve"><value>Paket eksik (tamamen kopyalanmamış olabilir).</value></data>
+  <data name="Sync_Problem_UnsupportedVersion" xml:space="preserve"><value>Paket daha yeni bir ArchiveX sürümüyle yazılmış. Önce bu bilgisayardaki ArchiveX'i güncelleyin.</value></data>
+  <data name="Sync_Problem_IntegrityMismatch" xml:space="preserve"><value>Paketin içeriği sağlama toplamlarıyla eşleşmiyor; yazıldıktan sonra değiştirilmiş veya hasar görmüş.</value></data>
+  <data name="Sync_Problem_MissingField" xml:space="preserve"><value>Pakette zorunlu bir değer eksik.</value></data>
+  <data name="Sync_Problem_InvalidField" xml:space="preserve"><value>Paket geçerli olmayan bir değer içeriyor.</value></data>
+  <data name="Sync_Problem_DuplicateId" xml:space="preserve"><value>Paket aynı kaydı iki kez içeriyor.</value></data>
+  <data name="Sync_Problem_InvalidReference" xml:space="preserve"><value>Paket, içermediği bir kayda başvuruyor.</value></data>
+  <data name="Sync_Problem_TooLarge" xml:space="preserve"><value>Paket, ArchiveX'in kabul ettiği boyuttan büyük.</value></data>
+  <data name="Sync_Problem_OwnPackage" xml:space="preserve"><value>Bu paket, bu kurulumun kendi cihaz kimliğiyle yazılmış: ya bu bilgisayarın kendi dışa aktarımıdır ya da veri klasörü başka bir bilgisayara kopyalanmıştır. Bu durumda diğer bilgisayarda yeni bir cihaz kimliği oluşturup yeniden dışa aktarın.</value></data>
+  <data name="Sync_Problem_WrongOrder" xml:space="preserve"><value>Bu paket, aynı cihazdan daha önce içe aktarılmış bir paketten daha eski.</value></data>
 </root>
