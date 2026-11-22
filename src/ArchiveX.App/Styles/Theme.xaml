@@ -24,6 +24,15 @@
   <Color x:Key="SystemAccentColorDark2">#085C63</Color>
   <Color x:Key="SystemAccentColorDark3">#05434A</Color>
 
+  <!--
+    Phase 18: a plain ItemsControl is a tab stop by default but has nothing to show for focus and no UI Automation element, so Tab
+    landed on an invisible stop once per list (Dashboard 2, Recovery 3; found in the keyboard walk). Its items stay reachable.
+    Applies to ItemsControl itself only, not to ListView/GridView.
+  -->
+  <Style TargetType="ItemsControl">
+    <Setter Property="IsTabStop" Value="False" />
+  </Style>
+
   <x:Double x:Key="PageMaxWidth">1200</x:Double>
   <Thickness x:Key="PagePadding">36,24,36,36</Thickness>
 

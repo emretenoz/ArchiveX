@@ -144,6 +144,23 @@ public class XamlAccessibilityTests
         "Slider", "CalendarDatePicker", "DatePicker", "TimePicker", "RatingControl", "ToggleSwitch",
     };
 
+    [Fact]
+    public void Plain_items_controls_are_not_tab_stops()
+    {
+        // Phase 18 keyboard walk: every ItemsControl was an invisible tab stop without a UI Automation element.
+        var theme = XDocument.Load(Path.Combine(AppRoot, "Styles", "Theme.xaml"));
+        var style = theme.Root!.Elements().SingleOrDefault(e => e.Name.LocalName == "Style" && (string?)e.Attribute("TargetType") == "ItemsControl"
+            && e.Attribute(X + "Key") is null);
+
+        Assert.NotNull(style);
+        Assert.Contains(style.Elements(), s => (string?)s.Attribute("Property") == "IsTabStop" && (string?)s.Attribute("Value") == "False");
+        var overriding = EnumerateXaml()
+            .SelectMany(f => XDocument.Load(f).Descendants().Where(e => e.Name.LocalName == "ItemsControl" && e.Attribute("Style") is not null)
+                .Select(_ => Path.GetFileName(f)))
+            .ToArray();
+        Assert.Empty(overriding); // an explicit Style would drop the implicit one
+    }
+
     private static bool HasNameSource(XElement element, Dictionary<string, HashSet<string>> resources)
     {
         var properties = NoContentName.Contains(element.Name.LocalName)
