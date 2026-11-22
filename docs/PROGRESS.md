@@ -1783,3 +1783,5 @@ Pushed (owner-approved) as `origin/phase-17-plugin-architecture-sdk` at `ec2d1e3
 `gh workflow run build.yml --ref phase-17-plugin-architecture-sdk`: run 44957717001 **passed** (release script on the GitHub Windows
 runner: build, 1,964 tests, 1,919 passed, 0 failed, 45 skipped, including the AppContainer host tests; unsigned MSIX built and verified;
 artifact checksums verified). Not merged into `main`; nothing installed, signed or published.
+**Fast-forward merged into `main` (owner-approved):** `3ab00b7` → `1f692f1`; main CI run 44960302146 passed (1,964 tests, 1,919 passed,
+0 failed, 45 skipped; unsigned MSIX built and verified). Nothing installed, signed or published.
