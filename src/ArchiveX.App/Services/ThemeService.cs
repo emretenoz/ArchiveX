@@ -13,11 +13,30 @@ public sealed class ThemeService
     private DispatcherQueue? _dispatcher;
     private readonly Windows.UI.ViewManagement.AccessibilitySettings _accessibility = new();
 
+    // Phase 18: AccessibilitySettings.HighContrastChanged cannot be subscribed to in a desktop (HWND) app — it throws and ended the
+    // app at startup during the walk. UISettings.ColorValuesChanged works here and also fires when a contrast theme is switched.
+    private readonly Windows.UI.ViewManagement.UISettings _uiSettings = new();
+
     public ThemeService(ISettingsService settings)
     {
         _settings = settings;
         _settings.Changed += OnSettingsChanged;
-        _accessibility.HighContrastChanged += (_, _) => _dispatcher?.TryEnqueue(UpdateCaptionButtons);
+        _uiSettings.ColorValuesChanged += (_, _) => _dispatcher?.TryEnqueue(UpdateCaptionButtons);
+    }
+
+    private bool IsHighContrast
+    {
+        get
+        {
+            try
+            {
+                return _accessibility.HighContrast;
+            }
+            catch (System.Runtime.InteropServices.COMException)
+            {
+                return false;
+            }
+        }
     }
 
     public void Attach(Window window)
@@ -60,7 +79,7 @@ public sealed class ThemeService
 
         // Caption buttons follow the system theme by default; match the app theme instead.
         var titleBar = _window.AppWindow.TitleBar;
-        if (_accessibility.HighContrast)
+        if (IsHighContrast)
         {
             // Phase 18: in a contrast theme the caption buttons use the system colors (null = system default), never fixed ones.
             titleBar.ButtonBackgroundColor = null;
