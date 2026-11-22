@@ -103,6 +103,9 @@ public sealed class UiaAnnouncer : IAnnouncer
                 kind == AnnouncementKind.Important ? AutomationNotificationProcessing.ImportantAll : AutomationNotificationProcessing.MostRecent,
                 text,
                 "ArchiveX." + activity);
+
+            // Never the text itself: it can contain file names (PRIVACY.md).
+            _logger.LogInformation("Accessibility notification raised: {Activity}, {Kind}, {Length} characters", activity, kind, text.Length);
         }
         catch (System.Runtime.InteropServices.COMException ex)
         {
