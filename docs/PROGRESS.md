@@ -1850,6 +1850,19 @@ LocalizationResourceTests (Sync_Problem_* keys).
 ≈ 40 ms, list frames p50 5.6 ms / p95 ≈ 8 ms, 0 frames over 33 ms); UIA walk of the window 418 elements in 71 ms (51 realized rows).
 
 
+### Verification
+- Release pipeline (`scripts\release\Build-ArchiveXRelease.ps1`, unsigned, output in `%TEMP%\ArchiveX.Release18b`, not committed) on
+  `58c6e8b`, clean tree (`workingTreeDirty=false`): clean Release build with warnings as errors (0 warnings, 0 errors);
+  **2,096 tests, 2,048 passed, 0 failed, 48 skipped** (skips as before: opt-in benchmarks and stress tests, symbolic links without
+  Developer Mode, optional codecs); unsigned MSIX `ArchiveX_0.1.0.0_x64_unsigned.msix` built and verified (capabilities within policy,
+  456 files, no forbidden content; no Axe.Windows, scan tool or pseudo resources inside); release artifacts verified. The same pipeline
+  had passed on `9d0b9bc` before the Alt+Left guard (2,096 / 2,048 / 0 / 48).
+- Test count: 1,964 → 2,096 (+132). Regression suites of Phases 9–17 (security, recovery, UI, search, media, worker, automation,
+  multi-storage, sync, plugins) are part of the run and passed.
+- Not installed, not signed: the MSIX was only built and verified.
+- Checks: branch diff contains no personal data, secrets, certificates, databases or packages; every relative link in README and
+  `docs/*.md` resolves; global Windows settings restored (high contrast off, text scale default, display 100 %, Narrator off).
+
 ### Known limitations / not done
 - 200 % display scaling not tested (display maximum 175 %, which was tested). MSIX upgrade of the language preference not run (file-level
   compatibility test and real-app start from an old file instead). Narrator pass covered the five core flows only; scan-mode and other
