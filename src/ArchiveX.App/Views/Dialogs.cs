@@ -121,13 +121,21 @@ internal static class Dialogs
         DefaultButton = ContentDialogButton.Primary,
     };
 
-    private static FrameworkElement ColorChoice(string? hex, string name)
+    /// <summary>
+    /// One color option. Phase 18: an explicit <see cref="RadioButton"/> carries the spoken name — RadioButtons wraps any other item in a
+    /// container of its own, which left the name on the inner ellipse and the radio buttons unnamed (Axe.Windows NameNotNull).
+    /// </summary>
+    private static RadioButton ColorChoice(string? hex, string name)
     {
-        FrameworkElement visual = hex is null
-            ? new TextBlock { Text = name }
-            : new Ellipse { Width = 18, Height = 18, Fill = new SolidColorBrush(HexColorToBrushConverter.Parse(hex)) };
-        visual.Tag = hex;
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(visual, name);
-        return visual;
+        var choice = new RadioButton
+        {
+            Tag = hex,
+            Content = hex is null
+                ? new TextBlock { Text = name }
+                : new Ellipse { Width = 18, Height = 18, Fill = new SolidColorBrush(HexColorToBrushConverter.Parse(hex)) },
+        };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(choice, name);
+        ToolTipService.SetToolTip(choice, name);
+        return choice;
     }
 }
