@@ -1878,3 +1878,9 @@ LocalizationResourceTests (Sync_Problem_* keys).
 upgrade fixtures · `d085b1f` colour radio names · `011392e` ItemsControl tab stops · `6a65775` distinct names · `2bab4f1` focus management,
 localized sync refusals · `44b61cf` conflict row names · `fb8c50f` announcement log line · `6c0960f` text-size layout · `9d0b9bc` docs · `58c6e8b` Alt+Left guard ·
 this record. Nothing pushed, merged, installed or published.
+
+### Push and CI
+Pushed (owner-approved) as `origin/phase-18-accessibility-localization` at `270eda2`. CI runs only on `main`/PR, so it was started with
+`gh workflow run build.yml --ref phase-18-accessibility-localization`: run 45067373296 **passed** (release script on the GitHub Windows
+runner: build, 2,096 tests, 2,051 passed, 0 failed, 45 skipped; unsigned MSIX built and verified; artifact checksums verified). Not
+merged into `main`; nothing installed, signed or published.

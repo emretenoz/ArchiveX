@@ -181,7 +181,7 @@ in [docs/PROGRESS.md](docs/PROGRESS.md).
 | 14 | Automation: rules (metadata only), dry runs, undo, import/scan triggers, scheduled scans, folder watching | implemented on branch `phase-14-automation-engine` done (merged into `main`, CI passed; built after Phase 15) |
 | 16 | Device sync and portability: portable metadata format, export/import with conflict review, opt-in LAN pairing and verified, resumable file transfers | partially complete (merged into `main`, CI passed; two-device LAN test outstanding) |
 | 17 | Plugins: versioned SDK, manifest and package validation, AppContainer plugin host, permissions, lifecycle, two extension points, two example plugins | done (merged into `main`, CI passed) |
-| 18 | Accessibility and localization: keyboard and focus, screen-reader names and announcements, high contrast, text and display scaling, reduced motion, en/tr review, pseudo-localization, upgrade-safe language preference | implemented on branch `phase-18-accessibility-localization` (local, not pushed); partially complete: 200 % display scaling verified only at 175 % (test display limit) |
+| 18 | Accessibility and localization: keyboard and focus, screen-reader names and announcements, high contrast, text and display scaling, reduced motion, en/tr review, pseudo-localization, upgrade-safe language preference | implemented on branch `phase-18-accessibility-localization` (pushed, CI passed; not merged); partially complete: 200 % display scaling verified only at 175 % (test display limit) |
 | 19–20 | Advanced file operations, power tools | planned |
 | Check #2 | Independent final audit and release readiness | planned |
 | 21 | Local AI features | planned, after Check #2 only |

@@ -789,7 +789,7 @@ In-process plugins are **not** described as sandboxed: interface boundaries are 
 ---
 
 ## Phase 18 — Accessibility and localization
-Status: `[~]` implemented, **partially complete** (2026-11-22, branch `phase-18-accessibility-localization` from `main` `6477eac`, local only — not pushed or merged). ADR-136 … ADR-141, `docs/ACCESSIBILITY.md`, `docs/LOCALIZATION.md`, ARCHITECTURE §18, SECURITY §20, PRIVACY §2h, PERFORMANCE §23. No schema change. Open: **200 % display scaling** — the test display (1920 × 1080) offers at most 175 %, which was tested; 200 % needs a higher-resolution display. Evidence: PROGRESS.md, Phase 18 entry.
+Status: `[~]` implemented, **partially complete** (2026-11-22, branch `phase-18-accessibility-localization` from `main` `6477eac`, pushed, CI run 45067373296 passed: 2,096 tests, 0 failed; not merged). ADR-136 … ADR-141, `docs/ACCESSIBILITY.md`, `docs/LOCALIZATION.md`, ARCHITECTURE §18, SECURITY §20, PRIVACY §2h, PERFORMANCE §23. No schema change. Open: **200 % display scaling** — the test display (1920 × 1080) offers at most 175 %, which was tested; 200 % needs a higher-resolution display. Evidence: PROGRESS.md, Phase 18 entry.
 
 **Objective.** Make ArchiveX accessible and practical for more users and languages.
 
