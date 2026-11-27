@@ -700,6 +700,12 @@ public sealed partial class LibraryPage : Page
         }
     }
 
+    private async void OnCopyToClick(object sender, RoutedEventArgs e) => await PlanTransferAsync(Domain.FileOperations.FileOperationKind.Copy);
+
+    private async void OnMoveToClick(object sender, RoutedEventArgs e) => await PlanTransferAsync(Domain.FileOperations.FileOperationKind.Move);
+
+    private async void OnCompareClick(object sender, RoutedEventArgs e) => await CompareAsync();
+
     private async Task CompareAsync()
     {
         if (ViewModel.SelectedItemIds is not [var first, var second])

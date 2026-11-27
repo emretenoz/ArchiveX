@@ -260,6 +260,10 @@ public sealed partial class LibraryViewModel : ObservableObject
     [ObservableProperty]
     public partial bool HasMultiSelection { get; set; }
 
+    /// <summary>Phase 19: exactly two items are selected (Compare is offered).</summary>
+    [ObservableProperty]
+    public partial bool IsPairSelected { get; set; }
+
     [ObservableProperty]
     public partial string SelectionText { get; set; } = string.Empty;
 
@@ -862,6 +866,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         HasSelection = _selectedIds.Length > 0;
         HasMultiSelection = _selectedIds.Length > 1;
         HasSingleSelection = _selectedIds.Length == 1;
+        IsPairSelected = _selectedIds.Length == 2;
         SelectionText = _l.Format("Library_SelectedCount", _selectedIds.Length.ToString("N0", CultureInfo.CurrentCulture));
         if (SelectedId is { } id)
         {
@@ -943,6 +948,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         HasSelection = false;
         HasSingleSelection = false;
         HasMultiSelection = false;
+        IsPairSelected = false;
         CanCopyToVault = false;
         Locations.Clear();
         SelectedTags.Clear();

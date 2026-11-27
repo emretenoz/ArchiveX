@@ -396,6 +396,10 @@
               <TextBlock Text="{x:Bind ViewModel.SelectionText, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" />
               <TextBlock x:Uid="Library_BulkHint" Style="{StaticResource MutedBodyStyle}" />
               <Button x:Uid="Library_BulkFavorite" HorizontalAlignment="Stretch" Click="OnBulkFavoriteClick" />
+              <Button x:Uid="Library_BulkCopyTo" HorizontalAlignment="Stretch" Click="OnCopyToClick" />
+              <Button x:Uid="Library_BulkMoveTo" HorizontalAlignment="Stretch" Click="OnMoveToClick" />
+              <Button x:Uid="Library_BulkCompare" HorizontalAlignment="Stretch" Click="OnCompareClick"
+                      Visibility="{x:Bind ViewModel.IsPairSelected, Mode=OneWay}" />
               <Button x:Uid="Library_BulkUnfavorite" HorizontalAlignment="Stretch" Click="OnBulkUnfavoriteClick" />
               <DropDownButton x:Uid="Library_AddTag" HorizontalAlignment="Stretch">
                 <DropDownButton.Flyout>
@@ -598,6 +602,10 @@
               <Button x:Uid="Library_CopyToVault" Click="OnCopyToVaultClick"
                       Visibility="{x:Bind ViewModel.CanCopyToVault, Mode=OneWay}"
                       IsEnabled="{x:Bind ViewModel.IsImporting, Mode=OneWay, Converter={StaticResource InverseBool}}" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button x:Uid="Library_CopyTo" Click="OnCopyToClick" />
+                <Button x:Uid="Library_MoveTo" Click="OnMoveToClick" />
+              </StackPanel>
             </StackPanel>
           </Grid>
         </Border>

@@ -2253,4 +2253,9 @@
   <data name="Duplicates_BackgroundOff" xml:space="preserve"><value>Arka planda yinelenen bulma kapalı.</value></data>
   <data name="Activity_fileop_finished" xml:space="preserve"><value>{0} bitti: {1} dosyadan {2} tamamlandı, {3} atlandı, {4} başarısız, {5} kopyalandı ve aslı korundu, {6} inceleme gerektiriyor, {7} yapılmadı.</value></data>
   <data name="Activity_fileop_rolledback" xml:space="preserve"><value>{0} geri alındı: {1} dosyadan {2} zaten tamamlanmıştı, {3} atlandı, {4} başarısız, {5} kopyalandı ve aslı korundu, {6} inceleme gerektiriyor, {7} geri alındı veya başlamadı.</value></data>
+  <data name="Library_CopyTo.Content" xml:space="preserve"><value>Klasöre kopyala…</value></data>
+  <data name="Library_MoveTo.Content" xml:space="preserve"><value>Klasöre taşı…</value></data>
+  <data name="Library_BulkCopyTo.Content" xml:space="preserve"><value>Seçili dosyaları bir klasöre kopyala…</value></data>
+  <data name="Library_BulkMoveTo.Content" xml:space="preserve"><value>Seçili dosyaları bir klasöre taşı…</value></data>
+  <data name="Library_BulkCompare.Content" xml:space="preserve"><value>Seçili iki öğeyi karşılaştır</value></data>
 </root>

@@ -2253,4 +2253,9 @@
   <data name="Duplicates_BackgroundOff" xml:space="preserve"><value>Background duplicate finding is off.</value></data>
   <data name="Activity_fileop_finished" xml:space="preserve"><value>{0} finished: {2} of {1} files done, {3} skipped, {4} failed, {5} copied with the original kept, {6} need review, {7} not done.</value></data>
   <data name="Activity_fileop_rolledback" xml:space="preserve"><value>{0} rolled back: of {1} files, {2} were already done, {3} skipped, {4} failed, {5} copied with the original kept, {6} need review, {7} undone or not started.</value></data>
+  <data name="Library_CopyTo.Content" xml:space="preserve"><value>Copy to folder…</value></data>
+  <data name="Library_MoveTo.Content" xml:space="preserve"><value>Move to folder…</value></data>
+  <data name="Library_BulkCopyTo.Content" xml:space="preserve"><value>Copy the selected files to a folder…</value></data>
+  <data name="Library_BulkMoveTo.Content" xml:space="preserve"><value>Move the selected files to a folder…</value></data>
+  <data name="Library_BulkCompare.Content" xml:space="preserve"><value>Compare the two selected items</value></data>
 </root>

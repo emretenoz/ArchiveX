@@ -72,6 +72,9 @@ internal static class Program
             case "fileop":
                 await FileOperationAsync(paths, args[2], args[3]);
                 return 0;
+            case "fileops-walk":
+                await FileOpsWalkAsync(paths, args[2], args[3]);
+                return 0;
             case "seed-walk":
                 await SeedWalkAsync(paths, args[2]);
                 return 0;
@@ -309,6 +312,138 @@ internal static class Program
         var job = await service.ApproveAsync(plan.Id);
         await scheduler.WaitForSettledAsync(job);
         Say("ALL-DONE");
+    }
+
+    /// <summary>
+    /// Phase 19 real-app walk. <c>fileops-walk &lt;data root&gt; &lt;step&gt; &lt;work folder&gt;</c>, synthetic files only, under the test root:
+    /// <c>seed</c> registers work\A and work\B, writes synthetic files (Turkish names, a duplicate pair, a 1 GiB file), scans, hashes the
+    /// duplicates, sets English, then starts a same-volume move job and announces KILL-ME at its prepared step (the walk kills the
+    /// process, so the app finds an interrupted operation); <c>lang-en</c> / <c>lang-tr</c> set the UI language; <c>verify</c> prints the
+    /// integrity facts of the library and the work folder after the walk.
+    /// </summary>
+    private static async Task FileOpsWalkAsync(AppPaths paths, string step, string work)
+    {
+        var testRoot = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "ArchiveX.Tests"));
+        if (!Path.GetFullPath(work).StartsWith(testRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException("refusing a work folder outside " + testRoot);
+        }
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddArchiveXInfrastructure(paths).AddArchiveXApplication().AddArchiveXStorage().AddArchiveXIndexing();
+        var hang = new ArchiveX.Storage.FileOperations.FileOperationHooks
+        {
+            At = (_, _, p) =>
+            {
+                Say("AT " + p);
+                if (p == "prepared")
+                {
+                    Hang("KILL-ME");
+                }
+            },
+        };
+        services.Replace(ServiceDescriptor.Singleton(sp => new ArchiveX.Storage.FileOperations.FileOperationExecutor(
+            sp.GetRequiredService<ArchiveX.Application.FileOperations.IFileOperationStore>(), sp.GetRequiredService<ArchiveX.Application.FileOperations.IFileOperationFileSystem>(),
+            sp.GetRequiredService<IContentHasher>(), sp.GetRequiredService<ArchiveX.Application.FileOperations.FileOperationOptions>(),
+            NullLogger<ArchiveX.Storage.FileOperations.FileOperationExecutor>.Instance, hang)));
+        await using var provider = services.BuildServiceProvider();
+        var database = provider.GetRequiredService<ILibraryDatabase>();
+        await database.InitializeAsync();
+        var settings = provider.GetRequiredService<ArchiveX.Application.Settings.ISettingsService>();
+        switch (step)
+        {
+            case "lang-en":
+            case "lang-tr":
+            {
+                await settings.UpdateAsync(current => current with { Language = step == "lang-tr" ? ArchiveX.Application.Settings.LanguagePreference.Turkish : ArchiveX.Application.Settings.LanguagePreference.English });
+                Say("LANGUAGE " + step);
+                return;
+            }
+
+            case "verify":
+            {
+                using var c = provider.GetRequiredService<SqliteConnectionFactory>().Open();
+                string Q(string sql)
+                {
+                    using var cmd = c.CreateCommand();
+                    cmd.CommandText = sql;
+                    using var r = cmd.ExecuteReader();
+                    var rows = new List<string>();
+                    while (r.Read())
+                    {
+                        rows.Add(string.Join("|", Enumerable.Range(0, r.FieldCount).Select(i => r.IsDBNull(i) ? "null" : Convert.ToString(r.GetValue(i), CultureInfo.InvariantCulture))));
+                    }
+
+                    return string.Join("; ", rows);
+                }
+
+                Say("INTEGRITY " + Q("PRAGMA integrity_check"));
+                Say("FOREIGN-KEYS " + (Q("SELECT count(*) FROM pragma_foreign_key_check")));
+                Say("FTS " + Q("INSERT INTO ItemSearch(ItemSearch, rank) VALUES ('integrity-check', 1); SELECT 'ok'"));
+                Say("ITEMS " + Q("SELECT count(*), sum(trashed_utc IS NOT NULL) FROM LibraryItems"));
+                Say("LOCATIONS " + Q("SELECT kind, availability, count(*) FROM FileLocations GROUP BY kind, availability"));
+                Say("UNINDEXED " + Q("SELECT count(*) FROM LibraryItems i WHERE NOT EXISTS (SELECT 1 FROM IndexDocuments d WHERE d.item_id = i.id)"));
+                Say("OPERATIONS " + Q("SELECT kind, state, item_count, rollback_requested FROM FileOperations ORDER BY created_utc"));
+                Say("ROWS " + Q("SELECT o.kind, i.action, i.step, i.outcome, i.issue, count(*) FROM FileOperationItems i JOIN FileOperations o ON o.id = i.operation_id GROUP BY 1, 2, 3, 4, 5"));
+                Say("JOBS " + Q("SELECT job_type, state, count(*) FROM BackgroundJobs WHERE kind = 15 GROUP BY 1, 2"));
+                Say("STAGING " + Directory.EnumerateFiles(work, ".axop-*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 }).Count());
+                foreach (var file in Directory.EnumerateFiles(work, "*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 }).Order(StringComparer.Ordinal))
+                {
+                    var info = new FileInfo(file);
+                    var hash = info.Length > 64 * 1024 * 1024 ? "large" : Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(file)))[..16];
+                    Say("FILE " + Path.GetRelativePath(work, file) + " " + info.Length.ToString(CultureInfo.InvariantCulture) + " " + hash);
+                }
+
+                return;
+            }
+        }
+
+        // seed
+        var a = Directory.CreateDirectory(Path.Combine(work, "A")).FullName;
+        var b = Directory.CreateDirectory(Path.Combine(work, "B")).FullName;
+        Directory.CreateDirectory(Path.Combine(work, "Dışa aktarım"));
+        void Write(string name, int size, int seed)
+        {
+            var data = new byte[size];
+            new Random(seed).NextBytes(data);
+            File.WriteAllBytes(Path.Combine(a, name), data);
+        }
+
+        Write("rapor 2026.pdf", 20_000, 1);
+        Write("çiçek.jpg", 30_000, 2);
+        Write("ağaç.png", 40_000, 3);
+        Write("uzun ad İstanbul Ğğ Şş.txt", 500, 4);
+        File.WriteAllText(Path.Combine(a, "ArchiveX-walk-kopya-1.txt"), "Phase 19 walk: synthetic duplicate content, safe to delete.");
+        File.WriteAllText(Path.Combine(a, "ArchiveX-walk-kopya-2.txt"), "Phase 19 walk: synthetic duplicate content, safe to delete.");
+        await using (var big = File.Create(Path.Combine(a, "büyük arşiv.bin")))
+        {
+            var block = new byte[8 * 1024 * 1024];
+            new Random(9).NextBytes(block);
+            for (var i = 0; i < 128; i++)
+            {
+                await big.WriteAsync(block);
+            }
+        }
+
+        await settings.UpdateAsync(current => current with { Language = ArchiveX.Application.Settings.LanguagePreference.English });
+        var sources = provider.GetRequiredService<ArchiveX.Application.Sources.ISourceService>();
+        var sourceA = await sources.RegisterAsync(a, "A");
+        await sources.RegisterAsync(b, "B");
+        await provider.GetRequiredService<ArchiveX.Application.Sources.IFolderScanner>().ScanAsync(sourceA.Id, null);
+        var scheduler = provider.GetRequiredService<ArchiveX.Application.Jobs.JobScheduler>();
+        await scheduler.StartAsync();
+        var analysis = await scheduler.EnqueueAsync(ArchiveX.Application.Jobs.JobRequests.AnalyzeDuplicates());
+        await scheduler.WaitForSettledAsync(analysis.Job.Id);
+        Say("SEEDED");
+        var item = await provider.GetRequiredService<ILibraryCatalog>().FindByPathAsync(Path.Combine(a, "ağaç.png")) ?? throw new InvalidOperationException("not scanned");
+        var service = provider.GetRequiredService<ArchiveX.Application.FileOperations.IFileOperationService>();
+        var plan = await service.PlanAsync(new ArchiveX.Application.FileOperations.FileOperationRequest(ArchiveX.Domain.FileOperations.FileOperationKind.Move,
+            [new ArchiveX.Application.FileOperations.OperationTarget(item.Id)]) { Destination = b });
+        Say("PLAN " + plan.Id.ToString("D") + " " + plan.Items[0].Action);
+        var job = await service.ApproveAsync(plan.Id);
+        await scheduler.WaitForSettledAsync(job);
+        Say("NOT-KILLED");
     }
 
     /// <summary>The real Windows primitives, except that "recycling" moves the file into a folder of the test directory.</summary>
