@@ -57,7 +57,8 @@ jobs:
           name: archivex-msix-unsigned-${{ github.sha }}
           path: artifacts/ci/
           if-no-files-found: error
-          retention-days: 14
+          # Each package is about 63 MB; 14 days filled the Actions storage quota (run 46052986820).
+          retention-days: 3
 
   verify:
     name: Verify uploaded artifacts
