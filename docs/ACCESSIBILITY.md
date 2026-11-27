@@ -212,3 +212,12 @@ UI tree. Untrusted names keep the Phase 9 treatment (`UntrustedText.ForDisplay`:
 also inside composed accessible names. Announcement texts are never logged. Keyboard and screen-reader paths go through the same
 confirmations as the mouse (consequential dialogs default to Cancel; plugin install shows permissions and enables nothing; sync imports
 need a decision per conflict; picker paths are only what the user typed).
+
+## 10. Phase 19 additions (file operations)
+
+New: Operations page, preview and comparison dialogs, Duplicates check boxes and clean-up button, background switch. Every control has a
+localized accessible name (`XamlAccessibilityTests` pass for the new page); list rows in the dialogs are focusable items whose name is the
+whole row ("photo.jpg, Copy and verify, D:\Archive\photo.jpg"); each copy's check box is named with its path ("Mark for the Recycle Bin:
+…"); headings are marked (level 1 page title, level 2 counts and details). Cancel is the default button of every consequential dialog.
+Announcements: plan summary when a preview opens, "started" on approval, the result when an operation finishes (Important when it did not
+fully succeed), resume/roll back/pause/cancel. Progress updates are not announced. The 200 % display-scaling item of Phase 18 stays open.

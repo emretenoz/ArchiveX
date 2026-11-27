@@ -8,6 +8,7 @@ namespace ArchiveX.Integration.Tests.FileOperations;
 /// plugin host, automation rules and device sync gain no file-system privilege from Phase 19, and the Windows primitives offer no
 /// overwrite, recursive delete or permanent delete of a file ArchiveX did not create.
 /// </summary>
+[Collection(FileOperationTestGroup.Name)]
 public class FileOperationBoundaryTests
 {
     private static readonly string[] Tokens =

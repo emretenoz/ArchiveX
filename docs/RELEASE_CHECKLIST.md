@@ -32,6 +32,8 @@ Tick items in the release PR or tracking issue, not in this file.
       upgrade → verify, `docs/PROGRESS.md` Phase 7 shows the commands).
 - [ ] Package downgrade refused; uninstall keeps the library (hash comparison); reinstall reopens it.
 - [ ] English and Turkish UI, light and dark theme.
+- [ ] File operations (Phase 19) on synthetic files: copy, same-volume move, cross-volume move to a real second drive or USB disk,
+      duplicate clean-up to the Recycle Bin, a cancelled and a resumed operation, a roll-back; verify the files by hash afterwards.
 
 ## Publish (requires explicit approval; nothing in the repository does this automatically)
 - [ ] Tag `v<version>` on the release commit (after approval).

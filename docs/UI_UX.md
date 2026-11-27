@@ -244,3 +244,18 @@ up a different window's item), so those attempts were stopped. The planner and t
   with destination, cancel mid-transfer of a 2 GiB file, resume, SHA-256 equal, revoke, LAN off (no socket), Turkish UI. Found and
   fixed: clipped long Turkish category labels (wrap grid → vertical list), label save depending on focus, a missing space in Turkish
   labels, review counts, history not refreshed after a cancelled send.
+
+## 15. File operations (Phase 19)
+
+- **Library context menu**: *Copy to folder…*, *Move to folder…* (folder picker → preview → approve) and *Compare the two items* (two
+  selected). The preview dialog states consequences first ("originals are only read", "original to the Windows Recycle Bin", "nothing is
+  ever overwritten or deleted permanently", "a finished operation cannot be undone"), then counts ("12 selected: 10 will run, 2 skipped")
+  and the first 300 rows (skipped rows first, each with its reason). Cancel is the default button. Conflicts offer *Keep both (rename)*;
+  Replace is never offered.
+- **Duplicates page**: a *Recycle Bin* check box on each available referenced copy, *Clean up…* per group (preview → approve), and the
+  *Find duplicates in the background* switch (off by default).
+- **Operations page** (sidebar, after Background tasks): every operation with its state ("Completed" only when every file succeeded;
+  otherwise "Finished with problems" and full counts), progress while running, *Pause*, *Cancel* (confirmed), *Resume* and *Roll back*
+  (confirmed, with what it will and will not undo), and the per-file results of the selected operation (problems first).
+- Words kept apart: *Remove from ArchiveX* / *Trash* (catalog only) versus *Recycle Bin* (Windows, files) versus *Roll back* (unfinished
+  operations only).

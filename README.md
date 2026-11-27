@@ -182,7 +182,8 @@ in [docs/PROGRESS.md](docs/PROGRESS.md).
 | 16 | Device sync and portability: portable metadata format, export/import with conflict review, opt-in LAN pairing and verified, resumable file transfers | partially complete (merged into `main`, CI passed; two-device LAN test outstanding) |
 | 17 | Plugins: versioned SDK, manifest and package validation, AppContainer plugin host, permissions, lifecycle, two extension points, two example plugins | done (merged into `main`, CI passed) |
 | 18 | Accessibility and localization: keyboard and focus, screen-reader names and announcements, high contrast, text and display scaling, reduced motion, en/tr review, pseudo-localization, upgrade-safe language preference | partially complete (merged into `main`, CI passed): 200 % display scaling verified only at 175 % (test display limit) |
-| 19–20 | Advanced file operations, power tools | planned |
+| 19 | Advanced file operations: planned and previewed copy, move (rename or copy → SHA-256 verify → Recycle Bin) and duplicate clean-up, per-file journal with resume and roll-back, comparison, background hashing | partially complete (branch, not merged): manual check with removable storage outstanding |
+| 20 | Power tools | planned |
 | Check #2 | Independent final audit and release readiness | planned |
 | 21 | Local AI features | planned, after Check #2 only |
 
@@ -235,6 +236,7 @@ Layer rules are enforced by tests. Details: [docs/ARCHITECTURE.md](docs/ARCHITEC
 | Security | [docs/SECURITY.md](docs/SECURITY.md) |
 | Privacy | [docs/PRIVACY.md](docs/PRIVACY.md) |
 | Backup and recovery | [docs/BACKUP_RECOVERY.md](docs/BACKUP_RECOVERY.md) |
+| File operations (copy, move, clean-up; guarantees and limits) | [docs/FILE_OPERATIONS.md](docs/FILE_OPERATIONS.md) |
 | Build, packaging, installation, release | [docs/BUILD.md](docs/BUILD.md), [docs/PACKAGING.md](docs/PACKAGING.md), [docs/INSTALLATION.md](docs/INSTALLATION.md), [docs/RELEASE.md](docs/RELEASE.md), [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) |
 | Dependencies and licences of third-party packages | [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md) |
 | Coding standards | [docs/CODING_STANDARDS.md](docs/CODING_STANDARDS.md) |
@@ -242,7 +244,7 @@ Layer rules are enforced by tests. Details: [docs/ARCHITECTURE.md](docs/ARCHITEC
 
 ## Known limitations
 - **Preview status**: no signed public release, no updater; Windows 10 and clean-VM installs are not yet tested; the package
-  version has not been raised since the catalog schema moved to 5, 6, 7, 8, 9, 10 and 11 (must happen before any distribution).
+  version has not been raised since the catalog schema moved to 5, 6, 7, 8, 9, 10, 11 and 12 (must happen before any distribution).
 - **Optional codecs**: WebP, HEIF/HEIC, AVIF, HEVC and others depend on Microsoft Store extensions being installed.
 - **Content extraction** covers plain-text formats only (no PDF/Office text, no OCR).
 - **Decoder isolation**: the helper process can still read files your account can read (no AppContainer); playback runs
@@ -258,6 +260,9 @@ Layer rules are enforced by tests. Details: [docs/ARCHITECTURE.md](docs/ARCHITEC
   search, automation or media plugins yet; plugin labels are shown on the Plugins page, not yet in the item details or in search; the
   AppContainer host has not yet been exercised inside an installed MSIX; CPU time of a plugin is bounded only by per-call deadlines.
 - Backups cover the catalog only, not file contents.
+- **File operations**: no rename and no undo of finished operations (Phase 20); never Replace; the Recycle Bin is used only on local
+  fixed drives (elsewhere a moved file's original is kept); cross-volume moves were verified through the loopback share and on one
+  volume, not with a real USB disk or second physical drive. Details: [docs/FILE_OPERATIONS.md](docs/FILE_OPERATIONS.md).
 - **Accessibility and languages**: English and Turkish only; no right-to-left language (assessed, ADR-141). Keyboard, screen-reader
   (Narrator, five core flows), high-contrast and 200 % text checks were done on one machine; 200 % *display* scaling was not available
   there (checked at 175 %). Error texts of some internal checks are still English in the Turkish UI. No accessibility certification is

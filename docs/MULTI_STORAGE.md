@@ -190,3 +190,14 @@ available (it then completed with errors instead of reporting the folder missing
   reason. A received file inside a registered folder is recorded as a copy in that folder (the next scan sees it as known).
 * Volume and folder identities (Phase 15), device identity (ADR-119), LAN key pins (ADR-125) and catalog record ids are different
   identities and are never mixed.
+
+## 13. File operations across storage (Phase 19, added 2026-11-28)
+
+Copy and move read and write only sources whose state is Available (identity verified by Phase 15). A source that is Offline,
+Unreachable or IdentityMismatch makes its rows fail as "drive not connected (offline, not deleted)"; a drive that disappears during
+execution is detected by its unreachable root (tested with a real `subst` letter removed mid-plan). A drive letter later reused by
+another device cannot be used: the identity check marks it IdentityMismatch first. Same-volume detection uses the volume serial and the
+volume path, so a `subst` drive, a mapped drive or the loopback share of the same disk is treated as another volume (copy and verify, the
+safe direction). The Recycle Bin is used only on local fixed drives; on removable and network drives a moved file's original is kept.
+Read-only volumes are refused as destinations. Not verified with real hardware in Phase 19: a real USB disk or a second physical volume
+(the open items of §10 stay open).

@@ -14,6 +14,7 @@ namespace ArchiveX.Integration.Tests.FileOperations;
 /// verified destination exists — never neither; Resume completes the move, Roll back restores the state before it where that is safe.
 /// Process-kill evidence only: power loss also loses the drive's write cache (docs/FILE_OPERATIONS.md §9).
 /// </summary>
+[Collection(FileOperationTestGroup.Name)]
 public class FileOperationProcessKillTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

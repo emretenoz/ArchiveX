@@ -11,6 +11,7 @@ namespace ArchiveX.Integration.Tests.FileOperations;
 /// Phase 19 (ADR-143 … ADR-148): copy, move and Recycle Bin clean-up on real files in an isolated test directory, through the real
 /// planner, store, executor and Windows primitives. Only the Recycle Bin itself is simulated (a folder of the test directory).
 /// </summary>
+[Collection(FileOperationTestGroup.Name)]
 public class FileOperationTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

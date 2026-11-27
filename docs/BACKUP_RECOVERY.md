@@ -251,3 +251,11 @@ disk-full test.
 * **Export**: a failed or cancelled export leaves no file (temporary file next to the destination, removed; the destination is replaced
   only after a successful read-back).
 * A copy of the data folder on another PC needs a new device identity there before it can sync (DEVICE_SYNC.md §1).
+
+## 15. File operations and recovery (Phase 19)
+
+An interrupted file operation is recovered from its own journal (FILE_OPERATIONS §9), not from a backup: Resume or Roll back on the
+Operations page. Catalog backups include the journal tables. Restoring a backup taken **before** a move puts the catalog back at the old
+paths while the files stay where the move put them; the next scan of both folders then reports the old paths Missing and catalogues the
+new paths as new items (their tags and collections are not carried over). Restore therefore warns nothing new here, but this is why
+ArchiveX does not offer "undo by restore". Files sent to the Recycle Bin by a move or clean-up are restored from the Windows Recycle Bin.

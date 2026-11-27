@@ -1,6 +1,6 @@
 # ArchiveX Architecture
 
-Status: living document. Last updated: 2026-11-22 (Phase 17: §1, §2, §4, §6 schema 11, §17 plugins; Phase 14: §15 automation engine, §6 schema 9, §11.1 and §11.9; Phase 15: §5.5 multi-storage, schema 8).
+Status: living document. Last updated: 2026-11-28 (Phase 19: §19 file operations, §6 schema 12, §11.1 and §11.9; Phase 17: §1, §2, §4, §6 schema 11, §17 plugins; Phase 14: §15 automation engine, §6 schema 9, §11.1 and §11.9; Phase 15: §5.5 multi-storage, schema 8).
 
 ArchiveX is a local-first digital asset management and archival application for Windows.
 It manages two kinds of content in one library:
@@ -223,7 +223,7 @@ FolderScanner (Indexing): identity check → (path rewrite) → walk (DirectoryL
 File: `<root>\library\archivex.db`. Every connection sets `foreign_keys=ON`, `busy_timeout=5000`,
 `synchronous=FULL` (durability over speed). WAL journal mode is persistent and enabled by the migration runner.
 
-**Schema (migrations 0001–0011, `STRICT` tables; 0010 adds the Phase 16 sync tables, ADR-121; 0011 adds `PluginLabelRuns` and `PluginLabels` (plugin-produced labels, one current run per plugin, cascade on item deletion), ADR-135; 0005 only adds `IX_LibraryItems_Presence`, ADR-064; 0006 adds `ItemNameTrigram` and `IX_FileLocations_SourceItem`, ADR-087/090; 0007 adds `MediaInfo` (Phase 13); 0008 adds the source storage columns and `IX_FileLocations_SourceAvailability`, ADR-107/108; 0009 adds the five `Automation*` tables, ADR-112…118):**
+**Schema (migrations 0001–0012, `STRICT` tables; 0012 adds `FileOperations` and `FileOperationItems` (Phase 19 plans and per-file journals, no foreign keys to items or sources), ADR-143/146; 0010 adds the Phase 16 sync tables, ADR-121; 0011 adds `PluginLabelRuns` and `PluginLabels` (plugin-produced labels, one current run per plugin, cascade on item deletion), ADR-135; 0005 only adds `IX_LibraryItems_Presence`, ADR-064; 0006 adds `ItemNameTrigram` and `IX_FileLocations_SourceItem`, ADR-087/090; 0007 adds `MediaInfo` (Phase 13); 0008 adds the source storage columns and `IX_FileLocations_SourceAvailability`, ADR-107/108; 0009 adds the five `Automation*` tables, ADR-112…118):**
 
 | Table | Purpose |
 |---|---|
@@ -237,6 +237,7 @@ File: `<root>\library\archivex.db`. Every connection sets `foreign_keys=ON`, `bu
 | `IndexDocuments`, `ItemSearch`, `ItemNameTrigram` | `doc_id` ↔ item map, the FTS5 table (`unicode61 remove_diacritics 2`, prefix 2/3) and (schema 6) the FTS5 trigram table over `sort_name` used as the "name contains" pre-filter once `Settings[search.trigram.state] = ready`. |
 | `ImportJobs`, `BackgroundJobs`, `JobErrors`, `IntegrityChecks`, `ActivityLog`, `Settings` | Per-file import journal (linked to its batch job), persistent jobs and their structured errors, integrity runs, activity history (category/result/job), library-scoped settings. Migration 0004 also adds `ManagedBlobs.verify_*` and `FileLocations.content_hash` + the size/time it was computed for. |
 | `AutomationRules`, `AutomationRuns`, `AutomationChanges`, `AutomationConflicts`, `AutomationSchedules` | Phase 14 (schema 9): rules (versioned definition, disabled by default), run records (frozen rules, cursor, counts; trigger key unique), the change journal and conflicts (no foreign keys to items or targets), scheduled scans. Counts and ids only, no paths (ADR-112…118). |
+| `FileOperations`, `FileOperationItems` | Phase 19 (schema 12): approved copy/move/Recycle Bin plans and one journal row per file (action, facts the planner saw, durable step, outcome, issue); rows cascade with their operation only (ADR-143, ADR-146). |
 | `schema_migrations` | Applied migrations with SHA-256 checksums. |
 
 Conventions: ids are UUID text, times are Unix milliseconds (UTC), enums store pinned numeric values.
@@ -596,6 +597,7 @@ Imports resume only when the user says so (Recovery page): the source drive may 
 | SourceRemoval (Phase 15) | CPU | yes | automatic | `source:{id}` | items of a removed folder without other copies → Trash, 1,000 per transaction (ADR-111) |
 | AutomationRun (Phase 14) | CPU | yes | automatic | `automation` | dry run or real run of rules, 500 items per transaction, cursor moved with each batch (ADR-114, ADR-117) |
 | AutomationRevert (Phase 14) | CPU | yes | automatic | `automation` | undo of a real run, 500 journal rows per transaction, never overwrites newer values (ADR-115) |
+| FileOperation (Phase 19) | Disk | yes (between rows) | user decision | `file-operations` + `source:{id}` of every folder it touches | approved copy/move/Recycle Bin plan; one attempt; per-row journal steps; group commits of ≤ 64 rows (ADR-143 … ADR-146) |
 
 Thumbnail generation stays on demand (the cache is disposable and generations are already deduplicated and cancellable);
 text/metadata extraction into `content.text` has no extractor yet. Neither is a durable job.
@@ -713,6 +715,7 @@ kills (or fails) at that point: in-process (I) or real process kill (P).
 | **Rule run batch** (Phase 14) | one transaction: metadata changes (or planned rows) + journal rows + conflicts + counts + run cursor | the run resumes after the last committed batch; a batch is never applied twice | P + I `AutomationRecoveryTests` (after a batch, before a commit, after the last batch; injected failure inside a batch) |
 | **Undo batch** (Phase 14) | one transaction: restored values + journal row states + counts | the undo resumes with the rows still marked applied | P + I `AutomationRecoveryTests` |
 | **Triggered run** (Phase 14) | run row keyed by the completed job (unique) → job queued | a run without a job is queued at start; a missed event is caught up (24 h) | I `AutomationRecoveryTests`, `AutomationTriggerTests` |
+| **File operation row** (Phase 19) | Pending → staging copy flushed + re-read → `Prepared` (hash, staging id) → rename → (`Committed`) → (Recycle Bin, `SourceRemoved`) → one transaction: catalog change + `Done` | resume re-verifies and continues; roll-back removes only ArchiveX's own verified copy or renames back; never neither (FILE_OPERATIONS §9) | P `FileOperationProcessKillTests` (copying, prepared, committed, source-removed × resume/roll back), I `FileOperationRecoveryTests` |
 | **Job state** | each transition is one conditional `UPDATE` | `Running` → Interrupted at start, re-queued per kind | Phase 6 job tests |
 | **Migration** | backup (staged, manifest) → each migration + bookkeeping in one transaction | rolled back by SQLite; re-run at the next start | `MigrationRunnerTests`, `UpgradeSafetyTests` |
 | **Catalog backup** | 1. `*.db.partial` pages copied → 2. journal mode → 3. flush → 4. validation | only a partial: never listed, removed by the next backup | P `ProcessKillTests` (backup), I cancel / disk full |
@@ -928,3 +931,32 @@ Theme.xaml: implicit ItemsControl style (no tab stop); ThemeService: caption but
 - Tooling outside the product: `tools/ArchiveX.AccessibilityScan` (Axe.Windows rules; `pseudo` command), not in `ArchiveX.sln`, never
   packaged; `scripts/accessibility/Invoke-ArchiveXAccessibilityScan.ps1`.
 - No schema change, no catalog query change, no change to confirmations, permission prompts or file-safety rules.
+
+## 19. File operations (Phase 19, details: `docs/FILE_OPERATIONS.md`, ADR-143 … ADR-148)
+
+```
+Library / Duplicates page ──▶ FileOperationLauncher (Presentation) ──▶ IFileOperationService
+                                                                         │ PlanAsync: FileOperationPlanner (Application) — catalog + disk probes,
+                                                                         │            one row per file with action or issue; nothing changes
+                                                                         ▼
+                                               IFileOperationStore = SqliteFileOperationStore (Infrastructure): Planned rows (schema 12)
+preview dialog (FileOperationDialogs) ◀── stored rows                    │ ApproveAsync: Approved + FileOperation job
+                                                                         ▼
+JobScheduler ──▶ FileOperationJobHandler ──▶ FileOperationExecutor (Storage) ──▶ IFileOperationFileSystem = WindowsFileOperationFileSystem
+                 locks: file-operations,     rows in order, group commits,       handle-based probe/open/rename/delete-own, staging,
+                 source:{id} of each folder   re-checks, steps, roll-back          Recycle Bin (SHFileOperation, STA thread)
+Operations page ◀── FileOperationsViewModel (list, counts, per-file results, Resume / Roll back / Pause / Cancel)
+```
+
+- **Operations** (ADR-144): Copy (referenced or vault files; a copy inside a registered folder is a further location of the same item),
+  Move (referenced files into a registered folder; location keeps its id), Recycle Bin clean-up of marked duplicate copies (both re-hashed,
+  last copy never), Compare (read-only, SHA-256 of both files). No rename, no undo of finished operations, no Replace, no permanent delete.
+- **Commit** (ADR-145): staging `.axop-<op>-<row>.tmp` in the destination folder, SHA-256 while streaming + flush + independent re-read,
+  rename without replace; same volume = one identity-checked rename; cross volume = copy, verify, commit, re-check, Recycle Bin (local fixed
+  drives only; otherwise the original is kept). Write time and Mark-of-the-Web zone travel with the content.
+- **Recovery** (ADR-146): per-row durable steps; resume re-verifies; roll-back removes only ArchiveX's own verified copies and renames back;
+  rows whose original is in the Recycle Bin finish forward; disagreements are Blocked for review.
+- **Boundaries** (ADR-147, ADR-148): destination links refused, source links skipped, placeholders not recalled; plugins, automation and
+  sync cannot reach these types (architecture test); the planner and service are registered with the Storage layer only.
+- **Background hashing** (carried over from Phase 6): `IBackgroundHashingSettings` (library setting `integrity.background_hashing`, off by
+  default); `MaintenancePlanner` queues the read-only duplicate analysis at maintenance priority at most daily when it is on.

@@ -15,6 +15,7 @@ namespace ArchiveX.Integration.Tests.FileOperations;
 /// Phase 19: duplicate clean-up through the Recycle Bin, preview-equals-result on synthetic batches of 10,000 files, execution as a
 /// durable job (locks against scans, pause/resume, user-decision recovery) and a real cross-device move over the loopback share.
 /// </summary>
+[Collection(FileOperationTestGroup.Name)]
 public class FileOperationBatchTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -125,7 +126,10 @@ public class FileOperationBatchTests
     /// <summary>Shared by the two 10,000-file classes below (separate classes so xUnit runs them in parallel).</summary>
     internal static async Task PreviewEqualsResultAsync(FileOperationKind kind, ConflictPolicy policy)
     {
-        const int Count = 10_000;
+        // The acceptance size is 10,000 (ARCHIVEX_STRESS=1, recorded in PROGRESS for Phase 19). The default suite runs the identical
+        // check on 1,000 files: at 10,000 the two runs saturate the disk for about two minutes and make unrelated timing tests in the
+        // parallel assemblies (PDF preview latency) fail.
+        var Count = Performance.Bench.Stress ? 10_000 : 1_000;
         var setupClock = Stopwatch.StartNew();
         using var s = await FileOperationSetup.CreateAsync();
         var sources = new List<string>(Count);
@@ -133,7 +137,7 @@ public class FileOperationBatchTests
         for (var i = 0; i < Count; i++)
         {
             // 40 folders; every 25th name repeats across folders (a conflict inside the batch); every 50th exists at the destination.
-            var name = i % 25 == 0 ? $"ortak-{i / 1000}.txt" : $"dosya-{i:D5}-ğüş.txt";
+            var name = i % 25 == 0 ? $"ortak-{i / 200}.txt" : $"dosya-{i:D5}-ğüş.txt";
             var path = Path.Combine(s.A, $"klasör-{i % 40:D2}", name);
             if (File.Exists(path))
             {
@@ -266,19 +270,21 @@ public class FileOperationBatchTests
     }
 }
 
-/// <summary>Acceptance: the preview matches the executed result for a synthetic batch of 10,000 files (copy, Keep both).</summary>
+/// <summary>Acceptance: the preview matches the executed result for a synthetic batch of 10,000 files (copy, Keep both; 1,000 by default, 10,000 with ARCHIVEX_STRESS=1).</summary>
+[Collection(FileOperationTestGroup.Name)]
 public class PreviewEqualsResultCopyTests
 {
     [Fact]
-    public Task The_preview_matches_the_executed_result_for_10000_synthetic_copies() =>
+    public Task The_preview_matches_the_executed_result_for_synthetic_copy_batches() =>
         FileOperationBatchTests.PreviewEqualsResultAsync(FileOperationKind.Copy, ConflictPolicy.KeepBoth);
 }
 
-/// <summary>Acceptance: the preview matches the executed result for a synthetic batch of 10,000 files (same-volume move, Skip).</summary>
+/// <summary>Acceptance: the preview matches the executed result for a synthetic batch of 10,000 files (same-volume move, Skip; 1,000 by default, 10,000 with ARCHIVEX_STRESS=1).</summary>
+[Collection(FileOperationTestGroup.Name)]
 public class PreviewEqualsResultMoveTests
 {
     [Fact]
-    public Task The_preview_matches_the_executed_result_for_10000_synthetic_moves() =>
+    public Task The_preview_matches_the_executed_result_for_synthetic_move_batches() =>
         FileOperationBatchTests.PreviewEqualsResultAsync(FileOperationKind.Move, ConflictPolicy.Skip);
 }
 

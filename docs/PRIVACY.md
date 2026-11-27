@@ -173,3 +173,10 @@ Details and residual risks: [PLUGIN_SECURITY.md](PLUGIN_SECURITY.md).
 - The display language is stored in `settings.json` as before; nothing is sent anywhere and no translation service is used.
 - The accessibility scan tool used in development reads only the ArchiveX window's UI tree and writes its results to a folder the
   developer chooses; it is not part of the app.
+
+## 2i. File operations (Phase 19, ADR-143 … ADR-148)
+
+Plans and journals (`FileOperations`, `FileOperationItems`) store the source and destination paths, file ids and SHA-256 values of the
+files an operation touched — the same kind of data the catalog already holds — inside the local library database and its backups. They
+are not part of portable metadata packages (Device Sync exports its own tables only) and are never sent anywhere. Activity rows carry
+counts only. Diagnostics exports apply the existing redaction to these paths. Nothing about file operations leaves the PC.

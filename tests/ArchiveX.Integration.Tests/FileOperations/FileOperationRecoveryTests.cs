@@ -16,6 +16,7 @@ namespace ArchiveX.Integration.Tests.FileOperations;
 /// "Crash" here is an exception thrown from the executor's hook at a durable point (the process state after it is what a kill
 /// leaves, except that in-flight finally blocks ran); real process kills are in <see cref="FileOperationProcessKillTests"/>.
 /// </summary>
+[Collection(FileOperationTestGroup.Name)]
 public class FileOperationRecoveryTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

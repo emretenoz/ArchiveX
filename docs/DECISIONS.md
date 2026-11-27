@@ -1394,3 +1394,95 @@ Developers run the suite or the release script locally before pushing; a phase i
 pull request or `main`, started on demand).
 **Consequences:** A direct push to `main` is not verified by CI unless a run is started for it. To be revisited when the repository
 becomes public after Check #2 (larger free runners, no minute or artifact quota).
+
+### ADR-143 — File operations: plan → preview → approve → execute → verify → record, on the job engine
+**Date:** 2026-11-28 · **Status:** Accepted (Phase 19)
+**Context:** Phase 19 adds the first ArchiveX operations that change the user's files. The milestone asks for an operation planner, an
+operation journal with per-step state for resume or compensation, and previews that match the executed result.
+**Decision:** `FileOperationPlanner` (Application) turns a request into one row per file with the action it will take or the reason it will
+not (`OperationIssue`), probing the disk and the catalog but changing nothing. `FileOperationService` stores the plan (schema 12,
+`FileOperations` + `FileOperationItems`) as `Planned`; the preview shows those stored rows; approval flips the plan to `Approved` and
+queues one `FileOperation` job (kind 15) that executes exactly those rows and nothing else. A discarded plan is deleted; an unapproved plan
+is refused by the executor. The job holds the scan lock of every source folder it reads or writes and one global `file-operations` lock
+(two plans never race for a destination name), resumes only on the user's decision after a crash (`ResumePolicy.UserDecision`, the
+drive may be gone) and is never retried automatically (`MaxAttempts = 1`). The planner and service are registered by the Storage layer,
+with the Windows primitives they need, so a composition without that layer cannot change files. The result is recorded as one activity
+row under the existing `Job` category: `ActivityLog.category` is CHECK-limited to 0–10 (schema 4) and rebuilding that table for a new
+category was not worth the risk.
+**Consequences:** The preview is the plan; there is no second planning step at execution time. Conditions that change between preview and
+execution are re-checked per row and end that row (skipped, failed or kept), never as an overwrite. One file operation runs at a time.
+
+### ADR-144 — Phase 19 scope and ownership semantics (milestone over brief)
+**Date:** 2026-11-28 · **Status:** Accepted (Phase 19)
+**Context:** The implementation brief listed rename, undo/redo, permanent deletion, automation integration and more. The authoritative
+milestone (Phase 19 in `docs/MILESTONES.md`) lists relocation, copy/move planning, comparison, duplicate review, previews, journals,
+recovery, checksum verification, batch progress, permission/storage error handling and background hashing; bulk rename and undo/redo are
+Phase 20, file-move rule actions are optional.
+**Decision:** Phase 19 offers three operations and one read-only tool. **Copy** — referenced or managed (vault) files to any ordinary
+folder outside ArchiveX's data and vault; originals are only read; a copy inside a registered folder becomes a further location of the
+same item (never a second item), a copy elsewhere is not catalogued. **Move** — referenced files only, into a registered, available,
+writable folder, so they stay in the library with their item, tags, collections and favorites. **Recycle Bin clean-up** — extra copies of
+duplicates (referenced only), each re-hashed with a copy that stays; the last copy of any content is never removed; an item left without a
+copy goes to ArchiveX Trash. **Compare** — two items' metadata and, by SHA-256 of both files read now, their content. Not in Phase 19 and
+not offered: rename (Phase 20 rename engine), undo/redo of finished operations (Phase 20 command model), Replace on conflict, permanent
+deletion of any user file, secure erase, editing contents, file-moving automation actions, plugin access, sync. Managed vault blobs are
+never moved or deleted by file operations; the vault keeps its own trash and retention.
+**Consequences:** "Remove from ArchiveX" (Trash) and "send to the Recycle Bin" stay separate actions with separate words in the UI. The
+brief's rename, undo and permanent-delete items are deliberately left to Phase 20 or rejected; the acceptance matrix records them as not in
+scope.
+
+### ADR-145 — Commit semantics: verified staging, handle-based rename, Recycle Bin only, group commits
+**Date:** 2026-11-28 · **Status:** Accepted (Phase 19)
+**Decision:** A copy is streamed (1 MiB pooled buffer, source opened with read sharing only, so no writer can change it meanwhile) into
+`<destination folder>\.axop-<operation>-<row>.tmp` while SHA-256 is computed; the file is flushed to disk, re-read independently and
+compared; only then the journal records `Prepared` (hash and the staging file's id), and the staging file is renamed to its final name
+through its own handle without replace. Same-volume moves are one handle-based rename (`NtSetInformationFile`, no replace, no copy
+fallback), decided by equal volume serial **and** equal volume path; a local path and the same disk reached through a share or `subst`
+count as different (copy and verify — the safe direction). Cross-volume moves: copy as above → `Committed` (destination file id) → the
+destination re-checked as ArchiveX's own and the source re-checked unchanged (size, write time, file id) → Windows Recycle Bin
+(`SHFileOperation`, `FOF_ALLOWUNDO | FOF_WANTNUKEWARNING`, on a single-threaded apartment thread) → source verified gone → `SourceRemoved`
+→ catalog. The Recycle Bin is used only on local fixed drives with a Recycle Bin and shell-length paths; elsewhere the original is kept
+(`SourceKept`, shown in the preview) — ArchiveX never deletes a user file permanently. If Windows asks to delete permanently (too large for
+the Recycle Bin) and the answer is no, the original is kept. Metadata policy: content, last-write time and the Mark-of-the-Web zone travel;
+creation time, attributes, ACLs and other streams do not. Copies and same-volume renames share journal transactions in groups of up to 64
+rows (64 MiB for copies); every row keeps its own steps, so recovery is unchanged by grouping.
+**Consequences:** A verified copy exists before any source is touched; atomicity across volumes is not claimed (both copies exist between
+commit and recycle, by design). Small-file copy throughput is bounded by the per-file flush and re-read (PERFORMANCE §24).
+
+### ADR-146 — Recovery and roll-back from the journal
+**Date:** 2026-11-28 · **Status:** Accepted (Phase 19)
+**Decision:** Each row records `Pending → Prepared → (Committed) → (SourceRemoved) → Done`; a step is written only after its effect is
+complete on disk, or, for `Prepared`, before the one effect it announces. Resume re-checks every recorded fact: a staging file is
+re-hashed, a committed destination must have the recorded file id (and, after a restart, the recorded SHA-256) before the source is
+touched, a source that is gone while its verified copy exists is treated as recycled. Roll-back undoes only provable ArchiveX work:
+uncommitted staging files are removed; a committed copy is removed only when its file id and SHA-256 are ArchiveX's and (for a move) the
+original is still in place; a same-volume move is renamed back when the old path is free; a row whose original is already in the Recycle
+Bin, or whose destination is now the only copy, is finished forward (recorded at its new place) — never neither. Anything the journal and
+the disk disagree about becomes `Blocked` (nothing deleted, shown for review). A database failure after a file effect leaves the row at its
+last durable step (never reported done) and the next run applies the catalog change.
+**Consequences:** "Exactly once" is not claimed for the file system; each side effect is idempotent or guarded by identity, which the
+process-kill tests demonstrate at every step. Finished operations are not undone (Phase 20).
+
+### ADR-147 — Links, reparse points and identity in file operations
+**Date:** 2026-11-28 · **Status:** Accepted (Phase 19)
+**Decision:** A destination folder that is a link, junction or mount point is refused at planning ("choose the folder it points to") and
+re-checked per row (a folder swapped for a link after the preview fails the row). Destinations inside the data folder or vault are refused
+as written and after resolution. Sources that are links or folders are skipped; cloud placeholders and other non-link reparse points are
+reported as not available (never recalled). Every probe, open, rename and delete goes through a handle opened with
+`FILE_FLAG_OPEN_REPARSE_POINT`; renames and roll-back deletes check the file id read through that same handle. Comparisons of folders use
+`PathPolicy` component rules and resolved paths, never a raw string prefix.
+**Consequences:** Remaining time-of-check/time-of-use windows: the destination folder's path (not a handle) is used to create staging
+files, and the Recycle Bin call takes a path (the shell has no handle API) — between the identity re-check and the shell call another
+program could replace the source. Both windows are small and the outcomes are bounded (a staging file in a swapped folder is ArchiveX's
+own; a replaced source would go to the Recycle Bin, restorable). Documented in FILE_OPERATIONS §8.
+
+### ADR-148 — Security boundaries of file operations
+**Date:** 2026-11-28 · **Status:** Accepted (Phase 19)
+**Decision:** Only the UI's explicit plan → preview → approve flow reaches file operations. Plugins (SDK, host, Application and
+Infrastructure plugin code), automation (rules keep their six metadata actions) and device sync reference none of the file-operation types
+(architecture test). The file-system contract has no overwrite, no recursive delete and no permanent delete except `DeleteOwnFile`, which
+refuses links and files whose id is not the one ArchiveX recorded. Tests never use the real Recycle Bin: a test file system moves
+"recycled" files into a folder of the test directory and refuses any path outside it. Background hashing (carried over from Phase 6) is an
+opt-in library setting (`integrity.background_hashing`, off by default) that only queues the existing read-only duplicate analysis at
+maintenance priority, at most daily.
+**Consequences:** Phase 20 (rename engine, undo) and any future automation file actions must go through this planner and its preview.

@@ -124,3 +124,17 @@ dotnet test --project tests\ArchiveX.Integration.Tests -- --filter-class "*Local
 - Plural forms use "item(s)" / neutral Turkish forms; there is no plural rule engine. Turkish needs none for counts ("3 öğe").
 - Dates and numbers follow the Windows regional format, not the display language (§1).
 - Live language switching is not supported (restart).
+
+## 10. Phase 19 terms
+
+| English | Turkish | Note |
+|---|---|---|
+| file operation | dosya işlemi | Operations page: "İşlemler" |
+| Recycle Bin | Geri Dönüşüm Kutusu | Windows name; never "çöp kutusu" (that is ArchiveX Trash) |
+| roll back | geri al | only for unfinished operations |
+| original | asıl dosya / aslı | |
+| keep both | ikisini de koru | conflict choice |
+
+169 new keys (en-US and tr-TR), including one sentence per `OperationIssue`, `OperationItemOutcome`, `OperationItemAction`,
+`PlanProblem`, `ContentVerdict` and `StoragePresence` value (`Every_enum_derived_key_exists`). Activity rows `fileop.finished` and
+`fileop.rolledback` have templates in both languages; the operation kind argument is localized.

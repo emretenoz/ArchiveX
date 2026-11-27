@@ -178,3 +178,9 @@ frames ≤ 256 KiB; one transfer per connection; no retry loops (the user resume
 * Pairing uses a typed address (no discovery). Windows Firewall may ask once for permission on a private network; on a public network
   the receiving side may be unreachable — by design ArchiveX adds no rule.
 * Incoming offers need the Devices & sync page to be open.
+
+## 10. File operations and sync (Phase 19, added 2026-11-28)
+
+Phase 19 changes nothing in the portable format, pairing or transfers. A move keeps the item id and updates the location in place, so
+metadata exported after a move still describes the same item; packages contain no file-operation journal and no new paths. A transfer's
+incoming folder is not a destination file operations use on their own. The physical two-device LAN test (§9) is still open.

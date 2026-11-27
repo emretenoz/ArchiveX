@@ -442,3 +442,24 @@ Phase 18 adds no new trust boundary and no new input from outside the PC. What i
 
 Residual: messages of some internal exceptions are shown untranslated (LOCALIZATION.md §9) — a usability gap, not a disclosure (they
 contain no paths or secrets beyond what the user selected).
+
+## 21. File operations: ArchiveX changes user files (Phase 19, ADR-143 … ADR-148)
+
+Phase 19 is the first phase in which ArchiveX moves user files and sends them to the Recycle Bin. The boundary:
+
+- **Authorization.** Only a plan the user previewed and approved runs; the job executes exactly the stored rows (an unapproved or
+  discarded plan is refused). Nothing is triggered by a scan, a watcher event, an automation rule, a plugin or a sync package.
+- **No overwrite, no permanent delete.** Renames never replace; staging files are created new; the file-system contract
+  (`IFileOperationFileSystem`) has no overwrite, recursive delete or delete of a user file — only the Recycle Bin, and only on local fixed
+  drives (removable and network drives keep the original). The one permanent delete, `DeleteOwnFile`, refuses links and any file whose id
+  is not the one ArchiveX recorded for its own staging file or verified copy.
+- **Identity, not paths.** Probes, opens, renames and roll-back deletes use handles opened with `FILE_FLAG_OPEN_REPARSE_POINT` and compare
+  file ids read through them; a destination link/junction is refused; source links are skipped; cloud placeholders are not recalled;
+  destinations inside the data folder or vault are refused as written and resolved. Residual time-of-check/time-of-use windows are
+  listed in FILE_OPERATIONS §8 (staging created by path; the shell's Recycle Bin call takes a path).
+- **Verification before removal.** A source is removed only after its copy verified by SHA-256 on an independent re-read and both the copy
+  (file id) and the source (size, write time, file id) were re-checked. Duplicate clean-up re-hashes both copies right before removal.
+- **Plugins, automation, sync** cannot reach the file-operation types (architecture test `FileOperationBoundaryTests`); automation keeps
+  its six metadata actions; the plugin host gains nothing.
+- **Mark-of-the-Web** travels with copies (zone ≥ Internet is written to the copy), so a copied download does not lose its origin.
+- **Tests never use the real Recycle Bin** and refuse paths outside their temporary directory.

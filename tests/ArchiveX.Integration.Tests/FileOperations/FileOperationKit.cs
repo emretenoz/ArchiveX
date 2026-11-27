@@ -16,6 +16,18 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace ArchiveX.Integration.Tests.FileOperations;
 
 /// <summary>
+/// The Phase 19 test classes run one after another (not in parallel with each other): together they copy, hash and flush thousands of
+/// files and start helper processes, so running them as one sequence keeps the suite's peak load lower. They still run in parallel with
+/// the rest of the suite. (The PDF preview latency test of ArchiveX.Preview.Tests is load-sensitive on its own: it also fails
+/// intermittently on the unchanged Phase 18 baseline under full-suite load — PROGRESS, Phase 19.)
+/// </summary>
+[CollectionDefinition(FileOperationTestGroup.Name)]
+public sealed class FileOperationTestGroup
+{
+    public const string Name = "Phase 19 file operations";
+}
+
+/// <summary>
 /// Phase 19 test file system: the real Windows primitives (<see cref="WindowsFileOperationFileSystem"/>) for every read, copy, rename
 /// and delete, with two substitutions: the Recycle Bin is simulated by moving the file into a folder of the test directory (so tests
 /// never fill the user's real Recycle Bin), and faults can be injected per path. It refuses any path outside the test directory.
