@@ -9,10 +9,10 @@ where the guarantees end. Code: `ArchiveX.Domain/FileOperations`, `ArchiveX.Appl
 
 | Operation | Where | What it does to files | What it does to the catalog |
 |---|---|---|---|
-| **Copy to folder…** | Library context menu | Reads the selected items' files (a referenced file, or the vault copy) and writes verified copies into the chosen folder. Originals are only read. | Inside a registered folder: a further location of the **same** item. Elsewhere: nothing (the copy is not catalogued). |
-| **Move to folder…** | Library context menu | Moves referenced files into a registered folder: one rename on the same volume; across volumes copy → verify → original to the **Windows Recycle Bin**. | The location keeps its id and gets the new path, folder, file id and hash: item, tags, collections, favorites and search follow. |
+| **Copy to folder…** | Library details pane and context menu | Reads the selected items' files (a referenced file, or the vault copy) and writes verified copies into the chosen folder. Originals are only read. | Inside a registered folder: a further location of the **same** item. Elsewhere: nothing (the copy is not catalogued). |
+| **Move to folder…** | Library details pane and context menu | Moves referenced files into a registered folder: one rename on the same volume; across volumes copy → verify → original to the **Windows Recycle Bin**. | The location keeps its id and gets the new path, folder, file id and hash: item, tags, collections, favorites and search follow. |
 | **Clean up…** | Duplicates page | Sends marked extra copies of byte-identical files to the **Windows Recycle Bin**, after re-hashing each one and the copy that stays. | The location becomes Deleted; an item left without any copy goes to ArchiveX Trash (restorable). |
-| **Compare the two items** | Library context menu (two selected) | Reads both files (SHA-256) — read-only. | Nothing. |
+| **Compare the two items** | Library (two selected: button and context menu) | Reads both files (SHA-256) — read-only. | Nothing. |
 | **Find duplicates in the background** | Duplicates page switch | Off by default. When on, the read-only duplicate analysis runs at maintenance priority at most once a day. | Stores hashes (as the Analyze button does). |
 | **Operations page** | Sidebar | Lists every operation, its state, counts and per-file results; Resume, Roll back, Pause, Cancel. | — |
 
@@ -115,8 +115,9 @@ a source replaced in the microseconds between its identity re-check and the shel
 ## 9. Batches, cancellation, recovery
 
 Rows run in order; a row's problem ends that row only. Copies and same-volume renames are committed in groups of up to 64 rows
-(64 MiB for copies) — fewer journal transactions; each row keeps its own steps. Pause and Cancel take effect between rows (or groups):
-uncommitted staging files are removed, unfinished rows stay "not started" and can be resumed or rolled back. After an unexpected end the
+(64 MiB for copies) — fewer journal transactions; each row keeps its own steps. Pause and Cancel take effect at the next safe point: a
+copy in progress is stopped and its staging file removed (also the uncommitted verified staging files of its group), unfinished rows stay
+"not started" and can be resumed or rolled back. After an unexpected end the
 job is Interrupted and waits on the Operations page (the source drive may be gone; moving files is the user's call).
 
 | Interrupted at | On disk | Resume | Roll back |
@@ -156,17 +157,18 @@ catalogued) is not forced: the row is Blocked and the file stays where the disk 
 
 ## 13. Performance (PERFORMANCE §24)
 
-Measured on the development machine (NVMe, Windows 11, Debug build, Defender on): 10,000 small files copied with verification ≈ 86 s
-(≈ 8.6 ms per file: flush to disk, independent re-read, rename, journal); 10,000 same-volume moves ≈ 20 s (≈ 2 ms per file); planning
-10,000 rows ≈ 1 s. Large-file throughput: §24.
+Measured on the development machine (NVMe, Windows 11, Debug build, Defender on): a 512 MiB file copies with verification at about
+211 MiB/s; small files cost about 7.5 ms each (flush to disk, independent re-read, rename, journal); same-volume moves about 1–2 ms each;
+10,000 copies took 82.7 s and 10,000 moves 21.8 s; planning 10,000 rows about 1 s. Details: PERFORMANCE §24.
 
 ## 14. Known limitations
 
 - No physical second volume or removable device was available: cross-volume moves were verified through the loopback share
   (`\\localhost\C$`, a real cross-device rename refusal and SMB copy) and a forced cross-volume mode on one NTFS volume; the manual check
   with removable storage that the milestone asks for is **not done**.
-- The real Windows Recycle Bin is not used by automated tests (a simulated one is); the shell call was exercised in the real-app walk
-  (PROGRESS, Phase 19).
+- The real Windows Recycle Bin is not used by automated tests (a simulated one is); the shell call was exercised once in the real-app
+  walk (one 59-byte synthetic file, found in the Recycle Bin afterwards with its original folder; PROGRESS, Phase 19). The "too large
+  for the Recycle Bin" prompt path (`FOF_WANTNUKEWARNING`) was not triggered on a real drive.
 - No undo for finished operations; no rename; no Replace.
 - Small-file copy throughput (§13).
 - Time-of-check/time-of-use windows in §8.

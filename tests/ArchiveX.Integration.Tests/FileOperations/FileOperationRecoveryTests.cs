@@ -315,6 +315,32 @@ public class FileOperationRecoveryTests
     }
 
     [Fact]
+    public async Task Free_space_is_checked_when_planning_and_again_before_each_copy()
+    {
+        using var s = await FileOperationSetup.CreateAsync();
+        var small = FileOperationSetup.Write(Path.Combine(s.A, "küçük.bin"), 1000, 91);
+        var large = FileOperationSetup.Write(Path.Combine(s.A, "büyük.bin"), 2 * 1024 * 1024, 92);
+        await s.ScanAsync(s.SourceA);
+
+        // Planning: the second file does not fit next to the first plus the 64 MiB margin.
+        s.Fs.FreeBytes = s.Options.FreeSpaceMargin + 1_500_000;
+        var plan = await s.Service.PlanAsync(new FileOperationRequest(FileOperationKind.Copy, await s.TargetsAsync(small, large)) { Destination = s.Outside }, Ct);
+        Assert.Equal([OperationIssue.None, OperationIssue.InsufficientSpace], plan.Items.Select(i => i.Issue));
+        Assert.Equal(OperationItemAction.Skip, plan.Items[1].Action);
+        await s.Service.DiscardAsync(plan.Id, Ct);
+
+        // Execution: enough space at planning, the drive filled up before the copy ran.
+        s.Fs.FreeBytes = null;
+        plan = await s.Service.PlanAsync(new FileOperationRequest(FileOperationKind.Copy, await s.TargetsAsync(large)) { Destination = s.Outside }, Ct);
+        Assert.Equal(OperationItemAction.Copy, plan.Items[0].Action);
+        s.Fs.FreeBytes = 1024;
+        await s.Store.ApproveAsync(plan.Id, Ct);
+        await s.Executor.RunAsync(plan.Id, null, null, Ct);
+        OperationAssert.Outcome((await s.AllRowsAsync(plan.Id))[0], OperationItemOutcome.Failed, OperationIssue.InsufficientSpace);
+        Assert.Empty(Directory.EnumerateFiles(s.Outside, "*", new EnumerationOptions { AttributesToSkip = 0 }));
+    }
+
+    [Fact]
     public async Task A_disconnected_source_is_offline_never_missing_and_nothing_else_is_touched()
     {
         using var s = await FileOperationSetup.CreateAsync(new FileOperationOptions { ForceCrossVolume = true });

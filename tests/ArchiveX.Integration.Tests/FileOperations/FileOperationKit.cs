@@ -61,7 +61,11 @@ internal sealed class TestFileSystem(string testRoot) : IFileOperationFileSystem
 
     public FileFacts Probe(string path) => _inner.Probe(path);
 
-    public VolumeFacts? GetVolume(string path) => _inner.GetVolume(path);
+    /// <summary>Free bytes reported for every volume (simulates a nearly full drive without filling one).</summary>
+    public long? FreeBytes { get; set; }
+
+    public VolumeFacts? GetVolume(string path) =>
+        _inner.GetVolume(path) is { } v && FreeBytes is { } free ? v with { FreeBytes = free } : _inner.GetVolume(path);
 
     public bool CanRecycle(string path) => RecycleAvailable && Inside(path);
 

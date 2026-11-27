@@ -217,7 +217,7 @@ The checklists above are unchanged; this table only assigns each open item to a 
 | Decoder isolation process, ADR-037 (5, 6) | Phase 9 (decision, ADR-073) — implemented in Phase 13.1 (ADR-099…103) |
 | Video frames / cover art for vault items (5) | Phase 13 — cover art (ADR-098); video poster frames for vault copies in Phase 13.2 (ADR-104) |
 | Full-text extraction into `content.text` (5, 6) | Phase 12 |
-| Background hashing setting for referenced files (6) | Phase 19 |
+| Background hashing setting for referenced files (6) | Phase 19 — done (opt-in switch on the Duplicates page, ADR-148) |
 | Restore of individual vault files (6) | Phase 10 |
 | Clean-VM and Windows 10 tests, Start-tile launch, production signing, timestamping, Actions pinned to SHAs, final artwork (7) | Check #2 (preparation may start earlier) |
 | Update channel (7) | Check #2 decides; ADR-059 stays in force until then |
@@ -829,7 +829,13 @@ language.
 ---
 
 ## Phase 19 — Advanced file operations
-Status: `[ ]` not started.
+Status: `[~]` implemented, **partially complete** (2026-11-28, branch `phase-19-advanced-file-operations` from `main` `a3cb379`; not pushed,
+not merged). Schema 12, ADR-143 … ADR-148, `docs/FILE_OPERATIONS.md`, ARCHITECTURE §19, SECURITY §21, PRIVACY §2i, PERFORMANCE §24.
+Scope reconciled with the milestone (ADR-144): copy, move (rename on one volume; copy → SHA-256 → Recycle Bin across volumes) and
+duplicate clean-up through a planned, previewed, approved and journaled job; comparison; background hashing. Rename and undo stay in
+Phase 20. Open: the **manual cross-volume check with removable storage** — no second physical volume or removable device was available;
+cross-volume moves were verified through the loopback share (real cross-device refusal, SMB copy) and in forced cross-volume mode on one
+NTFS volume. Evidence: PROGRESS.md, Phase 19 entry.
 
 **Objective.** Robust, safe workflows for relocating, comparing and cleaning up files.
 
@@ -857,15 +863,15 @@ contents; sync (Phase 16).
 approved plan. A source file is removed only after the copy is verified.
 
 **Acceptance criteria**
-- [ ] Termination at any step of a cross-volume move leaves the source intact or a verified destination — never neither
-- [ ] A source is removed only after a matching SHA-256 at the destination (test)
-- [ ] No referenced file changes without an approved plan (test)
-- [ ] An interrupted operation resumes or compensates according to its journal
-- [ ] The preview matches the executed result for synthetic batches of 10k files
-- [ ] Permission, disk-full and offline errors are reported per item without aborting unrelated items
+- [x] Termination at any step of a cross-volume move leaves the source intact or a verified destination — never neither — per-row journal (ADR-145/146); real `Process.Kill` of the job process at copying, prepared, committed and source-removed, each followed by Resume and by Roll back after a restart (`FileOperationProcessKillTests`, 8 cases); in-process crashes at the same points with resume, roll-back, idempotent re-run and an interrupted recovery (`FileOperationRecoveryTests`). Cross-volume path: forced mode on one NTFS volume (same executor code) and a real cross-device move through `\\localhost\C$`; not with a physical second drive
+- [x] A source is removed only after a matching SHA-256 at the destination (test) — `A_copy_that_does_not_verify_…` (one corrupted byte: source kept, nothing recycled), `A_destination_modified_after_it_was_verified_…` (Blocked, source kept), hook order copying → prepared → committed → source-removed, duplicate clean-up re-hashes both copies (`The_last_copy_is_never_recycled_…`)
+- [x] No referenced file changes without an approved plan (test) — `Planning_and_discarding_change_nothing_on_disk` (all three kinds, fingerprints), `An_unapproved_or_discarded_plan_never_runs`, `Only_the_approved_rows_run_…`; plugins, automation and sync cannot reach file operations (`FileOperationBoundaryTests`)
+- [x] An interrupted operation resumes or compensates according to its journal — the recovery and kill tests above; real app: an operation killed mid-run was resumed from the Operations page after a restart, and a cancelled one was rolled back (Turkish UI)
+- [x] The preview matches the executed result for synthetic batches of 10k files — `PreviewEqualsResultCopyTests` (Keep both) and `PreviewEqualsResultMoveTests` (Skip) row by row: action, destination, outcome, issue, content hash, nothing else created; 10,000 files with `ARCHIVEX_STRESS=1` (both passed, PERFORMANCE §24), 1,000 in the default suite
+- [x] Permission, disk-full and offline errors are reported per item without aborting unrelated items — `Permission_disk_full_lock_and_offline_errors_…`: a real ACL denial, a real exclusive lock, a real drive letter removed mid-plan (offline, not missing), injected disk full; the two other files completed and the batch is reported as partial
 
 **Required tests.** Fault injection per step, verification, journal-resume, conflict and validation tests on synthetic
-files; manual cross-volume check with removable storage.
+files; manual cross-volume check with removable storage. — Done except the manual check with removable storage (`[~]`, no device).
 
 **Deliverables.** Required: ADRs, ARCHITECTURE section on operations, user documentation of guarantees and limits.
 Optional: file-move rule actions for Phase 14 automation through the planner.

@@ -135,6 +135,6 @@ dotnet test --project tests\ArchiveX.Integration.Tests -- --filter-class "*Local
 | original | asıl dosya / aslı | |
 | keep both | ikisini de koru | conflict choice |
 
-169 new keys (en-US and tr-TR), including one sentence per `OperationIssue`, `OperationItemOutcome`, `OperationItemAction`,
+174 new keys (en-US and tr-TR; 2,088 per language), including one sentence per `OperationIssue`, `OperationItemOutcome`, `OperationItemAction`,
 `PlanProblem`, `ContentVerdict` and `StoragePresence` value (`Every_enum_derived_key_exists`). Activity rows `fileop.finished` and
 `fileop.rolledback` have templates in both languages; the operation kind argument is localized.

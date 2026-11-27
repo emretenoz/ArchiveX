@@ -856,3 +856,46 @@ exposed 51 realized rows — virtualization keeps the automation tree small rega
 7.0 s for both builds (window shown); the first run of each data folder was longer because the copied template was migrated.
 Not measured: Narrator running during the benchmarks; announcement cost under a screen reader; frame times at 200 % text or 175 %
 display scale.
+
+## 24. Phase 19 (advanced file operations)
+
+Phase 19 changes no catalog query, scan or thumbnail path. It adds two tables (schema 12), a job kind, and per-file journal transactions
+while an operation runs. Measured 2026-11-28 on the development machine (Windows 11, NVMe SSD, 12 logical CPUs, Defender real-time
+protection on, Debug build unless stated).
+
+**File-operation throughput (`FileOperationBenchmarks`, ARCHIVEX_BENCH=1; synthetic files in the test directory):**
+
+| Workload | Result |
+|---|---|
+| One 512 MiB file: copy with verification (stream + SHA-256, flush, independent re-read, rename, journal) | 2.4 s (≈ 211 MiB/s of source) |
+| Same file: cross-volume move (forced: copy, verify, commit, simulated Recycle Bin, catalog) | 2.2 s (≈ 231 MiB/s) |
+| 2,000 × 4 KiB files: plan | 191 ms |
+| 2,000 × 4 KiB files: copy with verification | 15.1 s (7.5 ms per file) |
+| 2,000 same-volume moves (rename by handle, catalog and search updated) | 1.9 s (1.0 ms per file) |
+
+The source of the large file was just written, so its first read may come from the file cache; the verification re-read of the copy is
+the uncached part. Small-file cost is dominated by the per-file flush to disk (`FlushFileBuffers`) and the independent re-read; journal
+transactions are already grouped (≤ 64 rows per transaction, ADR-145). Before grouping, 10,000 same-volume moves took 64 s; with groups
+20–22 s.
+
+**Acceptance batches (ARCHIVEX_STRESS=1, `PreviewEqualsResult*Tests`):** 10,000 synthetic files, plan 1.0 s each; copy with Keep both
+82.7 s (10,000 copies, every row as previewed); same-volume move with Skip 21.8 s (9,450 moved, 550 skipped exactly as previewed). The
+default suite runs the same check on 1,000 files.
+
+**Regression check (`ViewModelBenchmarks`, 100,000-record synthetic catalog, `main` `a3cb379` and the Phase 19 branch back to back, two
+runs each, Debug, p50 ms):**
+
+| Scenario at 100k | `main` run 1 / 2 | Phase 19 run 1 / 2 |
+|---|---:|---:|
+| Dashboard: full load | 30.8 / 29.5 | 32.1 / 29.0 |
+| All Files: first page shown | 5.6 / 5.6 | 6.4 / 4.7 |
+| All Files: first page + total count | 4.6 / 4.8 | 4.1 / 3.1 |
+| Search (common word): first page shown | 58.2 / 59.6 | 56.4 / 57.3 |
+| Back navigation: restore and scroll to row 900 | 11.6 / 12.0 | 13.0 / 12.0 |
+| Recovery page load | 2.1 / 1.8 | 2.2 / 2.3 |
+| Peak working set (MiB) | 135 / 133 | 136 / 138 |
+
+**Reading:** equal within run-to-run noise. The Phase 19 runs open the schema-11 template, so the schema-12 migration (with its
+pre-migration backup) ran first; the Recovery page then lists that backup. Not measured in Phase 19: the 1M-record catalog (its template
+was no longer on the machine and was not regenerated), Release-build view-model timings, frame times while scrolling, HDD or network
+throughput, a real second physical volume.
