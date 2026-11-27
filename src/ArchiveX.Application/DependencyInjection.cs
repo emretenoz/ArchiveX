@@ -46,13 +46,6 @@ public static class DependencyInjection
         services.AddSingleton<Plugins.PluginExportService>();
         services.AddSingleton<Plugins.PluginClassificationJobHandler>();
         services.AddSingleton<IJobHandler>(sp => sp.GetRequiredService<Plugins.PluginClassificationJobHandler>());
-
-        // Phase 19: file operations (planner and service here; the store comes from Infrastructure, the executor, its job handler
-        // and the Windows file-system primitives from Storage)
-        services.TryAddSingleton(new FileOperations.FileOperationOptions());
-        services.AddSingleton<FileOperations.FileOperationPlanner>();
-        services.AddSingleton<FileOperations.FileOperationService>();
-        services.AddSingleton<FileOperations.IFileOperationService>(sp => sp.GetRequiredService<FileOperations.FileOperationService>());
         return services;
     }
 

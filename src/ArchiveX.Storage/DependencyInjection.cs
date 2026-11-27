@@ -7,6 +7,7 @@ using ArchiveX.Storage.Import;
 using ArchiveX.Storage.Integrity;
 using ArchiveX.Storage.Vault;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace ArchiveX.Storage;
 
@@ -28,7 +29,12 @@ public static class DependencyInjection
         services.AddSingleton<IJobHandler, BlobRestoreJobHandler>();
         services.AddSingleton<ITemporaryArtifactSource, StagingArtifactSource>();
 
-        // Phase 19: file operations — Windows primitives, the executor and its job (planner and service: Application; store: Infrastructure)
+        // Phase 19: file operations — the planner and service (Application types) are registered here with the Windows primitives they
+        // need, so a composition without this layer has no way to change files; the store comes from Infrastructure.
+        services.TryAddSingleton(new Application.FileOperations.FileOperationOptions());
+        services.AddSingleton<Application.FileOperations.FileOperationPlanner>();
+        services.AddSingleton<Application.FileOperations.FileOperationService>();
+        services.AddSingleton<Application.FileOperations.IFileOperationService>(sp => sp.GetRequiredService<Application.FileOperations.FileOperationService>());
         services.AddSingleton<Application.FileOperations.IFileOperationFileSystem, FileOperations.WindowsFileOperationFileSystem>();
         services.AddSingleton<FileOperations.FileOperationExecutor>();
         services.AddSingleton<IJobHandler, FileOperations.FileOperationJobHandler>();

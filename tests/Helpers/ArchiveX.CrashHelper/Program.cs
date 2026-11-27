@@ -5,6 +5,7 @@ using ArchiveX.Application.Catalog;
 using ArchiveX.Application.Integrity;
 using ArchiveX.Application.Persistence;
 using ArchiveX.Application.Storage;
+using ArchiveX.Indexing;
 using ArchiveX.Infrastructure;
 using ArchiveX.Infrastructure.Paths;
 using ArchiveX.Infrastructure.Persistence;
@@ -67,6 +68,9 @@ internal static class Program
                 return 0;
             case "automation":
                 await AutomationAsync(paths, args[2]);
+                return 0;
+            case "fileop":
+                await FileOperationAsync(paths, args[2], args[3]);
                 return 0;
             case "seed-walk":
                 await SeedWalkAsync(paths, args[2]);
@@ -246,6 +250,92 @@ internal static class Program
         await scheduler.StopAsync();
         database.MarkSessionClosed();
         Say("SEEDED " + source.Id.ToString("D"));
+    }
+
+    /// <summary>
+    /// Phase 19: registers <paramref name="work"/>\A and \B, writes a 24 MiB synthetic file into A, scans, plans a cross-volume move of
+    /// it to B, approves it and runs it as a real job. At <paramref name="point"/> (copying, prepared, committed, source-removed) it
+    /// announces KILL-ME and blocks so the test kills the process there. The Recycle Bin is simulated by a folder of the test directory.
+    /// </summary>
+    private static async Task FileOperationAsync(AppPaths paths, string point, string work)
+    {
+        var testRoot = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "ArchiveX.Tests"));
+        if (!Path.GetFullPath(work).StartsWith(testRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException("refusing a work folder outside " + testRoot);
+        }
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddArchiveXInfrastructure(paths).AddArchiveXApplication().AddArchiveXStorage().AddArchiveXIndexing();
+        var options = new ArchiveX.Application.FileOperations.FileOperationOptions { ForceCrossVolume = true };
+        var fs = new SimulatedRecycleFileSystem(Path.Combine(work, "$simulated-recycle-bin"));
+        services.Replace(ServiceDescriptor.Singleton(options));
+        services.Replace(ServiceDescriptor.Singleton<ArchiveX.Application.FileOperations.IFileOperationFileSystem>(fs));
+        services.Replace(ServiceDescriptor.Singleton(sp => new ArchiveX.Storage.FileOperations.FileOperationExecutor(
+            sp.GetRequiredService<ArchiveX.Application.FileOperations.IFileOperationStore>(), fs, sp.GetRequiredService<IContentHasher>(), options,
+            NullLogger<ArchiveX.Storage.FileOperations.FileOperationExecutor>.Instance,
+            new ArchiveX.Storage.FileOperations.FileOperationHooks
+            {
+                At = (_, _, p) =>
+                {
+                    Say("AT " + p);
+                    if (p == point)
+                    {
+                        Hang("KILL-ME");
+                    }
+                },
+            })));
+        var provider = services.BuildServiceProvider();
+        var database = provider.GetRequiredService<ILibraryDatabase>();
+        await database.InitializeAsync();
+        var a = Directory.CreateDirectory(Path.Combine(work, "A")).FullName;
+        var b = Directory.CreateDirectory(Path.Combine(work, "B")).FullName;
+        var file = Path.Combine(a, "büyük video.mp4");
+        var data = new byte[24 * 1024 * 1024];
+        new Random(19).NextBytes(data);
+        await File.WriteAllBytesAsync(file, data);
+        var sources = provider.GetRequiredService<ArchiveX.Application.Sources.ISourceService>();
+        var sourceA = await sources.RegisterAsync(a, "A");
+        await sources.RegisterAsync(b, "B");
+        await provider.GetRequiredService<ArchiveX.Application.Sources.IFolderScanner>().ScanAsync(sourceA.Id, null);
+        var item = await provider.GetRequiredService<ILibraryCatalog>().FindByPathAsync(file) ?? throw new InvalidOperationException("not scanned");
+        var service = provider.GetRequiredService<ArchiveX.Application.FileOperations.IFileOperationService>();
+        var scheduler = provider.GetRequiredService<ArchiveX.Application.Jobs.JobScheduler>();
+        await scheduler.StartAsync();
+        var plan = await service.PlanAsync(new ArchiveX.Application.FileOperations.FileOperationRequest(ArchiveX.Domain.FileOperations.FileOperationKind.Move,
+            [new ArchiveX.Application.FileOperations.OperationTarget(item.Id)]) { Destination = b });
+        Say("PLAN " + plan.Id.ToString("D"));
+        var job = await service.ApproveAsync(plan.Id);
+        await scheduler.WaitForSettledAsync(job);
+        Say("ALL-DONE");
+    }
+
+    /// <summary>The real Windows primitives, except that "recycling" moves the file into a folder of the test directory.</summary>
+    private sealed class SimulatedRecycleFileSystem(string bin) : ArchiveX.Application.FileOperations.IFileOperationFileSystem
+    {
+        private readonly ArchiveX.Storage.FileOperations.WindowsFileOperationFileSystem _inner = new();
+
+        public ArchiveX.Application.FileOperations.FileFacts Probe(string path) => _inner.Probe(path);
+
+        public ArchiveX.Application.FileOperations.VolumeFacts? GetVolume(string path) => _inner.GetVolume(path);
+
+        public bool CanRecycle(string path) => true;
+
+        public Stream OpenSource(string path) => _inner.OpenSource(path);
+
+        public Stream CreateStaging(string path, long size) => _inner.CreateStaging(path, size);
+
+        public void MoveNoReplace(string source, string destination, string? expectedFileId) => _inner.MoveNoReplace(source, destination, expectedFileId);
+
+        public ArchiveX.Application.FileOperations.RecycleResult Recycle(string path)
+        {
+            Directory.CreateDirectory(bin);
+            File.Move(path, Path.Combine(bin, Guid.NewGuid().ToString("N") + "-" + Path.GetFileName(path)));
+            return ArchiveX.Application.FileOperations.RecycleResult.Recycled;
+        }
+
+        public bool DeleteOwnFile(string path, string? expectedFileId) => _inner.DeleteOwnFile(path, expectedFileId);
     }
 
     private static void Say(string line) => Console.Out.WriteLine(line);

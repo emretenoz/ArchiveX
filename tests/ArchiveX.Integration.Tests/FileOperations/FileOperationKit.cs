@@ -248,6 +248,19 @@ internal sealed class FileOperationSetup : IDisposable
         return setup;
     }
 
+    /// <summary>Opens a library another process created in <paramref name="directory"/> (sources A and B already registered).</summary>
+    public static async Task<FileOperationSetup> OpenAsync(TestDirectory directory, FileOperationOptions? options = null)
+    {
+        var fs = new TestFileSystem(directory.Path);
+        FileOperationSetup? setup = null;
+        var library = await TestLibrary.CreateAsync(directory, s => Configure(s, fs, options ?? new FileOperationOptions(), () => setup));
+        setup = new FileOperationSetup(library, fs) { Options = options ?? new FileOperationOptions() };
+        var sources = await setup.Sources.ListSourcesAsync(TestContext.Current.CancellationToken);
+        setup.SourceA = sources.Single(x => x.DisplayName == "A");
+        setup.SourceB = sources.Single(x => x.DisplayName == "B");
+        return setup;
+    }
+
     private static void Configure(IServiceCollection s, TestFileSystem fs, FileOperationOptions options, Func<FileOperationSetup?> setup)
     {
         s.AddArchiveXStorage().AddArchiveXIndexing();
