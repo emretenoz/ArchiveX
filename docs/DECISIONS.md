@@ -1382,3 +1382,15 @@ of development plus a native-speaker review per language.
 **Decision:** No RTL language and no RTL code in Phase 18. The localization infrastructure (one resource file per language, keyed
 `x:Uid`, culture formatting, pseudo-localization) does not block it.
 **Consequences:** Adding Arabic or Hebrew later is a project of its own with the steps above; nothing in ArchiveX claims RTL support.
+
+### ADR-142 — CI runs on pull requests and on demand, not on every push to `main`
+**Date:** 2026-11-27 · **Status:** Accepted
+**Context:** On the private-repository Windows runner a CI run takes about 30 minutes (the full suite alone about 27; locally about 2),
+Windows minutes count twice, and each run uploads a ~63 MB package. Documentation-only pushes started full runs, and the artifact
+storage quota was exhausted (run 46052986820 failed at upload after build and tests had passed).
+**Decision:** `build.yml` runs on pull requests, except those changing only `docs/**` or Markdown files, and on demand
+(`gh workflow run build.yml --ref <branch>`); pushes to `main` no longer start a run. Uploaded artifacts are kept 3 days instead of 14.
+Developers run the suite or the release script locally before pushing; a phase is still recorded with a CI run (on its branch, its
+pull request or `main`, started on demand).
+**Consequences:** A direct push to `main` is not verified by CI unless a run is started for it. To be revisited when the repository
+becomes public after Check #2 (larger free runners, no minute or artifact quota).

@@ -766,7 +766,8 @@ Closing the window stops the jobs, then removes `session.json` (clean end).
 (`Test-ArchiveXPackage.ps1`: unpack, manifest policy, required files, forbidden content, signature when signed) → optional
 signing (`Sign-ArchiveXPackage.ps1`, certificate store by thumbprint) → checksums + release manifest → artifact verification
 (`Test-ArchiveXReleaseArtifacts.ps1`). `.github/workflows/build.yml` runs the same script on `windows-2025` with a read-only
-token and re-verifies the uploaded artifacts in a second job (ADR-060). No updater exists (ADR-059).
+token and re-verifies the uploaded artifacts in a second job (ADR-060). It runs on pull requests (not for documentation-only
+changes) and on demand, not on every push to `main` (ADR-142). No updater exists (ADR-059).
 
 ### 12.5 About section
 Settings → About shows version, file version/configuration/commit, .NET and Windows App SDK runtime, OS, package identity and

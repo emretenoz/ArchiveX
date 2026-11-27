@@ -6,10 +6,13 @@
 #   verified full commit SHA before enabling any job that handles signing keys.
 name: build
 
+# Runs on pull requests and on demand only (ADR-142): a run takes about 30 minutes on the private-repository runner, so
+# pushes to main and documentation-only changes do not start one. Start a run with: gh workflow run build.yml --ref <branch>
 on:
-  push:
-    branches: [main]
   pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
   workflow_dispatch:
 
 permissions:
