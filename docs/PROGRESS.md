@@ -778,6 +778,7 @@ Phase 10 — Reliability and recovery 2.0 (after approval to push/merge Phase 9)
   runner. Locally every test passes in seconds. Fix: those two classes run in a non-parallel collection
   (`SerialDecoderTests`); the timing budget is unchanged. Local Release run after the fix: 898 total, 883 passed, 0 failed,
   15 skipped. CI on the fix is pending a push.
+- Later: fix `7a36976` pushed to `main`; CI run 44062171084 **passed**.
 
 ## 2026-11-17 — Milestone: Phase 10 (Reliability and recovery 2.0)
 
@@ -1581,7 +1582,7 @@ passed, 0 failed, 38 skipped), artifact verification passed.
 ### Next recommended step
 Phase 16 (device sync). Phase 15 open items (HDD/cold-cache numbers, real removable-drive check) remain.
 
-## 2026-11-21 — Milestone: Phase 16 (Device sync and portability) — implemented, partially complete (local branch, not pushed)
+## 2026-11-21 — Milestone: Phase 16 (Device sync and portability) — implemented, partially complete (merged into `main`, CI passed)
 
 Branch `phase-16-device-sync-portability` from `main` `fc5fbca` (Phases 14 and 15 merged). **Local commits only: nothing pushed, merged,
 published, signed or installed.** Decisions ADR-119 … ADR-127; references `docs/DEVICE_SYNC.md`, `docs/PORTABLE_FORMAT.md`; architecture §8
@@ -1681,7 +1682,7 @@ Pushed (owner-approved) as `origin/phase-16-device-sync-portability` at `abef51b
 1,732 passed, 0 failed, 42 skipped, unsigned MSIX built and verified). **Fast-forward merged into `main` (owner-approved):** `fc5fbca` →
 `0765336`; main CI run 44943607557 passed (1,774 tests, 1,732 passed, 0 failed, 42 skipped). Nothing installed, signed or published.
 
-## 2026-11-22 — Milestone: Phase 17 (Plugin architecture and SDK) — implemented and verified (local branch, not pushed)
+## 2026-11-22 — Milestone: Phase 17 (Plugin architecture and SDK) — implemented and verified (merged into `main`, CI passed)
 
 Branch `phase-17-plugin-architecture-sdk` from `main` `3ab00b7`. Local commits only: nothing pushed, merged, installed, signed or
 published. Specification: MILESTONES.md Phase 17 (all five acceptance criteria met; one verification gap: an installed MSIX).
@@ -1786,7 +1787,7 @@ artifact checksums verified). Not merged into `main`; nothing installed, signed 
 **Fast-forward merged into `main` (owner-approved):** `3ab00b7` → `1f692f1`; main CI run 44960302146 passed (1,964 tests, 1,919 passed,
 0 failed, 45 skipped; unsigned MSIX built and verified). Nothing installed, signed or published.
 
-## 2026-11-22 — Milestone: Phase 18 (Accessibility and localization) — implemented, partially complete (local branch, not pushed)
+## 2026-11-22 — Milestone: Phase 18 (Accessibility and localization) — implemented, partially complete (merged into `main`, CI passed)
 
 Branch `phase-18-accessibility-localization` from `main` `6477eac`. Local commits only: nothing pushed, merged, installed, signed or
 published. Specification: MILESTONES.md Phase 18 (five of six acceptance criteria met; 200 % display scaling could only be run at
@@ -1884,3 +1885,5 @@ Pushed (owner-approved) as `origin/phase-18-accessibility-localization` at `270e
 `gh workflow run build.yml --ref phase-18-accessibility-localization`: run 45067373296 **passed** (release script on the GitHub Windows
 runner: build, 2,096 tests, 2,051 passed, 0 failed, 45 skipped; unsigned MSIX built and verified; artifact checksums verified). Not
 merged into `main`; nothing installed, signed or published.
+**Fast-forward merged into `main`:** `6477eac` → `14a180f`; main CI run 45069869675 passed (2,096 tests, 2,051 passed, 0 failed,
+45 skipped). Nothing installed, signed or published.

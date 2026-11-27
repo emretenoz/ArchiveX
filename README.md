@@ -5,7 +5,7 @@ whether you copy them into its verified vault or leave them where they are — a
 
 Windows 10 (2004) / Windows 11 · x64 · C# / .NET 10 · WinUI 3 · SQLite
 
-> **Development status: preview.** ArchiveX is under active development (roadmap Phases 0–15 implemented; Phase 16 on a branch). There is no
+> **Development status: preview.** ArchiveX is under active development (roadmap Phases 0–18 implemented and merged into `main`; Phases 19–20, Check #2 and Phase 21 planned). There is no
 > stable release, no download and no update channel yet; the package version is still `0.1.0-preview`. Build it from source
 > as described below, and keep copies of anything important elsewhere.
 
@@ -178,10 +178,10 @@ in [docs/PROGRESS.md](docs/PROGRESS.md).
 | 13, 13.1 | Media intelligence (non-AI), decoder isolation (restricted worker process) | done (merged into `main`) |
 | 13.2 | Media completion: video poster frames for vault copies, duration/size badges, MKV/WebM, WMV/WMA and HEIF metadata | done (merged into `main`) |
 | 15 | Multi-storage: removable drives, network shares, storage identity, offline/reconnect, drive-letter changes, pausable scans | done, partially complete (merged into `main`; built before Phase 14 by decision) |
-| 14 | Automation: rules (metadata only), dry runs, undo, import/scan triggers, scheduled scans, folder watching | implemented on branch `phase-14-automation-engine` done (merged into `main`, CI passed; built after Phase 15) |
+| 14 | Automation: rules (metadata only), dry runs, undo, import/scan triggers, scheduled scans, folder watching | done (merged into `main`, CI passed; built after Phase 15) |
 | 16 | Device sync and portability: portable metadata format, export/import with conflict review, opt-in LAN pairing and verified, resumable file transfers | partially complete (merged into `main`, CI passed; two-device LAN test outstanding) |
 | 17 | Plugins: versioned SDK, manifest and package validation, AppContainer plugin host, permissions, lifecycle, two extension points, two example plugins | done (merged into `main`, CI passed) |
-| 18 | Accessibility and localization: keyboard and focus, screen-reader names and announcements, high contrast, text and display scaling, reduced motion, en/tr review, pseudo-localization, upgrade-safe language preference | implemented on branch `phase-18-accessibility-localization` (pushed, CI passed; not merged); partially complete: 200 % display scaling verified only at 175 % (test display limit) |
+| 18 | Accessibility and localization: keyboard and focus, screen-reader names and announcements, high contrast, text and display scaling, reduced motion, en/tr review, pseudo-localization, upgrade-safe language preference | partially complete (merged into `main`, CI passed): 200 % display scaling verified only at 175 % (test display limit) |
 | 19–20 | Advanced file operations, power tools | planned |
 | Check #2 | Independent final audit and release readiness | planned |
 | 21 | Local AI features | planned, after Check #2 only |
@@ -192,7 +192,7 @@ No phase is a release; a stable release depends on Check #2.
 ```powershell
 dotnet test --solution ArchiveX.sln
 ```
-At the end of Phase 15 the suite had 1,576 tests across six test projects (1,537 passed, 39 skipped on the development machine; see [docs/PROGRESS.md](docs/PROGRESS.md) for the
+At the end of Phase 18 the suite had 2,096 tests (2,048 passed, 48 skipped on the development machine; 2,051 passed, 45 skipped on CI; see [docs/PROGRESS.md](docs/PROGRESS.md) for the
 record of each run; the number grows with every phase). Some tests are environment-specific and skip themselves (for example symbolic
 links need Developer Mode, WebP/HEIF need the optional codecs). Benchmarks and stress tests are opt-in:
 ```powershell

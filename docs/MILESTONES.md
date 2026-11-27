@@ -242,8 +242,8 @@ The checklists above are unchanged; this table only assigns each open item to a 
 ---
 
 ## Phase 9 — Security and privacy
-Status: `[x]` implemented on branch `phase-9-security-privacy` (2026-11-17); not pushed or merged yet (needs approval), so CI
-after an approved push is still open. Record: `docs/PROGRESS.md`, `docs/SECURITY.md`, `docs/PRIVACY.md`, ADR-067 … ADR-073.
+Status: `[x]` implemented on branch `phase-9-security-privacy` (2026-11-17); pushed and fast-forward merged into `main`
+(`099ed2c` → `d5bbdac`); first main CI run 44060224801 failed (decoder timing test), fix `7a36976` passed in CI run 44062171084. Record: `docs/PROGRESS.md`, `docs/SECURITY.md`, `docs/PRIVACY.md`, ADR-067 … ADR-073.
 
 **Objective.** Harden ArchiveX against accidental data exposure, unsafe filesystem operations and malicious or malformed
 input, with a documented threat model.
@@ -789,7 +789,7 @@ In-process plugins are **not** described as sandboxed: interface boundaries are 
 ---
 
 ## Phase 18 — Accessibility and localization
-Status: `[~]` implemented, **partially complete** (2026-11-22, branch `phase-18-accessibility-localization` from `main` `6477eac`, pushed, CI run 45067373296 passed: 2,096 tests, 0 failed; not merged). ADR-136 … ADR-141, `docs/ACCESSIBILITY.md`, `docs/LOCALIZATION.md`, ARCHITECTURE §18, SECURITY §20, PRIVACY §2h, PERFORMANCE §23. No schema change. Open: **200 % display scaling** — the test display (1920 × 1080) offers at most 175 %, which was tested; 200 % needs a higher-resolution display. Evidence: PROGRESS.md, Phase 18 entry.
+Status: `[~]` implemented, **partially complete** (2026-11-22, branch `phase-18-accessibility-localization` from `main` `6477eac`, pushed, CI run 45067373296 passed; fast-forward merged into `main` `6477eac` → `14a180f`, main CI run 45069869675 passed: 2,096 tests, 0 failed). ADR-136 … ADR-141, `docs/ACCESSIBILITY.md`, `docs/LOCALIZATION.md`, ARCHITECTURE §18, SECURITY §20, PRIVACY §2h, PERFORMANCE §23. No schema change. Open: **200 % display scaling** — the test display (1920 × 1080) offers at most 175 %, which was tested; 200 % needs a higher-resolution display. Evidence: PROGRESS.md, Phase 18 entry.
 
 **Objective.** Make ArchiveX accessible and practical for more users and languages.
 
