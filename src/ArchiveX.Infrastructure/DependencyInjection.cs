@@ -69,6 +69,8 @@ public static class DependencyInjection
         services.AddSingleton<IActivityLog, SqliteActivityLog>();
         services.AddSingleton<IIntegrityStore, SqliteIntegrityStore>();
         services.AddSingleton<IDuplicateCatalog, SqliteDuplicateCatalog>();
+        services.AddSingleton<SqliteFileOperationStore>(); // Phase 19: file operation plans and journals (schema 12)
+        services.AddSingleton<Application.FileOperations.IFileOperationStore>(sp => sp.GetRequiredService<SqliteFileOperationStore>());
         services.AddSingleton<IDatabaseHealth, DatabaseHealthService>();
         services.AddSingleton<IJobHandler, DatabaseCheckJobHandler>();
         services.AddSingleton<IJobHandler, SearchIndexRebuildJobHandler>();

@@ -1,0 +1,133 @@
+using ArchiveX.Application.Jobs;
+using ArchiveX.Domain.FileOperations;
+using ArchiveX.Domain.Jobs;
+
+namespace ArchiveX.Application.FileOperations;
+
+/// <summary>Payload of a <see cref="JobKind.FileOperation"/> job: the approved plan and the source folders whose scans it excludes.</summary>
+public sealed record FileOperationPayload(Guid OperationId, IReadOnlyList<Guid> SourceIds);
+
+public static class FileOperationJobs
+{
+    /// <summary>Only one file operation runs at a time (ADR-143): no two plans ever race for the same destination name.</summary>
+    public const string LockKey = "file-operations";
+
+    public static string DedupKey(Guid operationId) => "file-operation:" + operationId.ToString("D");
+
+    public static JobRequest Execute(Guid operationId, IReadOnlyList<Guid> sourceIds, string subject) =>
+        new(JobKind.FileOperation, JobPriority.User)
+        {
+            PayloadJson = JobJson.Serialize(new FileOperationPayload(operationId, sourceIds)),
+            DedupKey = DedupKey(operationId),
+            Subject = subject,
+            MaxAttempts = 1, // a failure is reported, never retried behind the user's back; Resume continues from the journal
+        };
+}
+
+/// <summary>Plan → preview → approve → execute → verify → record (ADR-143). The only way the UI changes files on disk.</summary>
+public sealed class FileOperationService : IFileOperationService
+{
+    private readonly FileOperationPlanner _planner;
+    private readonly IFileOperationStore _store;
+    private readonly IJobScheduler _scheduler;
+
+    public FileOperationService(FileOperationPlanner planner, IFileOperationStore store, IJobScheduler scheduler)
+    {
+        _planner = planner ?? throw new ArgumentNullException(nameof(planner));
+        _store = store ?? throw new ArgumentNullException(nameof(store));
+        _scheduler = scheduler ?? throw new ArgumentNullException(nameof(scheduler));
+    }
+
+    public async Task<FileOperationPlan> PlanAsync(FileOperationRequest request, CancellationToken cancellationToken = default)
+    {
+        var plan = await _planner.PlanAsync(request, cancellationToken).ConfigureAwait(false);
+        await _store.SavePlanAsync(plan, cancellationToken).ConfigureAwait(false);
+        return plan;
+    }
+
+    public async Task<Guid> ApproveAsync(Guid operationId, CancellationToken cancellationToken = default)
+    {
+        var record = await _store.GetAsync(operationId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("The plan no longer exists.");
+        if (!await _store.ApproveAsync(operationId, cancellationToken).ConfigureAwait(false))
+        {
+            throw new InvalidOperationException("The plan was already approved or discarded.");
+        }
+
+        var sourceIds = await SourceIdsAsync(operationId, record, cancellationToken).ConfigureAwait(false);
+        var job = (await _scheduler.EnqueueAsync(FileOperationJobs.Execute(operationId, sourceIds, SubjectOf(record)), cancellationToken).ConfigureAwait(false)).Job;
+        await _store.SetJobAsync(operationId, job.Id, cancellationToken).ConfigureAwait(false);
+        return job.Id;
+    }
+
+    public Task<bool> DiscardAsync(Guid operationId, CancellationToken cancellationToken = default) =>
+        _store.DiscardAsync(operationId, cancellationToken);
+
+    public async Task<bool> RollBackAsync(Guid operationId, CancellationToken cancellationToken = default)
+    {
+        if (!await _store.RequestRollbackAsync(operationId, cancellationToken).ConfigureAwait(false))
+        {
+            return false;
+        }
+
+        return await ResumeAsync(operationId, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<bool> ResumeAsync(Guid operationId, CancellationToken cancellationToken = default)
+    {
+        var record = await _store.GetAsync(operationId, cancellationToken).ConfigureAwait(false);
+        if (record is not { State: FileOperationState.Approved, JobId: { } jobId })
+        {
+            return false;
+        }
+
+        // A paused or interrupted job resumes; a failed or cancelled one is retried (the journal makes both safe).
+        return await _scheduler.ResumeAsync(jobId, cancellationToken).ConfigureAwait(false)
+            || await _scheduler.RetryAsync(jobId, cancellationToken).ConfigureAwait(false);
+    }
+
+    public Task<IReadOnlyList<FileOperationRecord>> ListAsync(int limit = 100, CancellationToken cancellationToken = default) =>
+        _store.ListAsync(Math.Clamp(limit, 1, 1000), cancellationToken);
+
+    public Task<FileOperationRecord?> GetAsync(Guid operationId, CancellationToken cancellationToken = default) =>
+        _store.GetAsync(operationId, cancellationToken);
+
+    public Task<IReadOnlyList<OperationItemRecord>> GetItemsAsync(Guid operationId, int afterSeq = -1, int limit = 500, CancellationToken cancellationToken = default) =>
+        _store.GetItemsAsync(operationId, afterSeq, Math.Clamp(limit, 1, 5000), unfinishedOnly: false, cancellationToken);
+
+    private async Task<IReadOnlyList<Guid>> SourceIdsAsync(Guid operationId, FileOperationRecord record, CancellationToken cancellationToken)
+    {
+        var ids = new HashSet<Guid>();
+        if (record.DestinationSourceId is { } d)
+        {
+            ids.Add(d);
+        }
+
+        var after = -1;
+        while (true)
+        {
+            var page = await _store.GetItemsAsync(operationId, after, 2000, unfinishedOnly: false, cancellationToken).ConfigureAwait(false);
+            if (page.Count == 0)
+            {
+                break;
+            }
+
+            foreach (var row in page)
+            {
+                if (row.Action != OperationItemAction.Skip && row.SourceSourceId is { } s)
+                {
+                    ids.Add(s);
+                }
+            }
+
+            after = page[^1].Seq;
+        }
+
+        return [.. ids.Order()];
+    }
+
+    /// <summary>The job's subject is a name, not a sentence: the UI shows it next to the localized kind ("JobKind_FileOperation").</summary>
+    private static string SubjectOf(FileOperationRecord record) =>
+        record.Destination is { } d ? Path.GetFileName(Path.TrimEndingDirectorySeparator(d)) is { Length: > 0 } name ? name : d
+        : record.Kind.ToString();
+}

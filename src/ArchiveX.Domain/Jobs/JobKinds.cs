@@ -34,6 +34,9 @@ public enum JobKind
 
     /// <summary>Phase 17: a classifier plugin run over item metadata; its labels replace the plugin's previous labels only on success.</summary>
     PluginClassification = 14,
+
+    /// <summary>Phase 19: an approved copy, move or Recycle Bin plan, executed row by row from its journal (FileOperationItems).</summary>
+    FileOperation = 15,
 }
 
 /// <summary>Scheduling priority. User-initiated work always runs before maintenance.</summary>
