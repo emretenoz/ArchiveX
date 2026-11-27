@@ -386,7 +386,7 @@ internal static class Program
                 Say("UNINDEXED " + Q("SELECT count(*) FROM LibraryItems i WHERE NOT EXISTS (SELECT 1 FROM IndexDocuments d WHERE d.item_id = i.id)"));
                 Say("OPERATIONS " + Q("SELECT kind, state, item_count, rollback_requested FROM FileOperations ORDER BY created_utc"));
                 Say("ROWS " + Q("SELECT o.kind, i.action, i.step, i.outcome, i.issue, count(*) FROM FileOperationItems i JOIN FileOperations o ON o.id = i.operation_id GROUP BY 1, 2, 3, 4, 5"));
-                Say("JOBS " + Q("SELECT job_type, state, count(*) FROM BackgroundJobs WHERE kind = 15 GROUP BY 1, 2"));
+                Say("JOBS " + Q("SELECT job_type, state, count(*) FROM BackgroundJobs WHERE job_type = 'FileOperation' GROUP BY 1, 2"));
                 Say("STAGING " + Directory.EnumerateFiles(work, ".axop-*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 }).Count());
                 foreach (var file in Directory.EnumerateFiles(work, "*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 }).Order(StringComparer.Ordinal))
                 {

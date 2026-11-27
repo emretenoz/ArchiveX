@@ -431,7 +431,7 @@
   <data name="Fact_StoredInVault" xml:space="preserve"><value>Kasaya alınma</value></data>
   <data name="Fact_ModifiedRecorded" xml:space="preserve"><value>Değiştirilme (son tarama)</value></data>
   <data name="Fact_Added" xml:space="preserve"><value>Kitaplığa eklenme</value></data>
-  <data name="Fact_HashNotComputed" xml:space="preserve"><value>Henüz hesaplanmadı (başvurulan dosyalar sonraki bir aşamada özetlenecek)</value></data>
+  <data name="Fact_HashNotComputed" xml:space="preserve"><value>Henüz hesaplanmadı (yinelenen çözümlemesi hesaplar; arka planda da çalışabilir — Yinelenenler sayfası)</value></data>
   <data name="Details_LoadFailed" xml:space="preserve"><value>İçerik ayrıntıları yüklenemedi: {0}</value></data>
   <data name="Details_ThumbnailCached" xml:space="preserve"><value>Önbellekteki önizleme: dosya şu an doğrulanamıyor, bu nedenle güncel olmayabilir.</value></data>
   <data name="Details_ThumbnailFailed" xml:space="preserve"><value>Küçük resim yok: {0}</value></data>
@@ -2171,7 +2171,7 @@
   <data name="FileOp_Preview_Bytes" xml:space="preserve"><value>Kopyalanacak veri: {0}.</value></data>
   <data name="FileOp_Preview_Renamed" xml:space="preserve"><value>{0} kopya çakışmayı önlemek için yeni bir ad alır (örneğin "foto (2).jpg").</value></data>
   <data name="FileOp_Preview_SkippedBecause" xml:space="preserve"><value>{0} atlanacak: {1}</value></data>
-  <data name="FileOp_Preview_NeverOverwrite" xml:space="preserve"><value>Hiçbir şeyin üzerine yazılmaz ve hiçbir şey kalıcı olarak silinmez. İptal, geçerli dosyadan sonra durur; tamamlanmamış dosyalar İşlemler sayfasında sürdürülebilir veya geri alınabilir.</value></data>
+  <data name="FileOp_Preview_NeverOverwrite" xml:space="preserve"><value>Hiçbir şeyin üzerine yazılmaz ve hiçbir şey kalıcı olarak silinmez. İptal, bir sonraki güvenli noktada durur (süren bir kopya atılır); tamamlanmamış dosyalar İşlemler sayfasında sürdürülebilir veya geri alınabilir.</value></data>
   <data name="FileOp_Preview_UndoCopy" xml:space="preserve"><value>Tamamlanmış bir kopyalama ArchiveX'te geri alınamaz; kopyalar diğer dosyalar gibi kaldırılabilir.</value></data>
   <data name="FileOp_Preview_UndoMove" xml:space="preserve"><value>Bu sürümde tamamlanmış bir işlem ArchiveX'te geri alınamaz. Kaldırılan asıl dosyalar Windows Geri Dönüşüm Kutusundadır.</value></data>
   <data name="FileOp_Preview_MoreRows" xml:space="preserve"><value>… ve {0} dosya daha (onaydan sonra hepsi İşlemler sayfasında listelenir).</value></data>
@@ -2211,8 +2211,8 @@
   <data name="FileOp_DetailsTitle" xml:space="preserve"><value>Dosyalar: {0}</value></data>
   <data name="FileOp_Resumed" xml:space="preserve"><value>Sürdürüldü: {0}</value></data>
   <data name="FileOp_RollingBack" xml:space="preserve"><value>Geri alınıyor: {0}</value></data>
-  <data name="FileOp_Pausing" xml:space="preserve"><value>Geçerli dosyadan sonra duraklatılıyor: {0}</value></data>
-  <data name="FileOp_Cancelling" xml:space="preserve"><value>Geçerli dosyadan sonra durduruluyor: {0}</value></data>
+  <data name="FileOp_Pausing" xml:space="preserve"><value>Duraklatılıyor: {0}</value></data>
+  <data name="FileOp_Cancelling" xml:space="preserve"><value>Durduruluyor: {0}</value></data>
   <data name="FileOp_RowTitle" xml:space="preserve"><value>{1} dosya için {0}: {2}</value></data>
   <data name="FileOp_RowTitleNoDestination" xml:space="preserve"><value>{1} dosya için {0}</value></data>
   <data name="FileOp_Status_Completed" xml:space="preserve"><value>Tamamlandı</value></data>
@@ -2225,20 +2225,20 @@
   <data name="Operations_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Dosya işlemleri</value></data>
   <data name="Operations_Details.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Seçilen işlemin dosyaları</value></data>
   <data name="Operations_PauseButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Duraklat</value></data>
-  <data name="Operations_PauseButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Geçerli dosyadan sonra duraklat</value></data>
+  <data name="Operations_PauseButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Bir sonraki güvenli noktada duraklat</value></data>
   <data name="Operations_ResumeButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Sürdür</value></data>
   <data name="Operations_ResumeButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Kaldığı yerden devam et (her dosya önce yeniden denetlenir)</value></data>
   <data name="Operations_RollBackButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Geri al</value></data>
   <data name="Operations_RollBackButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Güvenle geri alınabilecekleri geri al</value></data>
   <data name="Operations_CancelButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>İptal</value></data>
-  <data name="Operations_CancelButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Geçerli dosyadan sonra durdur</value></data>
+  <data name="Operations_CancelButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Bir sonraki güvenli noktada durdur</value></data>
   <data name="Operations_EmptyTitle.Text" xml:space="preserve"><value>Henüz dosya işlemi yok</value></data>
   <data name="Operations_EmptyText.Text" xml:space="preserve"><value>Kitaplıkta dosyaları seçip Klasöre kopyala veya Klasöre taşı'yı seçin ya da yinelenenleri temizleyin.</value></data>
   <data name="Operations_RollBackTitle" xml:space="preserve"><value>Bu işlem geri alınsın mı?</value></data>
   <data name="Operations_RollBackText" xml:space="preserve"><value>{0}: ArchiveX'in yaptığı kopyalar kaldırılır (yalnızca kendisine ait olduğu doğrulandığında ve aslı yerinde olduğunda), taşınan dosyalar eski adlarına döndürülür ve başlamamış dosyalar yerinde kalır. Geri Dönüşüm Kutusuna gitmiş asıl dosyalar orada kalır; bu dosyalar yeni yerlerinde kaydedilir.</value></data>
   <data name="Operations_RollBackConfirm" xml:space="preserve"><value>Geri al</value></data>
   <data name="Operations_CancelTitle" xml:space="preserve"><value>Bu işlem durdurulsun mu?</value></data>
-  <data name="Operations_CancelText" xml:space="preserve"><value>Geçerli dosyadan sonra durur. Tamamlanan dosyalar tamamlanmış kalır; diğerleri başlamaz ve daha sonra sürdürülebilir veya geri alınabilir.</value></data>
+  <data name="Operations_CancelText" xml:space="preserve"><value>Bir sonraki güvenli noktada durur: süren bir kopya atılır, tamamlanan dosyalar tamamlanmış kalır, diğerleri başlamaz ve daha sonra sürdürülebilir veya geri alınabilir.</value></data>
   <data name="Operations_CancelConfirm" xml:space="preserve"><value>Durdur</value></data>
   <data name="Duplicates_CleanUpButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>İşaretli kopyaların temizliğini gözden geçir</value></data>
   <data name="Duplicates_CleanUpButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>İşaretli kopyaları önizlemeden sonra Geri Dönüşüm Kutusuna gönder</value></data>

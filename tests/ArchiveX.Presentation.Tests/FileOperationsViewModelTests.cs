@@ -44,8 +44,8 @@ public class FileOperationsViewModelTests
         var attempt = await launcher.PlanTransferAsync(FileOperationKind.Copy, [item], outside, ConflictPolicy.Skip);
 
         var preview = Assert.IsType<FileOperationPreview>(attempt.Preview);
-        Assert.Equal("Copy 1 files?", preview.Title);
-        Assert.Equal("Copy 1 files", preview.PrimaryText);
+        Assert.Equal("Copy 1 file(s)?", preview.Title);
+        Assert.Equal("Copy 1 file(s)", preview.PrimaryText);
         Assert.Contains(preview.Lines, l => l.Contains("only read", StringComparison.Ordinal));
         Assert.Contains(preview.Lines, l => l.Contains("ever overwritten", StringComparison.Ordinal));
         Assert.True(preview.CanApprove);

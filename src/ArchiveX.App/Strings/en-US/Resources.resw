@@ -431,7 +431,7 @@
   <data name="Fact_StoredInVault" xml:space="preserve"><value>Stored in vault</value></data>
   <data name="Fact_ModifiedRecorded" xml:space="preserve"><value>Modified (last scan)</value></data>
   <data name="Fact_Added" xml:space="preserve"><value>Added to library</value></data>
-  <data name="Fact_HashNotComputed" xml:space="preserve"><value>Not computed yet (referenced files are hashed by a later phase)</value></data>
+  <data name="Fact_HashNotComputed" xml:space="preserve"><value>Not computed yet (Analyze duplicates computes it; it can also run in the background — Duplicates page)</value></data>
   <data name="Details_LoadFailed" xml:space="preserve"><value>Content details could not be loaded: {0}</value></data>
   <data name="Details_ThumbnailCached" xml:space="preserve"><value>Cached preview: the file cannot be checked right now, so this may be outdated.</value></data>
   <data name="Details_ThumbnailFailed" xml:space="preserve"><value>No thumbnail: {0}</value></data>
@@ -2154,31 +2154,31 @@
   <data name="FileOp_Count_NotStarted" xml:space="preserve"><value>{0} not started</value></data>
   <data name="FileOp_Count_Remaining" xml:space="preserve"><value>{0} remaining</value></data>
   <data name="FileOp_Count_None" xml:space="preserve"><value>No files</value></data>
-  <data name="FileOp_PreviewTitle_Copy" xml:space="preserve"><value>Copy {0} files?</value></data>
-  <data name="FileOp_PreviewTitle_Move" xml:space="preserve"><value>Move {0} files?</value></data>
-  <data name="FileOp_PreviewTitle_Recycle" xml:space="preserve"><value>Send {0} copies to the Recycle Bin?</value></data>
-  <data name="FileOp_Approve_Copy" xml:space="preserve"><value>Copy {0} files</value></data>
-  <data name="FileOp_Approve_Move" xml:space="preserve"><value>Move {0} files</value></data>
-  <data name="FileOp_Approve_Recycle" xml:space="preserve"><value>Send {0} to Recycle Bin</value></data>
+  <data name="FileOp_PreviewTitle_Copy" xml:space="preserve"><value>Copy {0} file(s)?</value></data>
+  <data name="FileOp_PreviewTitle_Move" xml:space="preserve"><value>Move {0} file(s)?</value></data>
+  <data name="FileOp_PreviewTitle_Recycle" xml:space="preserve"><value>Send {0} copy(ies) to the Recycle Bin?</value></data>
+  <data name="FileOp_Approve_Copy" xml:space="preserve"><value>Copy {0} file(s)</value></data>
+  <data name="FileOp_Approve_Move" xml:space="preserve"><value>Move {0} file(s)</value></data>
+  <data name="FileOp_Approve_Recycle" xml:space="preserve"><value>Send {0} copy(ies) to the Recycle Bin</value></data>
   <data name="FileOp_Preview_Destination" xml:space="preserve"><value>Destination: {0}</value></data>
   <data name="FileOp_Preview_CopyOutside" xml:space="preserve"><value>The originals are only read. The destination is not a registered folder, so the copies are not added to the library.</value></data>
   <data name="FileOp_Preview_CopyInside" xml:space="preserve"><value>The originals are only read. Each copy is verified by SHA-256 and added to the library as a further copy of the same item.</value></data>
   <data name="FileOp_Preview_Move" xml:space="preserve"><value>Files keep their tags, collections and favorites. On the same drive a file is renamed in place; across drives it is copied, verified by SHA-256, and only then the original goes to the Windows Recycle Bin.</value></data>
   <data name="FileOp_Preview_Recycle" xml:space="preserve"><value>Each copy and the copy that stays are read again and compared (SHA-256) right before the copy goes to the Windows Recycle Bin, where you can restore it. The last copy of any content is never removed. An item left without a copy moves to ArchiveX Trash.</value></data>
-  <data name="FileOp_Preview_Renames" xml:space="preserve"><value>{0} files move on the same drive (one rename each).</value></data>
-  <data name="FileOp_Preview_CrossVolume" xml:space="preserve"><value>{0} files move to another drive: copy, verify, then the original to the Recycle Bin.</value></data>
+  <data name="FileOp_Preview_Renames" xml:space="preserve"><value>{0} file(s) move on the same drive (one rename each).</value></data>
+  <data name="FileOp_Preview_CrossVolume" xml:space="preserve"><value>{0} file(s) move to another drive: copy, verify, then the original to the Recycle Bin.</value></data>
   <data name="FileOp_Preview_NoRecycleBin" xml:space="preserve"><value>{0} originals are on a drive without a Recycle Bin: they are copied and verified, and the originals are kept.</value></data>
   <data name="FileOp_Preview_Bytes" xml:space="preserve"><value>Data to copy: {0}.</value></data>
   <data name="FileOp_Preview_Renamed" xml:space="preserve"><value>{0} copies get a new name to avoid a conflict (for example "photo (2).jpg").</value></data>
   <data name="FileOp_Preview_SkippedBecause" xml:space="preserve"><value>{0} skipped: {1}</value></data>
-  <data name="FileOp_Preview_NeverOverwrite" xml:space="preserve"><value>Nothing is ever overwritten or deleted permanently. Cancel stops after the current file; unfinished files can be resumed or rolled back on the Operations page.</value></data>
+  <data name="FileOp_Preview_NeverOverwrite" xml:space="preserve"><value>Nothing is ever overwritten or deleted permanently. Cancel stops at the next safe point (a copy in progress is discarded); unfinished files can be resumed or rolled back on the Operations page.</value></data>
   <data name="FileOp_Preview_UndoCopy" xml:space="preserve"><value>A finished copy cannot be undone in ArchiveX; the copies can be removed like any other files.</value></data>
   <data name="FileOp_Preview_UndoMove" xml:space="preserve"><value>A finished operation cannot be undone in ArchiveX in this version. Originals removed by it are in the Windows Recycle Bin.</value></data>
-  <data name="FileOp_Preview_MoreRows" xml:space="preserve"><value>… and {0} more files (all are listed on the Operations page after approval).</value></data>
+  <data name="FileOp_Preview_MoreRows" xml:space="preserve"><value>… and {0} more file(s) (all are listed on the Operations page after approval).</value></data>
   <data name="FileOp_Preview_Counts" xml:space="preserve"><value>{0} selected: {1} will run, {2} skipped.</value></data>
   <data name="FileOp_PreviewRowsName" xml:space="preserve"><value>Files of this operation</value></data>
   <data name="FileOp_KeepBoth" xml:space="preserve"><value>Keep both (rename)</value></data>
-  <data name="FileOp_Started" xml:space="preserve"><value>{0} of {1} files started. Progress and results are on the Operations page.</value></data>
+  <data name="FileOp_Started" xml:space="preserve"><value>{0} of {1} file(s) started. Progress and results are on the Operations page.</value></data>
   <data name="FileOp_CompareTitle" xml:space="preserve"><value>Compare items</value></data>
   <data name="FileOp_CompareRowsName" xml:space="preserve"><value>Comparison of the two items</value></data>
   <data name="FileOp_CompareFailed" xml:space="preserve"><value>The items could not be compared.</value></data>
@@ -2211,10 +2211,10 @@
   <data name="FileOp_DetailsTitle" xml:space="preserve"><value>Files of: {0}</value></data>
   <data name="FileOp_Resumed" xml:space="preserve"><value>Resumed: {0}</value></data>
   <data name="FileOp_RollingBack" xml:space="preserve"><value>Rolling back: {0}</value></data>
-  <data name="FileOp_Pausing" xml:space="preserve"><value>Pausing after the current file: {0}</value></data>
-  <data name="FileOp_Cancelling" xml:space="preserve"><value>Stopping after the current file: {0}</value></data>
-  <data name="FileOp_RowTitle" xml:space="preserve"><value>{0} of {1} files to {2}</value></data>
-  <data name="FileOp_RowTitleNoDestination" xml:space="preserve"><value>{0} of {1} files</value></data>
+  <data name="FileOp_Pausing" xml:space="preserve"><value>Pausing: {0}</value></data>
+  <data name="FileOp_Cancelling" xml:space="preserve"><value>Stopping: {0}</value></data>
+  <data name="FileOp_RowTitle" xml:space="preserve"><value>{0} of {1} file(s) to {2}</value></data>
+  <data name="FileOp_RowTitleNoDestination" xml:space="preserve"><value>{0} of {1} file(s)</value></data>
   <data name="FileOp_Status_Completed" xml:space="preserve"><value>Completed</value></data>
   <data name="FileOp_Status_RolledBack" xml:space="preserve"><value>Rolled back</value></data>
   <data name="FileOp_Status_Partial" xml:space="preserve"><value>Finished with problems</value></data>
@@ -2225,20 +2225,20 @@
   <data name="Operations_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>File operations</value></data>
   <data name="Operations_Details.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Files of the selected operation</value></data>
   <data name="Operations_PauseButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Pause</value></data>
-  <data name="Operations_PauseButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Pause after the current file</value></data>
+  <data name="Operations_PauseButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Pause at the next safe point</value></data>
   <data name="Operations_ResumeButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Resume</value></data>
   <data name="Operations_ResumeButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Continue from where it stopped (every file is checked again first)</value></data>
   <data name="Operations_RollBackButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Roll back</value></data>
   <data name="Operations_RollBackButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Undo what can be undone safely</value></data>
   <data name="Operations_CancelButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Cancel</value></data>
-  <data name="Operations_CancelButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Stop after the current file</value></data>
+  <data name="Operations_CancelButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Stop at the next safe point</value></data>
   <data name="Operations_EmptyTitle.Text" xml:space="preserve"><value>No file operations yet</value></data>
   <data name="Operations_EmptyText.Text" xml:space="preserve"><value>Select files in the library and choose Copy to folder or Move to folder, or clean up duplicates.</value></data>
   <data name="Operations_RollBackTitle" xml:space="preserve"><value>Roll back this operation?</value></data>
   <data name="Operations_RollBackText" xml:space="preserve"><value>{0}: copies ArchiveX made are removed (only when they are verified as its own and the original is still in place), moved files are renamed back, and files not started stay where they are. Originals already in the Recycle Bin stay there; those files are recorded at their new place.</value></data>
   <data name="Operations_RollBackConfirm" xml:space="preserve"><value>Roll back</value></data>
   <data name="Operations_CancelTitle" xml:space="preserve"><value>Stop this operation?</value></data>
-  <data name="Operations_CancelText" xml:space="preserve"><value>It stops after the current file. Files already done stay done; the rest are not started and can be resumed or rolled back later.</value></data>
+  <data name="Operations_CancelText" xml:space="preserve"><value>It stops at the next safe point: a copy in progress is discarded, files already done stay done, and the rest are not started and can be resumed or rolled back later.</value></data>
   <data name="Operations_CancelConfirm" xml:space="preserve"><value>Stop</value></data>
   <data name="Duplicates_CleanUpButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Review clean-up of the marked copies</value></data>
   <data name="Duplicates_CleanUpButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Send the marked copies to the Recycle Bin after a preview</value></data>
