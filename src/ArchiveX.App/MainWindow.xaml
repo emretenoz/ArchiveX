@@ -88,6 +88,9 @@
         <NavigationViewItem x:Uid="Nav_Tasks" Tag="Tasks">
           <NavigationViewItem.Icon><FontIcon Glyph="&#xE9F5;" /></NavigationViewItem.Icon>
         </NavigationViewItem>
+        <NavigationViewItem x:Uid="Nav_Operations" Tag="Operations">
+          <NavigationViewItem.Icon><FontIcon Glyph="&#xE8DE;" /></NavigationViewItem.Icon>
+        </NavigationViewItem>
         <NavigationViewItem x:Uid="Nav_Recovery" Tag="Recovery">
           <NavigationViewItem.Icon><FontIcon Glyph="&#xE777;" /></NavigationViewItem.Icon>
         </NavigationViewItem>

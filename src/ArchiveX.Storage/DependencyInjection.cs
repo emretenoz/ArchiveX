@@ -35,6 +35,7 @@ public static class DependencyInjection
         services.AddSingleton<Application.FileOperations.FileOperationPlanner>();
         services.AddSingleton<Application.FileOperations.FileOperationService>();
         services.AddSingleton<Application.FileOperations.IFileOperationService>(sp => sp.GetRequiredService<Application.FileOperations.FileOperationService>());
+        services.AddSingleton<Application.FileOperations.FileComparisonService>();
         services.AddSingleton<Application.FileOperations.IFileOperationFileSystem, FileOperations.WindowsFileOperationFileSystem>();
         services.AddSingleton<FileOperations.FileOperationExecutor>();
         services.AddSingleton<IJobHandler, FileOperations.FileOperationJobHandler>();

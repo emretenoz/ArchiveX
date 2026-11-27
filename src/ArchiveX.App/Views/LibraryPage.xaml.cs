@@ -661,6 +661,11 @@ public sealed partial class LibraryPage : Page
             menu.Items.Add(Item("Menu_RemoveFromCollection", "", true, () => RemoveFromScopeAsync(alwaysConfirm: false), "Delete"));
         }
 
+        // Phase 19: copy, move and compare — always through a reviewed plan (nothing changes before the preview is approved).
+        menu.Items.Add(new MenuFlyoutSeparator());
+        menu.Items.Add(Item("Menu_CopyTo", "\uE8C8", true, () => PlanTransferAsync(Domain.FileOperations.FileOperationKind.Copy)));
+        menu.Items.Add(Item("Menu_MoveTo", "\uE8DE", true, () => PlanTransferAsync(Domain.FileOperations.FileOperationKind.Move)));
+        menu.Items.Add(Item("Menu_Compare", "\uE8A9", ViewModel.SelectedItemIds.Count == 2, CompareAsync));
         if (single && ViewModel.CanCopyToVault)
         {
             menu.Items.Add(new MenuFlyoutSeparator());
@@ -674,6 +679,42 @@ public sealed partial class LibraryPage : Page
         else
         {
             menu.ShowAt(ActiveList.ContainerFromItem(ActiveList.SelectedItem) as FrameworkElement ?? (FrameworkElement)sender);
+        }
+    }
+
+    // ------------------------------------------------------------------ Phase 19: file operations
+
+    private async Task PlanTransferAsync(Domain.FileOperations.FileOperationKind kind)
+    {
+        var ids = ViewModel.SelectedItemIds.ToArray();
+        if (ids.Length == 0 || await App.Services.GetRequiredService<WindowContext>().PickFolderAsync() is not { } folder)
+        {
+            return;
+        }
+
+        var launcher = App.Services.GetRequiredService<FileOperationLauncher>();
+        var attempt = await launcher.PlanTransferAsync(kind, ids, folder, Domain.FileOperations.ConflictPolicy.Skip);
+        if (await FileOperationDialogs.ReviewAndApproveAsync(XamlRoot, _localizer, launcher, attempt) is { } result)
+        {
+            ViewModel.ReportFileOperation(result.Started, result.Message);
+        }
+    }
+
+    private async Task CompareAsync()
+    {
+        if (ViewModel.SelectedItemIds is not [var first, var second])
+        {
+            return;
+        }
+
+        var launcher = App.Services.GetRequiredService<FileOperationLauncher>();
+        if (await launcher.CompareAsync(first, second) is { } comparison)
+        {
+            await FileOperationDialogs.ShowComparisonAsync(XamlRoot, _localizer, comparison.Rows, comparison.Verdict);
+        }
+        else
+        {
+            await Dialogs.ShowErrorAsync(XamlRoot, _localizer, _localizer.GetString("FileOp_CompareFailed"));
         }
     }
 

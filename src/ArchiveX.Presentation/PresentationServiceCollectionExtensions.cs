@@ -38,6 +38,8 @@ public static class PresentationServiceCollectionExtensions
         services.AddTransient<AutomationViewModel>();
         services.AddTransient<DeviceSyncViewModel>();
         services.AddTransient<PluginsViewModel>();
+        services.AddTransient<FileOperationLauncher>(); // Phase 19
+        services.AddTransient<FileOperationsViewModel>();
         return services;
     }
 }

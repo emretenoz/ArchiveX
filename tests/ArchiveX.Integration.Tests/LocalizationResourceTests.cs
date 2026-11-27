@@ -122,7 +122,15 @@ public partial class LocalizationResourceTests
             .Concat(Enum.GetNames<Application.Plugins.CompatibilityState>().Where(n => n != "Compatible").Select(n => "Plugins_Compat_" + n))
             .Concat(PluginRunEnds.Select(n => "Plugins_Run" + n))
             .Concat(PluginExtensionTypes.Select(n => "Plugins_Extension_" + n))
-            .Concat(Application.Plugins.PluginManifestParser.KnownPermissions.SelectMany(p => PermissionSuffixes.Select(s => "Plugins_Perm_" + p.Replace('.', '_') + s)));
+            .Concat(Application.Plugins.PluginManifestParser.KnownPermissions.SelectMany(p => PermissionSuffixes.Select(s => "Plugins_Perm_" + p.Replace('.', '_') + s)))
+            // Phase 19: every file-operation kind, action, outcome, issue, plan problem, comparison verdict and storage presence.
+            .Concat(Enum.GetNames<Domain.FileOperations.FileOperationKind>().Select(n => "FileOp_Kind_" + n))
+            .Concat(Enum.GetNames<Domain.FileOperations.OperationItemAction>().Select(n => "FileOp_Action_" + n))
+            .Concat(Enum.GetNames<Domain.FileOperations.OperationItemOutcome>().Select(n => "FileOp_Outcome_" + n))
+            .Concat(Enum.GetNames<Domain.FileOperations.OperationIssue>().Select(n => "FileOp_Issue_" + n))
+            .Concat(Enum.GetNames<Application.FileOperations.PlanProblem>().Select(n => "FileOp_Problem_" + n))
+            .Concat(Enum.GetNames<Application.FileOperations.ContentVerdict>().Select(n => "FileOp_Compare_" + n))
+            .Concat(Enum.GetNames<Domain.Library.StoragePresence>().Select(n => "FileOp_Presence_" + n));
 
         var missing = expected.Where(k => !keys.Contains(k)).ToArray();
         Assert.True(missing.Length == 0, "Missing keys: " + string.Join(", ", missing));

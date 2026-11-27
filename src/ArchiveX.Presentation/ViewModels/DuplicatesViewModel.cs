@@ -13,8 +13,9 @@ using Microsoft.Extensions.Logging;
 namespace ArchiveX.App.ViewModels;
 
 /// <summary>
-/// Duplicates: groups of byte-identical files (SHA-256), with where each copy is stored. Only non-destructive actions:
-/// collect the items into a collection, copy the paths. Nothing is ever deleted from here.
+/// Duplicates: groups of byte-identical files (SHA-256), with where each copy is stored. Non-destructive actions: collect the items into
+/// a collection, copy the paths. Phase 19: marked extra copies can be sent to the Windows Recycle Bin through a reviewed and approved
+/// file-operation plan (both copies re-hashed first, the last copy never removed); nothing is deleted permanently from here.
 /// </summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "The event pump is disposed by the page (Detach) when it is navigated away from.")]
 public sealed partial class DuplicatesViewModel : ObservableObject
@@ -28,10 +29,16 @@ public sealed partial class DuplicatesViewModel : ObservableObject
     private readonly ILocalizer _l;
     private readonly ILogger<DuplicatesViewModel> _logger;
     private readonly JobEventPump _pump;
+    private readonly FileOperationLauncher _operations;
+    private readonly IBackgroundHashingSettings _hashing;
     private DuplicateCursor? _cursor;
+    private bool _loadingHashing;
 
-    public DuplicatesViewModel(IDuplicateCatalog duplicates, IJobScheduler scheduler, IJobStore jobs, ICollectionService collections, IUiDispatcher dispatcher, ILocalizer localizer, ILogger<DuplicatesViewModel> logger)
+    public DuplicatesViewModel(IDuplicateCatalog duplicates, IJobScheduler scheduler, IJobStore jobs, ICollectionService collections, IUiDispatcher dispatcher, ILocalizer localizer,
+        ILogger<DuplicatesViewModel> logger, FileOperationLauncher operations, IBackgroundHashingSettings hashing)
     {
+        _operations = operations;
+        _hashing = hashing;
         _duplicates = duplicates;
         _scheduler = scheduler;
         _jobs = jobs;
@@ -73,6 +80,51 @@ public sealed partial class DuplicatesViewModel : ObservableObject
     [ObservableProperty]
     public partial NoticeSeverity MessageSeverity { get; set; }
 
+    /// <summary>Phase 19: hash duplicate candidates in the background (opt-in library setting, at most daily, maintenance priority).</summary>
+    [ObservableProperty]
+    public partial bool BackgroundHashing { get; set; }
+
+    public FileOperationLauncher Operations => _operations;
+
+    async partial void OnBackgroundHashingChanged(bool value)
+    {
+        if (_loadingHashing)
+        {
+            return;
+        }
+
+        try
+        {
+            await _hashing.SetEnabledAsync(value);
+            Show(NoticeSeverity.Informational, _l.GetString(value ? "Duplicates_BackgroundOn" : "Duplicates_BackgroundOff"));
+        }
+        catch (Exception ex) when (ex is DbException or InvalidOperationException or IOException)
+        {
+            Show(NoticeSeverity.Error, ErrorText.Describe(ex, _l));
+        }
+    }
+
+    /// <summary>Plans sending the marked copies of <paramref name="group"/> to the Recycle Bin (nothing changes until approved).</summary>
+    public async Task<PlanAttempt> PlanCleanUpAsync(DuplicateGroupRow group)
+    {
+        ArgumentNullException.ThrowIfNull(group);
+        var marked = group.Copies.Where(c => c.IsMarked && c.ItemId is not null && c.LocationId is not null)
+            .Select(c => new ArchiveX.Application.FileOperations.OperationTarget(c.ItemId!.Value, c.LocationId)).ToList();
+        if (marked.Count == 0)
+        {
+            return new PlanAttempt(null, _l.GetString("Duplicates_NothingMarked"));
+        }
+
+        return await _operations.PlanRecycleAsync(marked);
+    }
+
+    /// <summary>Shows the result of approving (or not) a clean-up plan, and refreshes the groups.</summary>
+    public async Task ReportAsync(bool started, string message)
+    {
+        Show(started ? NoticeSeverity.Success : NoticeSeverity.Error, message);
+        await LoadAsync();
+    }
+
     public void Attach() => _pump.Attach();
 
     public void Detach() => _pump.Dispose();
@@ -81,6 +133,16 @@ public sealed partial class DuplicatesViewModel : ObservableObject
     {
         try
         {
+            _loadingHashing = true;
+            try
+            {
+                BackgroundHashing = await _hashing.IsEnabledAsync();
+            }
+            finally
+            {
+                _loadingHashing = false;
+            }
+
             var summary = await _duplicates.GetSummaryAsync();
             IsNeverAnalyzed = summary.LastAnalysisUtc is null;
             SummaryText = IsNeverAnalyzed
@@ -154,7 +216,9 @@ public sealed partial class DuplicatesViewModel : ObservableObject
                 _l.Format("Duplicates_ManagedLocation", string.Join(", ", c.Items.Select(i => i.DisplayName))),
                 _l.GetString("Availability_" + c.Availability), "", null)
             : new DuplicateCopyRow(_l.GetString("Duplicates_Referenced"), c.Path ?? string.Empty,
-                _l.GetString("Availability_" + c.Availability), "", c.Path)).ToArray();
+                _l.GetString("Availability_" + c.Availability), "", c.Path, c.Items.Count == 1 ? c.Items[0].ItemId : null, c.LocationId,
+                canMark: c.LocationId is not null && c.Items.Count == 1 && c.Availability == AvailabilityStatus.Available,
+                markName: _l.Format("Duplicates_MarkCopyName", c.Path ?? string.Empty))).ToArray();
         var header = _l.Format("Duplicates_GroupHeader", ReliabilityText.N(g.PhysicalCopies), ReliabilityText.Bytes(g.SizeBytes), ReliabilityText.Bytes(g.ExtraBytes));
         return new DuplicateGroupRow(header, g.Hash.Value, copies,
             g.Copies.SelectMany(c => c.Items.Select(i => i.ItemId)).Distinct().ToArray(),

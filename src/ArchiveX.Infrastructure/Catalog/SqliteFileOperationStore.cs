@@ -427,11 +427,11 @@ public sealed class SqliteFileOperationStore : IFileOperationStore
                     : counts.IsCompleteSuccess ? ActivityResult.Succeeded
                     : counts.Succeeded > 0 || counts.SourceKept > 0 ? ActivityResult.Warning
                     : counts.Failed + counts.Blocked > 0 ? ActivityResult.Failed : ActivityResult.Info;
-                var name = ((FileOperationKind)kind.Value).ToString().ToLowerInvariant();
+                var name = ((FileOperationKind)kind.Value).ToString(); // an argument the UI localizes (FileOp_Kind_*)
                 // Recorded as a job activity: ActivityLog.category is CHECK-limited to 0-10 (schema 4) and is not rebuilt for this (ADR-143).
                 ActivityWriter.Insert(c, tx, _clock, new NewActivity(ActivityCategory.Job, result,
                     rolledBack ? "fileop.rolledback" : "fileop.finished",
-                    $"File operation ({name}) {(rolledBack ? "rolled back" : "finished")}: {counts.Succeeded} done, {counts.Skipped} skipped, {counts.Failed} failed, " +
+                    $"File operation ({name.ToLowerInvariant()}) {(rolledBack ? "rolled back" : "finished")}: {counts.Succeeded} done, {counts.Skipped} skipped, {counts.Failed} failed, " +
                     $"{counts.SourceKept} kept the original, {counts.Blocked} need review, {counts.RolledBack} rolled back, {counts.NotStarted} not started.")
                 {
                     Arguments =

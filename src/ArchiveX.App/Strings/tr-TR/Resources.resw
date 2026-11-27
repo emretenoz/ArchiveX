@@ -2084,4 +2084,173 @@
   <data name="Sync_Problem_OwnPackage" xml:space="preserve"><value>Bu paket, bu kurulumun kendi cihaz kimliğiyle yazılmış: ya bu bilgisayarın kendi dışa aktarımıdır ya da veri klasörü başka bir bilgisayara kopyalanmıştır. Bu durumda diğer bilgisayarda yeni bir cihaz kimliği oluşturup yeniden dışa aktarın.</value></data>
   <data name="Sync_Problem_WrongOrder" xml:space="preserve"><value>Bu paket, aynı cihazdan daha önce içe aktarılmış bir paketten daha eski.</value></data>
   <data name="Sync_ConflictAccessible" xml:space="preserve"><value>{0}, {1}: bu cihazda {2}, pakette {3}, {4}</value></data>
+  <data name="JobKind_FileOperation" xml:space="preserve"><value>Dosya işlemi</value></data>
+  <data name="Nav_Operations.Content" xml:space="preserve"><value>İşlemler</value></data>
+  <data name="Menu_CopyTo" xml:space="preserve"><value>Klasöre kopyala…</value></data>
+  <data name="Menu_MoveTo" xml:space="preserve"><value>Klasöre taşı…</value></data>
+  <data name="Menu_Compare" xml:space="preserve"><value>İki öğeyi karşılaştır</value></data>
+  <data name="FileOp_Kind_Copy" xml:space="preserve"><value>Kopyalama</value></data>
+  <data name="FileOp_Kind_Move" xml:space="preserve"><value>Taşıma</value></data>
+  <data name="FileOp_Kind_Recycle" xml:space="preserve"><value>Geri Dönüşüm Kutusu temizliği</value></data>
+  <data name="FileOp_Action_Skip" xml:space="preserve"><value>Atlanacak</value></data>
+  <data name="FileOp_Action_Copy" xml:space="preserve"><value>Kopyala ve doğrula</value></data>
+  <data name="FileOp_Action_Rename" xml:space="preserve"><value>Taşı (aynı sürücü)</value></data>
+  <data name="FileOp_Action_CopyThenRecycle" xml:space="preserve"><value>Kopyala, doğrula, aslı Geri Dönüşüm Kutusuna</value></data>
+  <data name="FileOp_Action_Recycle" xml:space="preserve"><value>Doğrula, sonra Geri Dönüşüm Kutusuna</value></data>
+  <data name="FileOp_Outcome_None" xml:space="preserve"><value>Tamamlanmadı</value></data>
+  <data name="FileOp_Outcome_Succeeded" xml:space="preserve"><value>Tamamlandı</value></data>
+  <data name="FileOp_Outcome_Skipped" xml:space="preserve"><value>Atlandı</value></data>
+  <data name="FileOp_Outcome_Failed" xml:space="preserve"><value>Başarısız</value></data>
+  <data name="FileOp_Outcome_NotStarted" xml:space="preserve"><value>Başlamadı</value></data>
+  <data name="FileOp_Outcome_RolledBack" xml:space="preserve"><value>Geri alındı</value></data>
+  <data name="FileOp_Outcome_SourceKept" xml:space="preserve"><value>Kopyalandı, aslı korundu</value></data>
+  <data name="FileOp_Outcome_Blocked" xml:space="preserve"><value>İnceleme gerekiyor</value></data>
+  <data name="FileOp_Issue_None" xml:space="preserve"><value>Sorun yok</value></data>
+  <data name="FileOp_Issue_SourceOffline" xml:space="preserve"><value>Aslının bulunduğu sürücü bağlı değil (çevrim dışı, silinmedi).</value></data>
+  <data name="FileOp_Issue_SourceMissing" xml:space="preserve"><value>Asıl dosya artık yerinde değil.</value></data>
+  <data name="FileOp_Issue_SourceIsLink" xml:space="preserve"><value>Asıl öğe bir bağlantı veya klasör; bağlantılar izlenmez.</value></data>
+  <data name="FileOp_Issue_SourceChanged" xml:space="preserve"><value>Asıl dosya önizlemeden sonra değişti.</value></data>
+  <data name="FileOp_Issue_DestinationExists" xml:space="preserve"><value>Hedefte bu adda bir dosya zaten var; hiçbir şeyin üzerine yazılmaz.</value></data>
+  <data name="FileOp_Issue_DuplicateTargetInBatch" xml:space="preserve"><value>Seçilen başka bir dosya aynı ada sahip.</value></data>
+  <data name="FileOp_Issue_SameLocation" xml:space="preserve"><value>Dosya zaten bu klasörde.</value></data>
+  <data name="FileOp_Issue_InsufficientSpace" xml:space="preserve"><value>Hedefte yeterli boş alan yok.</value></data>
+  <data name="FileOp_Issue_AccessDenied" xml:space="preserve"><value>Erişim reddedildi.</value></data>
+  <data name="FileOp_Issue_DiskFull" xml:space="preserve"><value>Hedef sürücü doldu.</value></data>
+  <data name="FileOp_Issue_InvalidName" xml:space="preserve"><value>Bu ad Windows'ta kullanılamaz.</value></data>
+  <data name="FileOp_Issue_PathTooLong" xml:space="preserve"><value>Yol çok uzun olur.</value></data>
+  <data name="FileOp_Issue_Locked" xml:space="preserve"><value>Dosyayı başka bir program kullanıyor.</value></data>
+  <data name="FileOp_Issue_NotReferenced" xml:space="preserve"><value>Yalnızca klasörlerinizdeki dosyalar taşınabilir veya geri dönüştürülebilir; kasa kopyaları kasada kalır.</value></data>
+  <data name="FileOp_Issue_LastCopy" xml:space="preserve"><value>Bu, içeriğinin son kopyası; korunur.</value></data>
+  <data name="FileOp_Issue_NoRecycleBin" xml:space="preserve"><value>O sürücüde Geri Dönüşüm Kutusu yok (çıkarılabilir veya ağ): aslı korunur, asla kalıcı olarak silinmez.</value></data>
+  <data name="FileOp_Issue_ContentChanged" xml:space="preserve"><value>İçerik artık SHA-256 değeriyle eşleşmiyor.</value></data>
+  <data name="FileOp_Issue_VerificationFailed" xml:space="preserve"><value>Kopya, geri okunduğunda aslıyla eşleşmedi; kaldırıldı.</value></data>
+  <data name="FileOp_Issue_DestinationChanged" xml:space="preserve"><value>Hedef, ArchiveX yazdıktan veya denetledikten sonra değişti.</value></data>
+  <data name="FileOp_Issue_ReadOnlyStorage" xml:space="preserve"><value>Sürücü salt okunur.</value></data>
+  <data name="FileOp_Issue_IoError" xml:space="preserve"><value>Bir okuma veya yazma hatası oluştu.</value></data>
+  <data name="FileOp_Issue_HashNotCurrent" xml:space="preserve"><value>Henüz denetlenmedi: önce yinelenenleri çözümleyin.</value></data>
+  <data name="FileOp_Issue_NoAvailableCopy" xml:space="preserve"><value>Kalacak başka bir kopya doğrulanamadı.</value></data>
+  <data name="FileOp_Issue_DestinationUnavailable" xml:space="preserve"><value>Hedef klasör kullanılamıyor.</value></data>
+  <data name="FileOp_Issue_CatalogConflict" xml:space="preserve"><value>Kitaplıkta yeni yolda başka bir kayıt zaten var; katalog değiştirilmedi.</value></data>
+  <data name="FileOp_Issue_RecycleDeclined" xml:space="preserve"><value>Windows kalıcı olarak silmeyi önerdi ve yanıt hayır oldu; aslı korundu.</value></data>
+  <data name="FileOp_Issue_ItemTrashed" xml:space="preserve"><value>Öğe ArchiveX çöp kutusunda.</value></data>
+  <data name="FileOp_Problem_None" xml:space="preserve"><value>İşlem planlanamadı.</value></data>
+  <data name="FileOp_Problem_NoTargets" xml:space="preserve"><value>Hiçbir şey seçilmedi.</value></data>
+  <data name="FileOp_Problem_TooManyTargets" xml:space="preserve"><value>Tek bir işlem için çok fazla dosya; daha azını seçin.</value></data>
+  <data name="FileOp_Problem_DestinationRequired" xml:space="preserve"><value>Bir hedef klasör seçin.</value></data>
+  <data name="FileOp_Problem_DestinationInvalid" xml:space="preserve"><value>Hedef, kullanılabilir bir klasör yolu değil.</value></data>
+  <data name="FileOp_Problem_DestinationMissing" xml:space="preserve"><value>Hedef klasör yok veya sürücüsü bağlı değil.</value></data>
+  <data name="FileOp_Problem_DestinationIsLink" xml:space="preserve"><value>Hedef bir bağlantı veya birleşim noktası; gösterdiği klasörü seçin.</value></data>
+  <data name="FileOp_Problem_DestinationInsideLibraryData" xml:space="preserve"><value>Hedef, ArchiveX'in kendi veri klasörünün veya kasasının içinde.</value></data>
+  <data name="FileOp_Problem_DestinationNotInSource" xml:space="preserve"><value>Dosyalar yalnızca ArchiveX'in izlediği bir klasöre taşınabilir; böylece kitaplıkta kalırlar. Önce klasörü ekleyin veya kopyalayın.</value></data>
+  <data name="FileOp_Problem_DestinationSourceUnavailable" xml:space="preserve"><value>Hedef, şu anda kullanılamayan kayıtlı bir klasöre ait.</value></data>
+  <data name="FileOp_Problem_DestinationReadOnly" xml:space="preserve"><value>Hedef sürücü salt okunur.</value></data>
+  <data name="FileOp_Problem_UnexpectedDestination" xml:space="preserve"><value>Bu işlem bir hedef almaz.</value></data>
+  <data name="FileOp_Count_Succeeded" xml:space="preserve"><value>{0} tamamlandı</value></data>
+  <data name="FileOp_Count_Skipped" xml:space="preserve"><value>{0} atlandı</value></data>
+  <data name="FileOp_Count_Failed" xml:space="preserve"><value>{0} başarısız</value></data>
+  <data name="FileOp_Count_SourceKept" xml:space="preserve"><value>{0} kopyalandı, aslı korundu</value></data>
+  <data name="FileOp_Count_Blocked" xml:space="preserve"><value>{0} inceleme gerektiriyor</value></data>
+  <data name="FileOp_Count_RolledBack" xml:space="preserve"><value>{0} geri alındı</value></data>
+  <data name="FileOp_Count_NotStarted" xml:space="preserve"><value>{0} başlamadı</value></data>
+  <data name="FileOp_Count_Remaining" xml:space="preserve"><value>{0} kaldı</value></data>
+  <data name="FileOp_Count_None" xml:space="preserve"><value>Dosya yok</value></data>
+  <data name="FileOp_PreviewTitle_Copy" xml:space="preserve"><value>{0} dosya kopyalansın mı?</value></data>
+  <data name="FileOp_PreviewTitle_Move" xml:space="preserve"><value>{0} dosya taşınsın mı?</value></data>
+  <data name="FileOp_PreviewTitle_Recycle" xml:space="preserve"><value>{0} kopya Geri Dönüşüm Kutusuna gönderilsin mi?</value></data>
+  <data name="FileOp_Approve_Copy" xml:space="preserve"><value>{0} dosyayı kopyala</value></data>
+  <data name="FileOp_Approve_Move" xml:space="preserve"><value>{0} dosyayı taşı</value></data>
+  <data name="FileOp_Approve_Recycle" xml:space="preserve"><value>{0} kopyayı Geri Dönüşüm Kutusuna gönder</value></data>
+  <data name="FileOp_Preview_Destination" xml:space="preserve"><value>Hedef: {0}</value></data>
+  <data name="FileOp_Preview_CopyOutside" xml:space="preserve"><value>Asıl dosyalar yalnızca okunur. Hedef kayıtlı bir klasör olmadığından kopyalar kitaplığa eklenmez.</value></data>
+  <data name="FileOp_Preview_CopyInside" xml:space="preserve"><value>Asıl dosyalar yalnızca okunur. Her kopya SHA-256 ile doğrulanır ve kitaplığa aynı öğenin bir kopyası olarak eklenir.</value></data>
+  <data name="FileOp_Preview_Move" xml:space="preserve"><value>Dosyalar etiketlerini, koleksiyonlarını ve favori durumlarını korur. Aynı sürücüde dosya yeniden adlandırılır; sürücüler arasında kopyalanır, SHA-256 ile doğrulanır ve ancak bundan sonra aslı Windows Geri Dönüşüm Kutusuna gider.</value></data>
+  <data name="FileOp_Preview_Recycle" xml:space="preserve"><value>Her kopya ve kalacak kopya, kopya Windows Geri Dönüşüm Kutusuna gitmeden hemen önce yeniden okunup karşılaştırılır (SHA-256); oradan geri yükleyebilirsiniz. Bir içeriğin son kopyası asla kaldırılmaz. Kopyası kalmayan öğe ArchiveX çöp kutusuna taşınır.</value></data>
+  <data name="FileOp_Preview_Renames" xml:space="preserve"><value>{0} dosya aynı sürücüde taşınır (her biri tek bir yeniden adlandırma).</value></data>
+  <data name="FileOp_Preview_CrossVolume" xml:space="preserve"><value>{0} dosya başka bir sürücüye taşınır: kopyala, doğrula, sonra aslı Geri Dönüşüm Kutusuna.</value></data>
+  <data name="FileOp_Preview_NoRecycleBin" xml:space="preserve"><value>{0} asıl dosya Geri Dönüşüm Kutusu olmayan bir sürücüde: kopyalanıp doğrulanırlar ve asılları korunur.</value></data>
+  <data name="FileOp_Preview_Bytes" xml:space="preserve"><value>Kopyalanacak veri: {0}.</value></data>
+  <data name="FileOp_Preview_Renamed" xml:space="preserve"><value>{0} kopya çakışmayı önlemek için yeni bir ad alır (örneğin "foto (2).jpg").</value></data>
+  <data name="FileOp_Preview_SkippedBecause" xml:space="preserve"><value>{0} atlanacak: {1}</value></data>
+  <data name="FileOp_Preview_NeverOverwrite" xml:space="preserve"><value>Hiçbir şeyin üzerine yazılmaz ve hiçbir şey kalıcı olarak silinmez. İptal, geçerli dosyadan sonra durur; tamamlanmamış dosyalar İşlemler sayfasında sürdürülebilir veya geri alınabilir.</value></data>
+  <data name="FileOp_Preview_UndoCopy" xml:space="preserve"><value>Tamamlanmış bir kopyalama ArchiveX'te geri alınamaz; kopyalar diğer dosyalar gibi kaldırılabilir.</value></data>
+  <data name="FileOp_Preview_UndoMove" xml:space="preserve"><value>Bu sürümde tamamlanmış bir işlem ArchiveX'te geri alınamaz. Kaldırılan asıl dosyalar Windows Geri Dönüşüm Kutusundadır.</value></data>
+  <data name="FileOp_Preview_MoreRows" xml:space="preserve"><value>… ve {0} dosya daha (onaydan sonra hepsi İşlemler sayfasında listelenir).</value></data>
+  <data name="FileOp_Preview_Counts" xml:space="preserve"><value>{0} seçildi: {1} çalışacak, {2} atlanacak.</value></data>
+  <data name="FileOp_PreviewRowsName" xml:space="preserve"><value>Bu işlemin dosyaları</value></data>
+  <data name="FileOp_KeepBoth" xml:space="preserve"><value>İkisini de koru (yeniden adlandır)</value></data>
+  <data name="FileOp_Started" xml:space="preserve"><value>{1} dosyanın {0} işlemi başladı. İlerleme ve sonuçlar İşlemler sayfasında.</value></data>
+  <data name="FileOp_CompareTitle" xml:space="preserve"><value>Öğeleri karşılaştır</value></data>
+  <data name="FileOp_CompareRowsName" xml:space="preserve"><value>İki öğenin karşılaştırması</value></data>
+  <data name="FileOp_CompareFailed" xml:space="preserve"><value>Öğeler karşılaştırılamadı.</value></data>
+  <data name="FileOp_Compare_Identical" xml:space="preserve"><value>İçerikler aynı (her iki dosyanın SHA-256 değeri, şimdi okundu).</value></data>
+  <data name="FileOp_Compare_Different" xml:space="preserve"><value>İçerikler farklı (her iki dosyanın SHA-256 değeri, şimdi okundu).</value></data>
+  <data name="FileOp_Compare_DifferentSize" xml:space="preserve"><value>İçerikler farklı: dosyaların boyutları farklı.</value></data>
+  <data name="FileOp_Compare_Unavailable" xml:space="preserve"><value>İçerikler karşılaştırılamadı: bir öğenin şu anda okunabilen kopyası yok.</value></data>
+  <data name="FileOp_Compare_Unknown" xml:space="preserve"><value>Bilinmiyor</value></data>
+  <data name="FileOp_Compare_None" xml:space="preserve"><value>Yok</value></data>
+  <data name="FileOp_Compare_Yes" xml:space="preserve"><value>Evet</value></data>
+  <data name="FileOp_Compare_No" xml:space="preserve"><value>Hayır</value></data>
+  <data name="FileOp_Compare_NotRead" xml:space="preserve"><value>Okunmadı</value></data>
+  <data name="FileOp_Compare_Differs" xml:space="preserve"><value>farklı</value></data>
+  <data name="FileOp_Field_Name" xml:space="preserve"><value>Ad</value></data>
+  <data name="FileOp_Field_Size" xml:space="preserve"><value>Boyut</value></data>
+  <data name="FileOp_Field_Modified" xml:space="preserve"><value>Değiştirilme</value></data>
+  <data name="FileOp_Field_Type" xml:space="preserve"><value>Tür</value></data>
+  <data name="FileOp_Field_Storage" xml:space="preserve"><value>Depolama</value></data>
+  <data name="FileOp_Field_Availability" xml:space="preserve"><value>Erişilebilirlik</value></data>
+  <data name="FileOp_Field_Favorite" xml:space="preserve"><value>Favori</value></data>
+  <data name="FileOp_Field_Tags" xml:space="preserve"><value>Etiketler</value></data>
+  <data name="FileOp_Field_Collections" xml:space="preserve"><value>Koleksiyonlar</value></data>
+  <data name="FileOp_Field_Paths" xml:space="preserve"><value>Yollar</value></data>
+  <data name="FileOp_Field_Hash" xml:space="preserve"><value>SHA-256 özeti</value></data>
+  <data name="FileOp_Presence_None" xml:space="preserve"><value>Kopya yok</value></data>
+  <data name="FileOp_Presence_Managed" xml:space="preserve"><value>Yönetilen arşiv</value></data>
+  <data name="FileOp_Presence_Referenced" xml:space="preserve"><value>Başvurulan klasör</value></data>
+  <data name="FileOp_Presence_Both" xml:space="preserve"><value>Yönetilen ve başvurulan</value></data>
+  <data name="FileOp_Announce_Finished" xml:space="preserve"><value>{0} bitti: {1}</value></data>
+  <data name="FileOp_DetailsTitle" xml:space="preserve"><value>Dosyalar: {0}</value></data>
+  <data name="FileOp_Resumed" xml:space="preserve"><value>Sürdürüldü: {0}</value></data>
+  <data name="FileOp_RollingBack" xml:space="preserve"><value>Geri alınıyor: {0}</value></data>
+  <data name="FileOp_Pausing" xml:space="preserve"><value>Geçerli dosyadan sonra duraklatılıyor: {0}</value></data>
+  <data name="FileOp_Cancelling" xml:space="preserve"><value>Geçerli dosyadan sonra durduruluyor: {0}</value></data>
+  <data name="FileOp_RowTitle" xml:space="preserve"><value>{1} dosya için {0}: {2}</value></data>
+  <data name="FileOp_RowTitleNoDestination" xml:space="preserve"><value>{1} dosya için {0}</value></data>
+  <data name="FileOp_Status_Completed" xml:space="preserve"><value>Tamamlandı</value></data>
+  <data name="FileOp_Status_RolledBack" xml:space="preserve"><value>Geri alındı</value></data>
+  <data name="FileOp_Status_Partial" xml:space="preserve"><value>Sorunlarla tamamlandı</value></data>
+  <data name="FileOp_Status_Planned" xml:space="preserve"><value>Onaylanmadı</value></data>
+  <data name="FileOp_Status_RollingBack" xml:space="preserve"><value>Geri alınıyor</value></data>
+  <data name="Operations_Title.Text" xml:space="preserve"><value>İşlemler</value></data>
+  <data name="Operations_Explanation.Text" xml:space="preserve"><value>Onayladığınız kopyalama, taşıma ve Geri Dönüşüm Kutusu temizlikleri ile her dosyanın sonucu. Bir çökme veya bağlantısı kesilen bir sürücü yüzünden duran işlem burada bekler: sürdürün veya güvenle geri alınabilecekleri geri alın.</value></data>
+  <data name="Operations_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Dosya işlemleri</value></data>
+  <data name="Operations_Details.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Seçilen işlemin dosyaları</value></data>
+  <data name="Operations_PauseButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Duraklat</value></data>
+  <data name="Operations_PauseButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Geçerli dosyadan sonra duraklat</value></data>
+  <data name="Operations_ResumeButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Sürdür</value></data>
+  <data name="Operations_ResumeButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Kaldığı yerden devam et (her dosya önce yeniden denetlenir)</value></data>
+  <data name="Operations_RollBackButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Geri al</value></data>
+  <data name="Operations_RollBackButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Güvenle geri alınabilecekleri geri al</value></data>
+  <data name="Operations_CancelButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>İptal</value></data>
+  <data name="Operations_CancelButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Geçerli dosyadan sonra durdur</value></data>
+  <data name="Operations_EmptyTitle.Text" xml:space="preserve"><value>Henüz dosya işlemi yok</value></data>
+  <data name="Operations_EmptyText.Text" xml:space="preserve"><value>Kitaplıkta dosyaları seçip Klasöre kopyala veya Klasöre taşı'yı seçin ya da yinelenenleri temizleyin.</value></data>
+  <data name="Operations_RollBackTitle" xml:space="preserve"><value>Bu işlem geri alınsın mı?</value></data>
+  <data name="Operations_RollBackText" xml:space="preserve"><value>{0}: ArchiveX'in yaptığı kopyalar kaldırılır (yalnızca kendisine ait olduğu doğrulandığında ve aslı yerinde olduğunda), taşınan dosyalar eski adlarına döndürülür ve başlamamış dosyalar yerinde kalır. Geri Dönüşüm Kutusuna gitmiş asıl dosyalar orada kalır; bu dosyalar yeni yerlerinde kaydedilir.</value></data>
+  <data name="Operations_RollBackConfirm" xml:space="preserve"><value>Geri al</value></data>
+  <data name="Operations_CancelTitle" xml:space="preserve"><value>Bu işlem durdurulsun mu?</value></data>
+  <data name="Operations_CancelText" xml:space="preserve"><value>Geçerli dosyadan sonra durur. Tamamlanan dosyalar tamamlanmış kalır; diğerleri başlamaz ve daha sonra sürdürülebilir veya geri alınabilir.</value></data>
+  <data name="Operations_CancelConfirm" xml:space="preserve"><value>Durdur</value></data>
+  <data name="Duplicates_CleanUpButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>İşaretli kopyaların temizliğini gözden geçir</value></data>
+  <data name="Duplicates_CleanUpButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>İşaretli kopyaları önizlemeden sonra Geri Dönüşüm Kutusuna gönder</value></data>
+  <data name="Duplicates_CleanUpText.Text" xml:space="preserve"><value>Temizle…</value></data>
+  <data name="Duplicates_MarkCopy.Content" xml:space="preserve"><value>Geri Dönüşüm Kutusu</value></data>
+  <data name="Duplicates_MarkCopyName" xml:space="preserve"><value>Geri Dönüşüm Kutusu için işaretle: {0}</value></data>
+  <data name="Duplicates_NothingMarked" xml:space="preserve"><value>Önce kaldırılacak kopyaları işaretleyin. Her dosyanın en az bir kopyası her zaman kalır.</value></data>
+  <data name="Duplicates_BackgroundSwitch.Header" xml:space="preserve"><value>Yinelenenleri arka planda bul</value></data>
+  <data name="Duplicates_BackgroundSwitch.OnContent" xml:space="preserve"><value>Açık: yinelenen olabilecek dosyalar günde bir kez düşük öncelikle okunur</value></data>
+  <data name="Duplicates_BackgroundSwitch.OffContent" xml:space="preserve"><value>Kapalı: yalnızca Çözümle'ye bastığınızda</value></data>
+  <data name="Duplicates_BackgroundOn" xml:space="preserve"><value>Arka planda yinelenen bulma açık. Bir sonraki bakım çalışmasıyla başlar ve dosyaları asla değiştirmez.</value></data>
+  <data name="Duplicates_BackgroundOff" xml:space="preserve"><value>Arka planda yinelenen bulma kapalı.</value></data>
+  <data name="Activity_fileop_finished" xml:space="preserve"><value>{0} bitti: {1} dosyadan {2} tamamlandı, {3} atlandı, {4} başarısız, {5} kopyalandı ve aslı korundu, {6} inceleme gerektiriyor, {7} yapılmadı.</value></data>
+  <data name="Activity_fileop_rolledback" xml:space="preserve"><value>{0} geri alındı: {1} dosyadan {2} zaten tamamlanmıştı, {3} atlandı, {4} başarısız, {5} kopyalandı ve aslı korundu, {6} inceleme gerektiriyor, {7} geri alındı veya başlamadı.</value></data>
 </root>

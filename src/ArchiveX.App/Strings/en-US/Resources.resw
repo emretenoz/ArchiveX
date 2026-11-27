@@ -2084,4 +2084,173 @@
   <data name="Sync_Problem_OwnPackage" xml:space="preserve"><value>This package was written with this installation's own device identity: it is this PC's own export, or the data folder was copied to another PC. In that case create a new device identity on the other PC and export again.</value></data>
   <data name="Sync_Problem_WrongOrder" xml:space="preserve"><value>This package is older than one already imported from the same device.</value></data>
   <data name="Sync_ConflictAccessible" xml:space="preserve"><value>{0}, {1}: on this device {2}, in the package {3}, {4}</value></data>
+  <data name="JobKind_FileOperation" xml:space="preserve"><value>File operation</value></data>
+  <data name="Nav_Operations.Content" xml:space="preserve"><value>Operations</value></data>
+  <data name="Menu_CopyTo" xml:space="preserve"><value>Copy to folder…</value></data>
+  <data name="Menu_MoveTo" xml:space="preserve"><value>Move to folder…</value></data>
+  <data name="Menu_Compare" xml:space="preserve"><value>Compare the two items</value></data>
+  <data name="FileOp_Kind_Copy" xml:space="preserve"><value>Copy</value></data>
+  <data name="FileOp_Kind_Move" xml:space="preserve"><value>Move</value></data>
+  <data name="FileOp_Kind_Recycle" xml:space="preserve"><value>Recycle Bin clean-up</value></data>
+  <data name="FileOp_Action_Skip" xml:space="preserve"><value>Skipped</value></data>
+  <data name="FileOp_Action_Copy" xml:space="preserve"><value>Copy and verify</value></data>
+  <data name="FileOp_Action_Rename" xml:space="preserve"><value>Move (same drive)</value></data>
+  <data name="FileOp_Action_CopyThenRecycle" xml:space="preserve"><value>Copy, verify, original to Recycle Bin</value></data>
+  <data name="FileOp_Action_Recycle" xml:space="preserve"><value>Verify, then to Recycle Bin</value></data>
+  <data name="FileOp_Outcome_None" xml:space="preserve"><value>Not finished</value></data>
+  <data name="FileOp_Outcome_Succeeded" xml:space="preserve"><value>Done</value></data>
+  <data name="FileOp_Outcome_Skipped" xml:space="preserve"><value>Skipped</value></data>
+  <data name="FileOp_Outcome_Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="FileOp_Outcome_NotStarted" xml:space="preserve"><value>Not started</value></data>
+  <data name="FileOp_Outcome_RolledBack" xml:space="preserve"><value>Rolled back</value></data>
+  <data name="FileOp_Outcome_SourceKept" xml:space="preserve"><value>Copied, original kept</value></data>
+  <data name="FileOp_Outcome_Blocked" xml:space="preserve"><value>Needs review</value></data>
+  <data name="FileOp_Issue_None" xml:space="preserve"><value>No problem</value></data>
+  <data name="FileOp_Issue_SourceOffline" xml:space="preserve"><value>The drive of the original is not connected (offline, not deleted).</value></data>
+  <data name="FileOp_Issue_SourceMissing" xml:space="preserve"><value>The original is no longer at its place.</value></data>
+  <data name="FileOp_Issue_SourceIsLink" xml:space="preserve"><value>The original is a link or folder; links are not followed.</value></data>
+  <data name="FileOp_Issue_SourceChanged" xml:space="preserve"><value>The original changed after the preview.</value></data>
+  <data name="FileOp_Issue_DestinationExists" xml:space="preserve"><value>A file with this name is already at the destination; nothing is overwritten.</value></data>
+  <data name="FileOp_Issue_DuplicateTargetInBatch" xml:space="preserve"><value>Another selected file has the same name.</value></data>
+  <data name="FileOp_Issue_SameLocation" xml:space="preserve"><value>The file is already in this folder.</value></data>
+  <data name="FileOp_Issue_InsufficientSpace" xml:space="preserve"><value>Not enough free space at the destination.</value></data>
+  <data name="FileOp_Issue_AccessDenied" xml:space="preserve"><value>Access denied.</value></data>
+  <data name="FileOp_Issue_DiskFull" xml:space="preserve"><value>The destination drive became full.</value></data>
+  <data name="FileOp_Issue_InvalidName" xml:space="preserve"><value>The name cannot be used on Windows.</value></data>
+  <data name="FileOp_Issue_PathTooLong" xml:space="preserve"><value>The path would be too long.</value></data>
+  <data name="FileOp_Issue_Locked" xml:space="preserve"><value>Another program is using the file.</value></data>
+  <data name="FileOp_Issue_NotReferenced" xml:space="preserve"><value>Only files in your folders can be moved or recycled; vault copies stay in the vault.</value></data>
+  <data name="FileOp_Issue_LastCopy" xml:space="preserve"><value>This is the last copy of its content; it is kept.</value></data>
+  <data name="FileOp_Issue_NoRecycleBin" xml:space="preserve"><value>No Recycle Bin on that drive (removable or network): the original is kept, never deleted permanently.</value></data>
+  <data name="FileOp_Issue_ContentChanged" xml:space="preserve"><value>The content no longer matches its SHA-256.</value></data>
+  <data name="FileOp_Issue_VerificationFailed" xml:space="preserve"><value>The copy did not match the original when read back; it was removed.</value></data>
+  <data name="FileOp_Issue_DestinationChanged" xml:space="preserve"><value>The destination changed after ArchiveX wrote or checked it.</value></data>
+  <data name="FileOp_Issue_ReadOnlyStorage" xml:space="preserve"><value>The drive is read-only.</value></data>
+  <data name="FileOp_Issue_IoError" xml:space="preserve"><value>A read or write error occurred.</value></data>
+  <data name="FileOp_Issue_HashNotCurrent" xml:space="preserve"><value>Not checked yet: run Analyze duplicates first.</value></data>
+  <data name="FileOp_Issue_NoAvailableCopy" xml:space="preserve"><value>No other copy that stays could be verified.</value></data>
+  <data name="FileOp_Issue_DestinationUnavailable" xml:space="preserve"><value>The destination folder is not available.</value></data>
+  <data name="FileOp_Issue_CatalogConflict" xml:space="preserve"><value>The library already lists another entry at the new path; the catalog was not changed.</value></data>
+  <data name="FileOp_Issue_RecycleDeclined" xml:space="preserve"><value>Windows offered to delete it permanently and the answer was no; the original is kept.</value></data>
+  <data name="FileOp_Issue_ItemTrashed" xml:space="preserve"><value>The item is in ArchiveX Trash.</value></data>
+  <data name="FileOp_Problem_None" xml:space="preserve"><value>The operation could not be planned.</value></data>
+  <data name="FileOp_Problem_NoTargets" xml:space="preserve"><value>Nothing is selected.</value></data>
+  <data name="FileOp_Problem_TooManyTargets" xml:space="preserve"><value>Too many files for one operation; select fewer.</value></data>
+  <data name="FileOp_Problem_DestinationRequired" xml:space="preserve"><value>Choose a destination folder.</value></data>
+  <data name="FileOp_Problem_DestinationInvalid" xml:space="preserve"><value>The destination is not a usable folder path.</value></data>
+  <data name="FileOp_Problem_DestinationMissing" xml:space="preserve"><value>The destination folder does not exist or its drive is not connected.</value></data>
+  <data name="FileOp_Problem_DestinationIsLink" xml:space="preserve"><value>The destination is a link or junction; choose the folder it points to.</value></data>
+  <data name="FileOp_Problem_DestinationInsideLibraryData" xml:space="preserve"><value>The destination is inside ArchiveX's own data folder or vault.</value></data>
+  <data name="FileOp_Problem_DestinationNotInSource" xml:space="preserve"><value>Files can only be moved into a folder ArchiveX watches, so they stay in the library. Add the folder first, or copy instead.</value></data>
+  <data name="FileOp_Problem_DestinationSourceUnavailable" xml:space="preserve"><value>The destination belongs to a registered folder that is not available now.</value></data>
+  <data name="FileOp_Problem_DestinationReadOnly" xml:space="preserve"><value>The destination drive is read-only.</value></data>
+  <data name="FileOp_Problem_UnexpectedDestination" xml:space="preserve"><value>This operation does not take a destination.</value></data>
+  <data name="FileOp_Count_Succeeded" xml:space="preserve"><value>{0} done</value></data>
+  <data name="FileOp_Count_Skipped" xml:space="preserve"><value>{0} skipped</value></data>
+  <data name="FileOp_Count_Failed" xml:space="preserve"><value>{0} failed</value></data>
+  <data name="FileOp_Count_SourceKept" xml:space="preserve"><value>{0} copied with the original kept</value></data>
+  <data name="FileOp_Count_Blocked" xml:space="preserve"><value>{0} need review</value></data>
+  <data name="FileOp_Count_RolledBack" xml:space="preserve"><value>{0} rolled back</value></data>
+  <data name="FileOp_Count_NotStarted" xml:space="preserve"><value>{0} not started</value></data>
+  <data name="FileOp_Count_Remaining" xml:space="preserve"><value>{0} remaining</value></data>
+  <data name="FileOp_Count_None" xml:space="preserve"><value>No files</value></data>
+  <data name="FileOp_PreviewTitle_Copy" xml:space="preserve"><value>Copy {0} files?</value></data>
+  <data name="FileOp_PreviewTitle_Move" xml:space="preserve"><value>Move {0} files?</value></data>
+  <data name="FileOp_PreviewTitle_Recycle" xml:space="preserve"><value>Send {0} copies to the Recycle Bin?</value></data>
+  <data name="FileOp_Approve_Copy" xml:space="preserve"><value>Copy {0} files</value></data>
+  <data name="FileOp_Approve_Move" xml:space="preserve"><value>Move {0} files</value></data>
+  <data name="FileOp_Approve_Recycle" xml:space="preserve"><value>Send {0} to Recycle Bin</value></data>
+  <data name="FileOp_Preview_Destination" xml:space="preserve"><value>Destination: {0}</value></data>
+  <data name="FileOp_Preview_CopyOutside" xml:space="preserve"><value>The originals are only read. The destination is not a registered folder, so the copies are not added to the library.</value></data>
+  <data name="FileOp_Preview_CopyInside" xml:space="preserve"><value>The originals are only read. Each copy is verified by SHA-256 and added to the library as a further copy of the same item.</value></data>
+  <data name="FileOp_Preview_Move" xml:space="preserve"><value>Files keep their tags, collections and favorites. On the same drive a file is renamed in place; across drives it is copied, verified by SHA-256, and only then the original goes to the Windows Recycle Bin.</value></data>
+  <data name="FileOp_Preview_Recycle" xml:space="preserve"><value>Each copy and the copy that stays are read again and compared (SHA-256) right before the copy goes to the Windows Recycle Bin, where you can restore it. The last copy of any content is never removed. An item left without a copy moves to ArchiveX Trash.</value></data>
+  <data name="FileOp_Preview_Renames" xml:space="preserve"><value>{0} files move on the same drive (one rename each).</value></data>
+  <data name="FileOp_Preview_CrossVolume" xml:space="preserve"><value>{0} files move to another drive: copy, verify, then the original to the Recycle Bin.</value></data>
+  <data name="FileOp_Preview_NoRecycleBin" xml:space="preserve"><value>{0} originals are on a drive without a Recycle Bin: they are copied and verified, and the originals are kept.</value></data>
+  <data name="FileOp_Preview_Bytes" xml:space="preserve"><value>Data to copy: {0}.</value></data>
+  <data name="FileOp_Preview_Renamed" xml:space="preserve"><value>{0} copies get a new name to avoid a conflict (for example "photo (2).jpg").</value></data>
+  <data name="FileOp_Preview_SkippedBecause" xml:space="preserve"><value>{0} skipped: {1}</value></data>
+  <data name="FileOp_Preview_NeverOverwrite" xml:space="preserve"><value>Nothing is ever overwritten or deleted permanently. Cancel stops after the current file; unfinished files can be resumed or rolled back on the Operations page.</value></data>
+  <data name="FileOp_Preview_UndoCopy" xml:space="preserve"><value>A finished copy cannot be undone in ArchiveX; the copies can be removed like any other files.</value></data>
+  <data name="FileOp_Preview_UndoMove" xml:space="preserve"><value>A finished operation cannot be undone in ArchiveX in this version. Originals removed by it are in the Windows Recycle Bin.</value></data>
+  <data name="FileOp_Preview_MoreRows" xml:space="preserve"><value>… and {0} more files (all are listed on the Operations page after approval).</value></data>
+  <data name="FileOp_Preview_Counts" xml:space="preserve"><value>{0} selected: {1} will run, {2} skipped.</value></data>
+  <data name="FileOp_PreviewRowsName" xml:space="preserve"><value>Files of this operation</value></data>
+  <data name="FileOp_KeepBoth" xml:space="preserve"><value>Keep both (rename)</value></data>
+  <data name="FileOp_Started" xml:space="preserve"><value>{0} of {1} files started. Progress and results are on the Operations page.</value></data>
+  <data name="FileOp_CompareTitle" xml:space="preserve"><value>Compare items</value></data>
+  <data name="FileOp_CompareRowsName" xml:space="preserve"><value>Comparison of the two items</value></data>
+  <data name="FileOp_CompareFailed" xml:space="preserve"><value>The items could not be compared.</value></data>
+  <data name="FileOp_Compare_Identical" xml:space="preserve"><value>The contents are identical (SHA-256 of both files, read now).</value></data>
+  <data name="FileOp_Compare_Different" xml:space="preserve"><value>The contents differ (SHA-256 of both files, read now).</value></data>
+  <data name="FileOp_Compare_DifferentSize" xml:space="preserve"><value>The contents differ: the files have different sizes.</value></data>
+  <data name="FileOp_Compare_Unavailable" xml:space="preserve"><value>The contents could not be compared: one item has no copy that can be read now.</value></data>
+  <data name="FileOp_Compare_Unknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="FileOp_Compare_None" xml:space="preserve"><value>None</value></data>
+  <data name="FileOp_Compare_Yes" xml:space="preserve"><value>Yes</value></data>
+  <data name="FileOp_Compare_No" xml:space="preserve"><value>No</value></data>
+  <data name="FileOp_Compare_NotRead" xml:space="preserve"><value>Not read</value></data>
+  <data name="FileOp_Compare_Differs" xml:space="preserve"><value>different</value></data>
+  <data name="FileOp_Field_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="FileOp_Field_Size" xml:space="preserve"><value>Size</value></data>
+  <data name="FileOp_Field_Modified" xml:space="preserve"><value>Modified</value></data>
+  <data name="FileOp_Field_Type" xml:space="preserve"><value>Type</value></data>
+  <data name="FileOp_Field_Storage" xml:space="preserve"><value>Storage</value></data>
+  <data name="FileOp_Field_Availability" xml:space="preserve"><value>Availability</value></data>
+  <data name="FileOp_Field_Favorite" xml:space="preserve"><value>Favorite</value></data>
+  <data name="FileOp_Field_Tags" xml:space="preserve"><value>Tags</value></data>
+  <data name="FileOp_Field_Collections" xml:space="preserve"><value>Collections</value></data>
+  <data name="FileOp_Field_Paths" xml:space="preserve"><value>Paths</value></data>
+  <data name="FileOp_Field_Hash" xml:space="preserve"><value>SHA-256</value></data>
+  <data name="FileOp_Presence_None" xml:space="preserve"><value>No copy</value></data>
+  <data name="FileOp_Presence_Managed" xml:space="preserve"><value>Managed archive</value></data>
+  <data name="FileOp_Presence_Referenced" xml:space="preserve"><value>Referenced folder</value></data>
+  <data name="FileOp_Presence_Both" xml:space="preserve"><value>Managed and referenced</value></data>
+  <data name="FileOp_Announce_Finished" xml:space="preserve"><value>{0} finished: {1}</value></data>
+  <data name="FileOp_DetailsTitle" xml:space="preserve"><value>Files of: {0}</value></data>
+  <data name="FileOp_Resumed" xml:space="preserve"><value>Resumed: {0}</value></data>
+  <data name="FileOp_RollingBack" xml:space="preserve"><value>Rolling back: {0}</value></data>
+  <data name="FileOp_Pausing" xml:space="preserve"><value>Pausing after the current file: {0}</value></data>
+  <data name="FileOp_Cancelling" xml:space="preserve"><value>Stopping after the current file: {0}</value></data>
+  <data name="FileOp_RowTitle" xml:space="preserve"><value>{0} of {1} files to {2}</value></data>
+  <data name="FileOp_RowTitleNoDestination" xml:space="preserve"><value>{0} of {1} files</value></data>
+  <data name="FileOp_Status_Completed" xml:space="preserve"><value>Completed</value></data>
+  <data name="FileOp_Status_RolledBack" xml:space="preserve"><value>Rolled back</value></data>
+  <data name="FileOp_Status_Partial" xml:space="preserve"><value>Finished with problems</value></data>
+  <data name="FileOp_Status_Planned" xml:space="preserve"><value>Not approved</value></data>
+  <data name="FileOp_Status_RollingBack" xml:space="preserve"><value>Rolling back</value></data>
+  <data name="Operations_Title.Text" xml:space="preserve"><value>Operations</value></data>
+  <data name="Operations_Explanation.Text" xml:space="preserve"><value>Copies, moves and Recycle Bin clean-ups you approved, with the result of every file. An operation stopped by a crash or a disconnected drive waits here: resume it, or roll back what can be undone safely.</value></data>
+  <data name="Operations_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>File operations</value></data>
+  <data name="Operations_Details.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Files of the selected operation</value></data>
+  <data name="Operations_PauseButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Pause</value></data>
+  <data name="Operations_PauseButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Pause after the current file</value></data>
+  <data name="Operations_ResumeButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Resume</value></data>
+  <data name="Operations_ResumeButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Continue from where it stopped (every file is checked again first)</value></data>
+  <data name="Operations_RollBackButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Roll back</value></data>
+  <data name="Operations_RollBackButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Undo what can be undone safely</value></data>
+  <data name="Operations_CancelButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Operations_CancelButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Stop after the current file</value></data>
+  <data name="Operations_EmptyTitle.Text" xml:space="preserve"><value>No file operations yet</value></data>
+  <data name="Operations_EmptyText.Text" xml:space="preserve"><value>Select files in the library and choose Copy to folder or Move to folder, or clean up duplicates.</value></data>
+  <data name="Operations_RollBackTitle" xml:space="preserve"><value>Roll back this operation?</value></data>
+  <data name="Operations_RollBackText" xml:space="preserve"><value>{0}: copies ArchiveX made are removed (only when they are verified as its own and the original is still in place), moved files are renamed back, and files not started stay where they are. Originals already in the Recycle Bin stay there; those files are recorded at their new place.</value></data>
+  <data name="Operations_RollBackConfirm" xml:space="preserve"><value>Roll back</value></data>
+  <data name="Operations_CancelTitle" xml:space="preserve"><value>Stop this operation?</value></data>
+  <data name="Operations_CancelText" xml:space="preserve"><value>It stops after the current file. Files already done stay done; the rest are not started and can be resumed or rolled back later.</value></data>
+  <data name="Operations_CancelConfirm" xml:space="preserve"><value>Stop</value></data>
+  <data name="Duplicates_CleanUpButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Review clean-up of the marked copies</value></data>
+  <data name="Duplicates_CleanUpButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Send the marked copies to the Recycle Bin after a preview</value></data>
+  <data name="Duplicates_CleanUpText.Text" xml:space="preserve"><value>Clean up…</value></data>
+  <data name="Duplicates_MarkCopy.Content" xml:space="preserve"><value>Recycle Bin</value></data>
+  <data name="Duplicates_MarkCopyName" xml:space="preserve"><value>Mark for the Recycle Bin: {0}</value></data>
+  <data name="Duplicates_NothingMarked" xml:space="preserve"><value>Mark the copies to remove first. At least one copy of every file always stays.</value></data>
+  <data name="Duplicates_BackgroundSwitch.Header" xml:space="preserve"><value>Find duplicates in the background</value></data>
+  <data name="Duplicates_BackgroundSwitch.OnContent" xml:space="preserve"><value>On: files that may be duplicates are read once a day at low priority</value></data>
+  <data name="Duplicates_BackgroundSwitch.OffContent" xml:space="preserve"><value>Off: only when you press Analyze</value></data>
+  <data name="Duplicates_BackgroundOn" xml:space="preserve"><value>Background duplicate finding is on. It starts with the next maintenance run and never changes files.</value></data>
+  <data name="Duplicates_BackgroundOff" xml:space="preserve"><value>Background duplicate finding is off.</value></data>
+  <data name="Activity_fileop_finished" xml:space="preserve"><value>{0} finished: {2} of {1} files done, {3} skipped, {4} failed, {5} copied with the original kept, {6} need review, {7} not done.</value></data>
+  <data name="Activity_fileop_rolledback" xml:space="preserve"><value>{0} rolled back: of {1} files, {2} were already done, {3} skipped, {4} failed, {5} copied with the original kept, {6} need review, {7} undone or not started.</value></data>
 </root>

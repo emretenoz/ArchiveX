@@ -21,6 +21,7 @@ public static class NavigationKeys
     public const string Plugins = "Plugins";
     public const string Integrity = "Integrity";
     public const string Tasks = "Tasks";
+    public const string Operations = "Operations"; // Phase 19
     public const string Recovery = "Recovery";
     public const string Activity = "Activity";
     public const string Diagnostics = "Diagnostics";

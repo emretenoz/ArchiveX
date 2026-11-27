@@ -34,6 +34,7 @@
         </StackPanel>
       </Button>
       <TextBlock x:Uid="Duplicates_Explanation" Style="{StaticResource CardLabelStyle}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="640" />
+      <ToggleSwitch x:Uid="Duplicates_BackgroundSwitch" IsOn="{x:Bind ViewModel.BackgroundHashing, Mode=TwoWay}" VerticalAlignment="Center" />
     </StackPanel>
 
     <StackPanel Grid.Row="2" Spacing="4" Visibility="{x:Bind ViewModel.IsAnalyzing, Mode=OneWay}">
@@ -59,6 +60,7 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                       </Grid.ColumnDefinitions>
                       <StackPanel>
                         <TextBlock Text="{x:Bind Header}" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
@@ -75,6 +77,12 @@
                       <Button Grid.Column="2" x:Uid="Duplicates_CopyPathsButton" Click="OnCopyPathsClick" VerticalAlignment="Top">
                         <FontIcon Glyph="&#xE8C8;" FontSize="14" />
                       </Button>
+                      <Button Grid.Column="3" x:Uid="Duplicates_CleanUpButton" Click="OnCleanUpClick" VerticalAlignment="Top">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <FontIcon Glyph="&#xE74D;" FontSize="14" />
+                          <TextBlock x:Uid="Duplicates_CleanUpText" />
+                        </StackPanel>
+                      </Button>
                     </Grid>
                     <ItemsControl ItemsSource="{x:Bind Copies}">
                       <ItemsControl.ItemTemplate>
@@ -85,12 +93,15 @@
                               <ColumnDefinition Width="140" />
                               <ColumnDefinition Width="*" />
                               <ColumnDefinition Width="Auto" />
+                              <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <FontIcon Glyph="{x:Bind Glyph}" FontSize="14" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                             <TextBlock Grid.Column="1" Text="{x:Bind KindText}" Style="{StaticResource CardLabelStyle}" />
                             <TextBlock Grid.Column="2" Text="{x:Bind Location}" TextTrimming="CharacterEllipsis" IsTextSelectionEnabled="True"
                                        ToolTipService.ToolTip="{x:Bind Location}" />
                             <TextBlock Grid.Column="3" Text="{x:Bind Availability}" Style="{StaticResource CardLabelStyle}" />
+                            <CheckBox Grid.Column="4" x:Uid="Duplicates_MarkCopy" IsChecked="{x:Bind IsMarked, Mode=TwoWay}" Visibility="{x:Bind CanMark}"
+                                      MinWidth="0" Margin="8,0,0,0" AutomationProperties.Name="{x:Bind MarkName}" />
                           </Grid>
                         </DataTemplate>
                       </ItemsControl.ItemTemplate>

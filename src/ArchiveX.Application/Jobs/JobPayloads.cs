@@ -102,8 +102,9 @@ public static class JobRequests
             Subject = subject,
         };
 
-    public static JobRequest AnalyzeDuplicates() =>
-        new(JobKind.DuplicateAnalysis, JobPriority.User) { DedupKey = JobDedupKeys.Duplicates };
+    /// <param name="priority">User for the Analyze button; Maintenance for the opt-in background hashing (Phase 19).</param>
+    public static JobRequest AnalyzeDuplicates(JobPriority priority = JobPriority.User) =>
+        new(JobKind.DuplicateAnalysis, priority) { DedupKey = JobDedupKeys.Duplicates };
 
     public static JobRequest RebuildSearchIndex(JobPriority priority = JobPriority.User) =>
         new(JobKind.SearchIndexRebuild, priority)

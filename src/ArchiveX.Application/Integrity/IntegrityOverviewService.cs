@@ -233,11 +233,18 @@ public sealed class MaintenancePlanner
 
     private readonly Search.ContentIndexService? _content;
 
+    private readonly IBackgroundHashingSettings? _hashing;
+
+    private readonly IDuplicateCatalog? _duplicates;
+
     public MaintenancePlanner(IJobScheduler scheduler, IJobStore jobs, IIntegrityStore integrity, IDatabaseHealth health, IClock clock,
-        ISearchIndexMaintenance? searchIndex = null, Search.ContentIndexService? content = null)
+        ISearchIndexMaintenance? searchIndex = null, Search.ContentIndexService? content = null,
+        IBackgroundHashingSettings? hashing = null, IDuplicateCatalog? duplicates = null)
     {
         _searchIndex = searchIndex;
         _content = content;
+        _hashing = hashing;
+        _duplicates = duplicates;
         _scheduler = scheduler ?? throw new ArgumentNullException(nameof(scheduler));
         _jobs = jobs ?? throw new ArgumentNullException(nameof(jobs));
         _integrity = integrity ?? throw new ArgumentNullException(nameof(integrity));
@@ -250,6 +257,9 @@ public sealed class MaintenancePlanner
     public static TimeSpan CacheInterval { get; } = TimeSpan.FromDays(1);
 
     public static TimeSpan DatabaseInterval { get; } = TimeSpan.FromDays(1);
+
+    /// <summary>Phase 19: background hashing (opt-in) runs at most this often.</summary>
+    public static TimeSpan HashingInterval { get; } = TimeSpan.FromDays(1);
 
     /// <summary>Background verification reads at most this fast so the disk stays responsive.</summary>
     public const int MaintenanceThrottleMiBPerSecond = 64;
@@ -296,6 +306,18 @@ public sealed class MaintenancePlanner
         if (_content is not null && await _content.QueueIfEnabledAsync(cancellationToken).ConfigureAwait(false))
         {
             queued++;
+        }
+
+        // Phase 19 (carried over from Phase 6): when the user turned background hashing on, candidates for duplicates are hashed at
+        // maintenance priority (yielding to user work) at most once a day; nothing is queued while nothing needs a hash.
+        if (_hashing is not null && _duplicates is not null && await _hashing.IsEnabledAsync(cancellationToken).ConfigureAwait(false)
+            && (await _duplicates.CountHashCandidatesAsync(cancellationToken).ConfigureAwait(false)).Count > 0)
+        {
+            var last = await _jobs.ListAsync(new JobListQuery { States = [JobState.Completed], Kind = JobKind.DuplicateAnalysis, Limit = 1 }, cancellationToken).ConfigureAwait(false);
+            if (last.Count == 0 || last[0].FinishedUtc is not { } done || now - done > HashingInterval)
+            {
+                queued += (await _scheduler.EnqueueAsync(JobRequests.AnalyzeDuplicates(JobPriority.Maintenance), cancellationToken).ConfigureAwait(false)).Created ? 1 : 0;
+            }
         }
 
         return queued;

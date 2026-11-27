@@ -20,6 +20,7 @@ public class ActivityKindTextTests
         { "source.relocated", 3 }, { "source.relocationcompleted", 2 }, { "source.removedwithitems", 1 }, { "source.removalcompleted", 3 },
         { "source.restored", 1 }, { "scan.disconnected", 6 }, { "scan.identitymismatch", 6 }, { "scan.sourceinaccessible", 6 },
         { "scan.sourceremoved", 6 },
+        { "fileop.finished", 8 }, { "fileop.rolledback", 8 }, // Phase 19
     };
 
     [Theory]

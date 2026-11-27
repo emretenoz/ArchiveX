@@ -1268,6 +1268,12 @@ public sealed partial class LibraryViewModel : ObservableObject
     private static bool IsExpected(Exception ex) =>
         ex is DbException or InvalidOperationException or CatalogException or ArgumentException or FormatException or IOException;
 
+    /// <summary>Phase 19: the selected items, for file operations planned from the page.</summary>
+    public IReadOnlyList<Guid> SelectedItemIds => _selectedIds;
+
+    /// <summary>Phase 19: shows the result of planning or starting a file operation in the page's message bar.</summary>
+    public void ReportFileOperation(bool success, string message) => ShowMessage(success ? NoticeSeverity.Success : NoticeSeverity.Error, message);
+
     private void ShowMessage(NoticeSeverity severity, string message)
     {
         MessageSeverity = severity;

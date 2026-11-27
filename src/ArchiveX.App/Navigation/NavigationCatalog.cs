@@ -30,6 +30,7 @@ public static class NavigationCatalog
         [NavigationKeys.Plugins] = new(NavigationKeys.Plugins, typeof(PluginsPage)),
         [NavigationKeys.Integrity] = new(NavigationKeys.Integrity, typeof(IntegrityPage)),
         [NavigationKeys.Tasks] = new(NavigationKeys.Tasks, typeof(BackgroundTasksPage)),
+        [NavigationKeys.Operations] = new(NavigationKeys.Operations, typeof(OperationsPage)),
         [NavigationKeys.Recovery] = new(NavigationKeys.Recovery, typeof(RecoveryPage)),
         [NavigationKeys.Activity] = new(NavigationKeys.Activity, typeof(ActivityPage)),
         [NavigationKeys.Diagnostics] = new(NavigationKeys.Diagnostics, typeof(DiagnosticsPage)),

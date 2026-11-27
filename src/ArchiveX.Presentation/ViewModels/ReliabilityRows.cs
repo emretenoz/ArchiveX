@@ -125,6 +125,12 @@ internal static class ReliabilityText
             return Health(health, l);
         }
 
+        // Phase 19: file operation kinds (Copy, Move, Recycle) in fileop.* records.
+        if (Enum.TryParse<ArchiveX.Domain.FileOperations.FileOperationKind>(value, out var operation) && Enum.IsDefined(operation) && !value.All(char.IsDigit))
+        {
+            return FileOperationText.Kind(operation, l);
+        }
+
         return long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? N(number) : value;
     }
 }
@@ -272,7 +278,48 @@ public sealed record RecommendationRow(string Glyph, string Text);
 
 public sealed record BlobProblemRow(string Status, string Items, string Copies, string Detail);
 
-public sealed record DuplicateCopyRow(string KindText, string Location, string Availability, string Glyph, string? Path);
+/// <summary>
+/// One physical copy in a duplicate group. Phase 19: a referenced, available copy can be marked for the Recycle Bin clean-up; nothing
+/// happens until the user reviews and approves the plan (which never removes the last copy).
+/// </summary>
+public sealed partial class DuplicateCopyRow : ObservableObject
+{
+    public DuplicateCopyRow(string kindText, string location, string availability, string glyph, string? path, Guid? itemId = null, Guid? locationId = null, bool canMark = false,
+        string? markName = null)
+    {
+        MarkName = markName ?? location;
+        KindText = kindText;
+        Location = location;
+        Availability = availability;
+        Glyph = glyph;
+        Path = path;
+        ItemId = itemId;
+        LocationId = locationId;
+        CanMark = canMark;
+    }
+
+    public string KindText { get; }
+
+    public string Location { get; }
+
+    public string Availability { get; }
+
+    public string Glyph { get; }
+
+    public string? Path { get; }
+
+    public Guid? ItemId { get; }
+
+    public Guid? LocationId { get; }
+
+    public bool CanMark { get; }
+
+    /// <summary>Spoken name of the mark check box ("Mark for the Recycle Bin: C:\…ile").</summary>
+    public string MarkName { get; }
+
+    [ObservableProperty]
+    public partial bool IsMarked { get; set; }
+}
 
 public sealed record DuplicateGroupRow(string Header, string Hash, IReadOnlyList<DuplicateCopyRow> Copies, IReadOnlyList<Guid> ItemIds, string AllPaths);
 

@@ -61,6 +61,21 @@ public sealed partial class DuplicatesPage : Page
         }
     }
 
+    /// <summary>Phase 19: plan → preview → approve for the marked copies of one group (never the last copy; Recycle Bin only).</summary>
+    private async void OnCleanUpClick(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not DuplicateGroupRow group)
+        {
+            return;
+        }
+
+        var attempt = await ViewModel.PlanCleanUpAsync(group);
+        if (await FileOperationDialogs.ReviewAndApproveAsync(XamlRoot, _localizer, ViewModel.Operations, attempt) is { } result)
+        {
+            await ViewModel.ReportAsync(result.Started, result.Message);
+        }
+    }
+
     private void OnCopyPathsClick(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.DataContext is DuplicateGroupRow group)
