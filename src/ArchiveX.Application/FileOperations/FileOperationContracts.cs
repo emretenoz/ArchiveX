@@ -248,11 +248,23 @@ public interface IFileOperationStore
     Task<OperationItemOutcome?> FinishItemAsync(Guid id, int seq, OperationItemStep from, OperationItemOutcome outcome, OperationIssue issue, string? detail,
         CatalogReconciliation? catalog, CancellationToken cancellationToken = default);
 
+    /// <summary>Several <see cref="AdvanceAsync"/> calls in one transaction (group commit); returns how many rows moved.</summary>
+    Task<int> AdvanceManyAsync(Guid id, IReadOnlyList<StepChange> changes, CancellationToken cancellationToken = default);
+
+    /// <summary>Several <see cref="FinishItemAsync"/> calls in one transaction (group commit), each with its own catalog change.</summary>
+    Task<IReadOnlyList<OperationItemOutcome?>> FinishManyAsync(Guid id, IReadOnlyList<RowFinish> finishes, CancellationToken cancellationToken = default);
+
     Task<OperationCounts> CountAsync(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>Approved → Finished with counts, and one activity row describing the result.</summary>
     Task<bool> FinishOperationAsync(Guid id, OperationCounts counts, bool rolledBack, CancellationToken cancellationToken = default);
 }
+
+/// <summary>One journal step change of a group commit.</summary>
+public sealed record StepChange(int Seq, OperationItemStep From, OperationItemStep To, string? ContentHash = null, string? DestinationFileId = null);
+
+/// <summary>One final outcome of a group commit, with the catalog change that goes with it.</summary>
+public sealed record RowFinish(int Seq, OperationItemStep From, OperationItemOutcome Outcome, OperationIssue Issue, string? Detail = null, CatalogReconciliation? Catalog = null);
 
 /// <summary>Facts about one path, read by handle without following links or recalling cloud files.</summary>
 public readonly record struct FileFacts(bool Exists, bool IsDirectory, bool IsReparsePoint, bool IsLink, long Size, DateTimeOffset LastWriteUtc, string? FileId, long? VolumeSerial)

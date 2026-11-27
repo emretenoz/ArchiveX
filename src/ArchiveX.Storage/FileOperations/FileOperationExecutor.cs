@@ -89,30 +89,50 @@ public sealed class FileOperationExecutor
                 break;
             }
 
-            foreach (var row in rows)
+            var i = 0;
+            while (i < rows.Count)
             {
-                cancellationToken.ThrowIfCancellationRequested(); // between rows only: pause, cancel and shutdown stop here
-                var report = new JobProgress(done, op.ItemCount, bytesDone, op.BytesPlanned, row.DisplayName);
+                cancellationToken.ThrowIfCancellationRequested(); // between rows (or groups) only: pause, cancel and shutdown stop here
+                var group = GroupAt(rows, i, rollback);
+                var first = group[0];
+                var report = new JobProgress(done, op.ItemCount, bytesDone, op.BytesPlanned, first.DisplayName);
                 progress?.Invoke(report);
-                if (rollback)
+                if (IsGroupable(first, rollback))
                 {
-                    await CompensateAsync(op, row).ConfigureAwait(false);
+                    // Group commit (ADR-145): one journal transaction for the group's prepared steps and one for its final steps,
+                    // instead of two per file. Each row keeps its own steps, so recovery is per row exactly as without groups.
+                    var groupDone = done;
+                    void Started(OperationItemRecord r) => progress?.Invoke(new JobProgress(groupDone++, op.ItemCount, bytesDone, op.BytesPlanned, r.DisplayName));
+                    await (first.Action switch
+                    {
+                        OperationItemAction.Copy => CopyGroupAsync(op, group, Started, cancellationToken),
+                        OperationItemAction.Rename => RenameGroupAsync(op, group, Started),
+                        _ => SkipGroupAsync(op, group),
+                    }).ConfigureAwait(false);
+                }
+                else if (rollback)
+                {
+                    await CompensateAsync(op, first).ConfigureAwait(false);
                 }
                 else
                 {
-                    await ExecuteAsync(op, row, b => progress?.Invoke(report with { BytesDone = bytesDone + b }), cancellationToken).ConfigureAwait(false);
+                    await ExecuteAsync(op, first, b => progress?.Invoke(report with { BytesDone = bytesDone + b }), cancellationToken).ConfigureAwait(false);
                 }
 
-                if (row.Action is OperationItemAction.Copy or OperationItemAction.CopyThenRecycle)
+                foreach (var row in group)
                 {
-                    bytesDone += row.SourceSize ?? 0;
+                    if (row.Action is OperationItemAction.Copy or OperationItemAction.CopyThenRecycle)
+                    {
+                        bytesDone += row.SourceSize ?? 0;
+                    }
                 }
 
-                done++;
-                after = row.Seq;
+                done += group.Count;
+                after = group[^1].Seq;
+                i += group.Count;
                 if (checkpoint is not null)
                 {
-                    await checkpoint(new JobProgress(done, op.ItemCount, bytesDone, op.BytesPlanned, row.DisplayName)).ConfigureAwait(false);
+                    await checkpoint(new JobProgress(done, op.ItemCount, bytesDone, op.BytesPlanned, group[^1].DisplayName)).ConfigureAwait(false);
                 }
             }
         }
@@ -124,6 +144,183 @@ public sealed class FileOperationExecutor
         }
 
         return counts;
+    }
+
+    // ================================================================== groups
+
+    private const int MaxGroupRows = 64;
+    private const long MaxGroupBytes = 64L * 1024 * 1024;
+
+    private static bool IsGroupable(OperationItemRecord row, bool rollback) =>
+        row.Action == OperationItemAction.Skip
+        || (!rollback && row.Step == OperationItemStep.Pending && row.Action is OperationItemAction.Copy or OperationItemAction.Rename);
+
+    /// <summary>Consecutive rows that can share journal transactions: planned skips, or fresh copies or renames (never mixed).</summary>
+    private static List<OperationItemRecord> GroupAt(IReadOnlyList<OperationItemRecord> rows, int start, bool rollback)
+    {
+        var first = rows[start];
+        var group = new List<OperationItemRecord> { first };
+        if (!IsGroupable(first, rollback))
+        {
+            return group;
+        }
+
+        var bytes = first.SourceSize ?? 0;
+        for (var j = start + 1; j < rows.Count && group.Count < MaxGroupRows; j++)
+        {
+            var next = rows[j];
+            if (next.Action != first.Action || !IsGroupable(next, rollback))
+            {
+                break;
+            }
+
+            bytes += next.SourceSize ?? 0;
+            if (first.Action == OperationItemAction.Copy && bytes > MaxGroupBytes)
+            {
+                break;
+            }
+
+            group.Add(next);
+        }
+
+        return group;
+    }
+
+    private async Task SkipGroupAsync(FileOperationRecord op, List<OperationItemRecord> group) =>
+        await _store.FinishManyAsync(op.Id, group.Select(r => new RowFinish(r.Seq, r.Step, OperationItemOutcome.Skipped, r.Issue)).ToList(), CancellationToken.None)
+            .ConfigureAwait(false);
+
+    /// <summary>Copies: each file staged and verified; one transaction marks them prepared; each is committed; one transaction finishes them.</summary>
+    private async Task CopyGroupAsync(FileOperationRecord op, List<OperationItemRecord> group, Action<OperationItemRecord> started, CancellationToken cancellationToken)
+    {
+        var prepared = new List<(OperationItemRecord Row, string Hash, string? Id)>();
+        try
+        {
+            foreach (var row in group)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                started(row);
+                try
+                {
+                    if (await PrepareCopyAsync(op, row, _ => { }, cancellationToken).ConfigureAwait(false) is { } staged)
+                    {
+                        prepared.Add((row, staged.Hash, staged.Id));
+                    }
+                }
+                catch (Exception ex) when (IsItemError(ex))
+                {
+                    TryDeleteStaging(op, row);
+                    _logger.LogWarning(ex, "File operation {Operation} row {Seq} failed", op.Id, row.Seq);
+                    await FinishAsync(op, row, OperationItemStep.Pending, OperationItemOutcome.Failed, Classify(ex, row), ex.Message).ConfigureAwait(false);
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Not journaled yet: these verified staging copies are discarded, so a cancelled or paused job leaves nothing behind.
+            foreach (var p in prepared)
+            {
+                TryDeleteStaging(op, p.Row);
+            }
+
+            throw;
+        }
+
+        await _store.AdvanceManyAsync(op.Id, prepared.Select(p => new StepChange(p.Row.Seq, OperationItemStep.Pending, OperationItemStep.Prepared, p.Hash, p.Id)).ToList(),
+            CancellationToken.None).ConfigureAwait(false);
+        foreach (var p in prepared)
+        {
+            _hooks.At?.Invoke(op.Id, p.Row.Seq, "prepared");
+        }
+
+        var finishes = new List<RowFinish>(prepared.Count);
+        foreach (var (row, hash, id) in prepared)
+        {
+            var staging = StagingPathOf(op, row);
+            try
+            {
+                if (_fs.Probe(row.DestinationPath!).Exists)
+                {
+                    _fs.DeleteOwnFile(staging, id);
+                    finishes.Add(new RowFinish(row.Seq, OperationItemStep.Prepared, OperationItemOutcome.Skipped, OperationIssue.DestinationExists));
+                    continue;
+                }
+
+                _fs.MoveNoReplace(staging, row.DestinationPath!, id);
+                finishes.Add(new RowFinish(row.Seq, OperationItemStep.Prepared, OperationItemOutcome.Succeeded, OperationIssue.None, null,
+                    AddCopy(op, row with { ContentHash = hash, DestinationFileId = id })));
+            }
+            catch (Exception ex) when (IsItemError(ex))
+            {
+                TryDeleteStaging(op, row);
+                var issue = Classify(ex, row);
+                finishes.Add(new RowFinish(row.Seq, OperationItemStep.Prepared,
+                    issue == OperationIssue.DestinationExists ? OperationItemOutcome.Skipped : OperationItemOutcome.Failed, issue, ex.Message));
+            }
+        }
+
+        await _store.FinishManyAsync(op.Id, finishes, CancellationToken.None).ConfigureAwait(false);
+    }
+
+    /// <summary>Same-volume moves: intents (with file ids) in one transaction, the renames, then one transaction with the catalog changes.</summary>
+    private async Task RenameGroupAsync(FileOperationRecord op, List<OperationItemRecord> group, Action<OperationItemRecord> started)
+    {
+        var intents = new List<OperationItemRecord>();
+        var early = new List<RowFinish>();
+        foreach (var row in group)
+        {
+            started(row);
+            try
+            {
+                if (RevalidateSource(row) is var problem and not OperationIssue.None)
+                {
+                    early.Add(new RowFinish(row.Seq, OperationItemStep.Pending, Skipped(problem), problem));
+                }
+                else if (RevalidateDestinationFolder(row.DestinationPath!) is var destProblem and not OperationIssue.None)
+                {
+                    early.Add(new RowFinish(row.Seq, OperationItemStep.Pending, OperationItemOutcome.Failed, destProblem));
+                }
+                else if (_fs.Probe(row.DestinationPath!).Exists)
+                {
+                    early.Add(new RowFinish(row.Seq, OperationItemStep.Pending, OperationItemOutcome.Skipped, OperationIssue.DestinationExists));
+                }
+                else
+                {
+                    intents.Add(row with { DestinationFileId = _fs.Probe(row.SourcePath!).FileId });
+                }
+            }
+            catch (Exception ex) when (IsItemError(ex))
+            {
+                early.Add(new RowFinish(row.Seq, OperationItemStep.Pending, OperationItemOutcome.Failed, Classify(ex, row), ex.Message));
+            }
+        }
+
+        await _store.FinishManyAsync(op.Id, early, CancellationToken.None).ConfigureAwait(false);
+        await _store.AdvanceManyAsync(op.Id, intents.Select(r => new StepChange(r.Seq, OperationItemStep.Pending, OperationItemStep.Prepared, null, r.DestinationFileId)).ToList(),
+            CancellationToken.None).ConfigureAwait(false);
+        foreach (var row in intents)
+        {
+            _hooks.At?.Invoke(op.Id, row.Seq, "prepared");
+        }
+
+        var finishes = new List<RowFinish>(intents.Count);
+        foreach (var row in intents)
+        {
+            try
+            {
+                _fs.MoveNoReplace(row.SourcePath!, row.DestinationPath!, row.DestinationFileId);
+                _hooks.At?.Invoke(op.Id, row.Seq, "source-removed");
+                finishes.Add(new RowFinish(row.Seq, OperationItemStep.Prepared, OperationItemOutcome.Succeeded, OperationIssue.None, null, MovedCatalog(op, row)));
+            }
+            catch (Exception ex) when (IsItemError(ex))
+            {
+                var issue = Classify(ex, row);
+                finishes.Add(new RowFinish(row.Seq, OperationItemStep.Prepared,
+                    issue is OperationIssue.DestinationExists or OperationIssue.SourceChanged ? OperationItemOutcome.Skipped : OperationItemOutcome.Failed, issue, ex.Message));
+            }
+        }
+
+        await _store.FinishManyAsync(op.Id, finishes, CancellationToken.None).ConfigureAwait(false);
     }
 
     // ================================================================== forward execution
@@ -199,39 +396,13 @@ public sealed class FileOperationExecutor
 
         if (step == OperationItemStep.Pending)
         {
-            _fs.DeleteOwnFile(staging, null); // left by an interrupted attempt of this very row (the name is unique to it)
-            if (RevalidateSource(row) is var problem and not OperationIssue.None)
+            if (await PrepareCopyAsync(op, row, bytes, cancellationToken).ConfigureAwait(false) is not { } staged)
             {
-                await FinishAsync(op, row, step, Skipped(problem), problem).ConfigureAwait(false);
-                return;
+                return; // the row was finished here (skipped or failed; nothing left behind)
             }
 
-            if (RevalidateDestinationFolder(dest) is var destProblem and not OperationIssue.None)
-            {
-                await FinishAsync(op, row, step, OperationItemOutcome.Failed, destProblem).ConfigureAwait(false);
-                return;
-            }
-
-            if (_fs.Probe(dest).Exists)
-            {
-                await FinishAsync(op, row, step, OperationItemOutcome.Skipped, OperationIssue.DestinationExists).ConfigureAwait(false);
-                return;
-            }
-
-            if (_fs.GetVolume(Path.GetDirectoryName(dest)!) is { FreeBytes: long free } && free < (row.SourceSize ?? 0) + _options.FreeSpaceMargin)
-            {
-                await FinishAsync(op, row, step, OperationItemOutcome.Failed, OperationIssue.InsufficientSpace).ConfigureAwait(false);
-                return;
-            }
-
-            var copied = await CopyToStagingAsync(op, row, staging, bytes, cancellationToken).ConfigureAwait(false);
-            if (copied is null)
-            {
-                return; // the row was finished (source changed, verification failed)
-            }
-
-            hash = copied;
-            stagingId = _fs.Probe(staging).FileId;
+            hash = staged.Hash;
+            stagingId = staged.Id;
             // Durable before the one effect it announces: after a crash the journal knows the staging file's hash and identity, so
             // a committed destination is recognized as ArchiveX's own by its file id, never by its name.
             await AdvanceAsync(op, row, OperationItemStep.Pending, OperationItemStep.Prepared, hash, stagingId).ConfigureAwait(false);
@@ -353,6 +524,49 @@ public sealed class FileOperationExecutor
         {
             await FinishMovedAsync(op, row, step).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>
+    /// The Pending step of a copy: re-checks the source, the destination folder, the name and the free space, then stages and verifies
+    /// the copy. Returns the staging file's hash and id, or null when the row was finished here (skipped or failed, nothing left behind).
+    /// </summary>
+    private async Task<(string Hash, string? Id)?> PrepareCopyAsync(FileOperationRecord op, OperationItemRecord row, Action<long> bytes, CancellationToken cancellationToken)
+    {
+        var dest = row.DestinationPath!;
+        var staging = StagingPathOf(op, row);
+        var step = OperationItemStep.Pending;
+        _fs.DeleteOwnFile(staging, null); // left by an interrupted attempt of this very row (the name is unique to it)
+        if (RevalidateSource(row) is var problem and not OperationIssue.None)
+        {
+            await FinishAsync(op, row, step, Skipped(problem), problem).ConfigureAwait(false);
+            return null;
+        }
+
+        if (RevalidateDestinationFolder(dest) is var destProblem and not OperationIssue.None)
+        {
+            await FinishAsync(op, row, step, OperationItemOutcome.Failed, destProblem).ConfigureAwait(false);
+            return null;
+        }
+
+        if (_fs.Probe(dest).Exists)
+        {
+            await FinishAsync(op, row, step, OperationItemOutcome.Skipped, OperationIssue.DestinationExists).ConfigureAwait(false);
+            return null;
+        }
+
+        if (_fs.GetVolume(Path.GetDirectoryName(dest)!) is { FreeBytes: long free } && free < (row.SourceSize ?? 0) + _options.FreeSpaceMargin)
+        {
+            await FinishAsync(op, row, step, OperationItemOutcome.Failed, OperationIssue.InsufficientSpace).ConfigureAwait(false);
+            return null;
+        }
+
+        var copied = await CopyToStagingAsync(op, row, staging, bytes, cancellationToken).ConfigureAwait(false);
+        if (copied is null)
+        {
+            return null; // the row was finished (source changed, verification failed)
+        }
+
+        return (copied, _fs.Probe(staging).FileId);
     }
 
     /// <summary>Same-volume move: record the intent (with the file id), rename through the file's handle, then the catalog.</summary>
@@ -860,15 +1074,21 @@ public sealed class FileOperationExecutor
             ? new AddLocation(item, row.DestinationPath!, ds, new NewFileFacts(row.SourceSize ?? 0, row.SourceWriteUtc ?? default, hash, row.DestinationFileId, null))
             : null;
 
-    private async Task FinishMovedAsync(FileOperationRecord op, OperationItemRecord row, OperationItemStep from, string? detail = null)
+    private async Task FinishMovedAsync(FileOperationRecord op, OperationItemRecord row, OperationItemStep from, string? detail = null) =>
+        await FinishAsync(op, row, from, OperationItemOutcome.Succeeded, OperationIssue.None, detail, MovedCatalog(op, row)).ConfigureAwait(false);
+
+    /// <summary>The catalog change of a completed move: the location keeps its id and gets the facts of the file now at the destination.</summary>
+    private MoveLocation? MovedCatalog(FileOperationRecord op, OperationItemRecord row)
     {
+        if (row.LocationId is not { } loc || op.DestinationSourceId is not { } ds)
+        {
+            return null;
+        }
+
         var dest = _fs.Probe(row.DestinationPath!);
-        CatalogReconciliation? catalog = row.LocationId is { } loc && op.DestinationSourceId is { } ds
-            ? new MoveLocation(loc, row.SourcePath!, row.DestinationPath!, ds,
-                new NewFileFacts(dest.Exists ? dest.Size : row.SourceSize ?? 0, dest.Exists ? dest.LastWriteUtc : row.SourceWriteUtc ?? default,
-                    row.Action == OperationItemAction.Rename ? null : row.ContentHash, dest.FileId, dest.VolumeSerial))
-            : null;
-        await FinishAsync(op, row, from, OperationItemOutcome.Succeeded, OperationIssue.None, detail, catalog).ConfigureAwait(false);
+        return new MoveLocation(loc, row.SourcePath!, row.DestinationPath!, ds,
+            new NewFileFacts(dest.Exists ? dest.Size : row.SourceSize ?? 0, dest.Exists ? dest.LastWriteUtc : row.SourceWriteUtc ?? default,
+                row.Action == OperationItemAction.Rename ? null : row.ContentHash, dest.FileId, dest.VolumeSerial));
     }
 
     private async Task FinishAsync(FileOperationRecord op, OperationItemRecord row, OperationItemStep from, OperationItemOutcome outcome, OperationIssue issue,

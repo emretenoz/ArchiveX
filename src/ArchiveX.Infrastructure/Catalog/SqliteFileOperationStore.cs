@@ -301,75 +301,107 @@ public sealed class SqliteFileOperationStore : IFileOperationStore
 
     // ------------------------------------------------------------------ journal steps
 
-    public Task<bool> AdvanceAsync(Guid id, int seq, OperationItemStep from, OperationItemStep toStep, string? contentHash = null, string? destinationFileId = null,
-        CancellationToken cancellationToken = default)
+    public async Task<bool> AdvanceAsync(Guid id, int seq, OperationItemStep from, OperationItemStep toStep, string? contentHash = null, string? destinationFileId = null,
+        CancellationToken cancellationToken = default) =>
+        await AdvanceManyAsync(id, [new StepChange(seq, from, toStep, contentHash, destinationFileId)], cancellationToken).ConfigureAwait(false) == 1;
+
+    public Task<int> AdvanceManyAsync(Guid id, IReadOnlyList<StepChange> changes, CancellationToken cancellationToken = default)
     {
-        if (toStep == OperationItemStep.Done)
+        ArgumentNullException.ThrowIfNull(changes);
+        if (changes.Any(c => c.To == OperationItemStep.Done))
         {
-            throw new ArgumentException("The final step is recorded with FinishItemAsync, together with its catalog change.", nameof(toStep));
+            throw new ArgumentException("The final step is recorded with FinishItemAsync, together with its catalog change.", nameof(changes));
+        }
+
+        if (changes.Count == 0)
+        {
+            return Task.FromResult(0);
         }
 
         return _db.WriteAsync(
             (c, tx) =>
             {
-                var action = ActionOf(c, tx, id, seq);
-                if (action is null || !OperationSteps.IsAllowed(action.Value, from, toStep))
+                var moved = 0;
+                foreach (var change in changes)
                 {
-                    throw new InvalidOperationException($"Step {from} → {toStep} is not allowed for a {action} row.");
+                    var action = ActionOf(c, tx, id, change.Seq);
+                    if (action is null || !OperationSteps.IsAllowed(action.Value, change.From, change.To))
+                    {
+                        throw new InvalidOperationException($"Step {change.From} → {change.To} is not allowed for a {action} row.");
+                    }
+
+                    moved += c.Execute(tx, """
+                        UPDATE FileOperationItems SET step = $to,
+                            content_hash = CASE WHEN $to = 0 THEN NULL ELSE coalesce($h, content_hash) END,
+                            destination_file_id = CASE WHEN $to = 0 THEN NULL ELSE coalesce($f, destination_file_id) END
+                        WHERE operation_id = $id AND seq = $seq AND step = $from AND outcome = 0
+                        """,
+                        ("$to", (int)change.To), ("$h", change.ContentHash), ("$f", change.DestinationFileId), ("$id", id.ToDb()), ("$seq", change.Seq),
+                        ("$from", (int)change.From));
                 }
 
-                return c.Execute(tx, """
-                    UPDATE FileOperationItems SET step = $to,
-                        content_hash = CASE WHEN $to = 0 THEN NULL ELSE coalesce($h, content_hash) END,
-                        destination_file_id = coalesce($f, destination_file_id)
-                    WHERE operation_id = $id AND seq = $seq AND step = $from AND outcome = 0
-                    """,
-                    ("$to", (int)toStep), ("$h", contentHash), ("$f", destinationFileId), ("$id", id.ToDb()), ("$seq", seq), ("$from", (int)from)) == 1;
+                return moved;
             },
             cancellationToken);
     }
 
-    public Task<OperationItemOutcome?> FinishItemAsync(Guid id, int seq, OperationItemStep from, OperationItemOutcome outcome, OperationIssue issue, string? detail,
-        CatalogReconciliation? catalog, CancellationToken cancellationToken = default)
+    public async Task<OperationItemOutcome?> FinishItemAsync(Guid id, int seq, OperationItemStep from, OperationItemOutcome outcome, OperationIssue issue, string? detail,
+        CatalogReconciliation? catalog, CancellationToken cancellationToken = default) =>
+        (await FinishManyAsync(id, [new RowFinish(seq, from, outcome, issue, detail, catalog)], cancellationToken).ConfigureAwait(false))[0];
+
+    public Task<IReadOnlyList<OperationItemOutcome?>> FinishManyAsync(Guid id, IReadOnlyList<RowFinish> finishes, CancellationToken cancellationToken = default)
     {
-        if (outcome == OperationItemOutcome.None)
+        ArgumentNullException.ThrowIfNull(finishes);
+        if (finishes.Any(f => f.Outcome == OperationItemOutcome.None))
         {
-            throw new ArgumentException("A final step needs an outcome.", nameof(outcome));
+            throw new ArgumentException("A final step needs an outcome.", nameof(finishes));
         }
 
-        return _db.WriteAsync<OperationItemOutcome?>(
+        if (finishes.Count == 0)
+        {
+            return Task.FromResult<IReadOnlyList<OperationItemOutcome?>>([]);
+        }
+
+        return _db.WriteAsync<IReadOnlyList<OperationItemOutcome?>>(
             (c, tx) =>
             {
-                var current = c.Scalar<long?>(tx, "SELECT step FROM FileOperationItems WHERE operation_id = $id AND seq = $seq AND outcome = 0",
-                    ("$id", id.ToDb()), ("$seq", seq));
-                if (current is null || current.Value != (long)from)
+                var results = new List<OperationItemOutcome?>(finishes.Count);
+                foreach (var f in finishes)
                 {
-                    return null; // already finished (a replay) or a lost race: nothing changes
-                }
-
-                var finalOutcome = outcome;
-                var finalIssue = issue;
-                var finalDetail = detail;
-                if (catalog is not null)
-                {
-                    var conflict = Reconcile(c, tx, catalog);
-                    if (conflict is not null)
+                    var current = c.Scalar<long?>(tx, "SELECT step FROM FileOperationItems WHERE operation_id = $id AND seq = $seq AND outcome = 0",
+                        ("$id", id.ToDb()), ("$seq", f.Seq));
+                    if (current is null || current.Value != (long)f.From)
                     {
-                        finalOutcome = OperationItemOutcome.Blocked;
-                        finalIssue = OperationIssue.CatalogConflict;
-                        finalDetail = Truncate((detail is null ? string.Empty : detail + " ") + conflict);
-                        _logger.LogWarning("File operation {Operation} row {Seq}: catalog not changed ({Conflict})", id, seq, conflict);
+                        results.Add(null); // already finished (a replay) or a lost race: nothing changes
+                        continue;
                     }
+
+                    var finalOutcome = f.Outcome;
+                    var finalIssue = f.Issue;
+                    var finalDetail = f.Detail;
+                    if (f.Catalog is not null)
+                    {
+                        var conflict = Reconcile(c, tx, f.Catalog);
+                        if (conflict is not null)
+                        {
+                            finalOutcome = OperationItemOutcome.Blocked;
+                            finalIssue = OperationIssue.CatalogConflict;
+                            finalDetail = Truncate((f.Detail is null ? string.Empty : f.Detail + " ") + conflict);
+                            _logger.LogWarning("File operation {Operation} row {Seq}: catalog not changed ({Conflict})", id, f.Seq, conflict);
+                        }
+                    }
+
+                    BeforeFinishCommit?.Invoke(id, f.Seq);
+                    c.Execute(tx, """
+                        UPDATE FileOperationItems SET step = 4, outcome = $o, issue = $i, detail = $d, finished_utc = $t
+                        WHERE operation_id = $id AND seq = $seq AND step = $from AND outcome = 0
+                        """,
+                        ("$o", (int)finalOutcome), ("$i", (int)finalIssue), ("$d", Truncate(finalDetail)), ("$t", _clock.UtcNow.ToDb()),
+                        ("$id", id.ToDb()), ("$seq", f.Seq), ("$from", (int)f.From));
+                    results.Add(finalOutcome);
                 }
 
-                BeforeFinishCommit?.Invoke(id, seq);
-                c.Execute(tx, """
-                    UPDATE FileOperationItems SET step = 4, outcome = $o, issue = $i, detail = $d, finished_utc = $t
-                    WHERE operation_id = $id AND seq = $seq AND step = $from AND outcome = 0
-                    """,
-                    ("$o", (int)finalOutcome), ("$i", (int)finalIssue), ("$d", Truncate(finalDetail)), ("$t", _clock.UtcNow.ToDb()),
-                    ("$id", id.ToDb()), ("$seq", seq), ("$from", (int)from));
-                return finalOutcome;
+                return results;
             },
             cancellationToken);
     }

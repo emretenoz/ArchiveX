@@ -239,7 +239,11 @@ public sealed class FileOperationPlanner
         var sourcePath = location.Kind == StorageKind.Managed
             ? Path.Combine(ctx.VaultRoot, ManagedBlob.RelativePathFor(ContentHash.Parse(location.BlobHash!)).Replace('/', Path.DirectorySeparatorChar))
             : location.Path!;
-        var facts = _fs.Probe(sourcePath);
+        if (TryProbe(sourcePath, out var facts) is { } probeIssue)
+        {
+            return Skip(probeIssue, location);
+        }
+
         if (!facts.Exists)
         {
             return Skip(OperationIssue.SourceMissing, location);
@@ -454,7 +458,11 @@ public sealed class FileOperationPlanner
             return Skip(OperationIssue.HashNotCurrent);
         }
 
-        var facts = _fs.Probe(location.Path);
+        if (TryProbe(location.Path, out var facts) is { } probeIssue)
+        {
+            return Skip(probeIssue);
+        }
+
         if (!facts.Exists)
         {
             return Skip(OperationIssue.SourceMissing);
@@ -504,6 +512,26 @@ public sealed class FileOperationPlanner
             KeepPath = keep.Path,
             ExpectedHash = hash,
         };
+    }
+
+    /// <summary>A probe that fails (access denied, device error) is that row's issue, never a failure of the whole plan.</summary>
+    private OperationIssue? TryProbe(string path, out FileFacts facts)
+    {
+        try
+        {
+            facts = _fs.Probe(path);
+            return null;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            facts = FileFacts.Absent;
+            return OperationIssue.AccessDenied;
+        }
+        catch (IOException)
+        {
+            facts = FileFacts.Absent;
+            return OperationIssue.SourceOffline;
+        }
     }
 
     private async Task<Dictionary<Guid, OperationCandidate>> LoadAsync(IReadOnlyList<OperationTarget> targets, CancellationToken cancellationToken)
