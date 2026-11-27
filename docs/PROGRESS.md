@@ -1887,3 +1887,147 @@ runner: build, 2,096 tests, 2,051 passed, 0 failed, 45 skipped; unsigned MSIX bu
 merged into `main`; nothing installed, signed or published.
 **Fast-forward merged into `main`:** `6477eac` → `14a180f`; main CI run 45069869675 passed (2,096 tests, 2,051 passed, 0 failed,
 45 skipped). Nothing installed, signed or published.
+
+## 2026-11-28 — Milestone: Phase 19 (Advanced file operations) — implemented, partially complete (branch only, not pushed, not merged)
+
+Branch `phase-19-advanced-file-operations` from `main` `a3cb379`. Local commits only: nothing pushed, merged, installed, signed or
+published. Specification: MILESTONES.md Phase 19 (all six acceptance criteria met with tests; the required **manual cross-volume check
+with removable storage** was not possible — no second physical volume or removable device on the test machine). Guarantees and limits:
+`docs/FILE_OPERATIONS.md`; decisions ADR-143 … ADR-148.
+
+### Baseline (verified before any change)
+- `main` = `origin/main` = `a3cb379` (Phase 18 merge recorded in `4077a5e`; CLAUDE.md and ADR-142 on top). Working tree clean, no other
+  worktree. App 0.1.0-preview, catalog schema 11, ADR-142 the latest decision, 1,914 resource keys per language.
+- Last CI runs on `main` (46059864371, 46052986820) failed **at the artifact upload** (storage quota) after build and tests; run
+  45069869675 (Phase 18 record) passed. No CI run was started in Phase 19 (ADR-142).
+- Baseline Debug run: **2,096 tests, 2,048 passed, 0 failed, 48 skipped** (matches the Phase 18 report).
+
+### Scope decision (ADR-144)
+The brief asked for rename, undo/redo, permanent deletion and automation file actions; the milestone puts bulk rename and undo/redo in
+Phase 20 and lists file-move rule actions as optional. Phase 19 therefore delivers copy, move, duplicate clean-up to the Recycle Bin,
+comparison and background hashing through one planner and journal; no rename, no undo of finished operations, no Replace, no permanent
+delete of user files, no automation or plugin access.
+
+### What was built
+- **Domain** (`FileOperations`): kinds, conflict policy (Skip default, Keep both), plan states, row actions, durable steps with a pure
+  transition table (`OperationSteps`), outcomes, 28 issues, `OperationCounts` (only an all-succeeded batch is a success).
+- **Schema 12** (migration 0012): `FileOperations` + `FileOperationItems` (no foreign keys to items/sources; rows cascade with their
+  operation). Activity rows use the existing Job category (ActivityLog's category CHECK is not rebuilt, ADR-143).
+- **Planner** (Application): whole-request validation (path rules, links, data folder/vault aliases, registered/available/writable
+  destination for moves, read-only volumes), per-row decisions (offline vs missing, links and placeholders, unchanged facts, name
+  conflicts on disk, in the catalog and inside the batch, Keep both naming, cumulative free space + 64 MiB margin, same-volume test by
+  serial and volume path, Recycle Bin availability, surviving copy for clean-up).
+- **Store** (Infrastructure): plans saved before approval, conditional step changes, final step + catalog change in one transaction
+  (move keeps the location id and rewrites path, folder, dir key, scan number, file id, hash and search document; copy adds a location
+  of the same item; recycle marks Deleted and trashes an item left without copies), group commits, counts and the result activity row.
+- **Executor and Windows primitives** (Storage): handle-based probe/open/rename/delete-own with `FILE_FLAG_OPEN_REPARSE_POINT` and file-id
+  checks; staging `.axop-<op>-<row>.tmp` with streamed SHA-256, flush, independent re-read; rename without replace; cross-volume
+  commit → re-check → Recycle Bin (`SHFileOperation`, `FOF_ALLOWUNDO | FOF_WANTNUKEWARNING`, STA thread, local fixed drives only) →
+  verify → catalog; write time and Mark-of-the-Web carried; resume and roll-back per step (ADR-146); groups of ≤ 64 rows.
+- **Job**: `FileOperation` (kind 15), Disk resource, pausable between rows, waits for the user after a crash, one attempt, locks
+  `file-operations` + `source:{id}` of every folder involved.
+- **Comparison** (read-only, SHA-256 of both files now) and **background hashing** (opt-in library setting; maintenance planner queues
+  duplicate analysis at maintenance priority at most daily).
+- **UI**: Library details pane, bulk panel and context menu (*Copy to folder…*, *Move to folder…*, *Compare*), preview dialog
+  (consequences first, counts, first 300 rows, Cancel default, *Keep both (rename)* for conflicts), Duplicates check boxes + *Clean up…*
+  + background switch, **Operations** page (status, counts, per-file results, Pause, Cancel, Resume, Roll back). 174 new resource keys
+  (2,088 per language), activity templates, announcements.
+- **Test helpers**: `TestFileSystem` (real primitives, simulated Recycle Bin inside the test folder, fault injection, refuses other
+  paths), `FaultStream` (disk full, corrupted write), crash-helper scenarios `fileop` and `fileops-walk`.
+
+### Fixed along the way
+- `ActivityLog.category` CHECK (0–10) rejected a new category → file operations record under Job (no table rebuild).
+- DI: the planner needs the Windows primitives, so it is registered by the Storage layer (compositions without Storage failed validation).
+- 10,000 same-volume moves took 64 s with one transaction per step → group commits: 20–22 s.
+- Real-app walk findings: "Copy 1 files" (now "file(s)"); Cancel/Pause said "after the current file" although a copy in progress is
+  stopped and discarded (text corrected); the item details still said referenced files are hashed "by a later phase" (corrected); visible
+  Copy/Move/Compare buttons added next to the context menu (the menu alone was not reachable without keyboard input).
+
+### Tests added (83)
+Domain `FileOperationContractTests` (pinned values, step paths, success rule); Infrastructure `Schema12MigrationTests` (schemas 1–11
+upgrade, refusal by a schema-11 build, constraints); Integration `FileOperationTests` (15), `FileOperationRecoveryTests` (18: crash at
+every step × resume and roll-back, rename crashes, interrupted recovery, verification failure, changed destination, database failure,
+cancellation, real ACL/lock/offline + injected disk full, free space), `FileOperationBatchTests` (duplicate clean-up, last copy, vault
+survivor, job integration and locks, real loopback-share cross-device move), `PreviewEqualsResult{Copy,Move}Tests` (1,000 by default,
+10,000 with `ARCHIVEX_STRESS=1`), `FileOperationProcessKillTests` (8 real kills), `FileOperationBoundaryTests` (plugins/automation/sync,
+contract surface, job traits, real Recycle Bin checks), `FileOperationBenchmarks` (gated); Presentation `FileOperationsViewModelTests`
+(6) and activity kinds; localization enum keys extended.
+
+### Real-app walkthrough (Debug x64, isolated `ARCHIVEX_DATA_DIR` under `%TEMP%\ArchiveX.Tests\Phase19Walk`, synthetic files, UI Automation only)
+The library was seeded by `ArchiveX.CrashHelper fileops-walk` (two registered folders, Turkish file names, a duplicate pair, a 1 GiB file)
+and a same-volume move job was **killed for real** at its prepared step. Then, in the real app:
+1. Operations page listed the move as *Interrupted · 1 remaining*; **Resume** completed it (file only in `B`).
+2. *Copy to folder…* → real folder picker (filled through its own window handles) → preview ("Copy 1 file(s)?", destination,
+   "originals are only read…", "nothing is ever overwritten…", "a finished copy cannot be undone…") → approved → copy hash equal, original
+   untouched, no staging file.
+3. Same copy again: preview with approve disabled (conflict skipped) → *Keep both (rename)* → `rapor 2026 (2).pdf`; existing copy unchanged.
+4. *Move to folder…* (same drive) → "1 file(s) move on the same drive" → file only in `B`, still one library row.
+5. *Compare the two selected items* (duplicate pair) → "identical (SHA-256 of both files, read now)", names marked different.
+6. Duplicates: marked one copy → *Clean up…* → preview → approved → the file went to the **real Windows Recycle Bin** (found there by name,
+   59 bytes, with its original folder; the synthetic file `ArchiveX-walk-kopya-2.txt` is still in the owner's Recycle Bin and can be
+   deleted from there); its item moved to ArchiveX Trash.
+7. A 1 GiB copy was cancelled from the Operations page mid-file → *Cancelled, 1 not started*; no partial copy, no staging file.
+8. Restart in Turkish: İşlemler page, rows and statuses in Turkish; **Geri al** (roll back) on the cancelled operation → *Geri alındı,
+   1 başlamadı*.
+9. Data check after closing: `integrity_check` ok, `foreign_key_check` 0, FTS integrity ok, 0 unindexed items, 7 operations all
+   finished or discarded, 6 file-operation jobs completed, 0 staging files, every copy's SHA-256 equal to its source.
+10. Axe.Windows scan of all 19 pages in English and Turkish: **0 errors** (Operations page included).
+The walk folder (including the 1 GiB file) was deleted afterwards (test folder only).
+
+### Performance (PERFORMANCE §24)
+512 MiB copy+verify ≈ 211 MiB/s; 4 KiB files 7.5 ms each (flush + re-read dominate); same-volume moves 1.0 ms each; 10,000-file
+acceptance runs: copy 82.7 s, move 21.8 s, planning ≈ 1 s. View-model benchmark at 100k records, `main` vs branch, two runs each: equal
+within noise. The 1M template was not on the machine and was not regenerated.
+
+### Verification
+- **Release pipeline** (`scripts\release\Build-ArchiveXRelease.ps1`, unsigned, run from a clean checkout of `40944a4` in a separate
+  worktree): clean Release build with warnings as errors, **2,179 tests, 2,130 passed, 0 failed, 49 skipped**, unsigned
+  `ArchiveX_0.1.0.0_x64_unsigned.msix` (SHA-256 `97c176a8dcb540678280c0e6e5b64c899c061b2d72bcf54bb18942933842b946`) unpacked and verified:
+  manifest ArchiveX 0.1.0.0 x64, publisher `CN=ArchiveX Development`, capabilities within policy, write virtualization disabled, 457
+  entries, no PDBs, no test-only tool (crash helper, worker test host, accessibility scanner, samples, test assemblies);
+  `release-manifest.json` `workingTreeDirty=false`, `versionOverridden=false`; `Test-ArchiveXReleaseArtifacts` passed. Not installed, not
+  signed. The package lives only in that worktree's `artifacts\` folder (not committed).
+- **Debug suite** in the main working tree (several runs while the phase was finished): 2,177–2,179 tests, 0 or 1 failed — the one
+  failure each time the load-sensitive PDF latency test (11–14 s against a 10 s limit under full-suite load; 0.6–0.9 s alone). The same
+  test failed on the unchanged `main` baseline under the same load (10.1 s), and no Phase 19 test class reproduces it on its own.
+- **10,000-file acceptance runs** (`ARCHIVEX_STRESS=1`): copy (Keep both) and move (Skip) passed; benchmark run passed (§ Performance).
+- Data integrity: walk library checked (§ walkthrough step 9); every recovery and kill test compares SHA-256 values of source and
+  destination; no staging file left anywhere after the tests.
+- Secrets and personal data: none in the diff (pattern scan); documentation links resolve (15 changed Markdown files).
+
+### Known limitations / not done
+- **Manual cross-volume check with removable storage**: not done (no device). Cross-volume moves verified on one NTFS volume (forced
+  mode, same executor code) and through the loopback share (real cross-device refusal, SMB copy).
+- The "too large for the Recycle Bin" prompt (`FOF_WANTNUKEWARNING`) was not triggered on a real drive.
+- No rename, no undo of finished operations, no Replace (ADR-144; Phase 20). Roll-back covers unfinished operations only.
+- Small-file copy throughput ≈ 130 files/s on this machine (flush + independent re-read per file).
+- Residual time-of-check/time-of-use windows (FILE_OPERATIONS §8).
+- Restoring a catalog backup taken before a move leaves catalog and disk apart until both folders are rescanned (BACKUP_RECOVERY §15).
+- If queuing the job fails right after approval (database error), the plan stays approved without a job and cannot be resumed from the
+  UI (not observed; a known gap).
+- Load-sensitive existing tests: the PDF latency test (Preview) and a LAN timeout test (Phase 16) failed intermittently under full-suite
+  load — the PDF test also on the unchanged `main` baseline.
+- **Unexplained (open):** in the main working directory (`C:\Projeler\ArchiveX`), the **Release** build of `ArchiveX.Preview.Tests` under
+  `dotnet test` ends with a native exception 0x87A raised in KERNELBASE during process teardown (exit code 2170) **after every test
+  passed** (306/306; the test session itself ends with exit code 0). It happens with a completely clean rebuild there, but not for the
+  same commit built in a fresh worktree (several runs), not for `main` in that worktree, not in Debug, and not when the test executable is
+  run directly. The release script therefore failed twice in the main directory and passed in the fresh worktree. Phase 19 changes no
+  Preview code; Windows compatibility and fault-tolerant-heap entries for the executable were checked (none). Root cause not found —
+  recorded for investigation before the next release from that directory.
+- Carried forward unchanged: Phase 15 real removable-device/reconnect verification and HDD/cold-cache numbers; Phase 16 physical
+  two-device LAN test; Phase 17 installed-MSIX plugin hosting and publisher provenance; Phase 18 200 % display scaling (only 175 %
+  available) and untranslated internal error messages; schema bump of the package version before any distribution.
+
+### Commits
+- `b450747` file operation planner, journal (schema 12), executor and Windows primitives
+- `29d997e` group commits, failure-injection, recovery and 10k preview-equivalence tests
+- `34c3957` process-kill, schema 12 migration, contract and boundary tests
+- `92444b8` Operations page, preview dialog, copy/move/compare in Library, duplicate clean-up, background hashing
+- `eb5edbc` documentation (FILE_OPERATIONS, ADR-143 … 148, architecture and cross-cutting docs), test grouping, benchmark
+- `14ffc09` Copy/Move/Compare buttons in the Library details pane; walk helper scenario
+- `83fb651` wording fixes found in the real-app walk
+- `40944a4` acceptance matrix, PERFORMANCE §24, free-space test, doc corrections
+- this commit: PROGRESS record
+
+### Push and CI
+Nothing pushed, merged, installed, signed or published. No CI run started (ADR-142: a run needs the owner's agreement).
