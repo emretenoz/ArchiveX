@@ -28,9 +28,15 @@ public enum FieldOutcome
 public static class ThreeWay
 {
     public static FieldOutcome Scalar(string local, string incoming, string? localBase, string? incomingBase) =>
-        Scalar(local, incoming, localBase, incomingBase, default);
+        Scalar(local, incoming, localBase, incomingBase, default, localExported: null);
 
-    public static FieldOutcome Scalar(string local, string incoming, string? localBase, string? incomingBase, AgreementHints hints)
+    /// <param name="localExported">
+    /// Check #2 (CHECK2-007): the value this catalog last exported for the field (SyncExportLedger), or null. The package's base comes from
+    /// the package; it may show that the <i>local</i> value is unchanged since an agreement only when this catalog exported exactly that
+    /// value. Otherwise a package could name the current local value as its base and overwrite it without a conflict. (Its use for the
+    /// incoming side — "the exporter is unchanged, keep local" — can only keep data and is unchanged.)
+    /// </param>
+    public static FieldOutcome Scalar(string local, string incoming, string? localBase, string? incomingBase, AgreementHints hints, string? localExported)
     {
         ArgumentNullException.ThrowIfNull(local);
         ArgumentNullException.ThrowIfNull(incoming);
@@ -39,13 +45,14 @@ public static class ThreeWay
             return FieldOutcome.Same;
         }
 
-        var localKnown = Eq(local, localBase) || Eq(local, incomingBase);
+        var localIsIncomingBase = Eq(local, incomingBase) && Eq(local, localExported);
+        var localKnown = Eq(local, localBase) || localIsIncomingBase;
         var incomingKnown = Eq(incoming, localBase) || Eq(incoming, incomingBase);
         return (localKnown, incomingKnown) switch
         {
             (true, false) => FieldOutcome.TakeIncoming,
             (false, true) => FieldOutcome.KeepLocal,
-            (true, true) => hints.Decide(Eq(local, localBase), Eq(local, incomingBase), Eq(incoming, localBase), Eq(incoming, incomingBase)),
+            (true, true) => hints.Decide(Eq(local, localBase), localIsIncomingBase, Eq(incoming, localBase), Eq(incoming, incomingBase)),
             _ => FieldOutcome.Conflict,
         };
     }
@@ -55,9 +62,11 @@ public static class ThreeWay
     /// common ancestor of both sides; with it, a conflicting set is merged element by element.
     /// </summary>
     public static FieldOutcome Set(IReadOnlySet<Guid> local, IReadOnlySet<Guid> incoming, IReadOnlySet<Guid>? localBase, IReadOnlySet<Guid>? incomingBase, IReadOnlySet<Guid>? ancestor) =>
-        Set(local, incoming, localBase, incomingBase, ancestor, default);
+        Set(local, incoming, localBase, incomingBase, ancestor, default, localExported: null);
 
-    public static FieldOutcome Set(IReadOnlySet<Guid> local, IReadOnlySet<Guid> incoming, IReadOnlySet<Guid>? localBase, IReadOnlySet<Guid>? incomingBase, IReadOnlySet<Guid>? ancestor, AgreementHints hints)
+    /// <param name="localExported">CHECK2-007: as for <see cref="Scalar(string, string, string?, string?, AgreementHints, string?)"/>.</param>
+    public static FieldOutcome Set(IReadOnlySet<Guid> local, IReadOnlySet<Guid> incoming, IReadOnlySet<Guid>? localBase, IReadOnlySet<Guid>? incomingBase, IReadOnlySet<Guid>? ancestor,
+        AgreementHints hints, IReadOnlySet<Guid>? localExported)
     {
         ArgumentNullException.ThrowIfNull(local);
         ArgumentNullException.ThrowIfNull(incoming);
@@ -66,13 +75,14 @@ public static class ThreeWay
             return FieldOutcome.Same;
         }
 
-        var localKnown = SetEq(local, localBase) || SetEq(local, incomingBase);
+        var localIsIncomingBase = SetEq(local, incomingBase) && SetEq(local, localExported);
+        var localKnown = SetEq(local, localBase) || localIsIncomingBase;
         var incomingKnown = SetEq(incoming, localBase) || SetEq(incoming, incomingBase);
         return (localKnown, incomingKnown) switch
         {
             (true, false) => FieldOutcome.TakeIncoming,
             (false, true) => FieldOutcome.KeepLocal,
-            (true, true) when hints.Decide(SetEq(local, localBase), SetEq(local, incomingBase), SetEq(incoming, localBase), SetEq(incoming, incomingBase)) is var d && d != FieldOutcome.Conflict => d,
+            (true, true) when hints.Decide(SetEq(local, localBase), localIsIncomingBase, SetEq(incoming, localBase), SetEq(incoming, incomingBase)) is var d && d != FieldOutcome.Conflict => d,
             _ when ancestor is not null => FieldOutcome.Merge,
             _ => FieldOutcome.Conflict,
         };

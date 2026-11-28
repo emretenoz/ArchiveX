@@ -788,6 +788,7 @@ public sealed partial class SqliteSyncCatalog : ISyncCatalog
             WHERE ci.item_id IN (SELECT value FROM json_each($ids))
             """, json);
         var bases = tx is null ? ReadBases(c, json) : [];
+        var exported = tx is null ? ReadExported(c, json) : [];
         var map = new Dictionary<Guid, LocalItem>();
         using var command = c.Command(tx, """
             SELECT i.id, i.display_name, i.description, i.is_favorite, i.trashed_utc, i.size_bytes,
@@ -804,11 +805,75 @@ public sealed partial class SqliteSyncCatalog : ISyncCatalog
                 SizeBytes = r.GetInt64(5), HasLocations = r.GetInt64(6) == 1,
                 Tags = (tags.GetValueOrDefault(id) ?? []).ToHashSet(), Collections = (cols.GetValueOrDefault(id) ?? []).ToHashSet(),
                 Base = bases.GetValueOrDefault(id),
+                Exported = exported.GetValueOrDefault(id),
             };
         }
 
         return map;
     }
+
+    /// <summary>CHECK2-007: the last completed export's values per item (SyncExportLedger).</summary>
+    private static Dictionary<Guid, ExportedValues> ReadExported(SqliteConnection c, string json)
+    {
+        var map = new Dictionary<Guid, ExportedValues>();
+        using var command = c.Command(null, """
+            SELECT item_id, name_hash, desc_hash, favorite, tags, collections
+            FROM SyncExportLedger WHERE item_id IN (SELECT value FROM json_each($ids))
+            """, ("$ids", json));
+        using var r = command.ExecuteReader();
+        while (r.Read())
+        {
+            map[r.GetString(0).ToGuid()] = new ExportedValues(r.GetNullableString(1), r.GetNullableString(2), r.IsDBNull(3) ? null : r.GetInt64(3) == 1,
+                r.IsDBNull(4) ? null : SyncHash.ParseSet(r.GetString(4)), r.IsDBNull(5) ? null : SyncHash.ParseSet(r.GetString(5)));
+        }
+
+        return map;
+    }
+
+    public Task StageExportedAsync(Guid exportId, IReadOnlyList<(Guid ItemId, ExportedValues Values)> items, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        return items.Count == 0 ? Task.CompletedTask : _db.WriteAsync(
+            (c, tx) =>
+            {
+                var now = _clock.UtcNow.ToDb();
+                foreach (var (itemId, v) in items)
+                {
+                    c.Execute(tx, """
+                        INSERT OR REPLACE INTO SyncExportStaging (export_id, item_id, name_hash, desc_hash, favorite, tags, collections, staged_utc)
+                        SELECT $e, $i, $n, $d, $f, $t, $c, $now WHERE EXISTS (SELECT 1 FROM LibraryItems WHERE id = $i)
+                        """,
+                        ("$e", exportId.ToDb()), ("$i", itemId.ToDb()), ("$n", v.NameHash), ("$d", v.DescriptionHash),
+                        ("$f", v.Favorite is null ? null : v.Favorite.Value ? 1 : 0),
+                        ("$t", v.Tags is null ? null : SyncHash.SetText(v.Tags)), ("$c", v.Collections is null ? null : SyncHash.SetText(v.Collections)),
+                        ("$now", now));
+                }
+            },
+            cancellationToken);
+    }
+
+    public Task CommitExportedAsync(Guid exportId, Guid packageId, CancellationToken cancellationToken) =>
+        _db.WriteAsync(
+            (c, tx) =>
+            {
+                // A field that was not part of this export keeps the value of the export that last carried it.
+                c.Execute(tx, """
+                    INSERT INTO SyncExportLedger (item_id, name_hash, desc_hash, favorite, tags, collections, package_id, exported_utc)
+                    SELECT item_id, name_hash, desc_hash, favorite, tags, collections, $p, $now FROM SyncExportStaging WHERE export_id = $e AND true
+                    ON CONFLICT (item_id) DO UPDATE SET
+                        name_hash = coalesce(excluded.name_hash, name_hash), desc_hash = coalesce(excluded.desc_hash, desc_hash),
+                        favorite = coalesce(excluded.favorite, favorite), tags = coalesce(excluded.tags, tags),
+                        collections = coalesce(excluded.collections, collections), package_id = excluded.package_id, exported_utc = excluded.exported_utc
+                    """, ("$e", exportId.ToDb()), ("$p", packageId.ToDb()), ("$now", _clock.UtcNow.ToDb()));
+                c.Execute(tx, "DELETE FROM SyncExportStaging WHERE export_id = $e", ("$e", exportId.ToDb()));
+            },
+            cancellationToken);
+
+    public Task DiscardExportedAsync(Guid exportId, CancellationToken cancellationToken) =>
+        _db.WriteAsync(
+            (c, tx) => c.Execute(tx, "DELETE FROM SyncExportStaging WHERE export_id = $e OR staged_utc < $old",
+                ("$e", exportId.ToDb()), ("$old", (_clock.UtcNow - TimeSpan.FromDays(1)).ToDb())),
+            cancellationToken);
 
     private static Dictionary<Guid, List<Guid>> GroupTx(SqliteConnection c, SqliteTransaction? tx, string sql, string json)
     {

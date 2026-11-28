@@ -68,7 +68,16 @@ public sealed record LocalItem
     public IReadOnlySet<Guid> Collections { get; init; } = new HashSet<Guid>();
 
     public LocalItemBase? Base { get; init; }
+
+    /// <summary>CHECK2-007: what this catalog last exported for the item (SyncExportLedger), or null.</summary>
+    public ExportedValues? Exported { get; init; }
 }
+
+/// <summary>
+/// Check #2 (CHECK2-007): the values of one item in the last completed export of this catalog. A field that was not part of that export
+/// is null. Hashes are <see cref="SyncHash.Text"/> values, as in the bases.
+/// </summary>
+public sealed record ExportedValues(string? NameHash, string? DescriptionHash, bool? Favorite, IReadOnlySet<Guid>? Tags, IReadOnlySet<Guid>? Collections);
 
 /// <summary>The stored sync base of an item (SyncItemState).</summary>
 public sealed record LocalItemBase(Guid Origin, long OriginSequence, string? NameHash, string? DescriptionHash, bool? Favorite, IReadOnlySet<Guid>? Tags, IReadOnlySet<Guid>? Collections)
@@ -148,6 +157,15 @@ public interface ISyncCatalog
     Task<IReadOnlyList<(Guid Id, IReadOnlyList<Guid> References)>> ReadSmartCollectionRefsAsync(CancellationToken cancellationToken);
 
     Task<IReadOnlyList<PortableSource>> ReadSourcesAsync(IReadOnlyCollection<Guid> ids, bool includeRootPaths, CancellationToken cancellationToken);
+
+    /// <summary>CHECK2-007: records, in a staging area, the values of items written to the export <paramref name="exportId"/>.</summary>
+    Task StageExportedAsync(Guid exportId, IReadOnlyList<(Guid ItemId, ExportedValues Values)> items, CancellationToken cancellationToken);
+
+    /// <summary>CHECK2-007: the export is complete (file in place): its staged values become the ledger, in one transaction.</summary>
+    Task CommitExportedAsync(Guid exportId, Guid packageId, CancellationToken cancellationToken);
+
+    /// <summary>CHECK2-007: the export failed: its staged values are dropped; staging older than a day is dropped too (crash leftovers).</summary>
+    Task DiscardExportedAsync(Guid exportId, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<PortableItem>> ReadItemsAsync(IReadOnlyList<Guid> ids, PortableCategories categories, IReadOnlySet<Guid> collectionUniverse, IReadOnlySet<Guid> excludedSources, CancellationToken cancellationToken);
 

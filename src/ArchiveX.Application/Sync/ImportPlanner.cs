@@ -535,7 +535,7 @@ public sealed class ImportPlanner
         {
             var l = SyncHash.Text(local.Name);
             var i = SyncHash.Text(p.Name);
-            var (take, setBase) = Resolve(ThreeWay.Scalar(l, i, lb?.NameHash, ib?.NameHash, hints), key, ConflictField.Name, lb?.NameHash is null && ib?.NameHash is null,
+            var (take, setBase) = Resolve(ThreeWay.Scalar(l, i, lb?.NameHash, ib?.NameHash, hints, local.Exported?.NameHash), key, ConflictField.Name, lb?.NameHash is null && ib?.NameHash is null,
                 local.Name, local.Name, p.Name, l, canMerge: false, out _);
             if (take)
             {
@@ -554,7 +554,7 @@ public sealed class ImportPlanner
         {
             var l = SyncHash.Text(local.Description);
             var i = SyncHash.Text(p.Description);
-            var (take, setBase) = Resolve(ThreeWay.Scalar(l, i, lb?.DescriptionHash, ib?.DescriptionHash, hints), key, ConflictField.Description,
+            var (take, setBase) = Resolve(ThreeWay.Scalar(l, i, lb?.DescriptionHash, ib?.DescriptionHash, hints, local.Exported?.DescriptionHash), key, ConflictField.Description,
                 lb?.DescriptionHash is null && ib?.DescriptionHash is null, local.Name, local.Description, p.Description, l, canMerge: false, out _);
             if (take)
             {
@@ -574,7 +574,7 @@ public sealed class ImportPlanner
         {
             var l = local.Favorite ? "1" : "0";
             var i = p.Favorite ? "1" : "0";
-            var (take, setBase) = Resolve(ThreeWay.Scalar(l, i, Fav(lb?.Favorite), Fav(ib?.Favorite), hints), key, ConflictField.Favorite,
+            var (take, setBase) = Resolve(ThreeWay.Scalar(l, i, Fav(lb?.Favorite), Fav(ib?.Favorite), hints, Fav(local.Exported?.Favorite)), key, ConflictField.Favorite,
                 lb?.Favorite is null && ib?.Favorite is null, local.Name, l, i, l, canMerge: false, out _);
             if (take)
             {
@@ -592,7 +592,7 @@ public sealed class ImportPlanner
         if (Has(PortableCategories.Tags))
         {
             var result = PlanSet(key, ConflictField.Tags, local.Name, local.Tags, MapTags(p.Tags), lb?.Tags, ib?.Tags is null ? null : MapTags(ib.Tags),
-                lb is not null && lb.Origin == _manifest.OriginDeviceId, ib is not null && ib.Origin == _thisDevice, _tagUniverse, TagNameLocal, hints);
+                lb is not null && lb.Origin == _manifest.OriginDeviceId, ib is not null && ib.Origin == _thisDevice, _tagUniverse, TagNameLocal, hints, local.Exported?.Tags);
             if (result.NewValue is not null)
             {
                 tags = result.NewValue;
@@ -611,7 +611,7 @@ public sealed class ImportPlanner
             var incoming = InCollectionUniverse(p.Collections);
             var result = PlanSet(key, ConflictField.Collections, local.Name, local.Collections, incoming, lb?.Collections,
                 ib?.Collections is null ? null : InCollectionUniverse(ib.Collections),
-                lb is not null && lb.Origin == _manifest.OriginDeviceId, ib is not null && ib.Origin == _thisDevice, _collectionUniverse, CollectionName, hints);
+                lb is not null && lb.Origin == _manifest.OriginDeviceId, ib is not null && ib.Origin == _thisDevice, _collectionUniverse, CollectionName, hints, local.Exported?.Collections);
             if (result.NewValue is not null)
             {
                 collections = result.NewValue;
@@ -692,16 +692,20 @@ public sealed class ImportPlanner
     private readonly record struct SetResult(IReadOnlySet<Guid>? NewValue, bool SetBase);
 
     private SetResult PlanSet(string key, ConflictField field, string label, IReadOnlySet<Guid> localAll, IReadOnlySet<Guid> incoming, IReadOnlySet<Guid>? localBaseAll,
-        IReadOnlySet<Guid>? incomingBase, bool localBaseIsAncestor, bool incomingBaseIsAncestor, HashSet<Guid> universe, Func<Guid, string> nameOf, AgreementHints hints)
+        IReadOnlySet<Guid>? incomingBase, bool localBaseIsAncestor, bool incomingBaseIsAncestor, HashSet<Guid> universe, Func<Guid, string> nameOf, AgreementHints hints,
+        IReadOnlySet<Guid>? exportedAll)
     {
         var local = Restrict(localAll, universe);
         var localBase = localBaseAll is null ? null : Restrict(localBaseAll, universe);
         var ib = incomingBase is null ? null : Restrict(incomingBase, universe);
+        var exported = exportedAll is null ? null : Restrict(exportedAll, universe);
+
+        // CHECK2-007: a base that claims to come from this device is a common ancestor only if this device really exported it.
         IReadOnlySet<Guid>? ancestor = localBaseIsAncestor && localBase is not null ? localBase
-            : incomingBaseIsAncestor && ib is not null ? ib
+            : incomingBaseIsAncestor && ib is not null && exported is not null && exported.SetEquals(ib) ? ib
             : localBase is not null && ib is not null && localBase.SetEquals(ib) ? localBase
             : null;
-        var outcome = ThreeWay.Set(local, incoming, localBase, ib, ancestor, hints);
+        var outcome = ThreeWay.Set(local, incoming, localBase, ib, ancestor, hints, exported);
         SortedSet<Guid>? inside = null;
         var setBase = false;
         switch (outcome)
