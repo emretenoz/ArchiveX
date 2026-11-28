@@ -663,6 +663,7 @@
   <data name="Trash_ReasonOther" xml:space="preserve"><value>Kitaplıktan silindiği için Çöp Kutusu'nda (örneğin eşitlenen bir cihazda)</value></data>
   <data name="Trash_Details" xml:space="preserve"><value>Çöp Kutusu'na taşınma: {0} · dosya: {1} · {2} etiket · {3} koleksiyon</value></data>
   <data name="RowAction_Format" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="FileOp_Row_RecycleKeeps" xml:space="preserve"><value>{0} (kalan kopya: {1})</value></data>
   <data name="Activity_AllCategories" xml:space="preserve"><value>Tüm kategoriler</value></data>
   <data name="Activity_AllResults" xml:space="preserve"><value>Tüm sonuçlar</value></data>
   <data name="ActivityCategory_Other" xml:space="preserve"><value>Diğer</value></data>
@@ -1855,7 +1856,7 @@
   <data name="Sync_ProgressWriting" xml:space="preserve"><value>Yazılıyor: {1} içinden {0}</value></data>
   <data name="Sync_ProgressVerifying" xml:space="preserve"><value>Yazılan paket doğrulanıyor ({1} kayıt)…</value></data>
   <data name="Sync_ProgressCopying" xml:space="preserve"><value>Paket inceleme için kopyalanıyor… {0}</value></data>
-  <data name="Sync_ProgressAnalyzing" xml:space="preserve"><value>Çözümleniyor: {1} içinden {0}</value></data>
+  <data name="Sync_ProgressAnalyzing" xml:space="preserve"><value>Analiz ediliyor: {1} içinden {0}</value></data>
   <data name="Sync_ProgressApplying" xml:space="preserve"><value>Uygulanıyor: {1} içinden {0}</value></data>
   <data name="Sync_ResetTitle" xml:space="preserve"><value>Yeni cihaz kimliği oluşturulsun mu?</value></data>
   <data name="Sync_ResetText" xml:space="preserve"><value>Bu kurulum yeni bir cihaz gibi davranacak: tüm eşleştirmeler ve LAN anahtarı kaldırılır, yeniden yapılmaları gerekir. Kataloğunuz ve dosyalarınız değişmez.</value></data>
@@ -2269,8 +2270,8 @@
   <data name="Duplicates_MarkCopyName" xml:space="preserve"><value>Geri Dönüşüm Kutusu için işaretle: {0}</value></data>
   <data name="Duplicates_NothingMarked" xml:space="preserve"><value>Önce kaldırılacak kopyaları işaretleyin. Her dosyanın en az bir kopyası her zaman kalır.</value></data>
   <data name="Duplicates_BackgroundSwitch.Header" xml:space="preserve"><value>Yinelenenleri arka planda bul</value></data>
-  <data name="Duplicates_BackgroundSwitch.OnContent" xml:space="preserve"><value>Açık: yinelenen olabilecek dosyalar günde bir kez düşük öncelikle okunur</value></data>
-  <data name="Duplicates_BackgroundSwitch.OffContent" xml:space="preserve"><value>Kapalı: yalnızca Çözümle'ye bastığınızda</value></data>
+  <data name="Duplicates_BackgroundOnText.Text" xml:space="preserve"><value>Açık: yinelenen olabilecek dosyalar günde bir kez düşük öncelikle okunur</value></data>
+  <data name="Duplicates_BackgroundOffText.Text" xml:space="preserve"><value>Kapalı: yalnızca Analiz et'e bastığınızda</value></data>
   <data name="Duplicates_BackgroundOn" xml:space="preserve"><value>Arka planda yinelenen bulma açık. Bir sonraki bakım çalışmasıyla başlar ve dosyaları asla değiştirmez.</value></data>
   <data name="Duplicates_BackgroundOff" xml:space="preserve"><value>Arka planda yinelenen bulma kapalı.</value></data>
   <data name="Activity_fileop_finished" xml:space="preserve"><value>{0} bitti: {1} dosyadan {2} tamamlandı, {3} atlandı, {4} başarısız, {5} kopyalandı ve aslı korundu, {6} inceleme gerektiriyor, {7} yapılmadı.</value></data>

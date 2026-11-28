@@ -209,16 +209,19 @@ public sealed partial class DuplicatesViewModel : ObservableObject
         }
     }
 
+    /// <summary>CHECK2-037/017: longer than any path ArchiveX accepts, so a real path is neutralised (bidi, control characters) but never shortened.</summary>
+    private const int MaxPathDisplay = 33_000;
+
     private DuplicateGroupRow ToRow(DuplicateGroup g)
     {
         var copies = g.Copies.Select(c => c.Kind == StorageKind.Managed
             ? new DuplicateCopyRow(_l.GetString("Duplicates_Managed"),
                 _l.Format("Duplicates_ManagedLocation", string.Join(", ", c.Items.Select(i => i.DisplayName))),
                 _l.GetString("Availability_" + c.Availability), "", null)
-            : new DuplicateCopyRow(_l.GetString("Duplicates_Referenced"), c.Path ?? string.Empty,
+            : new DuplicateCopyRow(_l.GetString("Duplicates_Referenced"), Domain.Search.UntrustedText.ForDisplay(c.Path, MaxPathDisplay),
                 _l.GetString("Availability_" + c.Availability), "", c.Path, c.Items.Count == 1 ? c.Items[0].ItemId : null, c.LocationId,
                 canMark: c.LocationId is not null && c.Items.Count == 1 && c.Availability == AvailabilityStatus.Available,
-                markName: _l.Format("Duplicates_MarkCopyName", c.Path ?? string.Empty))).ToArray();
+                markName: _l.Format("Duplicates_MarkCopyName", Domain.Search.UntrustedText.ForDisplay(c.Path, MaxPathDisplay)))).ToArray();
         var header = _l.Format("Duplicates_GroupHeader", ReliabilityText.N(g.PhysicalCopies), ReliabilityText.Bytes(g.SizeBytes), ReliabilityText.Bytes(g.ExtraBytes));
         return new DuplicateGroupRow(header, g.Hash.Value, copies,
             g.Copies.SelectMany(c => c.Items.Select(i => i.ItemId)).Distinct().ToArray(),

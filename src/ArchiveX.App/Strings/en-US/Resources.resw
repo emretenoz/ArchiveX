@@ -663,6 +663,7 @@
   <data name="Trash_ReasonOther" xml:space="preserve"><value>In Trash because it was deleted from the library (for example on a synced device)</value></data>
   <data name="Trash_Details" xml:space="preserve"><value>Moved to Trash {0} · file: {1} · {2} tag(s) · {3} collection(s)</value></data>
   <data name="RowAction_Format" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="FileOp_Row_RecycleKeeps" xml:space="preserve"><value>{0} (the copy that stays: {1})</value></data>
   <data name="Activity_AllCategories" xml:space="preserve"><value>All categories</value></data>
   <data name="Activity_AllResults" xml:space="preserve"><value>All results</value></data>
   <data name="ActivityCategory_Other" xml:space="preserve"><value>Other</value></data>
@@ -2269,8 +2270,8 @@
   <data name="Duplicates_MarkCopyName" xml:space="preserve"><value>Mark for the Recycle Bin: {0}</value></data>
   <data name="Duplicates_NothingMarked" xml:space="preserve"><value>Mark the copies to remove first. At least one copy of every file always stays.</value></data>
   <data name="Duplicates_BackgroundSwitch.Header" xml:space="preserve"><value>Find duplicates in the background</value></data>
-  <data name="Duplicates_BackgroundSwitch.OnContent" xml:space="preserve"><value>On: files that may be duplicates are read once a day at low priority</value></data>
-  <data name="Duplicates_BackgroundSwitch.OffContent" xml:space="preserve"><value>Off: only when you press Analyze</value></data>
+  <data name="Duplicates_BackgroundOnText.Text" xml:space="preserve"><value>On: files that may be duplicates are read once a day at low priority</value></data>
+  <data name="Duplicates_BackgroundOffText.Text" xml:space="preserve"><value>Off: only when you press Analyze</value></data>
   <data name="Duplicates_BackgroundOn" xml:space="preserve"><value>Background duplicate finding is on. It starts with the next maintenance run and never changes files.</value></data>
   <data name="Duplicates_BackgroundOff" xml:space="preserve"><value>Background duplicate finding is off.</value></data>
   <data name="Activity_fileop_finished" xml:space="preserve"><value>{0} finished: {2} of {1} files done, {3} skipped, {4} failed, {5} copied with the original kept, {6} need review, {7} not done.</value></data>

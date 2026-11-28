@@ -193,6 +193,9 @@ public sealed class FileOperationPreview
                 FileOperationText.Action(plan.Kind == FileOperationKind.Rename && i.Action == OperationItemAction.Rename ? OperationItemAction.Rename : i.Action, l, plan.Kind),
                 i.Action == OperationItemAction.Skip || i.Issue != OperationIssue.None ? FileOperationText.Issue(i.Issue, l)
                     : byName ? Path.GetFileName(i.DestinationPath ?? string.Empty) + (i.Related ? " " + l.GetString("FileOp_Row_Related") : string.Empty)
+                    // CHECK2-037: a duplicate going to the Recycle Bin names its full path and the copy that stays, so two copies with the
+                    // same name are never ambiguous in the last step before anything is removed.
+                    : i.Action == OperationItemAction.Recycle && i.KeepPath is { } keep ? l.Format("FileOp_Row_RecycleKeeps", i.SourcePath ?? string.Empty, keep)
                     : i.DestinationPath ?? i.SourcePath ?? string.Empty,
                 i.Action == OperationItemAction.Skip))
             .ToList();
