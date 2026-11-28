@@ -635,6 +635,10 @@ internal sealed class PluginHostSession : IPluginHostSession
         }
 
         Kill();
+
+        // Check #2: TerminateProcess returns before the process is gone; its loaded files (the plugin's own DLLs) stay in use until
+        // the teardown finishes. Wait for it (bounded), so a removal right after a run does not find its files still held.
+        _ = PluginNative.WaitForSingleObject(_process, 5000);
         _toHost.Dispose();
         _fromHost.Dispose();
         _process.Dispose();

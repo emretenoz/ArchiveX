@@ -224,5 +224,15 @@ internal static class NativeMethods
     [DllImport("advapi32.dll")]
     public static extern int GetLengthSid(nint sid);
 
+    /// <summary>WER_FAULT_REPORTING_FLAG_NOHEAP: a crash report of this process leaves the heap out of its dump.</summary>
+    public const uint WerNoHeap = 0x1;
+
+    /// <summary>WER_FAULT_REPORTING_FLAG_QUEUE: a crash report of this process is queued instead of being processed while it waits.</summary>
+    public const uint WerQueue = 0x2;
+
+    /// <summary>Per-process Windows Error Reporting options (this process only; no system or user setting changes).</summary>
+    [DllImport("kernel32.dll")]
+    public static extern int WerSetFlags(uint flags);
+
     public static Win32Exception LastError(string what) => new(Marshal.GetLastPInvokeError(), what);
 }

@@ -235,6 +235,31 @@ public sealed partial class LifecycleTests
         Assert.Empty(await lab.Plugins.ListAsync(Ct));
     }
 
+    /// <summary>
+    /// Check #2: a plugin file still held for a moment when removal starts (a host that is just ending, a scanner) no longer turns
+    /// the removal into "incomplete"; seen as a load-dependent failure of the Plugins page test.
+    /// </summary>
+    [Fact]
+    public async Task A_file_held_for_a_moment_when_removal_starts_does_not_make_the_removal_incomplete()
+    {
+        using var lab = await PluginLab.CreateAsync();
+        var record = await lab.InstallAsync(PluginLab.ClassifierPackage);
+        var dll = Path.Combine(lab.Layout.PackageFolder(record.Id, record.Folder), "ArchiveX.Sample.MetadataClassifier.dll");
+        var held = new FileStream(dll, FileMode.Open, FileAccess.Read, FileShare.None);
+        var release = Task.Run(async () =>
+        {
+            await Task.Delay(300, Ct);
+            await held.DisposeAsync();
+        }, Ct);
+
+        var result = await lab.Plugins.RemoveAsync(record.Id, removeData: true, Ct);
+        await release;
+
+        Assert.Equal(PluginRemovalResult.Removed, result);
+        Assert.Null(await lab.Plugins.GetAsync(record.Id, Ct));
+        Assert.False(Directory.Exists(lab.Layout.PluginPackagesFolder(record.Id)));
+    }
+
     [Fact]
     public async Task An_incomplete_removal_is_recorded_and_finished_at_the_next_start()
     {

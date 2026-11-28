@@ -524,11 +524,11 @@ public sealed class PluginService : IDisposable
 
     private async Task<PluginRemovalResult> FinishRemovalAsync(PluginRecord removing, CancellationToken ct)
     {
-        var codeGone = DeleteFolder(Layout.PluginPackagesFolder(removing.Id));
+        var codeGone = await DeleteFolderAsync(Layout.PluginPackagesFolder(removing.Id), ct).ConfigureAwait(false);
         var dataGone = true;
         if (removing.RemoveData)
         {
-            dataGone = DeleteFolder(Layout.DataFolder(removing.Id));
+            dataGone = await DeleteFolderAsync(Layout.DataFolder(removing.Id), ct).ConfigureAwait(false);
             if (dataGone)
             {
                 await _catalog.DeletePluginLabelsAsync(removing.Id, ct).ConfigureAwait(false);
@@ -557,21 +557,37 @@ public sealed class PluginService : IDisposable
         return PluginRemovalResult.RemovedDataKept;
     }
 
-    private bool DeleteFolder(string folder)
+    /// <summary>
+    /// Waits between attempts to delete a plugin folder. A host that has just ended still holds its loaded files for a moment (the
+    /// process is torn down after TerminateProcess returns), and a scanner may hold a file it is reading; a removal right after a run
+    /// failed as "incomplete" under load (Check #2). A file that stays in use is still reported and retried at the next start.
+    /// </summary>
+    internal static TimeSpan[] DeleteRetryDelays { get; set; } =
+        [TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(200), TimeSpan.FromMilliseconds(400), TimeSpan.FromMilliseconds(800)];
+
+    private async Task<bool> DeleteFolderAsync(string folder, CancellationToken ct)
     {
-        try
+        for (var attempt = 0; ; attempt++)
         {
-            if (Directory.Exists(folder))
+            try
             {
-                Directory.Delete(folder, recursive: true);
+                if (Directory.Exists(folder))
+                {
+                    Directory.Delete(folder, recursive: true);
+                }
+
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                if (attempt >= DeleteRetryDelays.Length)
+                {
+                    _logger.LogWarning("A plugin folder could not be deleted: {Type}", ex.GetType().Name);
+                    return false;
+                }
             }
 
-            return true;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            _logger.LogWarning("A plugin folder could not be deleted: {Type}", ex.GetType().Name);
-            return false;
+            await Task.Delay(DeleteRetryDelays[attempt], ct).ConfigureAwait(false);
         }
     }
 

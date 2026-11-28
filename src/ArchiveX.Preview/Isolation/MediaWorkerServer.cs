@@ -26,6 +26,13 @@ public static class MediaWorkerServer
     {
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(output);
+
+        // Check #2: a decoder crash is detected when the worker's pipe closes, i.e. when the process has ended. Windows Error
+        // Reporting keeps a crashed process alive while it builds the report — measured 2.6–8.5 s, and up to 41 s under load, which
+        // outlasted the analysis deadline and turned "damaged" into "timed out". Queued reports without the heap let it end sooner.
+        // This only affects this process's own crash reports (no system or user setting is changed); failure to set it is harmless.
+        _ = NativeMethods.WerSetFlags(NativeMethods.WerQueue | NativeMethods.WerNoHeap);
+
         await WorkerProtocol.WriteFrameAsync(output, (ushort)WorkerOperation.Hello, 0, WorkerProtocol.EncodeHello(Environment.ProcessId), CancellationToken.None)
             .ConfigureAwait(false);
         while (true)
