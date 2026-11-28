@@ -15,6 +15,9 @@ public class FileOperationBoundaryTests
     [
         "IFileOperationService", "FileOperationService", "FileOperationPlanner", "FileOperationExecutor", "IFileOperationFileSystem",
         "WindowsFileOperationFileSystem", "IFileOperationStore", "FileOperationJobs", "JobKind.FileOperation",
+        // Phase 20 (ADR-151 … ADR-154): rename, undo and presets are UI-only as well; plugin metadata and rules cannot reach them.
+        "FileOperationKind.Rename", "FileOperationKind.Undo", "RenameSpec", "RenameTemplate", "WorkflowPresetService", "IWorkflowPresetStore",
+        "OperationPreset", "WorkflowConfiguration",
     ];
 
     private static IEnumerable<string> SourceFiles(params string[] relativeFolders) =>
@@ -49,7 +52,7 @@ public class FileOperationBoundaryTests
     [Fact]
     public void Automation_rules_still_have_only_metadata_actions()
     {
-        // Phase 14 boundary unchanged: Phase 19 adds no rule action (file-move actions are an optional, separately approved later step).
+        // Phase 14 boundary unchanged: Phases 19 and 20 add no rule action (rules cannot rename, move or delete files; ADR-154).
         Assert.Equal(6, Enum.GetValues<Domain.Automation.AutomationActionKind>().Length);
     }
 

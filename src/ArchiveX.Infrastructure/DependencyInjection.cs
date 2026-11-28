@@ -31,6 +31,8 @@ public static class DependencyInjection
         services.AddSingleton(paths);
         services.AddSingleton<IClock, SystemClock>();
         services.AddSingleton<ISettingsStore, JsonSettingsStore>();
+        services.AddSingleton<Application.Workflows.IWorkflowPresetStore, Workflows.JsonWorkflowPresetStore>(); // Phase 20
+        services.AddSingleton<Application.Workflows.WorkflowPresetService>();
         services.AddSingleton<IDataVersionMarkerStore, JsonDataVersionMarkerStore>();
         services.AddSingleton<DataCompatibilityService>();
 
