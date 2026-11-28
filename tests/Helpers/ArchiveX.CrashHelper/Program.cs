@@ -72,6 +72,9 @@ internal static class Program
             case "fileop":
                 await FileOperationAsync(paths, args[2], args[3]);
                 return 0;
+            case "renameop":
+                await RenameOperationAsync(paths, args[2], args[3], args[4]);
+                return 0;
             case "fileops-walk":
                 await FileOpsWalkAsync(paths, args[2], args[3]);
                 return 0;
@@ -471,6 +474,80 @@ internal static class Program
         }
 
         public bool DeleteOwnFile(string path, string? expectedFileId) => _inner.DeleteOwnFile(path, expectedFileId);
+    }
+
+    /// <summary>
+    /// Phase 20: <c>renameop &lt;data root&gt; &lt;point&gt; &lt;work folder&gt; &lt;rename|undo&gt;</c>. Registers work\A with three synthetic files,
+    /// then runs a bulk rename as a real job; for <c>undo</c> the rename finishes first and the undo job is the one that hangs. The job
+    /// announces KILL-ME at the given durable point (<c>prepared</c> or <c>source-removed</c>) of its last row and waits to be killed.
+    /// </summary>
+    private static async Task RenameOperationAsync(AppPaths paths, string point, string work, string phase)
+    {
+        var testRoot = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "ArchiveX.Tests"));
+        if (!Path.GetFullPath(work).StartsWith(testRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException("refusing a work folder outside " + testRoot);
+        }
+
+        var armed = phase == "rename";
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddArchiveXInfrastructure(paths).AddArchiveXApplication().AddArchiveXStorage().AddArchiveXIndexing();
+        services.Replace(ServiceDescriptor.Singleton(sp => new ArchiveX.Storage.FileOperations.FileOperationExecutor(
+            sp.GetRequiredService<ArchiveX.Application.FileOperations.IFileOperationStore>(), sp.GetRequiredService<ArchiveX.Application.FileOperations.IFileOperationFileSystem>(),
+            sp.GetRequiredService<IContentHasher>(), sp.GetRequiredService<ArchiveX.Application.FileOperations.FileOperationOptions>(),
+            NullLogger<ArchiveX.Storage.FileOperations.FileOperationExecutor>.Instance,
+            new ArchiveX.Storage.FileOperations.FileOperationHooks
+            {
+                At = (_, seq, p) =>
+                {
+                    if (Volatile.Read(ref armed))
+                    {
+                        Say("AT " + p + " " + seq.ToString(CultureInfo.InvariantCulture));
+                        if (p == point && seq == 2)
+                        {
+                            Hang("KILL-ME");
+                        }
+                    }
+                },
+            })));
+        var provider = services.BuildServiceProvider();
+        await provider.GetRequiredService<ILibraryDatabase>().InitializeAsync();
+        var a = Directory.CreateDirectory(Path.Combine(work, "A")).FullName;
+        for (var i = 1; i <= 3; i++)
+        {
+            var data = new byte[64 * 1024 + i];
+            new Random(i).NextBytes(data);
+            await File.WriteAllBytesAsync(Path.Combine(a, $"çekim {i}.jpg"), data);
+        }
+
+        var source = await provider.GetRequiredService<ArchiveX.Application.Sources.ISourceService>().RegisterAsync(a, "A");
+        await provider.GetRequiredService<ArchiveX.Application.Sources.ISourceService>().RegisterAsync(Directory.CreateDirectory(Path.Combine(work, "B")).FullName, "B");
+        await provider.GetRequiredService<ArchiveX.Application.Sources.IFolderScanner>().ScanAsync(source.Id, null);
+        var catalog = provider.GetRequiredService<ILibraryCatalog>();
+        var targets = new List<ArchiveX.Application.FileOperations.OperationTarget>();
+        for (var i = 1; i <= 3; i++)
+        {
+            targets.Add(new((await catalog.FindByPathAsync(Path.Combine(a, $"çekim {i}.jpg")))!.Id));
+        }
+
+        var service = provider.GetRequiredService<ArchiveX.Application.FileOperations.IFileOperationService>();
+        var scheduler = provider.GetRequiredService<ArchiveX.Application.Jobs.JobScheduler>();
+        await scheduler.StartAsync();
+        var rename = await service.PlanAsync(new ArchiveX.Application.FileOperations.FileOperationRequest(ArchiveX.Domain.FileOperations.FileOperationKind.Rename, targets)
+        {
+            Rename = new ArchiveX.Application.FileOperations.RenameSpec { Template = "Kapadokya {n:2}" },
+        });
+        Say("RENAME " + rename.Id.ToString("D"));
+        await scheduler.WaitForSettledAsync(await service.ApproveAsync(rename.Id));
+        Volatile.Write(ref armed, true);
+        var undo = await service.PlanAsync(new ArchiveX.Application.FileOperations.FileOperationRequest(ArchiveX.Domain.FileOperations.FileOperationKind.Undo, [])
+        {
+            UndoOf = rename.Id,
+        });
+        Say("UNDO " + undo.Id.ToString("D"));
+        await scheduler.WaitForSettledAsync(await service.ApproveAsync(undo.Id));
+        Say("ALL-DONE");
     }
 
     private static void Say(string line) => Console.Out.WriteLine(line);
