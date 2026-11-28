@@ -60,6 +60,11 @@ public sealed class MigrationRunner
         string? backup = null;
         if (applied.Count > 0)
         {
+            // The fingerprint and modified time below describe the main database file. Committed pages can still be in the WAL, and
+            // they reach the main file whenever a connection happens to checkpoint — so the same database could fingerprint
+            // differently from one start to the next (a needless second backup; seen as a load-dependent test failure). Moving the
+            // WAL into the main file first makes the file describe the whole database.
+            connection.Execute(null, "PRAGMA wal_checkpoint(TRUNCATE)");
             // CHECK2-035: after a failed migration the database is unchanged, so the backup taken before the attempt still describes it;
             // a new full copy on every start would fill the drive. It is reused while it is newer than the database file.
             backup = ExistingBackup(current, latest) ?? Backup(connection, current, latest);
@@ -174,7 +179,14 @@ public sealed class MigrationRunner
         using var transaction = connection.BeginTransaction(deferred: false);
         try
         {
-            connection.Execute(transaction, migration.Sql);
+            // Check #2 (found while adding schema 15): one command with the whole script let a statement fail silently once an ALTER
+            // TABLE had run before it (the migration was then recorded as applied without its later statements). Each complete
+            // statement now runs as its own command, so any failure rolls the migration back.
+            foreach (var statement in Statements(migration.Sql))
+            {
+                connection.Execute(transaction, statement);
+            }
+
             connection.Execute(transaction,
                 $"INSERT INTO {BookkeepingTable} (version, name, checksum, applied_utc) VALUES ($v, $n, $c, $t)",
                 ("$v", migration.Version), ("$n", migration.Name), ("$c", migration.Checksum), ("$t", _clock.UtcNow.ToDb()));
@@ -202,6 +214,71 @@ public sealed class MigrationRunner
         }
     }
 
+    /// <summary>
+    /// The complete SQL statements of a script, in order, split where SQLite itself says a statement ends (<c>sqlite3_complete</c>:
+    /// semicolons inside strings, comments and trigger bodies do not end a statement). Text after the last statement that is only
+    /// whitespace or comments is dropped; anything else is returned as a final statement so that it fails loudly.
+    /// </summary>
+    internal static IReadOnlyList<string> Statements(string sql)
+    {
+        ArgumentNullException.ThrowIfNull(sql);
+        var statements = new List<string>();
+        var start = 0;
+        for (var i = 0; i < sql.Length; i++)
+        {
+            if (sql[i] != ';')
+            {
+                continue;
+            }
+
+            var candidate = sql[start..(i + 1)];
+            if (SQLitePCL.raw.sqlite3_complete(SQLitePCL.utf8z.FromString(candidate)) != 0)
+            {
+                if (!IsOnlyCommentsOrSpace(candidate[..^1]))
+                {
+                    statements.Add(candidate);
+                }
+
+                start = i + 1;
+            }
+        }
+
+        if (start < sql.Length && !IsOnlyCommentsOrSpace(sql[start..]))
+        {
+            statements.Add(sql[start..]);
+        }
+
+        return statements;
+    }
+
+    private static bool IsOnlyCommentsOrSpace(string text)
+    {
+        var i = 0;
+        while (i < text.Length)
+        {
+            if (char.IsWhiteSpace(text[i]))
+            {
+                i++;
+            }
+            else if (text[i] == '-' && i + 1 < text.Length && text[i + 1] == '-')
+            {
+                var end = text.IndexOf('\n', i);
+                i = end < 0 ? text.Length : end + 1;
+            }
+            else if (text[i] == '/' && i + 1 < text.Length && text[i + 1] == '*')
+            {
+                var end = text.IndexOf("*/", i + 2, StringComparison.Ordinal);
+                i = end < 0 ? text.Length : end + 2;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private const string SourceSuffix = ".source";
 
     /// <summary>Size and SHA-256 of the first 64 KiB (SQLite header, schema, first pages) of the database file as it is now.</summary>
@@ -226,7 +303,8 @@ public sealed class MigrationRunner
         {
             var database = new FileInfo(_factory.DatabasePath);
             var wal = new FileInfo(_factory.DatabasePath + "-wal");
-            var changed = wal.Exists && wal.LastWriteTimeUtc > database.LastWriteTimeUtc ? wal.LastWriteTimeUtc : database.LastWriteTimeUtc;
+            // An empty WAL (just truncated by the checkpoint) holds no change, whatever its modified time says.
+            var changed = wal.Exists && wal.Length > 0 && wal.LastWriteTimeUtc > database.LastWriteTimeUtc ? wal.LastWriteTimeUtc : database.LastWriteTimeUtc;
             var existing = Directory.Exists(_paths.DatabaseBackupsDirectory)
                 ? new DirectoryInfo(_paths.DatabaseBackupsDirectory).EnumerateFiles($"archivex-v{fromVersion}-before-v{toVersion}-*.db")
                     .Where(f => f.Length > 0 && f.LastWriteTimeUtc >= changed && (f.Attributes & FileAttributes.ReparsePoint) == 0

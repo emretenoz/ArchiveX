@@ -90,6 +90,27 @@ public sealed class Check2DatabaseTests : IDisposable
         Assert.Single(Directory.GetFiles(_paths.DatabaseBackupsDirectory, "archivex-v1-before-v2-*.db"));
     }
 
+    /// <summary>
+    /// The same database must fingerprint the same on every start, whether or not a connection happened to checkpoint its WAL in
+    /// between (closing the last connection does; in tests any parallel test's ClearAllPools does). This failed intermittently under
+    /// load before the WAL was checkpointed ahead of the backup decision.
+    /// </summary>
+    [Fact]
+    public void A_checkpoint_between_two_failed_starts_does_not_cause_a_second_backup()
+    {
+        Runner().Run([V1]);
+        Exec("INSERT INTO a (id) VALUES (1)"); // committed, still in the WAL of a pooled connection
+        var failing = new Migration(2, "fails", "CREATE TABLE b (y INTEGER); SELECT * FROM missing_table;");
+        Assert.Throws<DatabaseSchemaException>(() => Runner().Run([V1, failing]));
+
+        Thread.Sleep(50);
+        SqliteConnection.ClearAllPools(); // the last connection closes and checkpoints
+        _clock.UtcNow = _clock.UtcNow.AddMinutes(5);
+        Assert.Throws<DatabaseSchemaException>(() => Runner().Run([V1, failing]));
+
+        Assert.Single(Directory.GetFiles(_paths.DatabaseBackupsDirectory, "archivex-v1-before-v2-*.db"));
+    }
+
     [Fact]
     public void A_changed_database_gets_a_fresh_pre_migration_backup()
     {
