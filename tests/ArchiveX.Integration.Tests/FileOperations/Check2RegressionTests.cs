@@ -289,4 +289,34 @@ public class Check2RegressionTests
         var exported = Path.Combine(s.Outside, "fatura.pdf");
         Assert.Equal(downloaded ? ZoneIdentifier.Internet : null, ZoneIdentifier.Read(exported));
     }
+    // CHECK2-032 for a move: the original rewritten after its copy was committed; roll-back keeps both and reports "original kept".
+    [Fact]
+    public async Task Roll_back_of_an_interrupted_move_keeps_the_copy_when_the_original_changed()
+    {
+        using var s = await FileOperationSetup.CreateAsync(new FileOperationOptions { ForceCrossVolume = true });
+        var source = FileOperationSetup.Write(Path.Combine(s.A, "taşı.pdf"), 200_000, 31);
+        await s.ScanAsync(s.SourceA);
+        var hash = FileOperationSetup.Hash(source);
+        var plan = await s.Service.PlanAsync(new FileOperationRequest(FileOperationKind.Move, await s.TargetsAsync(source)) { Destination = s.B }, Ct);
+        await s.Store.ApproveAsync(plan.Id, Ct);
+        s.Hook = (_, _, p) =>
+        {
+            if (p == "committed")
+            {
+                throw new SimulatedCrash();
+            }
+        };
+        await Assert.ThrowsAsync<SimulatedCrash>(() => s.Executor.RunAsync(plan.Id, null, null, Ct));
+        s.Hook = null;
+        await s.RestartAsync();
+        FileOperationSetup.Write(source, 210_000, 32); // the user edits the original before deciding
+
+        Assert.True(await s.Store.RequestRollbackAsync(plan.Id, Ct));
+        await s.Executor.RunAsync(plan.Id, null, null, Ct);
+        var row = (await s.AllRowsAsync(plan.Id))[0];
+        var dest = Path.Combine(s.B, "taşı.pdf");
+        Assert.True(File.Exists(source));
+        Assert.True(File.Exists(dest) && FileOperationSetup.Hash(dest) == hash, "The only copy of the earlier content was deleted.");
+        Assert.Equal(OperationItemOutcome.SourceKept, row.Outcome);
+    }
 }

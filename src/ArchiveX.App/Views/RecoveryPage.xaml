@@ -205,10 +205,10 @@
                   <Run Text="{x:Bind When}" /><Run Text=" · " /><Run Text="{x:Bind Size}" /><Run Text=" · " /><Run Text="{x:Bind Details}" />
                 </TextBlock>
               </StackPanel>
-              <Button Grid.Column="2" x:Uid="Recovery_ValidateButton" AutomationProperties.Name="{x:Bind services:Ui.RowAction('RowAction_ValidateBackup', Name)}" Click="OnValidateClick" VerticalAlignment="Center">
+              <Button Grid.Column="2" AutomationProperties.Name="{x:Bind services:Ui.RowAction('RowAction_ValidateBackup', Name)}" Click="OnValidateClick" VerticalAlignment="Center">
                 <TextBlock x:Uid="Recovery_ValidateText" />
               </Button>
-              <Button Grid.Column="3" x:Uid="Recovery_RestoreButton" AutomationProperties.Name="{x:Bind services:Ui.RowAction('RowAction_RestoreBackup', Name)}" Click="OnRestoreClick" VerticalAlignment="Center" IsEnabled="{x:Bind CanRestore}">
+              <Button Grid.Column="3" AutomationProperties.Name="{x:Bind services:Ui.RowAction('RowAction_RestoreBackup', Name)}" Click="OnRestoreClick" VerticalAlignment="Center" IsEnabled="{x:Bind CanRestore}">
                 <TextBlock x:Uid="Recovery_RestoreText" />
               </Button>
             </Grid>

@@ -14,9 +14,11 @@ public class FileOperationContractTests
         Assert.Equal([0, 1, 2, 3, 4], Enum.GetValues<OperationItemAction>().Select(v => (int)v));
         Assert.Equal([0, 1, 2, 3, 4], Enum.GetValues<OperationItemStep>().Select(v => (int)v));
         Assert.Equal([0, 1, 2, 3, 4, 5, 6, 7], Enum.GetValues<OperationItemOutcome>().Select(v => (int)v));
-        Assert.Equal(Enumerable.Range(0, 33), Enum.GetValues<OperationIssue>().Select(v => (int)v));
+        // Check #2 (CHECK2-023) appended ExecutableExtension = 33; every earlier value is unchanged.
+        Assert.Equal(Enumerable.Range(0, 34), Enum.GetValues<OperationIssue>().Select(v => (int)v));
         Assert.Equal(16, (int)OperationIssue.NoRecycleBin);
         Assert.Equal(32, (int)OperationIssue.ChangedSinceOperation);
+        Assert.Equal(33, (int)OperationIssue.ExecutableExtension);
         Assert.Equal([0, 1, 2], Enum.GetValues<Reversibility>().Select(v => (int)v));
         Assert.Equal(15, (int)Jobs.JobKind.FileOperation);
         Assert.Equal(ConflictPolicy.Skip, default(ConflictPolicy)); // the default never overwrites, renames or replaces

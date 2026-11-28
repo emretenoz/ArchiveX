@@ -861,7 +861,11 @@ public sealed class FileOperationExecutor
                     ? "The original was no longer at its old place, so the verified copy was kept instead of rolled back."
                     : "The original's drive is not connected, so the verified copy was kept instead of rolled back."
                 : "The original changed after it was copied, so the verified copy was kept instead of rolled back.";
-            await FinishAsync(op, row, step, OperationItemOutcome.Succeeded, OperationIssue.None, why, AddCopy(op, row)).ConfigureAwait(false);
+
+            // A move whose original is still there (changed) ends with both files: reported as "copied, original kept", not as moved.
+            var outcome = row.Action == OperationItemAction.CopyThenRecycle && original.Exists ? OperationItemOutcome.SourceKept : OperationItemOutcome.Succeeded;
+            await FinishAsync(op, row, step, outcome, outcome == OperationItemOutcome.SourceKept ? OperationIssue.SourceChanged : OperationIssue.None, why,
+                AddCopy(op, row)).ConfigureAwait(false);
             return;
         }
 
