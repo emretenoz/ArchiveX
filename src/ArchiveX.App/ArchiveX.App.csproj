@@ -22,6 +22,9 @@
     <WindowsPackageType Condition="'$(ArchiveXPackage)' == 'true'">MSIX</WindowsPackageType>
     <EnableMsixTooling>true</EnableMsixTooling>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <!-- CHECK2-003: the package carries the .NET runtime too (MSIX has no way to declare it as a dependency). The worker and plugin
+         host follow the same condition, because a self-contained exe cannot reference framework-dependent exe projects. -->
+    <SelfContained Condition="'$(ArchiveXPackage)' == 'true'">true</SelfContained>
     <DefaultLanguage>en-US</DefaultLanguage>
     <!-- Generated XAML code triggers analyzer warnings outside our control. -->
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>

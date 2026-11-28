@@ -50,6 +50,21 @@ try {
         if (-not (Test-Path -LiteralPath (Join-Path $work $required))) { $problems.Add("Required file missing: $required") }
     }
 
+    # Check #2 (CHECK2-003): MSIX cannot declare a .NET runtime dependency, so the runtime must be inside the package and every
+    # executable's runtimeconfig must name it as included (self-contained), never as a framework to be found on the machine.
+    foreach ($runtimeFile in @('coreclr.dll', 'hostfxr.dll', 'hostpolicy.dll', 'System.Private.CoreLib.dll')) {
+        if (-not (Test-Path -LiteralPath (Join-Path $work $runtimeFile))) { $problems.Add("The .NET runtime is not in the package: $runtimeFile missing") }
+    }
+    foreach ($config in @('ArchiveX.runtimeconfig.json', 'ArchiveX.MediaWorker.runtimeconfig.json', 'ArchiveX.PluginHost.runtimeconfig.json')) {
+        $configPath = Join-Path $work $config
+        if (-not (Test-Path -LiteralPath $configPath)) { $problems.Add("Required file missing: $config"); continue }
+        $options = (Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json).runtimeOptions
+        $names = @($options.PSObject.Properties.Name)
+        if ($names -contains 'framework' -or $names -contains 'frameworks' -or $names -notcontains 'includedFrameworks') {
+            $problems.Add("$config is framework-dependent; the package must be self-contained (CHECK2-003)")
+        }
+    }
+
     if ($RequireSignature) {
         $signtool = Find-SdkTool 'signtool.exe'
         & $signtool verify /pa /q $Path | Out-Null

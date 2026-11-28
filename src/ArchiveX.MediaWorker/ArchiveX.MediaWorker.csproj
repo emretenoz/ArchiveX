@@ -13,7 +13,9 @@
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <Platforms>x64</Platforms>
     <PlatformTarget>x64</PlatformTarget>
-    <SelfContained>false</SelfContained>
+    <!-- CHECK2-003: self-contained in package builds (MSIX cannot declare a .NET dependency); framework-dependent for development. -->
+    <SelfContained Condition="'$(ArchiveXPackage)' != 'true'">false</SelfContained>
+    <SelfContained Condition="'$(ArchiveXPackage)' == 'true'">true</SelfContained>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
