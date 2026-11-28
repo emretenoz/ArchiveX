@@ -463,3 +463,24 @@ Phase 19 is the first phase in which ArchiveX moves user files and sends them to
   its six metadata actions; the plugin host gains nothing.
 - **Mark-of-the-Web** travels with copies (zone ≥ Internet is written to the copy), so a copied download does not lose its origin.
 - **Tests never use the real Recycle Bin** and refuse paths outside their temporary directory.
+
+## 22. Power tools (Phase 20, ADR-151 … ADR-154)
+
+- **No new trust boundary.** Rename and undo are file operations of §21: only the UI's plan → preview → approve flow reaches them; the
+  executor and its no-replace, identity-checked, handle-based rename are unchanged. Plugins, automation rules and device sync reference
+  none of the Phase 20 types (architecture test); rules keep their six metadata actions; plugin labels cannot select, authorize or
+  start a rename, move or delete.
+- **Templates are data.** A closed token set with validated arguments; date formats can produce only digits and `- _ .` and spaces;
+  literal text refuses `\ / : * ? " < > |` and control characters; every resulting name passes the path policy (reserved device names,
+  trailing dot/space, 255-character components, total length). A name can therefore never contain a separator, a stream or a traversal.
+- **Undo never trusts stored paths alone.** It is a new plan whose rows are made only for a file with the recorded file id, size and
+  write time that is still catalogued at the operation's path, whose old name is free; the executor checks again before each rename.
+  A file replaced, edited or moved since is left alone (tests: replaced with same size and time, edited, moved away, old name taken,
+  changed after the undo preview). Newer data is never overwritten.
+- **Imported presets cannot carry code.** Strict reader: unknown properties, unknown versions, comments, oversize (256 KB) and deep
+  documents are refused as a whole; enumerations are closed lists; destinations must pass the path policy and are re-validated by the
+  planner when used; applying a preset only fills a dialog. Tests try `$type`, `script`, `onRun`, `{exec:…}`, device paths, `replace`
+  conflict policies, SQL-like strings and traversal paths.
+- **Remaining windows** are those of §21 / ADR-147 (staging by path, shell Recycle Bin by path); Phase 20 adds none (a rename is one
+  handle-based call). Case-only renames rely on NTFS case-insensitive name comparison; on a case-sensitive directory the planner's
+  collision checks are conservative (they treat names differing only in case as the same).

@@ -180,3 +180,11 @@ Plans and journals (`FileOperations`, `FileOperationItems`) store the source and
 files an operation touched — the same kind of data the catalog already holds — inside the local library database and its backups. They
 are not part of portable metadata packages (Device Sync exports its own tables only) and are never sent anywhere. Activity rows carry
 counts only. Diagnostics exports apply the existing redaction to these paths. Nothing about file operations leaves the PC.
+
+## 2j. Power tools (Phase 20, ADR-151 … ADR-154)
+
+- `workflows.json` (next to `settings.json`) holds only preset names, naming templates and, for copy/move presets, a destination
+  folder path the user chose. It never leaves the PC except when the user exports it to a file they pick; it is not part of
+  diagnostics reports or portable sync packages.
+- Rename and undo journals are the Phase 19 tables (paths, file ids, sizes, times); nothing new is collected. Naming tokens read only
+  catalog facts already stored (file name, folder name, modification time, capture date and pixel size from media analysis).

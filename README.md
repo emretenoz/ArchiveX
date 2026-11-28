@@ -5,7 +5,7 @@ whether you copy them into its verified vault or leave them where they are — a
 
 Windows 10 (2004) / Windows 11 · x64 · C# / .NET 10 · WinUI 3 · SQLite
 
-> **Development status: preview.** ArchiveX is under active development (roadmap Phases 0–18 implemented and merged into `main`; Phases 19–20, Check #2 and Phase 21 planned). There is no
+> **Development status: preview.** ArchiveX is under active development (roadmap Phases 0–19 implemented and merged into `main`; Phase 20 implemented on its branch; Check #2 and Phase 21 planned). There is no
 > stable release, no download and no update channel yet; the package version is still `0.1.0-preview`. Build it from source
 > as described below, and keep copies of anything important elsewhere.
 
@@ -26,8 +26,9 @@ Everything listed here is implemented and covered by automated tests. Planned wo
 **Two kinds of storage, one catalog**
 - **Managed vault** — imported files are copied into a content-addressed store, verified with SHA-256 and staged so an
   interrupted import never leaves a half-written file.
-- **Referenced folders** — existing folders are indexed in place and **only read**; ArchiveX never moves, renames or deletes
-  your files there.
+- **Referenced folders** — existing folders are indexed in place and **only read**; ArchiveX changes files there only through an
+  operation you previewed and approved (copy, move, duplicate clean-up, and — with power tools on — rename and undo), and never
+  deletes one permanently.
 - Availability tracking (offline drives, missing files, cloud placeholders that are never downloaded without your consent).
 - **Several storage locations (Phase 15)** — referenced folders on internal and external disks, USB drives and memory cards, and
   Windows network shares (UNC paths or mapped drives). Each folder has a recorded identity (volume serial + folder ID): an unplugged
@@ -74,6 +75,14 @@ Everything listed here is implemented and covered by automated tests. Planned wo
 - Exact duplicate detection by SHA-256, vault verification, an Integrity Center and activity history.
 - Verified catalog backups, staged restore with journaling, damaged-database detection, disk-full handling.
 - Redacted diagnostic reports that you export yourself.
+
+**File operations and power tools (Phases 19–20)**
+- Copy, move and duplicate clean-up through a stored, previewed and approved plan with a per-file journal: SHA-256 verified copies,
+  originals only ever to the Windows Recycle Bin, resume or roll back after a crash. See [docs/FILE_OPERATIONS.md](docs/FILE_OPERATIONS.md).
+- **Power tools** (off by default, Settings → Power tools): bulk rename with naming templates (`{name}`, `{n:3}`, `{taken:yyyy-MM-dd}`,
+  `{folder}` …), find/replace and letter case, RAW + JPEG pairs and sidecars kept together, every collision found before anything
+  changes; undo and redo of renames and same-drive moves while the files are unchanged (each a previewed operation); reusable presets
+  with strictly validated import/export. Operations without a reversal path say so and need an explicit acknowledgement.
 
 **Desktop experience**
 - WinUI 3 interface in English and Turkish, light and dark themes, virtualized list and grid views for large libraries,
@@ -182,8 +191,8 @@ in [docs/PROGRESS.md](docs/PROGRESS.md).
 | 16 | Device sync and portability: portable metadata format, export/import with conflict review, opt-in LAN pairing and verified, resumable file transfers | partially complete (merged into `main`, CI passed; two-device LAN test outstanding) |
 | 17 | Plugins: versioned SDK, manifest and package validation, AppContainer plugin host, permissions, lifecycle, two extension points, two example plugins | done (merged into `main`, CI passed) |
 | 18 | Accessibility and localization: keyboard and focus, screen-reader names and announcements, high contrast, text and display scaling, reduced motion, en/tr review, pseudo-localization, upgrade-safe language preference | partially complete (merged into `main`, CI passed): 200 % display scaling verified only at 175 % (test display limit) |
-| 19 | Advanced file operations: planned and previewed copy, move (rename or copy → SHA-256 verify → Recycle Bin) and duplicate clean-up, per-file journal with resume and roll-back, comparison, background hashing | partially complete (branch, not merged): manual check with removable storage outstanding |
-| 20 | Power tools | planned |
+| 19 | Advanced file operations: planned and previewed copy, move (rename or copy → SHA-256 verify → Recycle Bin) and duplicate clean-up, per-file journal with resume and roll-back, comparison, background hashing | partially complete (merged into `main`, no CI run for the merge): manual check with removable storage outstanding |
+| 20 | Power tools: bulk rename with templates and related files, undo/redo command model, validated presets with import/export, off-by-default switch | implemented on branch `phase-20-power-tools` (not merged, no CI run); see the acceptance matrix in [docs/MILESTONES.md](docs/MILESTONES.md) |
 | Check #2 | Independent final audit and release readiness | planned |
 | 21 | Local AI features | planned, after Check #2 only |
 
@@ -193,7 +202,7 @@ No phase is a release; a stable release depends on Check #2.
 ```powershell
 dotnet test --solution ArchiveX.sln
 ```
-At the end of Phase 18 the suite had 2,096 tests (2,048 passed, 48 skipped on the development machine; 2,051 passed, 45 skipped on CI; see [docs/PROGRESS.md](docs/PROGRESS.md) for the
+At the end of Phase 20 the suite had 2,293 tests (2,244 passed, 0 failed, 49 skipped on the development machine; no CI run; see [docs/PROGRESS.md](docs/PROGRESS.md) for the
 record of each run; the number grows with every phase). Some tests are environment-specific and skip themselves (for example symbolic
 links need Developer Mode, WebP/HEIF need the optional codecs). Benchmarks and stress tests are opt-in:
 ```powershell
@@ -236,15 +245,15 @@ Layer rules are enforced by tests. Details: [docs/ARCHITECTURE.md](docs/ARCHITEC
 | Security | [docs/SECURITY.md](docs/SECURITY.md) |
 | Privacy | [docs/PRIVACY.md](docs/PRIVACY.md) |
 | Backup and recovery | [docs/BACKUP_RECOVERY.md](docs/BACKUP_RECOVERY.md) |
-| File operations (copy, move, clean-up; guarantees and limits) | [docs/FILE_OPERATIONS.md](docs/FILE_OPERATIONS.md) |
+| File operations (copy, move, clean-up, rename, undo, presets; guarantees and limits) | [docs/FILE_OPERATIONS.md](docs/FILE_OPERATIONS.md) |
 | Build, packaging, installation, release | [docs/BUILD.md](docs/BUILD.md), [docs/PACKAGING.md](docs/PACKAGING.md), [docs/INSTALLATION.md](docs/INSTALLATION.md), [docs/RELEASE.md](docs/RELEASE.md), [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) |
 | Dependencies and licences of third-party packages | [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md) |
 | Coding standards | [docs/CODING_STANDARDS.md](docs/CODING_STANDARDS.md) |
-| Independent audit (after Phase 10) | [docs/audits/FABLE_5_2_POST_PHASE_10.md](docs/audits/FABLE_5_2_POST_PHASE_10.md) |
+| Independent audit (after Phase 10); Check #2 handoff | [docs/audits/FABLE_5_2_POST_PHASE_10.md](docs/audits/FABLE_5_2_POST_PHASE_10.md), [docs/audits/CHECK_2_HANDOFF.md](docs/audits/CHECK_2_HANDOFF.md) |
 
 ## Known limitations
 - **Preview status**: no signed public release, no updater; Windows 10 and clean-VM installs are not yet tested; the package
-  version has not been raised since the catalog schema moved to 5, 6, 7, 8, 9, 10, 11 and 12 (must happen before any distribution).
+  version has not been raised since the catalog schema moved to 5, 6, 7, 8, 9, 10, 11, 12 and 13 (must happen before any distribution).
 - **Optional codecs**: WebP, HEIF/HEIC, AVIF, HEVC and others depend on Microsoft Store extensions being installed.
 - **Content extraction** covers plain-text formats only (no PDF/Office text, no OCR).
 - **Decoder isolation**: the helper process can still read files your account can read (no AppContainer); playback runs
@@ -260,7 +269,8 @@ Layer rules are enforced by tests. Details: [docs/ARCHITECTURE.md](docs/ARCHITEC
   search, automation or media plugins yet; plugin labels are shown on the Plugins page, not yet in the item details or in search; the
   AppContainer host has not yet been exercised inside an installed MSIX; CPU time of a plugin is bounded only by per-call deadlines.
 - Backups cover the catalog only, not file contents.
-- **File operations**: no rename and no undo of finished operations (Phase 20); never Replace; the Recycle Bin is used only on local
+- **File operations**: undo covers renames and same-drive moves only (not copies, Recycle Bin clean-ups or cross-drive moves); rename
+  only within a file's own folder; no multi-step workflows, workspaces or cross-collection operations; never Replace; the Recycle Bin is used only on local
   fixed drives (elsewhere a moved file's original is kept); cross-volume moves were verified through the loopback share and on one
   volume, not with a real USB disk or second physical drive. Details: [docs/FILE_OPERATIONS.md](docs/FILE_OPERATIONS.md).
 - **Accessibility and languages**: English and Turkish only; no right-to-left language (assessed, ADR-141). Keyboard, screen-reader

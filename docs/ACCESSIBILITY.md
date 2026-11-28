@@ -221,3 +221,16 @@ whole row ("photo.jpg, Copy and verify, D:\Archive\photo.jpg"); each copy's chec
 …"); headings are marked (level 1 page title, level 2 counts and details). Cancel is the default button of every consequential dialog.
 Announcements: plan summary when a preview opens, "started" on approval, the result when an operation finishes (Important when it did not
 fully succeed), resume/roll back/pause/cancel. Progress updates are not announced. The 200 % display-scaling item of Phase 18 stays open.
+
+## 11. Phase 20 additions (power tools)
+
+- Rename dialog: every input has a header (its accessible name) and an AutomationId; the token reference is the template box's help
+  text; validation and preset messages are polite live regions; check boxes carry their full text as names. The acknowledgement check
+  box in previews has the sentence as its name; the approve button stays disabled (and is announced so) until it is ticked.
+- Operations page: Undo…/Redo… buttons have visible text; the undo state is part of the row's accessible name; Ctrl+Z / Ctrl+Y work
+  only on the selected row and never while a dialog is open. Settings → Power tools: a toggle with a header; presets list rows have
+  names; the delete button's name includes the preset name.
+- Verified: Axe.Windows scan of all 19 pages with power tools on (English): **0 errors**. Real-app UIA walk (scripts/walk) drove the
+  rename dialog, previews and undo/redo by UI Automation patterns only. Not verified in Phase 20: Narrator speech, a keyboard-only walk
+  of the new dialog with real key presses, high contrast and 200 % scaling of the new controls (the dialog uses standard controls and
+  wraps its texts; the Phase 18 200 % display-scaling gap stays open).

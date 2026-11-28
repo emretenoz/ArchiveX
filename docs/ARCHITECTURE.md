@@ -960,3 +960,24 @@ Operations page ◀── FileOperationsViewModel (list, counts, per-file result
   sync cannot reach these types (architecture test); the planner and service are registered with the Storage layer only.
 - **Background hashing** (carried over from Phase 6): `IBackgroundHashingSettings` (library setting `integrity.background_hashing`, off by
   default); `MaintenancePlanner` queues the read-only duplicate analysis at maintenance priority at most daily when it is on.
+
+## 20. Power tools (Phase 20, details: `docs/FILE_OPERATIONS.md` §16–§19, ADR-151 … ADR-154)
+
+Phase 20 adds no second file-operation system. Bulk rename and undo are two new `FileOperationKind` values whose rows are the Phase 19
+`Rename` action, so planning → stored rows → preview → approval → `FileOperation` job → journal → recovery → catalog reconciliation is
+the code of §19, unchanged in its guarantees.
+
+| Layer | Phase 20 parts |
+|---|---|
+| Domain | `FileOperationKind.Rename` (4), `Undo` (5); new `OperationIssue` values; `Reversibility` and `OperationCommands` (the command model: which kinds and rows are reversible) |
+| Application | `RenameTemplate` (closed token set, validation, application), `FileOperationPlanner.Rename.cs` (related files, ordering, collisions, chains, cycles), `FileOperationPlanner.Undo.cs` (identity-checked reversal rows); `Workflows/WorkflowConfiguration.cs` (presets, strict reader, built-in templates, `WorkflowPresetService`) |
+| Infrastructure | schema 13 (`0013_power_tools.sql`: journal tables rebuilt for the new kinds, `reverses_operation_id` with a unique live index, per-row `destination_source_id`); `SqliteFileOperationStore` (reversal counts, related-file and media lookups, display name following the file name); `JsonWorkflowPresetStore` (`workflows.json`) |
+| Storage | `FileOperationExecutor`: per-row destination folder, case-only renames, chains inside a group commit |
+| Presentation | `FileOperationPreview` (reversibility, acknowledgement), `FileOperationLauncher` (rename, undo), `FileOperationsViewModel` (undo/redo, undo state), `RenameDialogViewModel`, `PowerToolsSettingsViewModel` — no WinUI types |
+| App | rename dialog and acknowledgement in `FileOperationDialogs.cs`; Library, Operations and Settings pages wire commands only |
+
+Progressive disclosure: `AppSettings.AdvancedFeaturesEnabled` (off by default) decides whether any of the above is visible. Boundaries
+unchanged: plugins, automation and sync reference none of the Phase 20 types (`FileOperationBoundaryTests`). Portability: the new Domain
+and Application code uses no Windows API (only `System.Globalization` and `System.Text.Json`); the Windows-specific parts stay in
+Storage (handle-based rename) and App (WinUI dialogs). A future macOS port would need its own `IFileOperationFileSystem` (rename by
+file descriptor, `renameatx_np` with `RENAME_EXCL`) and would inherit the planner, journal and command model.

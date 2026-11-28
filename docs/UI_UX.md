@@ -259,3 +259,19 @@ up a different window's item), so those attempts were stopped. The planner and t
   (confirmed, with what it will and will not undo), and the per-file results of the selected operation (problems first).
 - Words kept apart: *Remove from ArchiveX* / *Trash* (catalog only) versus *Recycle Bin* (Windows, files) versus *Roll back* (unfinished
   operations only).
+
+## 16. Power tools (Phase 20)
+
+- **Progressive disclosure:** Settings → Power tools → *Show power tools*, off by default. Off, no Phase 20 command, button, shortcut or
+  sentence appears outside that Settings section; the Phase 19 preview texts are unchanged.
+- **Rename files…** (Library context menu, Shift+F2, bulk and details buttons): one dialog with the naming template and a one-line token
+  reference, live validation (a reason in words, announced politely), an example for the first selected file, find/replace, letter case
+  of name and extension, counter order and start, *Rename related files with them*, *If a name is taken, add a number*, presets and
+  *Save as preset* inside the same dialog (a window shows one dialog at a time). *Preview* leads to the usual preview: rows read
+  *old name → new name*, related files are marked, skipped rows say why.
+- **Reversibility in words:** every preview (power tools on) says whether the operation can be undone; one without a reversal path
+  needs *I understand that this cannot be undone in ArchiveX* ticked before its approve button is enabled. "Remove from ArchiveX" (Trash),
+  "send to the Recycle Bin", "roll back" (unfinished) and "undo" (finished) stay four different words.
+- **Operations page:** *Undo…* / *Redo…* per finished operation with an undo state line (also in the row's spoken name); Ctrl+Z undoes and
+  Ctrl+Y redoes the selected operation — always through a preview. Visual design unchanged (Phase 11 card list); the V1 redesign
+  can restyle these controls without touching the view models.

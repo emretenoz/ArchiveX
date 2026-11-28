@@ -899,3 +899,20 @@ runs each, Debug, p50 ms):**
 pre-migration backup) ran first; the Recovery page then lists that backup. Not measured in Phase 19: the 1M-record catalog (its template
 was no longer on the machine and was not regenerated), Release-build view-model timings, frame times while scrolling, HDD or network
 throughput, a real second physical volume.
+
+## 25. Phase 20 (power tools)
+
+Development machine as in §24 (Windows 11, NVMe, Debug build, Defender on, interactive desktop session, other work possible): numbers
+are wall-clock from the acceptance test itself (`Stopwatch` around planning and execution), not a controlled benchmark.
+
+| Workload | Run 1 | Run 2 | Notes |
+|---|---|---|---|
+| Bulk rename, 10,000 files in one folder, 101 collisions (`ARCHIVEX_STRESS=1`): planning | 1.02 s | 1.05 s | includes candidate loading, related-file lookup in the folder, disk probes of every target, catalog collision query |
+| … execution (10,000 rows, 9,899 renames) | 9.18 s | 8.97 s | ≈ 0.9 ms per rename: identity probe, handle rename, group commit of 64 rows with catalog and search reindex |
+| Bulk rename, 1,000 files (default suite) | < 2 s total | | |
+
+Compared with Phase 19 same-volume moves (§24: 10,000 in 21.8 s): renames in one folder are cheaper because the destination folder is
+the source folder (no per-row folder probe of another source). Undo planning reads the journal in pages of 2,000 rows and probes each
+file once; it was not measured separately at 10,000 rows (the undo tests use up to 100 files: well under a second). The Operations page
+loads the last 200 operations with two count queries each (bounded; `IX_FileOperationItems_Outcome`). No query of the library list,
+search or dashboard changed in Phase 20; the Phase 8 benchmarks were not re-run (no code on those paths changed).

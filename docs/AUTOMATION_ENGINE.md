@@ -152,3 +152,10 @@ point (`AutomationRecoveryTests`).
 - Watching covers fixed drives only; removable drives and network shares rely on scheduled or manual scans.
 - A watcher-requested scan is a full scan of that folder (the scanner is incremental, but it walks the whole folder).
 - Rule templates (optional deliverable) are not included.
+
+## 11. Phase 20 boundary
+
+Phase 20 adds no rule action: rules still change metadata only and cannot rename, move or delete files (six actions, test
+`Automation_rules_still_have_only_metadata_actions`). Rule undo (§4) reverts catalog changes of a run and is unrelated to the
+file-operation undo of Phase 20 (FILE_OPERATIONS §17). Renames done by the user re-index search in the same transaction; a rule whose
+condition matches the new name sees it at its next run like any other change (no feedback loop: renames are never started by rules).

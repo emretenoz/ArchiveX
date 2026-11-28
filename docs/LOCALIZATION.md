@@ -138,3 +138,22 @@ dotnet test --project tests\ArchiveX.Integration.Tests -- --filter-class "*Local
 174 new keys (en-US and tr-TR; 2,088 per language), including one sentence per `OperationIssue`, `OperationItemOutcome`, `OperationItemAction`,
 `PlanProblem`, `ContentVerdict` and `StoragePresence` value (`Every_enum_derived_key_exists`). Activity rows `fileop.finished` and
 `fileop.rolledback` have templates in both languages; the operation kind argument is localized.
+
+## 11. Phase 20 terms (power tools)
+
+| English | Turkish | Note |
+|---|---|---|
+| power tools | gelişmiş araçlar | Settings section and switch |
+| rename (files on disk) | yeniden adlandır / yeniden adlandırma | not "ad değiştir" (Edit details changes the display name only) |
+| naming template | adlandırma şablonu | |
+| token | simge | `{name}`, `{n}` … stay untranslated |
+| undo (a finished operation) | işlemi geri al / geri alma | distinct from roll back of an unfinished operation (*geri al*); states say "İşlem geri alındı" |
+| redo | işlemi yinele / yineleme | "İşlem yinelendi" |
+| preset | hazır ayar | |
+| related file (RAW + JPEG, sidecar) | ilişkili dosya | |
+| cannot be undone | geri alınamaz | |
+
+125 new keys per language (2,213 per language), including one text per new `OperationIssue`, `PlanProblem`, `TemplateProblem` and
+`WorkflowProblem` value. Texts that show literal tokens (`{name}`) write them as `{{name}}` and are read with `Format` (the
+format-items test treats every value as a format string). Letter case in rename uses the UI language (`tr-TR`: `i → İ`, `ı → I`);
+culture-independent casing would leave `ı` unchanged, so it is not the default.

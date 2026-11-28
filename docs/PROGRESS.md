@@ -2106,3 +2106,101 @@ time-of-check/time-of-use windows (FILE_OPERATIONS §8) end in the Recycle Bin a
   runs (46052986820, 46059864371, 2026-11-27, before the trigger change) failed only at "Upload artifacts" (Actions storage quota
   exhausted); their build and test steps were not the failure. The local release pipeline at `071139b` is the gate for this merge.
 - Nothing installed, signed or published; no GitHub release.
+
+---
+
+## Phase 20 — Power tools and advanced workflows (2026-11-28)
+
+Status: **implemented, partially complete** — all five acceptance criteria met; scope items *customizable workspaces* and
+*cross-collection operations* not implemented; workflows are single-step presets. Branch `phase-20-power-tools`, local only (not pushed,
+not merged, no CI run). Nothing installed, signed or published.
+
+### Baseline (verified)
+- `main` = `origin/main` = `e783460` (Phase 19 fast-forward, docs record); working tree clean; one worktree; branch created from it.
+- Catalog schema 12; package version `0.1.0-preview` (0.1.0.0); CI `build.yml` on pull requests and on demand only (ADR-142).
+- Phase 19 record: 2,180 tests, 0 failed, 49 skipped at `071139b`; Phase 19 partially complete (removable-storage move not done).
+
+### Scope decisions (milestone over brief)
+- Rename and undo through the Phase 19 planner and journal (ADR-144, ADR-148) — no second file-operation system (ADR-151, ADR-152).
+- Undo only where a tested reversal path exists: renames and same-volume moves (and undo itself = redo). Copies, Recycle Bin
+  clean-ups and cross-volume moves are declared irreversible; ArchiveX does not restore from the Windows Recycle Bin.
+- Workflows = versioned presets with built-in templates and strict import/export (ADR-153); no scripting, no multi-step workflows.
+- One off-by-default switch for all power tools; with it off the interface is the Phase 19 one plus that Settings section (ADR-154).
+- Not implemented (recorded as open scope): customizable workspaces, cross-collection operations, filtered "apply to all results"
+  bulk actions (selection only), copy/move presets in the copy/move dialogs, file-moving automation actions (optional, not taken).
+
+### Implementation
+- Domain: `FileOperationKind.Rename` (4), `Undo` (5); issues `NameUnchanged`, `RenameCycle`, `TokenUnavailable`, `NotUndoable`,
+  `ChangedSinceOperation`; `Reversibility`, `OperationCommands`.
+- Application: `RenameTemplate` (closed token set, validated formats, culture-aware letter case), rename planning (related files,
+  ordering, on-disk/catalog/batch collisions, chains, cycles, Keep both), undo planning (identity, size, write time, catalog path, free
+  old name, chain-aware), `FileOperationService` (stale undo previews discarded, duplicate undo refused), `Workflows` (format, strict
+  reader, built-in templates, `WorkflowPresetService`).
+- Infrastructure: schema 13 (`0013_power_tools.sql`, journal tables rebuilt child-first because the kind CHECK cannot be altered and
+  foreign keys cascade during migrations; `reverses_operation_id` with a unique live index; per-row `destination_source_id`); store:
+  reversal counts, related-file and media lookups, display name following the file name; `JsonWorkflowPresetStore`.
+- Storage: executor per-row destination folder, case-only renames (and their roll-back), chains inside a group commit.
+- Presentation/App: rename dialog, previews with reversibility and acknowledgement, Undo…/Redo… with undo states and Ctrl+Z/Ctrl+Y,
+  Settings → Power tools (switch, presets, import/export), Shift+F2; 125 new resources per language (en-US, tr-TR).
+- Test helpers: crash-helper scenario `renameop` (rename or its undo killed at a durable point; `walk` seeds the real-app walk);
+  `scripts/walk/Invoke-PowerToolsWalk.ps1`.
+
+### Tests (new)
+`RenameTests` (13), `UndoTests` (14), `RenameProcessKillTests` (8, real `Process.Kill`), `Schema13MigrationTests` (3),
+`JsonWorkflowPresetStoreTests` (4), `RenameTemplateTests` + `WorkflowConfigurationTests` (Application), `PowerToolsViewModelTests` (7),
+contract tests for the new persisted values and the command model, boundary tokens for Phase 20 types. Full suite **2,293 total,
+2,244 passed, 0 failed, 49 skipped** (Debug, development machine; +113 tests; the 49 skips are the baseline's environment skips).
+Failures found and fixed while building: two wrong test expectations (invariant casing keeps `ı`; ordinal order), group-commit roll-back
+expectation, four resources with literal braces that broke the format-items and pseudo-localization tests, a Turkish glossary term.
+
+### Real-app walkthrough (Debug x64, isolated `ARCHIVEX_DATA_DIR` under `%TEMP%\ArchiveX.Tests\Phase20Walk`, synthetic files, UI Automation patterns only)
+Seeded by `ArchiveX.CrashHelper renameop … walk`: a bulk rename of three files **killed for real** at its prepared step, plus a
+RAW + JPEG pair, a sidecar, another JPEG and a PDF. `scripts/walk/Invoke-PowerToolsWalk.ps1`, 22/22 checks PASS:
+1. Power tools off: no Undo button on Operations, no rename buttons in All Files; the interrupted rename offered **Resume**, which
+   completed it (`Kapadokya 01–03.jpg` on disk, old names gone).
+2. Settings → Power tools was off by default; switched on; `settings.json` records it.
+3. Two JPEGs selected → *Rename the selected files…* → template `Gezi {n:3}`: example "DSC_0042.jpg → Gezi 001.jpg"; `Gezi {nope}`
+   refused with "Unknown token…"; *Preview*: "2 related file(s)… get the same new name", "can be undone on the Operations page";
+   *Rename 4 file(s)* → `Gezi 001.NEF`, `Gezi 001.jpg`, `Gezi 001.xmp`, `Gezi 002.jpg` on disk.
+4. Operations → *Undo…* → preview → *Undo for 4 file(s)* → original names back (incl. lower-case `dsc_0042.xmp`); *Redo…* on the undo →
+   renamed again; history shows *Undone*, *Redone*, *Can be undone while the files stay unchanged*; app closed normally (exit 0).
+5. Restart in Turkish: İşlemler page with "4 dosya için Yeniden adlandırma", "Geri alındı", "Yinelendi", "Ctrl+Z seçili işlemi geri
+   alır…", buttons "İşlemi geri al…", "İşlemi yinele…" (the undo state texts were then changed to "İşlem geri alındı" / "İşlem
+   yinelendi" to keep them apart from roll back; that wording was verified by resource tests, not in the app).
+6. Data check after closing: `integrity_check` ok, `foreign_key_check` 0, FTS integrity ok, 8 items, 8 referenced locations all
+   available, 0 unindexed, 4 operations finished, 15 rows succeeded, 4 file-operation jobs completed, 0 staging files.
+7. Axe.Windows scan of all 19 pages with power tools on (English): **0 errors**.
+Not done in the real app: copy/cross-volume preview with the acknowledgement check box (covered by view-model tests; needs the
+system folder picker), keyboard-only operation with real key presses (Shift+F2, Ctrl+Z/Y; covered by view-model tests only), Narrator,
+high contrast and 200 % scaling of the new dialog. The walk folder stays under the test root.
+
+### Performance (PERFORMANCE §25)
+Bulk rename of 10,000 files with 100 collisions (`ARCHIVEX_STRESS=1`, Debug, two runs): planning 1.02 s / 1.05 s, execution 9.18 s /
+8.97 s; preview equal to result row by row. Library, search and dashboard paths unchanged (Phase 8 benchmarks not re-run).
+
+### Release pipeline
+`scripts\release\Build-ArchiveXRelease.ps1` at `a6346ce`: exit 0 — clean Release build with warnings as errors (0 warnings), full suite
+2,293 total / 0 failed / 2,244 passed / 49 skipped, unsigned MSIX `ArchiveX_0.1.0.0_x64_unsigned.msix` built and verified (unpacks,
+manifest, capabilities within policy, 456 files, no forbidden content), SHA-256 checksums, release manifest and notes verified.
+Two Turkish strings changed while that run was building, so the pipeline was run again on the final code commit (below).
+
+### Known limitations (Phase 20) and carried forward
+- Scope not implemented: customizable workspaces, cross-collection operations, multi-step workflows, copy/move presets in dialogs.
+- Undo does not cover copies, Recycle Bin clean-ups or cross-volume moves; an operation is undone once (redo is a new undo); renames
+  of one group commit (≤ 64) roll back together after a crash.
+- Related files are renamed together only when catalogued; uncatalogued sidecars keep their names.
+- Collision checks assume NTFS case-insensitive names (conservative on case-sensitive folders).
+- PDF test-host workaround (ADR-149) and the serial large-PDF timing test (ADR-150) unchanged; no new timing threshold.
+- Carried forward unchanged: Phase 15 removable-device checks; Phase 16 two-PC LAN test and the load-sensitive LAN timeout test;
+  Phase 17 installed-MSIX plugin host and publisher provenance; Phase 18 200 % display scaling and some English internal error texts;
+  Phase 19 manual cross-volume move with removable storage; package version bump before distribution (schema now 13).
+- Check #2 handoff: `docs/audits/CHECK_2_HANDOFF.md`.
+
+### Commits (branch `phase-20-power-tools`)
+- `cf89615` rename engine and undo/redo on the Phase 19 planner and journal (schema 13)
+- `e04fe7a` validated workflow presets with import/export
+- `cdfff8a` power-tools UI behind an off-by-default switch
+- `480709e` real Process.Kill tests for bulk rename and its undo
+- `a6346ce` real-app walkthrough script and walk seed; ADR-151 … ADR-154
+- `6b34fbc` Turkish undo states distinguishable from roll back
+- documentation commit (this record, MILESTONES, FILE_OPERATIONS §16–§19, cross-cutting docs, README, Check #2 handoff)

@@ -1,6 +1,6 @@
-# File operations (Phase 19)
+# File operations (Phase 19, Phase 20)
 
-Status: implemented in Phase 19 (ADR-143 … ADR-148). This document states what ArchiveX does to files on disk, what it guarantees, and
+Status: implemented in Phase 19 (ADR-143 … ADR-148); bulk rename, undo/redo and presets added in Phase 20 (ADR-151 … ADR-154, §16–§19). This document states what ArchiveX does to files on disk, what it guarantees, and
 where the guarantees end. Code: `ArchiveX.Domain/FileOperations`, `ArchiveX.Application/FileOperations`,
 `ArchiveX.Infrastructure/Catalog/SqliteFileOperationStore.cs`, `ArchiveX.Storage/FileOperations`, `ArchiveX.Presentation/ViewModels/FileOperationViewModels.cs`,
 `ArchiveX.App/Views/OperationsPage.xaml`, `FileOperationDialogs.cs`. Tests: `tests/ArchiveX.Integration.Tests/FileOperations`.
@@ -16,8 +16,12 @@ where the guarantees end. Code: `ArchiveX.Domain/FileOperations`, `ArchiveX.Appl
 | **Find duplicates in the background** | Duplicates page switch | Off by default. When on, the read-only duplicate analysis runs at maintenance priority at most once a day. | Stores hashes (as the Analyze button does). |
 | **Operations page** | Sidebar | Lists every operation, its state, counts and per-file results; Resume, Roll back, Pause, Cancel. | — |
 
-Not in Phase 19 (ADR-144): rename and bulk rename (Phase 20), undo/redo of finished operations (Phase 20), Replace on conflict, permanent
-deletion of any user file, secure erase, editing file contents, file-moving automation rules, plugin access to file operations, sync.
+| **Rename files…** (Phase 20, power tools on) | Library context menu, Shift+F2, bulk and details buttons | Gives referenced files new names in their own folders from a naming template: one rename each, never a copy (§16). | The location keeps its id and gets the new path; the display name follows only while it was the file name. |
+| **Undo… / Redo…** (Phase 20, power tools on) | Operations page, Ctrl+Z / Ctrl+Y on the selected operation | Renames files back (or again) after re-checking that each is unchanged (§17). Previewed and approved like any operation. | As for a move. |
+| **Presets** (Phase 20, power tools on) | Rename dialog; Settings → Power tools (import, export, delete) | None: a preset only fills a dialog (§18). | None. |
+
+Not offered (ADR-144, ADR-152): Replace on conflict, permanent deletion of any user file, secure erase, editing file contents, undo of
+copies, Recycle Bin clean-ups and cross-volume moves, file-moving automation rules, plugin access to file operations, sync.
 
 ## 2. Ownership
 
@@ -135,9 +139,10 @@ copy (`FlushFileBuffers`) and SQLite commits with `synchronous=FULL`, but cannot
 
 ## 10. Undo
 
-Finished operations cannot be undone in ArchiveX in this version (Phase 20 adds a command model). The preview says so. Originals removed
-by a move or clean-up are in the Windows Recycle Bin; copies can be removed like any other file. Roll-back (§9) applies to unfinished
-operations only. The journal keeps every row's old path, new path, file ids and hashes for Phase 20.
+Roll-back (§9) applies to unfinished operations. Finished operations are undone through the Phase 20 command model (§17), which is
+shown only with power tools on; without them, the preview says, as in Phase 19, that a finished operation cannot be undone in ArchiveX.
+Originals removed by a cross-volume move or clean-up are in the Windows Recycle Bin (restorable there, not by ArchiveX); copies can be
+removed like any other file.
 
 ## 11. Multi-storage and device sync
 
@@ -169,7 +174,7 @@ Measured on the development machine (NVMe, Windows 11, Debug build, Defender on)
 - The real Windows Recycle Bin is not used by automated tests (a simulated one is); the shell call was exercised once in the real-app
   walk (one 59-byte synthetic file, found in the Recycle Bin afterwards with its original folder; PROGRESS, Phase 19). The "too large
   for the Recycle Bin" prompt path (`FOF_WANTNUKEWARNING`) was not triggered on a real drive.
-- No undo for finished operations; no rename; no Replace.
+- No undo of copies, Recycle Bin clean-ups or cross-volume moves; no Replace; bulk rename only within a file's own folder (§16, §17).
 - Small-file copy throughput (§13).
 - Time-of-check/time-of-use windows in §8.
 - File operations are not offered to automation rules or plugins.
@@ -183,3 +188,87 @@ dotnet test --project tests/ArchiveX.Integration.Tests/ArchiveX.Integration.Test
 All destructive tests work in `%TEMP%\ArchiveX.Tests\<guid>`; the test file system refuses any path outside it (plus a `subst` letter or
 loopback share a test created). The loopback-share test is skipped when the administrative share is not reachable; the `subst` tests
 are skipped when no drive letter is free.
+
+Phase 20 tests in the same namespace: `RenameTests`, `UndoTests`, `RenameProcessKillTests` (10,000 rows with `ARCHIVEX_STRESS=1`).
+
+## 16. Bulk rename (Phase 20, ADR-151)
+
+**What changes.** Only the names of referenced files in available, writable registered folders; each file stays in its own folder.
+Vault items have no name on disk (their display name is edited in the catalog: *Edit details*, F2 — a different, catalog-only action).
+A rename is a Phase 19 plan of `Rename` rows: one handle-based, identity-checked rename with no replace, never a copy. The item keeps
+its id, tags, collections, favorite, media facts and stored hashes (a rename changes neither content nor write time). The display name
+becomes the new file name only if it was still the old file name; a name the user chose is kept. Search is reindexed in the same
+transaction.
+
+**Naming template.** Literal text and tokens: `{name}` (current name without extension), `{ext}`, `{n}` / `{n:3}` (counter, zero-padded
+width 1–9), `{modified}` / `{modified:yyyy-MM-dd}` (last-write time, local), `{taken}` / `{taken:…}` (capture date from media analysis),
+`{folder}`, `{width}`, `{height}`. `{{` and `}}` are literal braces. Date formats may contain only `y M d H h m s - _ .` and spaces.
+Then an optional literal find/replace, the letter case of the name (keep, lower, UPPER, Title — in the UI language: Turkish `i → İ`,
+`ı → I`; culture-independent casing leaves `ı` unchanged), and the extension's case. The extension itself is never changed. A token
+with no value for a file (no capture date, no pixel size) skips that file (*TokenUnavailable*) — nothing is guessed.
+
+**Counter order.** By folder, then current name (default), last-modified time or capture date (files without one last). Related files
+(same folder and name, another extension: `DSC_0042.NEF` + `DSC_0042.jpg` + `dsc_0042.xmp`) form one group with one counter value and
+one new name; selected or not, catalogued related files join when *Rename related files with them* is on (default). Files that are not
+catalogued (for example a sidecar type excluded from scans) are not renamed.
+
+**Collisions — all found before execution and shown per file.** A file or folder with the new name on disk (*DestinationExists*), a
+catalogued path with that name even if Missing, two files of the batch wanting one name (*DuplicateTargetInBatch*), a name held by a
+file of the batch that does not run, and cycles (`a → b`, `b → a`: *RenameCycle*, both keep their names; breaking a cycle would need a
+temporary name a crash could leave behind). With *Keep both* the next free `name (2).ext` is used instead of skipping. Chains
+(`1 → 2`, `2 → 3`, `3 → 4`) run from the end so every target is free when its turn comes. Invalid names (reserved device names such as
+`CON` or `LPT1`, trailing dot or space, an empty name, more than 255 characters, paths that would be too long) are refused per file.
+Case-only renames (`rapor.PDF → RAPOR.pdf`) are supported.
+
+**Between preview and execution** each row is re-checked as for a move (size, write time, file id; target still free; folder still a
+real folder). A file edited, replaced or moved since the preview is skipped (*SourceChanged*); a target that appeared is skipped
+(*DestinationExists*); nothing is overwritten. Measured: 10,000 files planned in ≈ 1.0 s and renamed in ≈ 9 s (PERFORMANCE §25).
+
+## 17. Undo and redo (Phase 20, ADR-152)
+
+**What can be undone.** Each operation kind declares it: bulk rename and undo — yes; move — the rows that were same-drive renames;
+copy, Recycle Bin clean-up and cross-volume moves — no (the copy may hold later work; the original is in the Windows Recycle Bin, which
+ArchiveX does not restore). The Operations page says per operation *Can be undone while the files stay unchanged*, *Partly undoable:
+n can, m cannot*, *Undone*, *Redone*, *Being undone* or *Cannot be undone*. Without power tools none of this is shown.
+
+**Undo is a new operation.** *Undo…* plans one rename back per reversible row, newest first, and shows the usual preview; nothing
+changes before it is approved. A row is planned only if the file now at the new path is the one the operation moved (file id recorded
+when the rename was prepared), with the same size and write time, still catalogued there, its old folder present and its old name free
+(or freed by an earlier row of the same undo). Otherwise the row is skipped with its reason — *changed, moved or replaced after the
+operation*, *a file with this name is already there*, offline, read-only — and the file is left as it is. Newer data is never
+overwritten or moved to reconstruct the past. The executor re-checks all of it again before each rename. Rows of the original that
+changed the disk without a reversal path are listed as *cannot be undone*.
+
+**Partial results.** An undo where 95 files were renamed back and 5 refused is *Finished with problems: 95 done, 5 skipped* — never
+*Completed*. Redo is the undo of the undo (same rules). An operation can be undone once (a second live undo of it cannot be stored:
+schema 13 unique index); an undo preview closed without an answer is discarded when a new one is made.
+
+**Records and retention.** Undo uses the operation's own journal (old and new path, file id, size, write time); no copies or backup
+material are kept, so nothing accumulates. Eligibility is computed from the journal and the disk each time, survives restarts and
+does not expire; it ends when the file changes. The Operations page lists the last 200 operations.
+
+**Recovery.** An undo interrupted by a crash or a kill is *Interrupted* and waits on the Operations page like any operation: Resume
+completes it; Roll back renames back every rename of it that happened (identity-checked) — renames committed in one group (up to 64)
+are rolled back together. Verified by in-process crashes (`UndoTests`) and real `Process.Kill` at *prepared* and *source-removed*
+(`RenameProcessKillTests`), each with Resume and Roll back after a restart.
+
+**Not the same as** Phase 14 automation undo, which reverts catalog metadata changes of a rule run and is unchanged.
+
+## 18. Presets and their files (Phase 20, ADR-153)
+
+A preset stores the values of one dialog: naming rules (rename) or a destination folder and conflict choice (copy/move). Applying one
+only fills the dialog; the operation is planned, previewed and approved as usual. Three built-in rename templates are read-only and not
+exported. User presets live in `workflows.json` next to `settings.json` (atomic replace, previous version kept as `.bak`; an invalid
+file is moved aside as `.corrupt-…`, never overwritten, and no presets are offered). Export writes the user's presets; import reads a
+file of at most 256 KB and validates **all** of it before anything is added: the format name (`archivex.workflows`), version 1 (any
+other version is refused), only the properties of the format (anything else refuses the whole file), values from closed lists, numbers
+in range, templates checked by the rename engine, folders checked by the path policy. Imported presets get new ids and never replace
+existing ones. Nothing in a preset is executed. Copy/move presets can be stored, imported and exported; the copy and move dialogs
+still use the folder picker and do not offer them yet. Multi-step workflows are not implemented.
+
+## 19. Power tools switch (Phase 20, ADR-154)
+
+Settings → Power tools → *Show power tools* (off by default). Off: the interface offers exactly what Phase 19 offered (the Settings
+section itself is the only addition). On: Rename files…, Undo/Redo, undo states, presets, and in every preview a sentence on whether the
+operation can be undone; an operation (or part of one) without a reversal path then needs *I understand that this cannot be undone in
+ArchiveX* ticked before its approve button is enabled.

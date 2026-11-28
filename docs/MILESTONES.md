@@ -879,7 +879,15 @@ Optional: file-move rule actions for Phase 14 automation through the planner.
 ---
 
 ## Phase 20 — Power tools and advanced workflows
-Status: `[ ]` not started. A feature-development phase — **not** the stable-launch phase.
+Status: `[~]` implemented, **partially complete** (2026-11-28, branch `phase-20-power-tools` from `main` `e783460`; not pushed, not merged,
+no CI run). All five acceptance criteria are met with automated and real-app evidence; two scope items are not implemented —
+**customizable workspaces** and **cross-collection operations** — and workflows are single-step presets (no multi-step workflow).
+Schema 13, ADR-151 … ADR-154, `docs/FILE_OPERATIONS.md` §16–§19, ARCHITECTURE §20, SECURITY §22, PRIVACY §2j, PERFORMANCE §25. Evidence:
+PROGRESS.md, Phase 20 entry. Scope as built: bulk rename with naming templates (closed token set incl. capture date and counters),
+find/replace and letter case, related files (RAW + JPEG, sidecars) kept together, collisions/chains/cycles found before execution;
+undo/redo command model (rename and same-volume moves reversible; copies, Recycle Bin clean-ups and cross-volume moves declared
+irreversible); operation history with undo states; versioned presets with built-in templates and strictly validated import/export;
+Shift+F2, Ctrl+Z, Ctrl+Y; one off-by-default switch (progressive disclosure).
 
 **Objective.** Advanced productivity for experienced users, discoverable without overwhelming casual users.
 
@@ -907,13 +915,30 @@ shortcuts).
 irreversible and confirmed. Imported configurations of an unknown version are refused.
 
 **Acceptance criteria**
-- [ ] Every undoable operation has a test that performs, undoes and verifies catalog state and file hashes
-- [ ] Operations without a reversal path show "cannot be undone" and need confirmation
-- [ ] Bulk rename of 10k synthetic files matches its preview; collisions are detected before execution
-- [ ] Imported workflow configurations are validated and cannot contain code
-- [ ] With advanced features not enabled, the default UI is unchanged
+- [x] Every undoable operation has a test that performs, undoes and verifies catalog state and file hashes — the undoable kinds are bulk
+  rename, same-volume move and undo itself (redo): `UndoTests.A_bulk_rename_is_undone_and_redone_…`, `…same_volume_move_…_is_undone_and_redone`,
+  `A_rename_chain_is_undone_from_its_end` compare a snapshot of every file (path, SHA-256, file id) and its catalog entry (item id,
+  display name, tags) before, after the operation, after the undo and after the redo, then scan; crash variants with resume and roll-back
+  (in-process and real `Process.Kill`, `RenameProcessKillTests`); real app: rename → undo → redo from the Operations page
+- [x] Operations without a reversal path show "cannot be undone" and need confirmation — `OperationCommands` declares it per kind and
+  row; copies, Recycle Bin clean-ups and cross-volume moves cannot be undone (`Operations_without_a_reversal_path_cannot_be_undone`);
+  with power tools on their preview says so and the approve button stays disabled until "I understand that this cannot be undone in
+  ArchiveX" is ticked (`With_power_tools_on_an_operation_without_a_reversal_path_needs_an_acknowledgement`); with power tools off the
+  Phase 19 "cannot be undone" sentence and the non-default approve button are the confirmation, as before (ADR-154)
+- [x] Bulk rename of 10k synthetic files matches its preview; collisions are detected before execution — `Bulk_rename_of_a_large_batch_…`
+  with `ARCHIVEX_STRESS=1` (10,000 files, 100 on-disk collisions found at planning; action, destination, outcome and issue equal row by
+  row; nothing created or lost; two runs: plan 1.0 s, execute 9.0–9.2 s), 1,000 in the default suite; collision kinds tested: disk file,
+  folder, catalogued Missing path, two rows one name, chains, cycles, Keep both, changes between preview and execution
+- [x] Imported workflow configurations are validated and cannot contain code — closed schema, strict reader (`WorkflowConfigurationTests`:
+  unknown versions, `$type`, `script`, `onRun`, unknown tokens, device and traversal paths, `replace` policy, comments, size, count and
+  nesting refused; the complete property set is pinned); import validates the whole document before changing anything; a stored file
+  that does not validate is set aside; presets only fill dialogs
+- [x] With advanced features not enabled, the default UI is unchanged — `AdvancedFeaturesEnabled` off by default: no rename command,
+  button or Shift+F2, no Undo/Redo, undo state or Ctrl+Z/Ctrl+Y, Phase 19 preview sentences unchanged (`With_power_tools_off_…`, real-app
+  walk step 1). The one visible addition is the Settings → Power tools section that holds the switch (interpretation recorded in ADR-154)
 
-**Required tests.** Undo/redo round trips, rename preview equivalence, configuration validation, history tests.
+**Required tests.** Undo/redo round trips, rename preview equivalence, configuration validation, history tests. — Done (PROGRESS,
+Phase 20). Not done: Narrator and keyboard-only walk of the new dialog with real key presses; 200 % display scaling (Phase 18 gap).
 
 **Deliverables.** Required: ADRs, user documentation of advanced features and undo limits. Optional: shareable workflow
 templates.
