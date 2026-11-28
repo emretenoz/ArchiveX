@@ -131,6 +131,33 @@ public static partial class DatabaseRestorer
 
     private static RestoreJournal? ReadJournal(IAppPaths paths) => LibraryMarkers.ReadJson<RestoreJournal>(JournalPath(paths));
 
+    /// <summary>
+    /// Check #2 (CHECK2-033): a backup can hold a file operation that was approved but had not run yet. Its approval belongs to the moment
+    /// it was given, not to the moment the backup comes back, so in the restored copy such a job waits for the user (Interrupted: Resume
+    /// or Roll back on the Operations page, with every file checked again first) instead of starting by itself. Jobs that were running
+    /// become Interrupted at start-up anyway. Runs on the copy before it is verified and put in place.
+    /// </summary>
+    internal static int HoldRestoredFileOperations(string databaseFile, ILogger logger)
+    {
+        using var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = databaseFile, Mode = SqliteOpenMode.ReadWrite, Pooling = false }.ToString());
+        connection.Open();
+        if (connection.Scalar<long>(null, "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'BackgroundJobs'") == 0)
+        {
+            return 0;
+        }
+
+        var held = connection.Execute(null, """
+            UPDATE BackgroundJobs SET state = 6, error = 'Restored from a backup: approved before, waits for your decision.'
+            WHERE job_type = 'FileOperation' AND state = 0
+            """);
+        if (held > 0)
+        {
+            logger.LogWarning("{Count} approved file operation(s) in the restored backup wait for the user instead of running", held);
+        }
+
+        return held;
+    }
+
     private static RestoreOutcome Apply(IAppPaths paths, ScheduledRestore marker, DateTimeOffset now, ILogger logger, IReadOnlyList<Migration> migrations, RestoreHooks? hooks)
     {
         var name = Path.GetFileName(marker.BackupPath ?? string.Empty);
@@ -215,6 +242,7 @@ public static partial class DatabaseRestorer
             library.DeleteFile(Path.GetFileName(incoming)); // a leftover (or a planted link) is removed as itself, never written through
             CopyDurably(marker.BackupPath, incoming);
             hooks?.At?.Invoke("copied");
+            HoldRestoredFileOperations(incoming, logger);
             if (!Verify(incoming, readOnly: false, migrations, out why))
             {
                 SqliteConnection.ClearAllPools();
