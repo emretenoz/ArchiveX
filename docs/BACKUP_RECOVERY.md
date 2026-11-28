@@ -259,3 +259,11 @@ Operations page. Catalog backups include the journal tables. Restoring a backup 
 paths while the files stay where the move put them; the next scan of both folders then reports the old paths Missing and catalogues the
 new paths as new items (their tags and collections are not carried over). Restore therefore warns nothing new here, but this is why
 ArchiveX does not offer "undo by restore". Files sent to the Recycle Bin by a move or clean-up are restored from the Windows Recycle Bin.
+
+## Check #2 remediation (2026-11-28)
+- **Restored approvals do not run by themselves (CHECK2-033):** during a restore, file-operation jobs that were approved but still
+  Pending in the backup are set to Interrupted in the restored copy before it is verified and put in place. They wait on the Operations
+  page for Resume (every file checked again first) or Roll back. Other jobs are unaffected.
+- **ArchiveX Trash (CHECK2-001, ADR-156):** trashed items are listed on the Trash page and restored from there (catalog only). Adding a
+  removed folder again restores the items its removal trashed.
+See [CHECK_2_REMEDIATION.md](audits/CHECK_2_REMEDIATION.md).

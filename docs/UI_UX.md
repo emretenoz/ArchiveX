@@ -313,3 +313,7 @@ up a different window's item), so those attempts were stopped. The planner and t
 - **Operations page:** *Undo…* / *Redo…* per finished operation with an undo state line (also in the row's spoken name); Ctrl+Z undoes and
   Ctrl+Y redoes the selected operation — always through a preview. Visual design unchanged (Phase 11 card list); the V1 redesign
   can restyle these controls without touching the view models.
+
+## Check #2 remediation (2026-11-28)
+New sidebar destination **ArchiveX Trash** (after Duplicates; 20 destinations). Confirmations start on Cancel (ADR-158). Duplicates
+copy rows show the full path on its own wrapping line with kind and availability below. See [CHECK_2_REMEDIATION.md](audits/CHECK_2_REMEDIATION.md).

@@ -1613,3 +1613,46 @@ a `ColumnDefinition.Width` cannot take an `x:Double` resource (it fails at run t
 header is a Narrator heading. New pages must use `Components.xaml` styles instead of local styling (docs/UI_UX.md §2). Two static
 tests that read `Theme.xaml` now read the dictionary that holds the value. No view model, command, shortcut, confirmation or text
 changed, except one resource key renamed for the Expander header (`Dashboard_EnvExpander.Header`, both languages).
+
+### ADR-156 — ArchiveX Trash is visible and restorable; re-adding a removed folder brings its items back
+**Date:** 2026-11-28 · **Status:** Accepted (Check #2 remediation, CHECK2-001)
+**Context:** Items were moved to ArchiveX Trash by folder removal, by duplicate clean-up (last copy in the Recycle Bin) and by sync
+deletions, but no page listed them and `RestoreFromTrashAsync` had no caller, while three dialogs promised that they "can be restored"
+and that "adding the same folder again brings it back".
+**Decision:** A Trash page in the sidebar lists trashed items with the reason derived from their locations (folder removed / last copy
+in the Recycle Bin / other), full path, time, availability and tag/collection counts, and restores the selection. Restore changes the
+catalog only. An item whose every copy is in a removed folder is not restored on its own — the result names the folder, and adding
+that folder again restores exactly the items its removal trashed (trashed at or after the removal, every copy in that folder). Items
+whose file is still in the Windows Recycle Bin are restored in the catalog and the user is told to restore the file there.
+**Consequences:** The dialog wording became true without changing it. No schema change. Trash is never emptied automatically and
+vault blobs of trashed items are not removed (unchanged).
+
+### ADR-157 — The MSIX carries the .NET runtime (self-contained package builds)
+**Date:** 2026-11-28 · **Status:** Accepted (Check #2 remediation, CHECK2-003)
+**Context:** MSIX has no way to declare a .NET runtime dependency; the three executables were framework-dependent, so a PC without the
+.NET 10 runtime could not start the installed app.
+**Decision:** With `ArchiveXPackage=true` the app, the media worker and the plugin host are published self-contained (a self-contained
+exe cannot reference framework-dependent exe projects, so all three change together); development builds stay framework-dependent.
+The package verifier fails a package that lacks the runtime files or whose runtimeconfig names a framework.
+**Consequences:** 457 → 643 files, 65.0 MB → 101.3 MB. Runtime security updates now arrive with ArchiveX updates, not Windows Update —
+an obligation for the release process. Still to be shown on a clean Windows 10/11 VM.
+
+### ADR-158 — Confirmations start on Cancel; file paths are never shortened before a destructive choice
+**Date:** 2026-11-28 · **Status:** Accepted (Check #2 remediation, CHECK2-013, CHECK2-037, CHECK2-017)
+**Decision:** Every yes/no confirmation (`Dialogs.ConfirmAsync`, and `ConfirmConsequentialAsync` as an alias) has Cancel as default and
+initial focus; only Save/Move form dialogs keep Enter on their primary button (pinned by `DialogSafetyTests`). Where a user chooses
+which physical file goes to the Recycle Bin (Duplicates, the clean-up preview), the full path is shown wrapped, never end-trimmed, and
+the preview names the copy that stays. Untrusted names and paths are neutralised (bidi and control characters) but not shortened.
+**Consequences:** One extra Tab or click to confirm. Long paths take more vertical space on the Duplicates page.
+
+### ADR-159 — Sync base claims need a local export ledger (proposed)
+**Date:** 2026-11-28 · **Status:** Proposed (Check #2, CHECK2-007 open)
+**Context:** `ThreeWay` treats a value equal to the package's `incomingBase` as "unchanged since an agreement" on the local side. A
+package can name the current local value as its base and so win without a conflict. Dropping the package base entirely would turn the
+legitimate round trip (A exports, B edits, A imports) into a conflict every time and is not a correct fix either.
+**Proposal:** Record, per item and field, the hashes this catalog exported and to which device (a new table, schema 14), and accept an
+incoming base as local agreement only when this catalog exported that value to that device. Show changed values, not only counts, in
+the import review.
+**Consequences:** Needs a migration tested on every earlier schema and a version bump; deferred to a planned change after the owner
+agrees. Until then CHECK2-007 stays open with the existing mitigations (deletions opt-in, authenticated paired devices, review before
+apply).

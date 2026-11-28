@@ -120,3 +120,9 @@ images) and writes every required size to `src/ArchiveX.App/Assets` (scale-100â€
 unplated and light-unplated variants, splash screen, `ArchiveX.ico`). The tile icon is a self-contained teal tile with
 transparent corners, readable on light and dark taskbars. **This is provisional artwork**; replace the files (same names)
 when final artwork exists.
+
+## Check #2 remediation (2026-11-28)
+Self-contained package builds (ADR-157): ArchiveX, `ArchiveX.MediaWorker` and `ArchiveX.PluginHost` are published with the .NET runtime
+when `ArchiveXPackage=true`. `Test-ArchiveXPackage.ps1` fails a package without `coreclr.dll`, `hostfxr.dll`, `hostpolicy.dll` and
+`System.Private.CoreLib.dll`, or whose runtimeconfig names a framework instead of `includedFrameworks`. Measured: 643 files,
+101.3 MB (was 457 files, 65.0 MB). Runtime servicing now ships with ArchiveX updates. See [CHECK_2_REMEDIATION.md](audits/CHECK_2_REMEDIATION.md).

@@ -484,3 +484,11 @@ Phase 19 is the first phase in which ArchiveX moves user files and sends them to
 - **Remaining windows** are those of §21 / ADR-147 (staging by path, shell Recycle Bin by path); Phase 20 adds none (a rename is one
   handle-based call). Case-only renames rely on NTFS case-insensitive name comparison; on a case-sensitive directory the planner's
   collision checks are conservative (they treat names differing only in case as the same).
+
+## Check #2 remediation (2026-11-28)
+Security-relevant fixes, each enforced at the backend boundary: plugin export type allow-list and Mark-of-the-Web (CHECK2-002);
+plugin gate re-check after waiting for a host (CHECK2-009) and no inherited grants across publishers (CHECK2-010); LAN transfer-offer
+size bounds (CHECK2-008); Mark-of-the-Web on vault copy-outs and LAN-received files (CHECK2-006); device-namespace prefixes in any
+separator mix and Unicode spaces kept in names (CHECK2-021, CHECK2-022); no executable extension by rename (CHECK2-023); bidi
+neutralisation in file-operation previews (CHECK2-017). Open: CHECK2-007 (sync base claims, ADR-159), CHECK2-012 (worker integrity
+fallback). See [CHECK_2_REMEDIATION.md](audits/CHECK_2_REMEDIATION.md).

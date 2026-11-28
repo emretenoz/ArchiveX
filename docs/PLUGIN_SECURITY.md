@@ -133,3 +133,12 @@ After every failure test the full database check (`integrity_check`, foreign key
 Plugins add no telemetry and no network traffic. Logs contain plugin events as codes (`Plugin failure recorded: Crashed (exit-0x…)`),
 never plugin text, item names or paths. Failure history in the registry is redacted to short codes (anything else becomes `redacted`).
 Diagnostics exports do not include plugin data. See [PRIVACY.md](PRIVACY.md) §2g.
+
+## Check #2 remediation (2026-11-28)
+- **Export file types (CHECK2-002):** `fileExtension` must be one of csv, tsv, txt, json, jsonl, ndjson, xml, md, yaml, yml
+  (`PluginManifestParser.AllowedExportExtensions`); the export service refuses any other destination itself; the output is written with
+  Mark-of-the-Web (Internet zone); the save picker shows the real extension next to the plugin's format name.
+- **Revoke while waiting (CHECK2-009):** the gate is checked again after a host slot is obtained and the session registered.
+- **Publisher change (CHECK2-010):** an update whose manifest names another publisher inherits no grants, starts disabled and needs
+  approval; the preview names both publishers. Publishers remain unverified (unsigned).
+See [CHECK_2_REMEDIATION.md](audits/CHECK_2_REMEDIATION.md).
