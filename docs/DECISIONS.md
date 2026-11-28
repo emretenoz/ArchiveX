@@ -1518,3 +1518,77 @@ script are unchanged.
 **Consequences:** Other test processes of a full solution run can still overlap with it, so the bound is not a controlled benchmark;
 PERFORMANCE measurements (`ARCHIVEX_BENCH=1`) remain the place for latency numbers. If it fails again, the next step is to measure
 it in a separate pipeline step, not to raise the bound.
+
+### ADR-151 — Phase 20 rename engine: same-volume rename rows on the Phase 19 planner, templates are data
+**Date:** 2026-11-28 · **Status:** Accepted (Phase 20)
+**Context:** The milestone asks for bulk renaming with previews, configurable naming templates with metadata tokens and collision
+detection, executing through the Phase 19 planner; ADR-144 and ADR-148 require that rename go through that planner and its preview.
+**Decision:** A bulk rename is a `FileOperationKind.Rename` (4) plan whose rows are the existing `OperationItemAction.Rename` (one
+handle-based, identity-checked, no-replace rename on the file's own volume): the journal, executor, group commits, recovery,
+roll-back and catalog reconciliation are Phase 19's, unchanged. Only referenced files in available, writable registered folders are
+renamed, each in its own folder; vault items keep their display-name edit (Edit details, catalog only). Templates are literal text
+plus a closed token set — `{name}` `{ext}` `{n[:width]}` `{modified[:format]}` `{taken[:format]}` `{folder}` `{width}` `{height}` —
+whose date formats may use only `y M d H h m s - _ .` and space, so no value can contain a separator or colon; nothing in a template is
+evaluated. Then find/replace (literal), letter case in the plan's culture (the UI language; Turkish İ/ı), extension never changed (only
+its case). A missing token value (no capture date) skips the row, never guesses. Counters follow a stated order (current name,
+modified time, capture date). Related files (same folder and name, other extension: RAW + JPEG, sidecars) join and share one new name
+and counter (on by default; only catalogued files). Collisions are found at planning: an existing file or folder, a catalogued path
+(even a Missing one), two rows wanting one name, the old name of a row that does not run, and cycles (A↔B), which are refused rather
+than broken through a temporary name. Chains (1→2, 2→3) are ordered so each target is free. Case-only renames are supported (NTFS sees
+one path; roll-back puts the old name back through the file's handle). The item's display name follows the file name only while it
+still equals the old file name; a name the user chose is kept.
+**Consequences:** The preview is the result row for row (10,000-file test with collisions). A rename does not change content or
+write time, so stored hashes stay valid. Cycles and renames into other folders are not offered (move does that).
+
+### ADR-152 — Command model and undo: undo is a new previewed plan, only for tested reversal paths
+**Date:** 2026-11-28 · **Status:** Accepted (Phase 20)
+**Context:** The milestone asks for detailed history and undo/redo for supported operations; each command declares whether it is
+reversible; undo is offered only where a tested reversal path exists, everything else is labelled irreversible and confirmed.
+**Decision:** `OperationCommands` declares reversibility per kind (Rename and Undo reversible, Move partly, Copy and Recycle not) and
+per row: only a succeeded `Rename` row (same-volume move, bulk rename, undo) is reversible. Undo (`FileOperationKind.Undo`, 5) is a new
+plan, previewed and approved like any other, never a restoration of stored values: for each reversible row, newest first, it plans the
+rename back only if the file at the new path is still the one the operation moved (file id recorded at `Prepared`), with the size and
+write time it had, still catalogued at that path, its old folder present and its old name free (or freed by an earlier row of the same
+undo). Anything else is a row with `ChangedSinceOperation`, `DestinationExists`, offline or read-only — never forced; the executor
+re-checks again. Rows that changed the disk without a reversal path are listed as `NotUndoable`. Redo is the undo of an undo. An
+operation is undone at most once (schema 13 unique index on `reverses_operation_id` for live plans; an abandoned unapproved undo
+preview is discarded when a new one is made). Undo records are the existing journals: no backup material is kept, nothing accumulates;
+eligibility is computed from the journal and the disk each time, so it survives restarts and needs no expiry. Not reversed: copies (the
+copy may hold later work; it can be deleted like any file), Recycle Bin clean-ups and cross-volume moves (the original is in the
+Recycle Bin, which ArchiveX does not restore). Phase 14 metadata-rule undo is separate and unchanged.
+**Consequences:** A partially undone batch is reported with every count (95 done, 5 skipped is "finished with problems"). An undo
+interrupted by a crash resumes or rolls back from its journal like any operation (in-process and Process.Kill tests). Renames of one
+group commit (up to 64) are rolled back together when the process stops inside the group.
+
+### ADR-153 — Workflow presets: versioned, closed-schema data; import validates everything first
+**Date:** 2026-11-28 · **Status:** Accepted (Phase 20)
+**Context:** The milestone asks for reusable operation presets, workflow templates and import/export of workflow configurations;
+imported configurations of an unknown version are refused and cannot contain code; scripting and macros are non-goals.
+**Decision:** A preset is a named set of values for one dialog (rename rules, or a copy/move destination and conflict policy). The
+format `archivex.workflows` version 1 is read strictly: the format name and version must match, every object may contain only its
+schema's properties (anything else — `$type`, `script`, a command — refuses the whole document), enumerations come from closed lists,
+numbers are range-checked, strings have no control characters, templates are validated by the rename engine and destinations by
+`PathPolicy`; size (256 KB), count (200) and nesting are bounded; comments and trailing commas are refused. Applying a preset only
+fills the dialog; the operation is still planned, previewed and approved. Imported presets get new ids and never replace existing ones.
+Presets are stored in `workflows.json` next to the settings (atomic replace with `.bak`; an invalid file is set aside and not used).
+Three built-in templates ship read-only and are not exported. Multi-step workflows (for example rename then move in one approval)
+are not implemented: each step needs its own preview of the state the previous step leaves. The rename dialog offers rename presets;
+copy/move presets can be imported, exported and stored but are not yet offered by the copy/move dialogs (folder picker only).
+**Consequences:** No preset can run anything by itself. Adding a property to the format is a reviewed change (a test lists the
+complete property set).
+
+### ADR-154 — Progressive disclosure: one off-by-default switch for power tools; irreversibility acknowledgement
+**Date:** 2026-11-28 · **Status:** Accepted (Phase 20)
+**Context:** Criterion: "With advanced features not enabled, the default UI is unchanged"; also "Operations without a reversal path
+show 'cannot be undone' and need confirmation". Phase 19 previews already state that finished operations cannot be undone and need
+the (non-default) approve button.
+**Decision:** `AppSettings.AdvancedFeaturesEnabled`, off by default, shown as Settings → Power tools (the only visible addition when it
+is off). Off: no rename command, button or Shift+F2; no Undo/Redo, undo state or Ctrl+Z/Ctrl+Y on the Operations page; previews show
+the Phase 19 sentences and the approve button is the confirmation, as before. On: those appear; previews state the reversibility in
+words, and an operation (or part of one) without a reversal path needs an explicit "I understand that this cannot be undone in
+ArchiveX" before the approve button is enabled, because next to one-command undo the difference must be explicit. Rename and undo
+history recorded while the switch was on stay listed when it is turned off (history is never hidden). Automation rules keep their six
+metadata actions; plugins, rules and sync reference none of the Phase 20 types (architecture test). Workspaces and cross-collection
+operations of the milestone scope are not implemented in Phase 20.
+**Consequences:** Default users see the same menus, buttons and preview texts as Phase 19 (presentation test), plus one Settings
+section. Turning the switch off does not cancel anything in progress.

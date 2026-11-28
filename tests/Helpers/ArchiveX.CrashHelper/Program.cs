@@ -489,7 +489,10 @@ internal static class Program
             throw new InvalidOperationException("refusing a work folder outside " + testRoot);
         }
 
-        var armed = phase == "rename";
+        // "walk" (Phase 20 real-app walkthrough): as "rename", plus a RAW + JPEG pair, a sidecar and a PDF that are not part of the
+        // killed rename, and the UI language set to English, so the app starts with an interrupted rename and files to work with.
+        var walk = phase == "walk";
+        var armed = phase is "rename" or "walk";
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddArchiveXInfrastructure(paths).AddArchiveXApplication().AddArchiveXStorage().AddArchiveXIndexing();
@@ -519,6 +522,19 @@ internal static class Program
             var data = new byte[64 * 1024 + i];
             new Random(i).NextBytes(data);
             await File.WriteAllBytesAsync(Path.Combine(a, $"çekim {i}.jpg"), data);
+        }
+
+        if (walk)
+        {
+            var extra = Directory.CreateDirectory(Path.Combine(a, "Kamera")).FullName;
+            foreach (var (name, size) in new[] { ("DSC_0042.NEF", 90_000), ("DSC_0042.jpg", 30_000), ("dsc_0042.xmp", 900), ("DSC_0043.jpg", 31_000), ("ışık raporu.pdf", 12_000) })
+            {
+                var data = new byte[size];
+                new Random(size).NextBytes(data);
+                await File.WriteAllBytesAsync(Path.Combine(name.EndsWith(".pdf", StringComparison.Ordinal) ? a : extra, name), data);
+            }
+
+            await provider.GetRequiredService<ArchiveX.Application.Settings.ISettingsService>().UpdateAsync(s => s with { Language = ArchiveX.Application.Settings.LanguagePreference.English });
         }
 
         var source = await provider.GetRequiredService<ArchiveX.Application.Sources.ISourceService>().RegisterAsync(a, "A");
