@@ -508,17 +508,17 @@
   <data name="Tasks_RefreshButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Yenile (F5)</value></data>
   <data name="Tasks_RefreshText.Text" xml:space="preserve"><value>Yenile</value></data>
   <data name="Tasks_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Arka plan görevleri</value></data>
-  <data name="Tasks_PauseButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Duraklat</value></data>
+  <data name="RowAction_TaskPause" xml:space="preserve"><value>Duraklat</value></data>
   <data name="Tasks_PauseButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Bir sonraki güvenli noktada duraklat</value></data>
-  <data name="Tasks_ResumeButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Devam ettir</value></data>
+  <data name="RowAction_TaskResume" xml:space="preserve"><value>Devam ettir</value></data>
   <data name="Tasks_ResumeButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Kaldığı yerden devam ettir</value></data>
-  <data name="Tasks_RetryButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Yeniden dene</value></data>
+  <data name="RowAction_TaskRetry" xml:space="preserve"><value>Yeniden dene</value></data>
   <data name="Tasks_RetryButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Bu görevi yeniden çalıştır</value></data>
-  <data name="Tasks_CancelButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>İptal et</value></data>
+  <data name="RowAction_TaskCancel" xml:space="preserve"><value>İptal et</value></data>
   <data name="Tasks_CancelButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Bu görevi iptal et</value></data>
-  <data name="Tasks_DismissButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Kapat</value></data>
+  <data name="RowAction_TaskDismiss" xml:space="preserve"><value>Kapat</value></data>
   <data name="Tasks_DismissButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>İlgi listesinden kaldır (kayıt saklanır)</value></data>
-  <data name="Tasks_DetailsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Ayrıntılar</value></data>
+  <data name="RowAction_TaskDetails" xml:space="preserve"><value>Ayrıntılar</value></data>
   <data name="Tasks_DetailsButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Ayrıntıları ve hata geçmişini göster</value></data>
   <data name="Tasks_EmptyTitle.Text" xml:space="preserve"><value>Burada bir şey yok</value></data>
   <data name="Tasks_EmptyText.Text" xml:space="preserve"><value>Taramalar, aktarmalar, doğrulamalar ve denetimler çalışırken ve bittikten sonra burada görünür.</value></data>
@@ -662,6 +662,7 @@
   <data name="Trash_ReasonRecycled" xml:space="preserve"><value>Son kopyası Windows Geri Dönüşüm Kutusu'na gönderildiği için Çöp Kutusu'nda</value></data>
   <data name="Trash_ReasonOther" xml:space="preserve"><value>Kitaplıktan silindiği için Çöp Kutusu'nda (örneğin eşitlenen bir cihazda)</value></data>
   <data name="Trash_Details" xml:space="preserve"><value>Çöp Kutusu'na taşınma: {0} · dosya: {1} · {2} etiket · {3} koleksiyon</value></data>
+  <data name="RowAction_Format" xml:space="preserve"><value>{0}: {1}</value></data>
   <data name="Activity_AllCategories" xml:space="preserve"><value>Tüm kategoriler</value></data>
   <data name="Activity_AllResults" xml:space="preserve"><value>Tüm sonuçlar</value></data>
   <data name="ActivityCategory_Other" xml:space="preserve"><value>Diğer</value></data>
@@ -719,7 +720,7 @@
   <data name="Recovery_ImportsNote.Text" xml:space="preserve"><value>Özgün dosyalar hiç değiştirilmedi ve geçici kopyalar kaldırıldı. Tamamlamak için yeniden aktarın.</value></data>
   <data name="Recovery_ImportInterrupted" xml:space="preserve"><value>Yarıda kaldı.</value></data>
   <data name="Recovery_ImportFailed" xml:space="preserve"><value>Başarısız oldu.</value></data>
-  <data name="Recovery_ReimportButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Bu dosyayı yeniden aktar</value></data>
+  <data name="RowAction_Reimport" xml:space="preserve"><value>Bu dosyayı yeniden aktar</value></data>
   <data name="Recovery_ReimportButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Özgün dosyayı yeniden kasaya kopyalar (özgün dosya yalnızca okunur)</value></data>
   <data name="Recovery_ReimportText.Text" xml:space="preserve"><value>Yeniden aktar</value></data>
   <data name="Recovery_SourceGone" xml:space="preserve"><value>Özgün dosya artık {0} konumunda değil; oradan yeniden aktarılamaz.</value></data>
@@ -746,9 +747,9 @@
   <data name="Recovery_BackupsNote.Text" xml:space="preserve"><value>Kitaplık veritabanının (katalog, koleksiyonlar, etiketler) yedekleri. Dosyalarınızı içermezler. Bir yedek, ancak açılıp doğrulandıktan sonra geri yükleme için sunulur.</value></data>
   <data name="Recovery_CreateBackupButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Doğrulanmış bir veritabanı yedeği oluştur</value></data>
   <data name="Recovery_CreateBackupText.Text" xml:space="preserve"><value>Yedek oluştur</value></data>
-  <data name="Recovery_ValidateButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Bu yedeği doğrula</value></data>
+  <data name="RowAction_ValidateBackup" xml:space="preserve"><value>Bu yedeği doğrula</value></data>
   <data name="Recovery_ValidateText.Text" xml:space="preserve"><value>Doğrula</value></data>
-  <data name="Recovery_RestoreButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Bu yedeği bir sonraki başlangıçta geri yükle</value></data>
+  <data name="RowAction_RestoreBackup" xml:space="preserve"><value>Bu yedeği bir sonraki başlangıçta geri yükle</value></data>
   <data name="Recovery_RestoreText.Text" xml:space="preserve"><value>Geri yükle…</value></data>
   <data name="Recovery_BackupCreated" xml:space="preserve"><value>Yedek oluşturuldu ve doğrulandı: {0}</value></data>
   <data name="Recovery_BackupInvalid" xml:space="preserve"><value>Bu yedek geri yüklenemez: {0}</value></data>
@@ -2123,7 +2124,7 @@
   <data name="FileOp_Outcome_Skipped" xml:space="preserve"><value>Atlandı</value></data>
   <data name="FileOp_Outcome_Failed" xml:space="preserve"><value>Başarısız</value></data>
   <data name="FileOp_Outcome_NotStarted" xml:space="preserve"><value>Başlamadı</value></data>
-  <data name="FileOp_Outcome_RolledBack" xml:space="preserve"><value>Geri alındı</value></data>
+  <data name="FileOp_Outcome_RolledBack" xml:space="preserve"><value>Geri sarıldı</value></data>
   <data name="FileOp_Outcome_SourceKept" xml:space="preserve"><value>Kopyalandı, aslı korundu</value></data>
   <data name="FileOp_Outcome_Blocked" xml:space="preserve"><value>İnceleme gerekiyor</value></data>
   <data name="FileOp_Issue_None" xml:space="preserve"><value>Sorun yok</value></data>
@@ -2171,7 +2172,7 @@
   <data name="FileOp_Count_Failed" xml:space="preserve"><value>{0} başarısız</value></data>
   <data name="FileOp_Count_SourceKept" xml:space="preserve"><value>{0} kopyalandı, aslı korundu</value></data>
   <data name="FileOp_Count_Blocked" xml:space="preserve"><value>{0} inceleme gerektiriyor</value></data>
-  <data name="FileOp_Count_RolledBack" xml:space="preserve"><value>{0} geri alındı</value></data>
+  <data name="FileOp_Count_RolledBack" xml:space="preserve"><value>{0} geri sarıldı</value></data>
   <data name="FileOp_Count_NotStarted" xml:space="preserve"><value>{0} başlamadı</value></data>
   <data name="FileOp_Count_Remaining" xml:space="preserve"><value>{0} kaldı</value></data>
   <data name="FileOp_Count_None" xml:space="preserve"><value>Dosya yok</value></data>
@@ -2231,33 +2232,33 @@
   <data name="FileOp_Announce_Finished" xml:space="preserve"><value>{0} bitti: {1}</value></data>
   <data name="FileOp_DetailsTitle" xml:space="preserve"><value>Dosyalar: {0}</value></data>
   <data name="FileOp_Resumed" xml:space="preserve"><value>Sürdürüldü: {0}</value></data>
-  <data name="FileOp_RollingBack" xml:space="preserve"><value>Geri alınıyor: {0}</value></data>
+  <data name="FileOp_RollingBack" xml:space="preserve"><value>Geri sarılıyor: {0}</value></data>
   <data name="FileOp_Pausing" xml:space="preserve"><value>Duraklatılıyor: {0}</value></data>
   <data name="FileOp_Cancelling" xml:space="preserve"><value>Durduruluyor: {0}</value></data>
   <data name="FileOp_RowTitle" xml:space="preserve"><value>{1} dosya için {0}: {2}</value></data>
   <data name="FileOp_RowTitleNoDestination" xml:space="preserve"><value>{1} dosya için {0}</value></data>
   <data name="FileOp_Status_Completed" xml:space="preserve"><value>Tamamlandı</value></data>
-  <data name="FileOp_Status_RolledBack" xml:space="preserve"><value>Geri alındı</value></data>
+  <data name="FileOp_Status_RolledBack" xml:space="preserve"><value>Geri sarıldı</value></data>
   <data name="FileOp_Status_Partial" xml:space="preserve"><value>Sorunlarla tamamlandı</value></data>
   <data name="FileOp_Status_Planned" xml:space="preserve"><value>Onaylanmadı</value></data>
-  <data name="FileOp_Status_RollingBack" xml:space="preserve"><value>Geri alınıyor</value></data>
+  <data name="FileOp_Status_RollingBack" xml:space="preserve"><value>Geri sarılıyor</value></data>
   <data name="Operations_Title.Text" xml:space="preserve"><value>İşlemler</value></data>
   <data name="Operations_Explanation.Text" xml:space="preserve"><value>Onayladığınız kopyalama, taşıma ve Geri Dönüşüm Kutusu temizlikleri ile her dosyanın sonucu. Bir çökme veya bağlantısı kesilen bir sürücü yüzünden duran işlem burada bekler: sürdürün veya güvenle geri alınabilecekleri geri alın.</value></data>
   <data name="Operations_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Dosya işlemleri</value></data>
   <data name="Operations_Details.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Seçilen işlemin dosyaları</value></data>
-  <data name="Operations_PauseButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Duraklat</value></data>
+  <data name="RowAction_OperationPause" xml:space="preserve"><value>Duraklat</value></data>
   <data name="Operations_PauseButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Bir sonraki güvenli noktada duraklat</value></data>
-  <data name="Operations_ResumeButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Sürdür</value></data>
+  <data name="RowAction_OperationResume" xml:space="preserve"><value>Sürdür</value></data>
   <data name="Operations_ResumeButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Kaldığı yerden devam et (her dosya önce yeniden denetlenir)</value></data>
-  <data name="Operations_RollBackButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Geri al</value></data>
-  <data name="Operations_RollBackButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Güvenle geri alınabilecekleri geri al</value></data>
-  <data name="Operations_CancelButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>İptal</value></data>
+  <data name="RowAction_OperationRollBack" xml:space="preserve"><value>Geri sar</value></data>
+  <data name="Operations_RollBackButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Yarıda kalan bu işlemin bitmemiş kısımlarını, güvenli olduğu yerde geri sar</value></data>
+  <data name="RowAction_OperationCancel" xml:space="preserve"><value>İptal</value></data>
   <data name="Operations_CancelButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Bir sonraki güvenli noktada durdur</value></data>
   <data name="Operations_EmptyTitle.Text" xml:space="preserve"><value>Henüz dosya işlemi yok</value></data>
   <data name="Operations_EmptyText.Text" xml:space="preserve"><value>Kitaplıkta dosyaları seçip Klasöre kopyala veya Klasöre taşı'yı seçin ya da yinelenenleri temizleyin.</value></data>
-  <data name="Operations_RollBackTitle" xml:space="preserve"><value>Bu işlem geri alınsın mı?</value></data>
+  <data name="Operations_RollBackTitle" xml:space="preserve"><value>Yarıda kalan bu işlem geri sarılsın mı?</value></data>
   <data name="Operations_RollBackText" xml:space="preserve"><value>{0}: ArchiveX'in yaptığı kopyalar kaldırılır (yalnızca kendisine ait olduğu doğrulandığında ve aslı yerinde olduğunda), taşınan dosyalar eski adlarına döndürülür ve başlamamış dosyalar yerinde kalır. Geri Dönüşüm Kutusuna gitmiş asıl dosyalar orada kalır; bu dosyalar yeni yerlerinde kaydedilir.</value></data>
-  <data name="Operations_RollBackConfirm" xml:space="preserve"><value>Geri al</value></data>
+  <data name="Operations_RollBackConfirm" xml:space="preserve"><value>Geri sar</value></data>
   <data name="Operations_CancelTitle" xml:space="preserve"><value>Bu işlem durdurulsun mu?</value></data>
   <data name="Operations_CancelText" xml:space="preserve"><value>Bir sonraki güvenli noktada durur: süren bir kopya atılır, tamamlanan dosyalar tamamlanmış kalır, diğerleri başlamaz ve daha sonra sürdürülebilir veya geri alınabilir.</value></data>
   <data name="Operations_CancelConfirm" xml:space="preserve"><value>Durdur</value></data>
@@ -2273,7 +2274,7 @@
   <data name="Duplicates_BackgroundOn" xml:space="preserve"><value>Arka planda yinelenen bulma açık. Bir sonraki bakım çalışmasıyla başlar ve dosyaları asla değiştirmez.</value></data>
   <data name="Duplicates_BackgroundOff" xml:space="preserve"><value>Arka planda yinelenen bulma kapalı.</value></data>
   <data name="Activity_fileop_finished" xml:space="preserve"><value>{0} bitti: {1} dosyadan {2} tamamlandı, {3} atlandı, {4} başarısız, {5} kopyalandı ve aslı korundu, {6} inceleme gerektiriyor, {7} yapılmadı.</value></data>
-  <data name="Activity_fileop_rolledback" xml:space="preserve"><value>{0} geri alındı: {1} dosyadan {2} zaten tamamlanmıştı, {3} atlandı, {4} başarısız, {5} kopyalandı ve aslı korundu, {6} inceleme gerektiriyor, {7} geri alındı veya başlamadı.</value></data>
+  <data name="Activity_fileop_rolledback" xml:space="preserve"><value>{0} geri sarıldı: {1} dosyadan {2} zaten tamamlanmıştı, {3} atlandı, {4} başarısız, {5} kopyalandı ve aslı korundu, {6} inceleme gerektiriyor, {7} geri sarıldı veya başlamadı.</value></data>
   <data name="Library_CopyTo.Content" xml:space="preserve"><value>Klasöre kopyala…</value></data>
   <data name="Library_MoveTo.Content" xml:space="preserve"><value>Klasöre taşı…</value></data>
   <data name="Library_BulkCopyTo.Content" xml:space="preserve"><value>Seçili dosyaları bir klasöre kopyala…</value></data>

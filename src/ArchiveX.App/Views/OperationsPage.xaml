@@ -56,18 +56,18 @@
                 <ProgressBar Margin="0,4,0,0" Maximum="100" Value="{x:Bind Progress, Mode=OneWay}" Visibility="{x:Bind IsRunning, Mode=OneWay}" />
               </StackPanel>
               <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                <Button x:Uid="Operations_PauseButton" Click="OnPauseClick" Visibility="{x:Bind CanPause, Mode=OneWay}">
+                <Button x:Uid="Operations_PauseButton" AutomationProperties.Name="{x:Bind services:Ui.RowAction('RowAction_OperationPause', Title), Mode=OneWay}" Click="OnPauseClick" Visibility="{x:Bind CanPause, Mode=OneWay}">
                   <FontIcon Glyph="&#xE769;" FontSize="14" />
                 </Button>
-                <Button x:Uid="Operations_ResumeButton" Click="OnResumeClick" Visibility="{x:Bind CanResume, Mode=OneWay}">
+                <Button x:Uid="Operations_ResumeButton" AutomationProperties.Name="{x:Bind services:Ui.RowAction('RowAction_OperationResume', Title), Mode=OneWay}" Click="OnResumeClick" Visibility="{x:Bind CanResume, Mode=OneWay}">
                   <FontIcon Glyph="&#xE768;" FontSize="14" />
                 </Button>
-                <Button x:Uid="Operations_RollBackButton" Click="OnRollBackClick" Visibility="{x:Bind CanRollBack, Mode=OneWay}">
+                <Button x:Uid="Operations_RollBackButton" AutomationProperties.Name="{x:Bind services:Ui.RowAction('RowAction_OperationRollBack', Title), Mode=OneWay}" Click="OnRollBackClick" Visibility="{x:Bind CanRollBack, Mode=OneWay}">
                   <FontIcon Glyph="&#xE7A7;" FontSize="14" />
                 </Button>
-                <Button Content="{x:Bind UndoText, Mode=OneWay}" Click="OnUndoClick" Visibility="{x:Bind CanUndo, Mode=OneWay}"
+                <Button Content="{x:Bind UndoText, Mode=OneWay}" AutomationProperties.Name="{x:Bind services:Ui.RowActionText(UndoText, Title), Mode=OneWay}" Click="OnUndoClick" Visibility="{x:Bind CanUndo, Mode=OneWay}"
                         AutomationProperties.AutomationId="UndoOperationButton" />
-                <Button x:Uid="Operations_CancelButton" Click="OnCancelClick" Visibility="{x:Bind CanCancel, Mode=OneWay}">
+                <Button x:Uid="Operations_CancelButton" AutomationProperties.Name="{x:Bind services:Ui.RowAction('RowAction_OperationCancel', Title), Mode=OneWay}" Click="OnCancelClick" Visibility="{x:Bind CanCancel, Mode=OneWay}">
                   <FontIcon Glyph="&#xE711;" FontSize="14" />
                 </Button>
               </StackPanel>

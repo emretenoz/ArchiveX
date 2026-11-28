@@ -508,17 +508,17 @@
   <data name="Tasks_RefreshButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Refresh (F5)</value></data>
   <data name="Tasks_RefreshText.Text" xml:space="preserve"><value>Refresh</value></data>
   <data name="Tasks_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Background tasks</value></data>
-  <data name="Tasks_PauseButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Pause</value></data>
+  <data name="RowAction_TaskPause" xml:space="preserve"><value>Pause</value></data>
   <data name="Tasks_PauseButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Pause at the next safe point</value></data>
-  <data name="Tasks_ResumeButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Resume</value></data>
+  <data name="RowAction_TaskResume" xml:space="preserve"><value>Resume</value></data>
   <data name="Tasks_ResumeButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Resume from where it stopped</value></data>
-  <data name="Tasks_RetryButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Retry</value></data>
+  <data name="RowAction_TaskRetry" xml:space="preserve"><value>Retry</value></data>
   <data name="Tasks_RetryButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Run this task again</value></data>
-  <data name="Tasks_CancelButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Cancel</value></data>
+  <data name="RowAction_TaskCancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Tasks_CancelButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Cancel this task</value></data>
-  <data name="Tasks_DismissButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Dismiss</value></data>
+  <data name="RowAction_TaskDismiss" xml:space="preserve"><value>Dismiss</value></data>
   <data name="Tasks_DismissButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Remove from the attention list (the record is kept)</value></data>
-  <data name="Tasks_DetailsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Details</value></data>
+  <data name="RowAction_TaskDetails" xml:space="preserve"><value>Details</value></data>
   <data name="Tasks_DetailsButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Show details and error history</value></data>
   <data name="Tasks_EmptyTitle.Text" xml:space="preserve"><value>Nothing here</value></data>
   <data name="Tasks_EmptyText.Text" xml:space="preserve"><value>Scans, imports, verifications and checks appear here while they run and after they finish.</value></data>
@@ -662,6 +662,7 @@
   <data name="Trash_ReasonRecycled" xml:space="preserve"><value>In Trash because its last copy was sent to the Windows Recycle Bin</value></data>
   <data name="Trash_ReasonOther" xml:space="preserve"><value>In Trash because it was deleted from the library (for example on a synced device)</value></data>
   <data name="Trash_Details" xml:space="preserve"><value>Moved to Trash {0} · file: {1} · {2} tag(s) · {3} collection(s)</value></data>
+  <data name="RowAction_Format" xml:space="preserve"><value>{0}: {1}</value></data>
   <data name="Activity_AllCategories" xml:space="preserve"><value>All categories</value></data>
   <data name="Activity_AllResults" xml:space="preserve"><value>All results</value></data>
   <data name="ActivityCategory_Other" xml:space="preserve"><value>Other</value></data>
@@ -719,7 +720,7 @@
   <data name="Recovery_ImportsNote.Text" xml:space="preserve"><value>The originals were never modified and temporary copies were removed. Import them again to finish.</value></data>
   <data name="Recovery_ImportInterrupted" xml:space="preserve"><value>Interrupted.</value></data>
   <data name="Recovery_ImportFailed" xml:space="preserve"><value>Failed.</value></data>
-  <data name="Recovery_ReimportButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Import this file again</value></data>
+  <data name="RowAction_Reimport" xml:space="preserve"><value>Import this file again</value></data>
   <data name="Recovery_ReimportButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Copies the original into the vault again (the original is only read)</value></data>
   <data name="Recovery_ReimportText.Text" xml:space="preserve"><value>Import again</value></data>
   <data name="Recovery_SourceGone" xml:space="preserve"><value>The original is no longer at {0}; it cannot be imported again from there.</value></data>
@@ -746,9 +747,9 @@
   <data name="Recovery_BackupsNote.Text" xml:space="preserve"><value>Backups of the library database (catalog, collections, tags). They do not contain your files. A backup is only offered for restore after it has been opened and verified.</value></data>
   <data name="Recovery_CreateBackupButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Create a verified database backup</value></data>
   <data name="Recovery_CreateBackupText.Text" xml:space="preserve"><value>Create backup</value></data>
-  <data name="Recovery_ValidateButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Validate this backup</value></data>
+  <data name="RowAction_ValidateBackup" xml:space="preserve"><value>Validate this backup</value></data>
   <data name="Recovery_ValidateText.Text" xml:space="preserve"><value>Validate</value></data>
-  <data name="Recovery_RestoreButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Restore this backup at the next start</value></data>
+  <data name="RowAction_RestoreBackup" xml:space="preserve"><value>Restore this backup at the next start</value></data>
   <data name="Recovery_RestoreText.Text" xml:space="preserve"><value>Restore…</value></data>
   <data name="Recovery_BackupCreated" xml:space="preserve"><value>Backup created and verified: {0}</value></data>
   <data name="Recovery_BackupInvalid" xml:space="preserve"><value>This backup cannot be restored: {0}</value></data>
@@ -2245,17 +2246,17 @@
   <data name="Operations_Explanation.Text" xml:space="preserve"><value>Copies, moves and Recycle Bin clean-ups you approved, with the result of every file. An operation stopped by a crash or a disconnected drive waits here: resume it, or roll back what can be undone safely.</value></data>
   <data name="Operations_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>File operations</value></data>
   <data name="Operations_Details.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Files of the selected operation</value></data>
-  <data name="Operations_PauseButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Pause</value></data>
+  <data name="RowAction_OperationPause" xml:space="preserve"><value>Pause</value></data>
   <data name="Operations_PauseButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Pause at the next safe point</value></data>
-  <data name="Operations_ResumeButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Resume</value></data>
+  <data name="RowAction_OperationResume" xml:space="preserve"><value>Resume</value></data>
   <data name="Operations_ResumeButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Continue from where it stopped (every file is checked again first)</value></data>
-  <data name="Operations_RollBackButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Roll back</value></data>
-  <data name="Operations_RollBackButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Undo what can be undone safely</value></data>
-  <data name="Operations_CancelButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Cancel</value></data>
+  <data name="RowAction_OperationRollBack" xml:space="preserve"><value>Roll back</value></data>
+  <data name="Operations_RollBackButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Reverse the unfinished parts of this interrupted operation, where that is safe</value></data>
+  <data name="RowAction_OperationCancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Operations_CancelButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Stop at the next safe point</value></data>
   <data name="Operations_EmptyTitle.Text" xml:space="preserve"><value>No file operations yet</value></data>
   <data name="Operations_EmptyText.Text" xml:space="preserve"><value>Select files in the library and choose Copy to folder or Move to folder, or clean up duplicates.</value></data>
-  <data name="Operations_RollBackTitle" xml:space="preserve"><value>Roll back this operation?</value></data>
+  <data name="Operations_RollBackTitle" xml:space="preserve"><value>Roll back this interrupted operation?</value></data>
   <data name="Operations_RollBackText" xml:space="preserve"><value>{0}: copies ArchiveX made are removed (only when they are verified as its own and the original is still in place), moved files are renamed back, and files not started stay where they are. Originals already in the Recycle Bin stay there; those files are recorded at their new place.</value></data>
   <data name="Operations_RollBackConfirm" xml:space="preserve"><value>Roll back</value></data>
   <data name="Operations_CancelTitle" xml:space="preserve"><value>Stop this operation?</value></data>
@@ -2273,7 +2274,7 @@
   <data name="Duplicates_BackgroundOn" xml:space="preserve"><value>Background duplicate finding is on. It starts with the next maintenance run and never changes files.</value></data>
   <data name="Duplicates_BackgroundOff" xml:space="preserve"><value>Background duplicate finding is off.</value></data>
   <data name="Activity_fileop_finished" xml:space="preserve"><value>{0} finished: {2} of {1} files done, {3} skipped, {4} failed, {5} copied with the original kept, {6} need review, {7} not done.</value></data>
-  <data name="Activity_fileop_rolledback" xml:space="preserve"><value>{0} rolled back: of {1} files, {2} were already done, {3} skipped, {4} failed, {5} copied with the original kept, {6} need review, {7} undone or not started.</value></data>
+  <data name="Activity_fileop_rolledback" xml:space="preserve"><value>{0} rolled back: of {1} files, {2} were already done, {3} skipped, {4} failed, {5} copied with the original kept, {6} need review, {7} rolled back or not started.</value></data>
   <data name="Library_CopyTo.Content" xml:space="preserve"><value>Copy to folder…</value></data>
   <data name="Library_MoveTo.Content" xml:space="preserve"><value>Move to folder…</value></data>
   <data name="Library_BulkCopyTo.Content" xml:space="preserve"><value>Copy the selected files to a folder…</value></data>

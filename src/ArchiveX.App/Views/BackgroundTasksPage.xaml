@@ -70,22 +70,22 @@
                            Visibility="{x:Bind ShowProgress, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
               </StackPanel>
               <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                <Button x:Uid="Tasks_PauseButton" Click="OnPauseClick" Visibility="{x:Bind CanPause, Mode=OneWay}">
+                <Button x:Uid="Tasks_PauseButton" AutomationProperties.Name="{x:Bind services:Ui.RowAction('RowAction_TaskPause', Title), Mode=OneWay}" Click="OnPauseClick" Visibility="{x:Bind CanPause, Mode=OneWay}">
                   <FontIcon Glyph="&#xE769;" FontSize="14" />
                 </Button>
-                <Button x:Uid="Tasks_ResumeButton" Click="OnResumeClick" Visibility="{x:Bind CanResume, Mode=OneWay}">
+                <Button x:Uid="Tasks_ResumeButton" AutomationProperties.Name="{x:Bind services:Ui.RowAction('RowAction_TaskResume', Title), Mode=OneWay}" Click="OnResumeClick" Visibility="{x:Bind CanResume, Mode=OneWay}">
                   <FontIcon Glyph="&#xE768;" FontSize="14" />
                 </Button>
-                <Button x:Uid="Tasks_RetryButton" Click="OnRetryClick" Visibility="{x:Bind CanRetry, Mode=OneWay}">
+                <Button x:Uid="Tasks_RetryButton" AutomationProperties.Name="{x:Bind services:Ui.RowAction('RowAction_TaskRetry', Title), Mode=OneWay}" Click="OnRetryClick" Visibility="{x:Bind CanRetry, Mode=OneWay}">
                   <FontIcon Glyph="&#xE72C;" FontSize="14" />
                 </Button>
-                <Button x:Uid="Tasks_CancelButton" Click="OnCancelClick" Visibility="{x:Bind CanCancel, Mode=OneWay}">
+                <Button x:Uid="Tasks_CancelButton" AutomationProperties.Name="{x:Bind services:Ui.RowAction('RowAction_TaskCancel', Title), Mode=OneWay}" Click="OnCancelClick" Visibility="{x:Bind CanCancel, Mode=OneWay}">
                   <FontIcon Glyph="&#xE711;" FontSize="14" />
                 </Button>
-                <Button x:Uid="Tasks_DismissButton" Click="OnDismissClick" Visibility="{x:Bind CanDismiss, Mode=OneWay}">
+                <Button x:Uid="Tasks_DismissButton" AutomationProperties.Name="{x:Bind services:Ui.RowAction('RowAction_TaskDismiss', Title), Mode=OneWay}" Click="OnDismissClick" Visibility="{x:Bind CanDismiss, Mode=OneWay}">
                   <FontIcon Glyph="&#xE8FB;" FontSize="14" />
                 </Button>
-                <Button x:Uid="Tasks_DetailsButton" Click="OnDetailsClick">
+                <Button x:Uid="Tasks_DetailsButton" AutomationProperties.Name="{x:Bind services:Ui.RowAction('RowAction_TaskDetails', Title), Mode=OneWay}" Click="OnDetailsClick">
                   <FontIcon Glyph="&#xE946;" FontSize="14" />
                 </Button>
               </StackPanel>
