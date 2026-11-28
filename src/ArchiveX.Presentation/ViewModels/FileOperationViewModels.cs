@@ -68,8 +68,31 @@ public static class FileOperationText
 }
 
 /// <summary>One row of a preview or a result list.</summary>
-public sealed record FileOperationRowView(string Name, string Action, string Detail, bool IsProblem)
+public sealed record FileOperationRowView
 {
+    /// <summary>Longer than any path ArchiveX accepts: names and paths are neutralised, never shortened (CHECK2-017).</summary>
+    private const int MaxText = 33_000;
+
+    /// <summary>
+    /// Check #2 (CHECK2-017): file names and paths are untrusted. A right-to-left override in a name could reorder what a confirmation
+    /// shows ("evil‮txt.exe" read as "evilexe.txt"), so bidi and control characters are replaced before anything is displayed or spoken.
+    /// </summary>
+    public FileOperationRowView(string name, string action, string detail, bool isProblem)
+    {
+        Name = Domain.Search.UntrustedText.ForDisplay(name, MaxText);
+        Action = action;
+        Detail = Domain.Search.UntrustedText.ForDisplay(detail, MaxText);
+        IsProblem = isProblem;
+    }
+
+    public string Name { get; }
+
+    public string Action { get; }
+
+    public string Detail { get; }
+
+    public bool IsProblem { get; }
+
     public string AutomationName => Name + ", " + Action + ", " + Detail;
 }
 
@@ -86,7 +109,7 @@ public sealed class FileOperationPreview
         Request = request;
         Summary = PlanSummary.Of(plan);
         var n = Summary.WillRun.ToString("N0", CultureInfo.CurrentCulture);
-        var destination = plan.Destination ?? string.Empty;
+        var destination = Domain.Search.UntrustedText.ForDisplay(plan.Destination, 33_000); // CHECK2-017
         var redo = plan.Kind == FileOperationKind.Undo && plan.ReversesKind == FileOperationKind.Undo;
         Title = plan.Kind switch
         {
@@ -656,7 +679,7 @@ public sealed partial class FileOperationsViewModel : ObservableObject
         row.JobId = op.JobId;
         row.Kind = op.Kind;
         row.Title = op.Destination is { } d
-            ? _l.Format("FileOp_RowTitle", FileOperationText.Kind(op.Kind, _l), op.ItemCount.ToString("N0", culture), d)
+            ? _l.Format("FileOp_RowTitle", FileOperationText.Kind(op.Kind, _l), op.ItemCount.ToString("N0", culture), Domain.Search.UntrustedText.ForDisplay(d, 33_000))
             : _l.Format("FileOp_RowTitleNoDestination", FileOperationText.KindOf(op.Kind, op.ReversesKind, _l), op.ItemCount.ToString("N0", culture));
         row.When = ReliabilityText.Time(op.ApprovedUtc ?? op.CreatedUtc, culture);
         var jobEnded = job is null || JobTransitions.IsTerminal(job.State);

@@ -55,4 +55,16 @@ public class Check2WordingTests
         Assert.True(name.Length < RowActionNames.MaxContextLength + 40, name.Length.ToString(System.Globalization.CultureInfo.InvariantCulture));
         Assert.Equal(l.GetString("RowAction_OperationCancel"), RowActionNames.For(l, "RowAction_OperationCancel", "  "));
     }
+
+    /// <summary>CHECK2-017: a right-to-left override in a file name cannot reorder what a file-operation preview row shows.</summary>
+    [Fact]
+    public void File_operation_rows_neutralise_bidi_controls_without_shortening_paths()
+    {
+        var longPath = @"C:\" + string.Join(@"\", Enumerable.Repeat("Klasör", 60)) + @"\rapor.txt";
+        var row = new App.ViewModels.FileOperationRowView("fatura\u202Efdp.exe", "Copy", longPath + "\u2066", isProblem: false);
+        Assert.DoesNotContain('\u202E', row.Name);
+        Assert.DoesNotContain('\u2066', row.Detail);
+        Assert.StartsWith(longPath, row.Detail, StringComparison.Ordinal); // nothing cut off
+        Assert.DoesNotContain('\u202E', row.AutomationName);
+    }
 }
