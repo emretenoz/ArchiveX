@@ -95,4 +95,39 @@ public sealed class Check2RegressionTests
         await lab.Library.Get<PluginExportService>().ExportAsync(PluginLab.ExporterId, PluginItemScope.All, destination, null, TestContext.Current.CancellationToken);
         Assert.Equal(ZoneIdentifier.Internet, ZoneIdentifier.Read(destination));
     }
+    /// <summary>
+    /// CHECK2-009: a call waiting for a host slot when the plugin is disabled must not start the plugin afterwards with the old grants.
+    /// Both host slots are held by two other plugins; the third call waits; the plugin is disabled; a slot frees up.
+    /// </summary>
+    [Fact]
+    public async Task A_plugin_disabled_while_its_call_waits_for_a_host_is_refused_when_the_slot_frees()
+    {
+        using var lab = await PluginLab.CreateAsync();
+        await lab.InstallAndEnableClassifierAsync();
+        await lab.InstallFaultAsync("ok");
+        await lab.InstallAsync(PluginLab.ExporterPackage);
+        await lab.EnableAsync(PluginLab.ExporterId, PluginPermissions.ReadItems, PluginPermissions.WriteExport);
+        var ct = TestContext.Current.CancellationToken;
+        Assert.Equal(2, PluginService.MaxConcurrentHosts);
+
+        var first = await lab.Plugins.OpenSessionAsync(PluginLab.ClassifierId, PluginExtensionTypes.MetadataClassifier,
+            [PluginPermissions.ReadItems, PluginPermissions.WriteLabels], ct);
+        var second = await lab.Plugins.OpenSessionAsync(PluginLab.FaultId, PluginExtensionTypes.MetadataClassifier,
+            [PluginPermissions.ReadItems, PluginPermissions.WriteLabels], ct);
+        var waiting = lab.Plugins.OpenSessionAsync(PluginLab.ExporterId, PluginExtensionTypes.MetadataExporter,
+            [PluginPermissions.ReadItems, PluginPermissions.WriteExport], ct);
+        await Task.Delay(200, ct);
+        Assert.False(waiting.IsCompleted, "the third call should wait for a host slot");
+
+        await lab.Plugins.DisableAsync(PluginLab.ExporterId, ct);
+        await first.DisposeAsync();
+
+        var refused = await Assert.ThrowsAsync<PluginPermissionException>(() => waiting);
+        Assert.Equal(PluginLab.ExporterId, refused.PluginId);
+        await second.DisposeAsync();
+
+        // The refused call gave its slot back: an enabled plugin still gets a host.
+        await using var again = await lab.Plugins.OpenSessionAsync(PluginLab.ClassifierId, PluginExtensionTypes.MetadataClassifier,
+            [PluginPermissions.ReadItems, PluginPermissions.WriteLabels], ct);
+    }
 }

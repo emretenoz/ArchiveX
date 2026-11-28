@@ -666,6 +666,25 @@ public sealed class PluginService : IDisposable
             throw new PluginPermissionException(record.Id, extensionType ?? "enable", PluginRefusal.Busy);
         }
 
+        // Check #2 (CHECK2-009): the gate was checked before waiting for a host slot. A disable or revoke while this call waited is not
+        // seen by StopSessionsAsync (the session was not registered yet), so the registry is read again now that it is: from here on a
+        // disable or revoke stops this session, and anything decided before is applied here. The host starts with the grants read now.
+        if (extensionType is not null)
+        {
+            var current = (await _store.LoadAsync(ct).ConfigureAwait(false)).Find(record.Id);
+            var currentManifest = current is null ? null : PluginManifestParser.Parse(Encoding.UTF8.GetBytes(current.ManifestJson)).Manifest;
+            var refusal = PluginGate.Check(current, currentManifest, extensionType, permissions);
+            if (refusal is not null || current is null || !string.Equals(current.ManifestJson, record.ManifestJson, StringComparison.Ordinal))
+            {
+                await CloseAsync(handle).ConfigureAwait(false);
+                _logger.LogWarning("Plugin call refused after waiting for a host: {Reason} ({Extension})", refusal?.ToString() ?? "updated", extensionType);
+                throw new PluginPermissionException(record.Id, extensionType, refusal ?? PluginRefusal.Busy);
+            }
+
+            record = current;
+            handle.UseRecord(current);
+        }
+
         SetTransient(record.Id, PluginStatus.Loading);
         try
         {
@@ -856,7 +875,7 @@ public sealed class PluginService : IDisposable
 public sealed class PluginSessionHandle : IAsyncDisposable
 {
     private readonly PluginService _owner;
-    private readonly PluginRecord _record;
+    private PluginRecord _record;
     private readonly string? _extension;
     private IPluginHostSession? _session;
     private int _revoked;
@@ -883,6 +902,9 @@ public sealed class PluginSessionHandle : IAsyncDisposable
     public int? ProcessId => _session?.ProcessId;
 
     internal void Attach(IPluginHostSession session) => _session = session;
+
+    /// <summary>CHECK2-009: the record (grants) read again after the session was registered; set before the host starts.</summary>
+    internal void UseRecord(PluginRecord record) => _record = record;
 
     internal void Revoke()
     {
