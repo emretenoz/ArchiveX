@@ -77,3 +77,24 @@ disclosure), ADR-155 (V1 UI design system).
 ## 9. Release blockers known today
 Signing with a production certificate and timestamping; version bump; clean-VM installs; the hardware validations in §6; Check #2
 go/no-go itself.
+
+## 10. Check #2 remediation — what to re-audit and what still needs an environment (added 2026-11-28)
+Branch `check-2-remediation` (local, not pushed). Ledger: [CHECK_2_REMEDIATION.md](CHECK_2_REMEDIATION.md) — every finding with its
+commit, test and local status; nothing there is "independently verified". Real-app walk: `scripts\walk\Invoke-Check2RemediationWalk.ps1`
+(UI Automation patterns and window captures only; isolated data under `%TEMP%\ArchiveX.Tests`). Probes from the audit now live as
+regression tests (`*Check2*Tests`, `ExportLedgerTests`, `Schema14MigrationTests`, `RecycleBinPolicyTests`, …).
+
+The checks below could not be run on the development PC. Each needs the stated environment and authorization; none may use personal
+files. "Expected" is what the remediation claims; a different result reopens the finding.
+
+| # | Finding | Environment | Procedure | Expected | Risk / cleanup |
+|---|---|---|---|---|---|
+| A | CHECK2-003 | Clean Windows 10 22H2 and Windows 11 VMs (snapshots), **no .NET runtime installed** (`dotnet --list-runtimes` fails or lists none), development certificate trusted | 1. Build with `Build-ArchiveXRelease.ps1`, sign with the dev certificate (`Sign-ArchiveXPackage.ps1`). 2. Install the MSIX. 3. Start from the Start menu. 4. Register a folder with synthetic JPEG/PDF files, open a thumbnail and a PDF preview (decoder worker). 5. Install and enable the sample classifier plugin, run it (plugin host). 6. Close; uninstall; check `Program Files\WindowsApps` has no ArchiveX folder. | Steps 3–5 work without installing .NET; no "install .NET" dialog; uninstall clean | VM only; revert snapshot |
+| B | CHECK2-020, CHECK2-025 | Two USB drives (one exFAT, one NTFS) with synthetic files only | 1. Register a folder on the exFAT drive, scan. 2. Copy and move files to the NTFS drive and back (cross-volume). 3. Kill ArchiveX during a move (Task Manager), restart, Resume; repeat with Roll back. 4. Unplug the drive, plug in a *different* drive under the same letter, immediately plan a copy from the folder. | 2–3 finish or are rolled back without loss and without false "changed" refusals on exFAT; 4 skips the rows (storage changed) instead of planning them | Drives formatted for the test; no personal data |
+| C | CHECK2-024 | Test VM or test account | 1. Recycle Bin properties → "Don't move files to the Recycle Bin" on the test drive; run duplicate clean-up and a move. 2. Restore the setting; set the Recycle Bin size to 1 MB; clean up a 5 MB duplicate. 3. Group policy *Do not move deleted files to the Recycle Bin* on; repeat 1. | All three: rows skipped as "no Recycle Bin", both copies still on disk; no Windows prompt appears | Changes Windows settings — VM or explicit owner approval; revert afterwards |
+| D | CHECK2-007, 008, 019, 026 (real network) | Two PCs on one LAN, both with this build | Pair; send metadata both ways; edit on one side, export, import on the other (round trip takes values); a crafted package (see `ExportLedgerTests.Forge`) imported over the LAN yields a conflict; send files whose item exists on the receiver with different content (new item, `ReceivedFileAttachmentTests`); revoke while a send is running (outgoing session closes). | As stated; no silent overwrite | Firewall rule for the session port only while testing |
+| E | CHECK2-012, CHECK2-028 (installed) | Installed MSIX (from A) | Open thumbnails and run a plugin from the installed package; Diagnostics shows decoder restrictions low integrity / child processes blocked / in job; a plugin host runs in its AppContainer. | Works; if low integrity cannot be applied, thumbnails show "decoder unavailable" instead of running unrestricted | None |
+| F | CHECK2-013, 016, 027, Trash page | Desktop not in use by the owner (the walk reads system focus) | Run `Invoke-Check2RemediationWalk.ps1` with ArchiveX in the foreground; then with Narrator on: Tags → Delete (hear "Cancel, button"), Recovery/Operations rows (hear "Resume: …"), Trash page list and Restore. Then Settings → Accessibility → Text size 200 %, and display scale 200 %, high contrast: Duplicates (en/tr) at 1000 px, Trash, Operations. | Focus on Cancel; focus stays in the page after a delete and after Restore; names spoken with their row; no clipping or overlap | Changes Windows settings — owner present; revert afterwards |
+
+Not in scope of any finding but still release gates (RELEASE_CHECKLIST "Check #2 gates"): production signing and timestamping, the public
+version decision (CHECK2-018 set 0.2.0-preview only), the About documentation link (CHECK2-031), CI run of the pinned workflow (CHECK2-029).

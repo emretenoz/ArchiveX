@@ -184,3 +184,12 @@ frames ≤ 256 KiB; one transfer per connection; no retry loops (the user resume
 Phase 19 changes nothing in the portable format, pairing or transfers. A move keeps the item id and updates the location in place, so
 metadata exported after a move still describes the same item; packages contain no file-operation journal and no new paths. A transfer's
 incoming folder is not a destination file operations use on their own. The physical two-device LAN test (§9) is still open.
+
+## Check #2 remediation (2026-11-28)
+- **Export ledger (CHECK2-007, ADR-159 update, schema 14):** a package's base can no longer make an unexported local value look
+  "unchanged"; such a case is a conflict.
+- **Transfers:** offer sizes and their total are bounded (16 TiB, CHECK2-008); a received file joins the item the peer names only when
+  its content matches (CHECK2-019); files received over the LAN carry Mark-of-the-Web (CHECK2-006).
+- **Sessions (CHECK2-026):** the incoming-connection cap is reserved at accept; a repeated `FileDone` is a protocol error; revoking a
+  pairing also closes sessions this device opened; unprompted inbox packages are bounded by total size (4 GiB) as well as count (20).
+- Not verified between two real PCs (docs/audits/CHECK_2_HANDOFF.md §10 D). See [CHECK_2_REMEDIATION.md](audits/CHECK_2_REMEDIATION.md).

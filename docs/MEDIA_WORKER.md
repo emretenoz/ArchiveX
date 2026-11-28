@@ -121,3 +121,8 @@ Pool size: `clamp(logical CPUs / 4, 2, 4)` workers, one request each at a time. 
 ## 9. Performance
 
 See [PERFORMANCE.md §17](PERFORMANCE.md).
+
+## Check #2 remediation (2026-11-28)
+The worker fails closed (ADR-160): no start without low integrity, child-process block, mitigation policy and job UI limits; a pool
+disposed during a start ends that worker. "Decoder paused" or "could not start" is never cached as "not supported" (CHECK2-011).
+See [CHECK_2_REMEDIATION.md](audits/CHECK_2_REMEDIATION.md).

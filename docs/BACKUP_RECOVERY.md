@@ -267,3 +267,11 @@ ArchiveX does not offer "undo by restore". Files sent to the Recycle Bin by a mo
 - **ArchiveX Trash (CHECK2-001, ADR-156):** trashed items are listed on the Trash page and restored from there (catalog only). Adding a
   removed folder again restores the items its removal trashed.
 See [CHECK_2_REMEDIATION.md](audits/CHECK_2_REMEDIATION.md).
+
+### Round 2 (2026-11-28)
+- **Missing database (CHECK2-035, AUD-028):** a missing or empty database file opens a new library only when no data-version marker and
+  no database backup show that a library existed; otherwise Recovery offers the backups, and accepting there starts an empty library on
+  purpose.
+- **Migrations:** an invalid history row is a schema error; each migration runs `foreign_key_check` before commit; after a failed
+  migration the earlier pre-migration backup is reused while the database is unchanged; WAL size limited to 64 MiB.
+- **Jobs (CHECK2-036):** a cancel or pause asked by the user wins over a failure while stopping.

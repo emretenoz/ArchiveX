@@ -1656,3 +1656,24 @@ the import review.
 **Consequences:** Needs a migration tested on every earlier schema and a version bump; deferred to a planned change after the owner
 agrees. Until then CHECK2-007 stays open with the existing mitigations (deletions opt-in, authenticated paired devices, review before
 apply).
+
+### ADR-159 (update) — Export ledger implemented, schema 14
+**Date:** 2026-11-28 · **Status:** Accepted (Check #2 remediation round 2, CHECK2-007)
+**Decision:** Implemented as proposed with one simplification: the ledger keeps, **per item**, the values of the last completed export
+(`SyncExportLedger`), not per destination device — an `.axmeta` file can reach any device, so "exported to that device" cannot be known;
+"this catalog exported exactly this value" is what matters. A package base vouches for the local value only when the local value equals
+the ledger value (`ThreeWay.Scalar/Set(…, localExported)`); a base that claims to come from this device is a merge ancestor only when
+it equals the ledger set. The incoming side is unchanged (it can only keep local data). Export values are staged per page
+(`SyncExportStaging`) and promoted in one transaction after the package was verified and moved into place; a failed export discards
+them; leftovers are never read. Schema 14 is additive (two tables); a populated schema-13 library upgrades unchanged.
+**Consequences:** Exports made before schema 14 have no ledger rows, so a reply to them asks (conflict) instead of taking values — the
+safe direction. The import review still lists conflicts with values but non-conflicting changes as counts; showing every changed value
+is left for a later change (recorded as open in the ledger).
+
+### ADR-160 — Isolated processes fail closed
+**Date:** 2026-11-28 · **Status:** Accepted (Check #2 remediation round 2, CHECK2-012, CHECK2-028)
+**Decision:** The media worker is not started when low integrity, the child-process policy, the mitigation policy or the job's UI limits
+cannot be applied; the plugin host likewise for the child-process/mitigation policies and UI limits. There is no unrestricted fallback.
+**Consequences:** On a system where these cannot be applied, thumbnails and media facts report "decoder unavailable" (retried later,
+never cached as unsupported) and plugins do not run. A compromised worker at low integrity can still read files readable at low
+integrity and use the network; an AppContainer for the worker is the next step and is not part of Check #2.

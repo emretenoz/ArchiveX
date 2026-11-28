@@ -164,3 +164,8 @@ culture-independent casing would leave `ı` unchanged, so it is not the default.
 - Turkish: "Analiz et" is the only term for Analyze ("Çözümle" removed, CHECK2-016).
 - New strings (Trash, row action names, publisher change, executable-extension rename issue) exist in both languages.
 - English internal error texts in some Turkish flows (CHECK2-015) are still open. See [CHECK_2_REMEDIATION.md](audits/CHECK_2_REMEDIATION.md).
+
+### Round 2 (2026-11-28)
+English application messages (approve, sync import, plugin install/update/export, file-operation row details — 38 messages) are shown
+in the UI language through `DomainText` (CHECK2-015); an unmapped message gets a Turkish frame. A test fails when a mapped message no
+longer exists in the source.

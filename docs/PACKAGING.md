@@ -126,3 +126,5 @@ Self-contained package builds (ADR-157): ArchiveX, `ArchiveX.MediaWorker` and `A
 when `ArchiveXPackage=true`. `Test-ArchiveXPackage.ps1` fails a package without `coreclr.dll`, `hostfxr.dll`, `hostpolicy.dll` and
 `System.Private.CoreLib.dll`, or whose runtimeconfig names a framework instead of `includedFrameworks`. Measured: 643 files,
 101.3 MB (was 457 files, 65.0 MB). Runtime servicing now ships with ArchiveX updates. See [CHECK_2_REMEDIATION.md](audits/CHECK_2_REMEDIATION.md).
+
+Version: 0.2.0-preview / package 0.2.0.0 (development bump, CHECK2-018); the public version is still the owner's decision.

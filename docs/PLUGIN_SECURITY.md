@@ -142,3 +142,6 @@ Diagnostics exports do not include plugin data. See [PRIVACY.md](PRIVACY.md) §2
 - **Publisher change (CHECK2-010):** an update whose manifest names another publisher inherits no grants, starts disabled and needs
   approval; the preview names both publishers. Publishers remain unverified (unsigned).
 See [CHECK_2_REMEDIATION.md](audits/CHECK_2_REMEDIATION.md).
+
+Round 2: hardening fails closed (ADR-160); device names (nul, con.x, com1…) are invalid plugin ids; the AppContainer profile folder
+counts against the 256 MiB data limit (CHECK2-028).

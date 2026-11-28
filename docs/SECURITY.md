@@ -490,5 +490,6 @@ Security-relevant fixes, each enforced at the backend boundary: plugin export ty
 plugin gate re-check after waiting for a host (CHECK2-009) and no inherited grants across publishers (CHECK2-010); LAN transfer-offer
 size bounds (CHECK2-008); Mark-of-the-Web on vault copy-outs and LAN-received files (CHECK2-006); device-namespace prefixes in any
 separator mix and Unicode spaces kept in names (CHECK2-021, CHECK2-022); no executable extension by rename (CHECK2-023); bidi
-neutralisation in file-operation previews (CHECK2-017). Open: CHECK2-007 (sync base claims, ADR-159), CHECK2-012 (worker integrity
-fallback). See [CHECK_2_REMEDIATION.md](audits/CHECK_2_REMEDIATION.md).
+neutralisation in file-operation previews (CHECK2-017). Round 2 (same day): sync base claims checked against an export ledger (CHECK2-007, schema 14); worker and plugin host fail closed
+(CHECK2-012, CHECK2-028, ADR-160); a received file must match the item it joins (CHECK2-019); LAN session limits (CHECK2-026); reserved
+device names refused as plugin ids; diagnostic redaction of relative paths and quoted names (CHECK2-030). See [CHECK_2_REMEDIATION.md](audits/CHECK_2_REMEDIATION.md).

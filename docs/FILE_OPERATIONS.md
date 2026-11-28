@@ -288,3 +288,13 @@ Changes made in answer to the independent audit ([CHECK_2_REMEDIATION.md](audits
   Recycle Bin names the copy that stays (ADR-158).
 - **Restore of a catalog backup (CHECK2-033):** approved file operations that had not run in the backup wait for the user after the
   restore (BACKUP_RECOVERY).
+
+### 20.1 Round 2 (2026-11-28)
+- **Interrupted approval (CHECK2-034):** an approved operation without a recorded job can be resumed (its job is queued then) or
+  discarded while none of its rows has started and no job is waiting for it.
+- **Recycle Bin settings (CHECK2-024):** before recycling, ArchiveX reads the Recycle Bin settings (policy `NoRecycleFiles`,
+  `NukeOnDelete` and `MaxCapacity` of the drive); when Windows would delete instead of recycle, the row is skipped and the shell is not
+  asked. Read-only; never changes the settings.
+- **FAT/FAT32/exFAT (CHECK2-025):** no file ids are reported there; identity steps fall back to size and time and never delete on an id.
+- **Planning (CHECK2-020):** the folders a plan touches are probed at once; a changed medium makes the plan skip their rows.
+- Real removable media and real Recycle Bin settings remain unverified (CHECK_2_HANDOFF.md §10 B, C).
