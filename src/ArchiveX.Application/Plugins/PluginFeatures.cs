@@ -1,6 +1,7 @@
 using System.Text;
 using ArchiveX.Application.Abstractions;
 using ArchiveX.Application.Jobs;
+using ArchiveX.Application.Security;
 using ArchiveX.Domain.Jobs;
 using ArchiveX.Plugin;
 using Microsoft.Extensions.Logging;
@@ -171,6 +172,12 @@ public sealed class PluginExportService
             throw new ArgumentException("The export destination must be a full path outside the plugin folders.", nameof(destination));
         }
 
+        // CHECK2-002: enforced here, not only in the manifest and the save picker: plugin output is never written as an executable type.
+        if (!PluginManifestParser.IsAllowedExportExtension(Path.GetExtension(destination)))
+        {
+            throw new ArgumentException("A plugin export can only be saved as a plain data file (for example .csv, .json or .txt).", nameof(destination));
+        }
+
         await using var session = await _plugins.OpenSessionAsync(pluginId, PluginExtensionTypes.MetadataExporter, [PluginPermissions.ReadItems, PluginPermissions.WriteExport],
             cancellationToken).ConfigureAwait(false);
         var directory = Path.GetDirectoryName(destination)!;
@@ -215,6 +222,8 @@ public sealed class PluginExportService
             }
 
             var bytes = new FileInfo(temp).Length;
+            // CHECK2-002: plugin output is third-party content; mark it like a download so Windows warns before anything acts on it.
+            ZoneIdentifier.Write(temp, ZoneIdentifier.Internet);
             File.Move(temp, destination, overwrite: true); // the user confirmed the destination in the save picker
             _logger.LogInformation("Plugin export finished: {Items} item(s), {Bytes} byte(s)", done, bytes);
             return new PluginExportResult(done, chars, bytes);

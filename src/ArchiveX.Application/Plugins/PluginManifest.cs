@@ -185,6 +185,17 @@ public static partial class PluginManifestParser
     [GeneratedRegex(@"^([1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})$", RegexOptions.CultureInvariant, 100)]
     private static partial Regex ContractPattern();
 
+    /// <summary>
+    /// Check #2 (CHECK2-002): the only file types an exporter may produce. Inert data and text formats that Windows opens in a viewer or
+    /// editor, never in a script host or installer; a manifest naming anything else is invalid, and the export service refuses any other
+    /// destination extension. HTML and SVG are left out because they can carry script.
+    /// </summary>
+    public static readonly IReadOnlySet<string> AllowedExportExtensions =
+        new HashSet<string>(["csv", "tsv", "txt", "json", "jsonl", "ndjson", "xml", "md", "yaml", "yml"], StringComparer.Ordinal);
+
+    public static bool IsAllowedExportExtension(string extension) =>
+        AllowedExportExtensions.Contains(extension.TrimStart('.').ToLowerInvariant());
+
     /// <summary>Which permissions each extension type cannot work without (they must be in <c>required</c>).</summary>
     public static IReadOnlyList<string> PermissionsNeededBy(string extensionType) => extensionType switch
     {
@@ -439,7 +450,7 @@ public static partial class PluginManifestParser
             {
                 fileExtension = Text(ef, "fileExtension", 1, 8, problems, "extensions[].");
                 formatName = Text(ef, "formatName", 1, 40, problems, "extensions[].");
-                if (fileExtension is not null && !FileExtensionPattern().IsMatch(fileExtension))
+                if (fileExtension is not null && (!FileExtensionPattern().IsMatch(fileExtension) || !IsAllowedExportExtension(fileExtension)))
                 {
                     problems.Add(new(ManifestError.InvalidExtension, "extensions[].fileExtension"));
                 }
