@@ -195,7 +195,7 @@ public sealed class ReleaseScriptTests : IDisposable
         var result = PowerShellRunner.RunWithModule("$v = Get-ArchiveXVersionInfo; Write-Output \"$($v.Semantic)|$($v.PackageVersion)|$($v.IsPreRelease)\"");
 
         Assert.True(result.ExitCode == 0, result.Output);
-        Assert.Contains("0.1.0-preview|0.1.0.0|True", result.Output, StringComparison.Ordinal);
+        Assert.Contains("0.2.0-preview|0.2.0.0|True", result.Output, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -215,7 +215,7 @@ public sealed class ReleaseScriptTests : IDisposable
     {
         var manifest = Path.Combine(RepositoryLayout.Root, "src", "ArchiveX.App", "Package.appxmanifest").Replace("'", "''", StringComparison.Ordinal);
         var result = PowerShellRunner.RunWithModule(
-            $"$p = Test-ArchiveXManifestXml -ManifestPath '{manifest}' -ExpectedVersion '0.1.0.0' -ExpectedPublisher 'CN=ArchiveX Development'; " +
+            $"$p = Test-ArchiveXManifestXml -ManifestPath '{manifest}' -ExpectedVersion '0.2.0.0' -ExpectedPublisher 'CN=ArchiveX Development'; " +
             "if ($p.Count) { $p | ForEach-Object { Write-Output $_ }; throw 'problems' }");
 
         Assert.True(result.ExitCode == 0, result.Output);
@@ -225,7 +225,7 @@ public sealed class ReleaseScriptTests : IDisposable
     [InlineData("<rescap:Capability Name=\"runFullTrust\" />", "<rescap:Capability Name=\"runFullTrust\" /><rescap:Capability Name=\"broadFileSystemAccess\" />", "broadFileSystemAccess")]
     [InlineData("<desktop6:FileSystemWriteVirtualization>disabled</desktop6:FileSystemWriteVirtualization>", "", "FileSystemWriteVirtualization")]
     [InlineData("ProcessorArchitecture=\"x64\"", "ProcessorArchitecture=\"x86\"", "ProcessorArchitecture")]
-    [InlineData("Version=\"0.1.0.0\"", "Version=\"0.1.0\"", "four-part")]
+    [InlineData("Version=\"0.2.0.0\"", "Version=\"0.2.0\"", "four-part")]
     [InlineData("MinVersion=\"10.0.19041.0\"", "MinVersion=\"10.0.17763.0\"", "MinVersion")]
     [InlineData("</uap:VisualElements>", "</uap:VisualElements><Extensions><uap:Extension Category=\"windows.protocol\" /></Extensions>", "Unexpected application extension")]
     public void Manifest_policy_rejects_unsafe_changes(string find, string replace, string expectedProblem)
