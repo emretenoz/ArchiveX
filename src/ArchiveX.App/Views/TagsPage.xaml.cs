@@ -97,10 +97,12 @@ public sealed partial class TagsPage : Page
             return;
         }
 
+        var index = TagsList.SelectedIndex;
         if (await Dialogs.ConfirmAsync(XamlRoot, _localizer, _localizer.GetString("Tags_DeleteConfirmTitle"),
                 _localizer.Format("Tags_DeleteConfirmText", tag.Name), _localizer.GetString("Tags_DeleteButton")))
         {
             await ViewModel.DeleteSelectedAsync();
+            Dialogs.FocusAfterRemoval(TagsList, index, NewTagButton); // CHECK2-013: the deleted row had focus
         }
     }
 }
