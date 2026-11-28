@@ -131,7 +131,7 @@ public sealed partial class LanSyncService
         var name = packageId.ToString("N") + PortableFormat.FileExtension;
         string? refusal = null;
         var inbox = Inbox;
-        if (inbox.Count >= MaxInbox || inbox.Sum(p => p.SizeBytes) + size > MaxInboxBytes)
+        if (inbox.Count >= MaxInbox || inbox.Sum(p => p.SizeBytes) + size > InboxByteLimit)
         {
             refusal = "The inbox of the other device is full.";
         }
@@ -376,6 +376,10 @@ public sealed partial class LanSyncService
                         }
 
                         await connection.Frames.WriteJsonAsync(FrameType.FileDone, new { idx = file.Index, skip = false }, connection.Token);
+                        if (RepeatFileDoneForTests)
+                        {
+                            await connection.Frames.WriteJsonAsync(FrameType.FileDone, new { idx = file.Index, skip = false }, connection.Token);
+                        }
                     }
 
                     var result = await connection.Frames.ExpectJsonAsync(FrameType.FileResult, connection.Token);

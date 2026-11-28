@@ -8,6 +8,7 @@ namespace ArchiveX.Integration.Tests.Sync;
 /// Check #2 (CHECK2-026): the incoming-connection cap holds under a burst (it is reserved at accept, not counted after registration).
 /// Plain TCP clients that never start TLS stand in for a misbehaving device; nothing is sent over a real network.
 /// </summary>
+[Collection(LanTestGroup.Name)]
 public class LanResourceLimitTests
 {
     [Fact]

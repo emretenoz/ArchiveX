@@ -88,6 +88,15 @@ public sealed partial class LanSyncService : ILanSyncService, IDisposable
     /// <summary>Test seam: called at each receive step of a file (fault injection: "kill" at a stage).</summary>
     internal Action<Guid, int, TransferFileState>? ReceiveStageHook { get; set; }
 
+    /// <summary>Test seam (CHECK2-026): this device, as a sender, repeats every FileDone frame — a misbehaving peer.</summary>
+    internal bool RepeatFileDoneForTests { get; set; }
+
+    /// <summary>
+    /// CHECK2-026: total size the metadata inbox may hold (<see cref="MaxInboxBytes"/>); lowered per instance by tests, which cannot
+    /// send gigabytes.
+    /// </summary>
+    internal long InboxByteLimit { get; set; } = MaxInboxBytes;
+
     public async Task SetEnabledAsync(bool enabled, CancellationToken cancellationToken = default)
     {
         if (!enabled)
