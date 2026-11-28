@@ -170,6 +170,9 @@ and recorded in `docs/PROGRESS.md`.
 | Phase 20 — Power tools and advanced workflows | Development phase | Phase 19 |
 | V1 UI Redesign — refinement of the shipped interface | Milestone — not a numbered phase (added 2026-11-28, ADR-155) | Phase 20 |
 | Check #2 — Independent final audit and release readiness | Checkpoint — not a phase | V1 UI Redesign |
+
+Check #2 status (2026-11-28): audit concluded **NO-GO** (`docs/audits/CHECK_2_FABLE_5_2.md`); remediation on branch `check-2-remediation` (ledger `docs/audits/CHECK_2_REMEDIATION.md`), awaiting independent re-audit.
+
 | Phase 21 — Local AI intelligence | First AI development phase | Check #2 concluded |
 
 - Phases 9–20 are feature-development phases, not release checklists. None of them is a release; Phase 20 is **not** the

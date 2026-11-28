@@ -100,7 +100,9 @@ rename/plugin/pairing/transfer/conflict dialogs live, re-adding a folder through
 clean-VM install, two-PC LAN, removable media, the real Recycle Bin.
 
 ## 6. Test totals and pipeline
-See §8 (filled in after the final local Release pipeline).
+- `dotnet test --solution ArchiveX.sln`: 2392 total, 2343 passed, 0 failed, 49 skipped (baseline 2301).
+- Local release pipeline: **passed** at `2e0f857` (184 s): clean Release build with `-warnaserror`; tests total=2392, failed=0, succeeded=2343, skipped=49; unsigned MSIX `ArchiveX_0.1.0.0_x64_unsigned.msix`, 101,324,435 bytes, 643 files, package verification passed (incl. the new runtime check), SHA-256 `bac3fbba751e33c4d5069151c3bf7af2a56074a0e639e71d5fa1a0726e9e3f2e`. Not installed, not signed. An earlier run at `023a694` failed two tests (persisted-enum pin, two orphaned x:Uid) that the targeted runs had not covered; fixed in `e1f3327`.
+- Performance benchmarks were not re-run; the only added cost on a hot path is one small query per scan start (CHECK2-004).
 
 ## 7. Re-audit readiness
 **Partially ready.** All four High findings and the live-confirmed findings are fixed and locally verified; CHECK2-003 still

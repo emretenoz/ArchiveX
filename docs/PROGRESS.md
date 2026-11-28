@@ -2288,3 +2288,30 @@ before/after: `docs/images/v1-ui-redesign-before-after.png`.
   Turkish labels in the overview strip, column header and toolbar are the places to look).
 
 Nothing installed, signed or published; no GitHub release.
+
+## 2026-11-28 — Check #2 remediation — implemented, locally verified, awaiting independent re-audit (branch `check-2-remediation`, not pushed)
+
+Answer to the independent audit `docs/audits/CHECK_2_FABLE_5_2.md` (decision **NO-GO**, unchanged). Ledger:
+`docs/audits/CHECK_2_REMEDIATION.md`; decisions ADR-156 … ADR-159. Branch from `main` = `origin/main` = `d0f9c50`. Nothing was pushed,
+merged, installed, signed or published; no CI run was started.
+
+### Implemented (21 of 37 findings fixed in code; 16 open, none High)
+- High: CHECK2-032 (roll-back never deletes a copy whose original is gone, unreachable or changed), CHECK2-001 (ArchiveX Trash page,
+  restore, re-adding a removed folder brings its items back), CHECK2-002 (exporter type allow-list enforced in the service, MotW),
+  CHECK2-003 (self-contained MSIX; package check fails without the runtime).
+- Medium: 004, 005, 006, 008, 009, 010, 011, 013, 014, 016, 017, 033, 037. Low: 021, 022, 023, 027.
+- Open with reasons in the ledger: 007 (needs an export ledger, ADR-159 proposed), 012, 015, 018 (owner decision), 019, 020, 024,
+  025 (hardware / system settings), 026, 028, 029, 030, 031, 034, 035, 036.
+
+### Verification
+- `dotnet test --solution ArchiveX.sln` → **2392 total, 2343 passed, 0 failed, 49 skipped** (baseline 2301; +91 tests).
+- Local release pipeline: **passed** at `2e0f857` (184 s): clean Release build with `-warnaserror`; tests total=2392, failed=0, succeeded=2343, skipped=49; unsigned MSIX `ArchiveX_0.1.0.0_x64_unsigned.msix`, 101,324,435 bytes, 643 files, package verification passed (incl. the new runtime check), SHA-256 `bac3fbba751e33c4d5069151c3bf7af2a56074a0e639e71d5fa1a0726e9e3f2e`. Not installed, not signed. An earlier run at `023a694` failed two tests (persisted-enum pin, two orphaned x:Uid) that the targeted runs had not covered; fixed in `e1f3327`.
+- Real-app walk `scripts/walk/Invoke-Check2RemediationWalk.ps1` (UIA patterns and window captures only, no input): 24 PASS, 2 FAIL
+  — both FAILs are focus readings taken while another application was in the foreground (desktop in use); focus after deleting the
+  last tag is therefore unverified live. Axe.Windows: 0 errors in 10 scans.
+- Regression tests that fail against the original code were confirmed red→green for CHECK2-032, 009, 011.
+
+### Not verified
+Clean-VM install/upgrade/uninstall (CHECK2-003 evidence), Narrator speech, high contrast, 200 % text and display scaling, two-PC LAN,
+removable media, the real Recycle Bin, installed-MSIX plugin host and worker. Performance benchmarks were not re-run (one extra query
+per scan start for CHECK2-004; no change to catalog queries, thumbnails or the scan walk otherwise).
