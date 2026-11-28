@@ -305,4 +305,43 @@ public class WorkerContainmentTests
         Assert.Equal(1, pool.Statistics.TimedOut);
         Assert.Equal(0, pool.Statistics.Running);
     }
+    /// <summary>Check #2 (CHECK2-012): a worker that cannot be lowered is not started at the user's level; the request fails transiently.</summary>
+    [Fact]
+    public async Task A_worker_that_cannot_get_low_integrity_is_not_started()
+    {
+        using var pool = new MediaWorkerPool(HostOptions);
+        WorkerProcess.SimulateLowIntegrityFailure = true;
+        try
+        {
+            var error = await Assert.ThrowsAnyAsync<Exception>(() => pool.ExecuteRawAsync(Echo, [], Generous, Ct));
+            Assert.True(error is System.ComponentModel.Win32Exception || error.InnerException is System.ComponentModel.Win32Exception, error.ToString());
+            Assert.Equal(0, pool.Statistics.Started);
+            Assert.Null(pool.Statistics.Restrictions);
+        }
+        finally
+        {
+            WorkerProcess.SimulateLowIntegrityFailure = false;
+        }
+
+        Assert.True(WorkerOs.LowIntegrityRid == WorkerOs.IntegrityRid(await EchoAsync(pool))); // and it works again once possible
+    }
+
+    /// <summary>Check #2 (CHECK2-028): a pool disposed while a worker starts never leaves that worker running.</summary>
+    [Fact]
+    public async Task A_pool_disposed_during_a_start_leaves_no_worker_behind()
+    {
+        var pool = new MediaWorkerPool(HostOptions);
+        var request = pool.ExecuteRawAsync(Echo, [], Generous, Ct);
+        pool.Dispose();
+        try
+        {
+            await request;
+        }
+        catch (Exception ex) when (ex is ObjectDisposedException or PreviewException or IOException or System.ComponentModel.Win32Exception)
+        {
+        }
+
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => pool.ExecuteRawAsync(Echo, [], Generous, Ct));
+        Assert.Equal(0, pool.Statistics.Running);
+    }
 }

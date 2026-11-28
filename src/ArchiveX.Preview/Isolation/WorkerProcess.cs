@@ -40,6 +40,13 @@ internal sealed class WorkerJob : IDisposable
 
         var ui = NativeMethods.UiLimits;
         UiRestricted = NativeMethods.SetInformationJobObject(Handle, NativeMethods.JobObjectBasicUiRestrictions, ref ui, sizeof(uint));
+        if (!UiRestricted)
+        {
+            // Check #2 (CHECK2-028): hardening fails closed — a job without its UI limits is not used for untrusted decoders.
+            var error = NativeMethods.LastError("SetInformationJobObject(ui)");
+            Handle.Dispose();
+            throw error;
+        }
     }
 
     public SafeFileHandle Handle { get; }
@@ -124,6 +131,11 @@ internal sealed class WorkerProcess : IDisposable
 
             var childBlocked = NativeMethods.UpdateProcThreadAttribute(attributes, 0, NativeMethods.ProcThreadAttributeChildProcessPolicy, childPolicy, sizeof(int), 0, 0);
             var mitigated = NativeMethods.UpdateProcThreadAttribute(attributes, 0, NativeMethods.ProcThreadAttributeMitigationPolicy, mitigation, sizeof(ulong), 0, 0);
+            if (!childBlocked || !mitigated)
+            {
+                // Check #2 (CHECK2-028): the child-process block and the mitigation policy are not optional for an untrusted decoder.
+                throw NativeMethods.LastError(childBlocked ? "ProcThreadAttributeMitigationPolicy" : "ProcThreadAttributeChildProcessPolicy");
+            }
 
             var startup = new NativeMethods.StartupInfoEx
             {
@@ -146,9 +158,18 @@ internal sealed class WorkerProcess : IDisposable
             var directory = Path.GetDirectoryName(executable);
             NativeMethods.ProcessInformation info;
             var low = false;
-            if (lowIntegrity && (token = LowIntegrityToken()) is not null
-                && NativeMethods.CreateProcessAsUser(token, executable, commandText.ToCharArray(), 0, 0, true, flags, environment, directory, ref startup, out info))
+            if (lowIntegrity)
             {
+                // Check #2 (CHECK2-012): low integrity is the barrier between a decoder and the user's files. It used to fall back to the
+                // user's own level without a word; now a worker that cannot be lowered is not started (thumbnails and media facts then
+                // report "decoder unavailable", which is retried later and never cached as "not supported").
+                token = (SimulateLowIntegrityFailure ? null : LowIntegrityToken())
+                    ?? throw new System.ComponentModel.Win32Exception(Marshal.GetLastPInvokeError(), "The decoder worker could not be given low integrity; it was not started.");
+                if (!NativeMethods.CreateProcessAsUser(token, executable, commandText.ToCharArray(), 0, 0, true, flags, environment, directory, ref startup, out info))
+                {
+                    throw NativeMethods.LastError("CreateProcessAsUser(" + Path.GetFileName(executable) + ", low integrity)");
+                }
+
                 low = true;
             }
             else if (!NativeMethods.CreateProcess(executable, commandText.ToCharArray(), 0, 0, true, flags, environment, directory,
@@ -347,6 +368,15 @@ internal sealed class WorkerProcess : IDisposable
     }
 
     /// <summary>A primary copy of ArchiveX's own token with the Low mandatory label; null when Windows refuses.</summary>
+    private static readonly AsyncLocal<bool> SimulateLowIntegrityFailureFlow = new();
+
+    /// <summary>Test seam (CHECK2-012): in the calling async flow only, behave as if the low-integrity token could not be made.</summary>
+    internal static bool SimulateLowIntegrityFailure
+    {
+        get => SimulateLowIntegrityFailureFlow.Value;
+        set => SimulateLowIntegrityFailureFlow.Value = value;
+    }
+
     private static SafeAccessTokenHandle? LowIntegrityToken()
     {
         if (!NativeMethods.OpenProcessToken(NativeMethods.GetCurrentProcess(),

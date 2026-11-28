@@ -159,4 +159,19 @@ public sealed class Check2RegressionTests
         await Assert.ThrowsAsync<PluginPermissionException>(() => lab.Plugins.OpenSessionAsync(PluginLab.ClassifierId, PluginExtensionTypes.MetadataClassifier,
             [PluginPermissions.ReadItems, PluginPermissions.WriteLabels], ct));
     }
+    /// <summary>CHECK2-028: plugin ids name folders, so Windows device names are refused.</summary>
+    [Theory]
+    [InlineData("nul")]
+    [InlineData("con.tools")]
+    [InlineData("com1.plugin")]
+    [InlineData("lpt9")]
+    [InlineData("aux.x")]
+    public void A_reserved_device_name_is_not_a_plugin_id(string id)
+    {
+        var node = JsonNode.Parse(Exporter)!.AsObject();
+        node["id"] = id;
+        var result = PluginManifestParser.Parse(node.ToJsonString());
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Problems, p => p.Error == ManifestError.InvalidId);
+    }
 }

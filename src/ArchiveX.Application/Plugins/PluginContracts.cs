@@ -137,6 +137,12 @@ public interface IPluginSandbox
 
     /// <summary>Deletes the plugin's AppContainer profile and its grant on the shared runtime folder. Idempotent.</summary>
     Task ReleaseAsync(string pluginId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Check #2 (CHECK2-028): bytes the plugin's sandbox profile holds outside its data folder (the AppContainer's own folder under
+    /// %LOCALAPPDATA%\Packages, which the plugin can write). Counted against the same data limit. 0 when there is none.
+    /// </summary>
+    long ProfileBytes(string pluginId) => 0;
 }
 
 /// <summary>Everything needed to start one restricted host for one plugin.</summary>

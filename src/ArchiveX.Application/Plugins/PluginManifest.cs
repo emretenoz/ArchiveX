@@ -259,8 +259,10 @@ public static partial class PluginManifestParser
             var id = Text(fields, "id", 3, 64, problems);
             if (id is not null)
             {
-                if (!IdPattern().IsMatch(id))
+                if (!IdPattern().IsMatch(id) || Security.PathPolicy.IsReservedName(id))
                 {
+                    // Check #2 (CHECK2-028): the id names the plugin's folders, so "nul", "con.x", "com1.tools"… are refused like a bad
+                    // pattern (Windows maps such names to devices).
                     problems.Add(new(ManifestError.InvalidId, "id"));
                 }
                 else if (id.StartsWith("archivex", StringComparison.Ordinal))

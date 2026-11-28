@@ -271,6 +271,8 @@ public sealed class MediaWorkerPool : IDisposable
         WorkerJob job;
         lock (_gate)
         {
+            // Check #2 (CHECK2-028): never create a job (and a worker in it) after Dispose — nothing would close it.
+            ObjectDisposedException.ThrowIf(_disposed, this);
             job = _job ??= new WorkerJob(_options.ProcessMemoryLimit, _options.MaxWorkers + 1);
         }
 
@@ -282,6 +284,17 @@ public sealed class MediaWorkerPool : IDisposable
         }
 
         var worker = await WorkerProcess.StartAsync(path, job, _options.LowIntegrity, _options.StartTimeout).ConfigureAwait(false);
+        lock (_gate)
+        {
+            if (_disposed)
+            {
+                // Disposed while this worker started: end it now instead of leaving it to the job handle.
+                worker.Kill();
+                worker.Dispose();
+                throw new ObjectDisposedException(nameof(MediaWorkerPool));
+            }
+        }
+
         Interlocked.Increment(ref _started);
         Interlocked.Increment(ref _running);
         _restrictions = worker.Restrictions;
@@ -359,14 +372,22 @@ public sealed class MediaWorkerPool : IDisposable
             return;
         }
 
-        _disposed = true;
+        lock (_gate)
+        {
+            _disposed = true;
+        }
+
         _trim.Dispose();
         while (_idle.TryPop(out var worker))
         {
             worker.Dispose();
         }
 
-        _job?.Dispose(); // kill-on-close ends any worker still running
+        lock (_gate)
+        {
+            _job?.Dispose(); // kill-on-close ends any worker still running
+        }
+
         _slots.Dispose();
     }
 }

@@ -743,7 +743,7 @@ public sealed class PluginService : IDisposable
         {
             _hosts.Release();
             SetTransient(handle.PluginId, null);
-            if (DirectorySize(Layout.DataFolder(handle.PluginId)) > MaxDataBytes)
+            if (DirectorySize(Layout.DataFolder(handle.PluginId)) + _sandbox.ProfileBytes(handle.PluginId) > MaxDataBytes)
             {
                 await RecordFailureAsync(handle.PluginId, PluginFailureKind.DataLimitExceeded, "data-folder", CancellationToken.None, quarantineNow: true).ConfigureAwait(false);
             }
