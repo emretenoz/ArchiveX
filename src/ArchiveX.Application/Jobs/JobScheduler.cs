@@ -570,6 +570,18 @@ public sealed class JobScheduler : IJobScheduler, IAsyncDisposable, IDisposable
         {
             await EndStoppedAsync(job, reason, context.LastProgress).ConfigureAwait(false);
         }
+#pragma warning disable CA1031 // see below
+        catch (Exception ex) when (running.StopReasonValue is StopReason.Cancel or StopReason.Pause)
+#pragma warning restore CA1031
+        {
+            // Check #2 (CHECK2-036, AUD-022): the user asked to cancel or pause and the handler failed while stopping (for example an
+            // I/O error from the operation it was interrupting). The user's decision wins: the job ends Cancelled/Paused — never retried
+            // behind the user's back — and the error is kept in the job's history.
+            var failure = RetryPolicy.Classify(ex);
+            _logger.LogWarning(ex, "Job {Job} ({Kind}) failed while stopping on the user's request ({Code})", job.Id, job.Kind, failure.Code);
+            await _store.RecordErrorAsync(job.Id, job.Attempt, JobErrorSeverity.Transient, failure.Code, failure.Message, null, CancellationToken.None).ConfigureAwait(false);
+            await EndStoppedAsync(job, running.StopReasonValue!.Value, context.LastProgress).ConfigureAwait(false);
+        }
 #pragma warning disable CA1031 // A handler failure of any kind must end in a recorded Failed/retry state, never crash the worker.
         catch (Exception ex)
 #pragma warning restore CA1031
