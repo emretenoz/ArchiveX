@@ -7,7 +7,7 @@
     xmlns:vm="using:ArchiveX.App.ViewModels">
   <ScrollViewer>
     <StackPanel Padding="{StaticResource PagePadding}" MaxWidth="{StaticResource PageMaxWidth}" Spacing="4">
-      <TextBlock x:Uid="Settings_Title" Style="{StaticResource TitleTextBlockStyle}" Margin="0,0,0,8" />
+      <TextBlock x:Uid="Settings_Title" Style="{StaticResource PageTitleStyle}" Margin="0,0,0,8" />
 
       <InfoBar x:Uid="Settings_SaveErrorInfo" Severity="Error" IsClosable="False"
                IsOpen="{x:Bind ViewModel.HasSaveError, Mode=OneWay}" />
@@ -186,7 +186,7 @@
             <Image Source="ms-appx:///Assets/Square44x44Logo.targetsize-48.png" Width="40" Height="40"
                    AutomationProperties.AccessibilityView="Raw" />
             <StackPanel VerticalAlignment="Center">
-              <TextBlock Text="ArchiveX" Style="{StaticResource SubtitleTextBlockStyle}" />
+              <TextBlock Text="ArchiveX" Style="{StaticResource PanelTitleStyle}" />
               <TextBlock Text="{x:Bind ViewModel.AboutVersion}" IsTextSelectionEnabled="True" Style="{StaticResource CardLabelStyle}" />
             </StackPanel>
           </StackPanel>

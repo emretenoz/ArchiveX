@@ -40,7 +40,7 @@
         </VisualState>
       </VisualStateGroup>
     </VisualStateManager.VisualStateGroups>
-  <Grid x:Name="LibraryContent" Padding="{StaticResource PagePadding}" RowSpacing="12">
+  <Grid x:Name="LibraryContent" Padding="{StaticResource PagePadding}">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
@@ -54,15 +54,15 @@
       </TransitionCollection>
     </Grid.ChildrenTransitions>
 
-    <StackPanel Spacing="2">
-      <TextBlock Text="{x:Bind ViewModel.Title, Mode=OneWay}" Style="{StaticResource TitleTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+    <StackPanel Spacing="2" Margin="0,0,0,16">
+      <TextBlock Text="{x:Bind ViewModel.Title, Mode=OneWay}" Style="{StaticResource PageTitleStyle}" />
       <TextBlock Style="{StaticResource MutedBodyStyle}">
         <Run Text="{x:Bind ViewModel.CountText, Mode=OneWay}" /><Run Text="{x:Bind ViewModel.Subtitle, Mode=OneWay, Converter={StaticResource SeparatorPrefix}}" />
       </TextBlock>
     </StackPanel>
 
     <!-- Search is always visible; filters open on demand. -->
-    <Grid Grid.Row="1" ColumnSpacing="8">
+    <Grid Grid.Row="1" ColumnSpacing="8" Margin="0,0,0,12">
       <Grid.ColumnDefinitions>
         <ColumnDefinition x:Name="SearchColumn" Width="3*" MinWidth="280" MaxWidth="560" />
         <ColumnDefinition Width="Auto" />
@@ -87,16 +87,16 @@
         <ComboBoxItem x:Uid="Library_SortAdded" />
         <ComboBoxItem x:Uid="Library_SortSize" />
       </ComboBox>
-      <ToggleButton Grid.Column="3" x:Uid="Library_SortDirection" IsChecked="{x:Bind ViewModel.Descending, Mode=TwoWay}"
+      <ToggleButton Grid.Column="3" x:Uid="Library_SortDirection" Style="{StaticResource ToolbarIconToggleStyle}" IsChecked="{x:Bind ViewModel.Descending, Mode=TwoWay}"
                     IsEnabled="{x:Bind ViewModel.CanChangeDirection, Mode=OneWay}">
         <FontIcon Glyph="&#xE8CB;" FontSize="14" />
       </ToggleButton>
       <!-- Phase 11: list or grid (remembered in the settings). -->
-      <ToggleButton Grid.Column="4" x:Uid="Library_GridToggle" HorizontalAlignment="Right"
+      <ToggleButton Grid.Column="4" x:Uid="Library_GridToggle" HorizontalAlignment="Right" Style="{StaticResource ToolbarIconToggleStyle}"
                     IsChecked="{x:Bind ViewModel.IsGridView, Mode=TwoWay}">
         <FontIcon Glyph="&#xF0E2;" FontSize="14" />
       </ToggleButton>
-      <Button Grid.Column="5" x:Uid="Library_RefreshButton" Click="OnRefreshClick">
+      <Button Grid.Column="5" x:Uid="Library_RefreshButton" Style="{StaticResource ToolbarIconButtonStyle}" Click="OnRefreshClick">
         <FontIcon Glyph="&#xE72C;" FontSize="14" />
       </Button>
       <Button Grid.Column="6" x:Uid="Library_ImportButton" Style="{StaticResource AccentButtonStyle}" Click="OnImportClick"
@@ -109,7 +109,7 @@
     </Grid>
 
     <!-- Advanced filters -->
-    <Border x:Name="FilterPanel" Grid.Row="2" Style="{StaticResource CardStyle}"
+    <Border x:Name="FilterPanel" Grid.Row="2" Style="{StaticResource CardStyle}" Margin="0,0,0,12"
             Visibility="{x:Bind ViewModel.IsFilterPanelOpen, Mode=OneWay}">
       <Grid RowSpacing="12" ColumnSpacing="16">
         <Grid.ColumnDefinitions>
@@ -182,28 +182,28 @@
       </Grid>
     </Border>
 
-    <StackPanel Grid.Row="3" Spacing="8">
-      <InfoBar x:Uid="Library_ImportingInfo" IsClosable="False" Severity="Informational"
-               IsOpen="{x:Bind ViewModel.IsImporting, Mode=OneWay}">
+    <StackPanel Grid.Row="3">
+      <InfoBar x:Uid="Library_ImportingInfo" IsClosable="False" Severity="Informational" Margin="0,0,0,12"
+               IsOpen="{x:Bind ViewModel.IsImporting, Mode=OneWay}" Visibility="{x:Bind ViewModel.IsImporting, Mode=OneWay}">
         <StackPanel Spacing="8" Margin="0,0,0,12">
           <TextBlock Text="{x:Bind ViewModel.ImportStatus, Mode=OneWay}" TextWrapping="Wrap" />
           <ProgressBar Value="{x:Bind ViewModel.ImportProgress, Mode=OneWay}" Maximum="100" />
           <Button x:Uid="Library_CancelImport" Click="OnCancelImportClick" />
         </StackPanel>
       </InfoBar>
-      <InfoBar IsClosable="True" Severity="{x:Bind services:Ui.Severity(ViewModel.MessageSeverity), Mode=OneWay}"
-               IsOpen="{x:Bind ViewModel.HasMessage, Mode=TwoWay}"
+      <InfoBar IsClosable="True" Severity="{x:Bind services:Ui.Severity(ViewModel.MessageSeverity), Mode=OneWay}" Margin="0,0,0,12"
+               IsOpen="{x:Bind ViewModel.HasMessage, Mode=TwoWay}" Visibility="{x:Bind ViewModel.HasMessage, Mode=OneWay}"
                Message="{x:Bind ViewModel.Message, Mode=OneWay}" />
     </StackPanel>
 
-    <Grid Grid.Row="4" x:Name="BodyGrid" ColumnSpacing="16">
+    <Grid Grid.Row="4" x:Name="BodyGrid" ColumnSpacing="12">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />
         <ColumnDefinition x:Name="DetailsColumn" Width="360" />
       </Grid.ColumnDefinitions>
 
       <!-- Virtualized, incrementally loaded list or grid (one shared item source and selection). -->
-      <Grid RowSpacing="4">
+      <Grid>
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
@@ -211,7 +211,7 @@
         </Grid.RowDefinitions>
 
         <!-- Selection bar: count, select all loaded, clear (Phase 11). -->
-        <Grid Padding="12,4" ColumnSpacing="8" CornerRadius="{StaticResource ControlCornerRadius}"
+        <Grid Padding="12,2" Margin="0,0,0,4" ColumnSpacing="8" CornerRadius="{StaticResource ControlCornerRadius}"
               Background="{ThemeResource SubtleFillColorSecondaryBrush}"
               Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
           <Grid.ColumnDefinitions>
@@ -225,15 +225,16 @@
           <HyperlinkButton Grid.Column="2" x:Uid="Library_ClearSelection" Click="OnClearSelectionClick" />
         </Grid>
 
-        <Grid Grid.Row="1" Padding="12,0,12,0" ColumnSpacing="12" Visibility="{x:Bind ViewModel.IsGridView, Mode=OneWay, Converter={StaticResource InverseVisibility}}">
+        <Grid Grid.Row="1" Padding="16,6,16,6" ColumnSpacing="12" BorderThickness="0,0,0,1" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+              Visibility="{x:Bind ViewModel.IsGridView, Mode=OneWay, Converter={StaticResource InverseVisibility}}">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="90" />
             <ColumnDefinition Width="130" />
           </Grid.ColumnDefinitions>
-          <TextBlock x:Uid="Library_ColumnName" Style="{StaticResource CardLabelStyle}" />
-          <TextBlock Grid.Column="1" x:Uid="Library_ColumnSize" Style="{StaticResource CardLabelStyle}" TextAlignment="Right" />
-          <TextBlock Grid.Column="2" x:Uid="Library_ColumnAdded" Style="{StaticResource CardLabelStyle}" />
+          <TextBlock x:Uid="Library_ColumnName" Style="{StaticResource ColumnHeaderStyle}" Margin="48,0,0,0" />
+          <TextBlock Grid.Column="1" x:Uid="Library_ColumnSize" Style="{StaticResource ColumnHeaderStyle}" TextAlignment="Right" />
+          <TextBlock Grid.Column="2" x:Uid="Library_ColumnAdded" Style="{StaticResource ColumnHeaderStyle}" />
         </Grid>
         <ListView Grid.Row="2" x:Name="ItemsList" x:Uid="Library_ItemsList" ItemsSource="{x:Bind ViewModel.Items, Mode=OneWay}"
                   SelectionMode="Extended" SelectionChanged="OnSelectionChanged"
@@ -256,7 +257,7 @@
           </ListView.ItemContainerStyle>
           <ListView.ItemTemplate>
             <DataTemplate x:DataType="vm:ItemRow">
-              <Grid ColumnSpacing="12" Padding="0,6" AutomationProperties.Name="{x:Bind AccessibleName, Mode=OneWay}">
+              <Grid ColumnSpacing="12" Padding="0,4" AutomationProperties.Name="{x:Bind AccessibleName, Mode=OneWay}">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="*" />
@@ -264,20 +265,20 @@
                   <ColumnDefinition Width="90" />
                   <ColumnDefinition Width="130" />
                 </Grid.ColumnDefinitions>
-                <Grid Width="44" Height="44" CornerRadius="6" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
-                  <FontIcon Glyph="{x:Bind KindGlyph}" FontSize="20" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                <Grid Width="{StaticResource RowThumbnailSize}" Height="{StaticResource RowThumbnailSize}" CornerRadius="{StaticResource SmallCornerRadius}" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                  <FontIcon Glyph="{x:Bind KindGlyph}" FontSize="18" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             Visibility="{x:Bind ShowKindGlyph, Mode=OneWay}" />
                   <Image Source="{x:Bind Thumbnail, Mode=OneWay, Converter={StaticResource ImageSource}}" Stretch="UniformToFill" />
-                  <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="2" Padding="2" CornerRadius="3"
+                  <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="1" Padding="2" CornerRadius="{StaticResource SmallCornerRadius}"
                           Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
                           Visibility="{x:Bind ThumbnailIsStale, Mode=OneWay}" x:Uid="Library_ThumbnailStale">
                     <FontIcon Glyph="&#xE823;" FontSize="10" Foreground="{ThemeResource SystemFillColorCautionBrush}" />
                   </Border>
                 </Grid>
-                <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                <StackPanel Grid.Column="1" Spacing="0" VerticalAlignment="Center">
                   <TextBlock Text="{x:Bind Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Name, Mode=OneWay}" />
-                  <StackPanel Orientation="Horizontal" Spacing="6">
-                    <FontIcon Glyph="{x:Bind StorageGlyph}" FontSize="12" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                  <StackPanel Orientation="Horizontal" Spacing="5">
+                    <FontIcon Glyph="{x:Bind StorageGlyph}" Style="{StaticResource MetaGlyphStyle}" />
                     <TextBlock Style="{StaticResource CardLabelStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap">
                       <Run Text="{x:Bind StorageText}" /><Run Text=" · " /><Run Text="{x:Bind AvailabilityText}" /><Run Text="{x:Bind BadgeSuffix}" />
                     </TextBlock>
@@ -286,8 +287,8 @@
                 <FontIcon Grid.Column="2" Glyph="&#xE735;" FontSize="14" VerticalAlignment="Center"
                           Foreground="{ThemeResource SystemFillColorCautionBrush}"
                           Visibility="{x:Bind IsFavorite, Mode=OneWay}" />
-                <TextBlock Grid.Column="3" Text="{x:Bind SizeText}" TextAlignment="Right" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="4" Text="{x:Bind AddedText}" Style="{StaticResource CardLabelStyle}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="3" Text="{x:Bind SizeText}" TextAlignment="Right" VerticalAlignment="Center" FontSize="13" />
+                <TextBlock Grid.Column="4" Text="{x:Bind AddedText}" Style="{StaticResource CardLabelStyle}" TextWrapping="NoWrap" VerticalAlignment="Center" />
               </Grid>
             </DataTemplate>
           </ListView.ItemTemplate>
@@ -315,14 +316,13 @@
                   <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <Grid CornerRadius="{StaticResource OverlayCornerRadius}" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
-                  <FontIcon Glyph="{x:Bind KindGlyph}" FontSize="40" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                  <FontIcon Glyph="{x:Bind KindGlyph}" FontSize="36" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             Visibility="{x:Bind ShowKindGlyph, Mode=OneWay}" />
                   <Image Source="{x:Bind Thumbnail, Mode=OneWay, Converter={StaticResource ImageSource}}" Stretch="UniformToFill" />
                   <FontIcon Glyph="&#xE735;" FontSize="14" Margin="6" HorizontalAlignment="Right" VerticalAlignment="Top"
                             Foreground="{ThemeResource SystemFillColorCautionBrush}" Visibility="{x:Bind IsFavorite, Mode=OneWay}" />
-                  <FontIcon Glyph="{x:Bind StorageGlyph}" FontSize="12" Margin="6" HorizontalAlignment="Left" VerticalAlignment="Bottom"
-                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                  <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="6" Padding="5,1" CornerRadius="4"
+                  <FontIcon Glyph="{x:Bind StorageGlyph}" Style="{StaticResource MetaGlyphStyle}" Margin="6" HorizontalAlignment="Left" VerticalAlignment="Bottom" />
+                  <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="6" Padding="5,1" CornerRadius="{StaticResource SmallCornerRadius}"
                           Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" Opacity="0.9"
                           Visibility="{x:Bind HasBadge}" AutomationProperties.AutomationId="ItemBadge">
                     <TextBlock Text="{x:Bind BadgeText}" FontSize="11" Style="{StaticResource CaptionTextBlockStyle}" />
@@ -341,8 +341,8 @@
                      Visibility="{x:Bind ViewModel.IsLoadingList, Mode=OneWay}" />
         <StackPanel Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" MaxWidth="420"
                     Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}">
-          <FontIcon Glyph="&#xE8B7;" FontSize="36" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-          <TextBlock Text="{x:Bind ViewModel.EmptyTitle, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" TextAlignment="Center" TextWrapping="Wrap" />
+          <FontIcon Glyph="&#xE8B7;" Style="{StaticResource EmptyStateGlyphStyle}" />
+          <TextBlock Text="{x:Bind ViewModel.EmptyTitle, Mode=OneWay}" Style="{StaticResource EmptyStateTitleStyle}" />
           <TextBlock Text="{x:Bind ViewModel.EmptyText, Mode=OneWay}" Style="{StaticResource MutedBodyStyle}" TextAlignment="Center" />
           <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,8,0,0">
             <Button x:Uid="Library_EmptyClear" Click="OnEmptyClearClick" Visibility="{x:Bind ViewModel.CanClearSearch, Mode=OneWay}" />
@@ -375,7 +375,7 @@
                           AllowDrop="True" Tag="{x:Bind Id}" DragOver="OnCollectionTargetDragOver" DragLeave="OnCollectionTargetDragLeave"
                           Drop="OnCollectionTargetDrop" AutomationProperties.Name="{x:Bind Label}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                      <FontIcon Glyph="&#xE8F1;" FontSize="14" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                      <FontIcon Glyph="&#xE8F1;" Style="{StaticResource MetaGlyphStyle}" FontSize="14" />
                       <TextBlock Text="{x:Bind Label}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Label}" />
                     </StackPanel>
                   </Border>
@@ -388,14 +388,14 @@
 
       <!-- Details -->
       <ScrollViewer Grid.Column="1" x:Name="DetailsPane" VerticalScrollBarVisibility="Auto">
-        <Border Style="{StaticResource CardStyle}" VerticalAlignment="Top">
+        <Border Style="{StaticResource SidePanelStyle}">
           <Grid>
             <TextBlock x:Uid="Library_NoSelection" Style="{StaticResource MutedBodyStyle}"
                        Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay, Converter={StaticResource InverseVisibility}}" />
 
             <!-- Several items: bulk actions -->
             <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.HasMultiSelection, Mode=OneWay}">
-              <TextBlock Text="{x:Bind ViewModel.SelectionText, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" />
+              <TextBlock Text="{x:Bind ViewModel.SelectionText, Mode=OneWay}" Style="{StaticResource PanelTitleStyle}" />
               <TextBlock x:Uid="Library_BulkHint" Style="{StaticResource MutedBodyStyle}" />
               <Button x:Uid="Library_BulkFavorite" HorizontalAlignment="Stretch" Click="OnBulkFavoriteClick" />
               <Button x:Uid="Library_BulkCopyTo" HorizontalAlignment="Stretch" Click="OnCopyToClick" />
@@ -426,7 +426,7 @@
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="{x:Bind ViewModel.SelectedName, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                <TextBlock Text="{x:Bind ViewModel.SelectedName, Mode=OneWay}" Style="{StaticResource PanelTitleStyle}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
                 <ToggleButton Grid.Column="1" x:Uid="Library_FavoriteToggle" VerticalAlignment="Top"
                               IsChecked="{x:Bind ViewModel.SelectedIsFavorite, Mode=OneWay}" Click="OnFavoriteClick">
                   <FontIcon Glyph="&#xE734;" FontSize="14" />
@@ -435,10 +435,10 @@
               <TextBlock Text="{x:Bind ViewModel.SelectedSummary, Mode=OneWay}" Style="{StaticResource MutedBodyStyle}" />
 
               <!-- Thumbnail: double-click (or Enter, or the Preview button) opens the full preview -->
-              <Button x:Uid="Library_ThumbnailButton" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                      Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderThickness="0" CornerRadius="8" Click="OnPreviewClick">
-                <Grid Height="220">
-                  <FontIcon Glyph="{x:Bind ViewModel.Details.KindGlyph, Mode=OneWay}" FontSize="56" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+              <Button x:Uid="Library_ThumbnailButton" Padding="0" Margin="0,4,0,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                      Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderThickness="0" CornerRadius="{StaticResource SurfaceCornerRadius}" Click="OnPreviewClick">
+                <Grid Height="200">
+                  <FontIcon Glyph="{x:Bind ViewModel.Details.KindGlyph, Mode=OneWay}" FontSize="48" Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                             Visibility="{x:Bind ViewModel.Details.ShowGlyph, Mode=OneWay}" />
                   <Image Source="{x:Bind ViewModel.Details.Image, Mode=OneWay, Converter={StaticResource ImageSource}}" Stretch="Uniform" />
                   <ProgressRing IsActive="{x:Bind ViewModel.Details.IsLoading, Mode=OneWay}" Width="24" Height="24"
@@ -483,7 +483,7 @@
                   <DataTemplate x:DataType="vm:FactRow">
                     <Grid ColumnSpacing="8" Margin="0,0,0,6">
                       <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="110" />
+                        <ColumnDefinition Width="104" />
                         <ColumnDefinition Width="*" />
                       </Grid.ColumnDefinitions>
                       <TextBlock Text="{x:Bind Label}" Style="{StaticResource CardLabelStyle}" />
@@ -494,7 +494,7 @@
               </ItemsControl>
               <Grid ColumnSpacing="8">
                 <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="110" />
+                  <ColumnDefinition Width="104" />
                   <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <TextBlock x:Uid="Library_PreviewCapability" Style="{StaticResource CardLabelStyle}" />
@@ -506,11 +506,11 @@
                          Visibility="{x:Bind ViewModel.SelectedHasTags, Mode=OneWay, Converter={StaticResource InverseVisibility}}" />
               <ItemsRepeater ItemsSource="{x:Bind ViewModel.SelectedTags}">
                 <ItemsRepeater.Layout>
-                  <LinedFlowLayout MinItemSpacing="6" LineSpacing="6" LineHeight="32" />
+                  <LinedFlowLayout MinItemSpacing="6" LineSpacing="6" LineHeight="28" />
                 </ItemsRepeater.Layout>
                 <ItemsRepeater.ItemTemplate>
                   <DataTemplate x:DataType="vm:TagChip">
-                    <Border Padding="10,0,2,0" Height="32" CornerRadius="16" BorderThickness="1"
+                    <Border Padding="10,0,2,0" Height="28" CornerRadius="14" BorderThickness="1"
                             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                             Background="{ThemeResource SubtleFillColorSecondaryBrush}">
                       <StackPanel Orientation="Horizontal" Spacing="6">
@@ -543,7 +543,7 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                       </Grid.ColumnDefinitions>
-                      <FontIcon Glyph="&#xE8F1;" FontSize="14" VerticalAlignment="Center" />
+                      <FontIcon Glyph="&#xE8F1;" Style="{StaticResource MetaGlyphStyle}" FontSize="14" VerticalAlignment="Center" />
                       <TextBlock Grid.Column="1" Text="{x:Bind Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                       <Button Grid.Column="2" Tag="{x:Bind Id}" Click="OnRemoveCollectionClick" Padding="6" Background="Transparent" BorderThickness="0"
                               ToolTipService.ToolTip="{x:Bind RemoveLabel}" AutomationProperties.Name="{x:Bind RemoveLabel}">
@@ -624,7 +624,7 @@
     <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="24" MaxWidth="480" Style="{StaticResource CardStyle}">
       <StackPanel Spacing="8">
         <FontIcon Glyph="&#xE896;" FontSize="32" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-        <TextBlock x:Uid="Drop_HintTitle" Style="{StaticResource SubtitleTextBlockStyle}" TextAlignment="Center" />
+        <TextBlock x:Uid="Drop_HintTitle" Style="{StaticResource PanelTitleStyle}" TextAlignment="Center" />
         <TextBlock x:Uid="Drop_HintText" Style="{StaticResource MutedBodyStyle}" TextAlignment="Center" />
       </StackPanel>
     </Border>

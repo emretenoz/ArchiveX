@@ -19,7 +19,7 @@
     </Grid.RowDefinitions>
 
     <StackPanel Spacing="2">
-      <TextBlock x:Uid="Automation_Title" Style="{StaticResource TitleTextBlockStyle}" />
+      <TextBlock x:Uid="Automation_Title" Style="{StaticResource PageTitleStyle}" />
       <TextBlock x:Uid="Automation_Subtitle" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" />
     </StackPanel>
 

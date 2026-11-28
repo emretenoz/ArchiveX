@@ -14,8 +14,8 @@
   </Page.Resources>
   <ScrollViewer>
     <StackPanel Padding="{StaticResource PagePadding}" MaxWidth="{StaticResource PageMaxWidth}" Spacing="4">
-      <TextBlock x:Uid="Dashboard_Title" Style="{StaticResource TitleTextBlockStyle}" />
-      <TextBlock x:Uid="Dashboard_Subtitle" Style="{StaticResource MutedBodyStyle}" Margin="0,0,0,12" />
+      <TextBlock x:Uid="Dashboard_Title" Style="{StaticResource PageTitleStyle}" />
+      <TextBlock x:Uid="Dashboard_Subtitle" Style="{StaticResource MutedBodyStyle}" Margin="{StaticResource PageHeaderMargin}" />
 
       <InfoBar x:Uid="Dashboard_ReadyInfo" IsClosable="False" Severity="Informational"
                IsOpen="{x:Bind ViewModel.IsLibraryReady, Mode=OneWay}" />
@@ -30,7 +30,7 @@
       <!-- Phase 11: first-run guidance (shown while the library is empty or has no folder; can be hidden). -->
       <Border Style="{StaticResource CardStyle}" Margin="0,12,0,0" Padding="20" Visibility="{x:Bind ViewModel.ShowGettingStarted, Mode=OneWay}">
         <StackPanel Spacing="12">
-          <TextBlock x:Uid="Start_Title" Style="{StaticResource SubtitleTextBlockStyle}" />
+          <TextBlock x:Uid="Start_Title" Style="{StaticResource PanelTitleStyle}" />
           <TextBlock x:Uid="Start_Intro" Style="{StaticResource MutedBodyStyle}" />
           <Grid ColumnSpacing="16" RowSpacing="12">
             <Grid.ColumnDefinitions>
@@ -39,7 +39,7 @@
             </Grid.ColumnDefinitions>
             <StackPanel Spacing="4">
               <StackPanel Orientation="Horizontal" Spacing="8">
-                <FontIcon Glyph="&#xE7B8;" FontSize="16" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                <FontIcon Glyph="&#xE7B8;" FontSize="16" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 <TextBlock x:Uid="Start_ManagedTitle" Style="{StaticResource BodyStrongTextBlockStyle}" />
               </StackPanel>
               <TextBlock x:Uid="Start_ManagedText" TextWrapping="Wrap" />
@@ -47,7 +47,7 @@
             </StackPanel>
             <StackPanel Grid.Column="1" Spacing="4">
               <StackPanel Orientation="Horizontal" Spacing="8">
-                <FontIcon Glyph="&#xE8B7;" FontSize="16" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                <FontIcon Glyph="&#xE8B7;" FontSize="16" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 <TextBlock x:Uid="Start_ReferencedTitle" Style="{StaticResource BodyStrongTextBlockStyle}" />
               </StackPanel>
               <TextBlock x:Uid="Start_ReferencedText" TextWrapping="Wrap" />
@@ -62,43 +62,44 @@
         </StackPanel>
       </Border>
 
-      <!-- Statistic tiles: real catalog numbers, or an em dash when unavailable. -->
-      <Grid ColumnSpacing="12" RowSpacing="12" Margin="0,12,0,0">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
-        <Border Grid.Column="0" Style="{StaticResource CardStyle}">
-          <StackPanel Spacing="6">
+      <!-- V1: one overview strip instead of four separate cards (same numbers; real catalog values, or an em dash when unavailable).
+           One surface with hairline dividers reads as a single summary and frees vertical space. -->
+      <Border Style="{StaticResource CardStyle}" Padding="0" Margin="0,12,0,0">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <StackPanel Grid.Column="0" Spacing="2" Padding="16,12">
             <TextBlock x:Uid="Dashboard_StatItems" Style="{StaticResource CardLabelStyle}" />
-            <TextBlock Text="{x:Bind ViewModel.ItemCount, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <TextBlock Text="{x:Bind ViewModel.ItemCount, Mode=OneWay}" Style="{StaticResource StatValueStyle}" />
             <TextBlock x:Uid="Dashboard_StatItemsHint" Style="{StaticResource CardLabelStyle}" />
           </StackPanel>
-        </Border>
-        <Border Grid.Column="1" Style="{StaticResource CardStyle}">
-          <StackPanel Spacing="6">
+          <Rectangle Grid.Column="1" Style="{StaticResource VerticalDividerStyle}" Margin="0,12" />
+          <StackPanel Grid.Column="2" Spacing="2" Padding="16,12">
             <TextBlock x:Uid="Dashboard_StatManaged" Style="{StaticResource CardLabelStyle}" />
-            <TextBlock Text="{x:Bind ViewModel.ManagedStorage, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <TextBlock Text="{x:Bind ViewModel.ManagedStorage, Mode=OneWay}" Style="{StaticResource StatValueStyle}" />
             <TextBlock x:Uid="Dashboard_StatManagedHint" Style="{StaticResource CardLabelStyle}" />
           </StackPanel>
-        </Border>
-        <Border Grid.Column="2" Style="{StaticResource CardStyle}">
-          <StackPanel Spacing="6">
+          <Rectangle Grid.Column="3" Style="{StaticResource VerticalDividerStyle}" Margin="0,12" />
+          <StackPanel Grid.Column="4" Spacing="2" Padding="16,12">
             <TextBlock x:Uid="Dashboard_StatReferenced" Style="{StaticResource CardLabelStyle}" />
-            <TextBlock Text="{x:Bind ViewModel.ReferencedSize, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <TextBlock Text="{x:Bind ViewModel.ReferencedSize, Mode=OneWay}" Style="{StaticResource StatValueStyle}" />
             <TextBlock x:Uid="Dashboard_StatReferencedHint" Style="{StaticResource CardLabelStyle}" />
           </StackPanel>
-        </Border>
-        <Border Grid.Column="3" Style="{StaticResource CardStyle}">
-          <StackPanel Spacing="6">
+          <Rectangle Grid.Column="5" Style="{StaticResource VerticalDividerStyle}" Margin="0,12" />
+          <StackPanel Grid.Column="6" Spacing="2" Padding="16,12">
             <TextBlock x:Uid="Dashboard_StatCollections" Style="{StaticResource CardLabelStyle}" />
-            <TextBlock Text="{x:Bind ViewModel.CollectionCount, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <TextBlock Text="{x:Bind ViewModel.CollectionCount, Mode=OneWay}" Style="{StaticResource StatValueStyle}" />
             <TextBlock x:Uid="Dashboard_StatCollectionsHint" Style="{StaticResource CardLabelStyle}" />
           </StackPanel>
-        </Border>
-      </Grid>
+        </Grid>
+      </Border>
 
       <Grid ColumnSpacing="12" Margin="0,4,0,0">
         <Grid.ColumnDefinitions>
@@ -160,8 +161,8 @@
         </StackPanel>
       </Grid>
 
-      <TextBlock x:Uid="Dashboard_EnvHeader" Style="{StaticResource SectionHeaderStyle}" />
-      <Border Style="{StaticResource CardStyle}">
+      <!-- V1: support information (paths, version, schema) stays one click away instead of filling the first screen. -->
+      <Expander x:Uid="Dashboard_EnvExpander" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,24,0,0">
         <Grid ColumnSpacing="24" RowSpacing="8">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
@@ -185,7 +186,7 @@
           <TextBlock Grid.Row="4" x:Uid="Dashboard_SchemaLabel" Style="{StaticResource CardLabelStyle}" VerticalAlignment="Center" />
           <TextBlock Grid.Row="4" Grid.Column="1" Text="{x:Bind ViewModel.SchemaVersion, Mode=OneWay}" IsTextSelectionEnabled="True" />
         </Grid>
-      </Border>
+      </Expander>
     </StackPanel>
   </ScrollViewer>
 </Page>

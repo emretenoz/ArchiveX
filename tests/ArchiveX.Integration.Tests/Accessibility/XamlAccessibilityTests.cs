@@ -180,7 +180,7 @@ public class XamlAccessibilityTests
     public void Plain_items_controls_are_not_tab_stops()
     {
         // Phase 18 keyboard walk: every ItemsControl was an invisible tab stop without a UI Automation element.
-        var theme = XDocument.Load(Path.Combine(AppRoot, "Styles", "Theme.xaml"));
+        var theme = XDocument.Load(Path.Combine(AppRoot, "Styles", "Components.xaml")); // V1 UI Redesign: shared styles moved from Theme.xaml
         var style = theme.Root!.Elements().SingleOrDefault(e => e.Name.LocalName == "Style" && (string?)e.Attribute("TargetType") == "ItemsControl"
             && e.Attribute(X + "Key") is null);
 

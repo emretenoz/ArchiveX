@@ -204,7 +204,7 @@
             <RowDefinition Height="Auto" />
           </Grid.RowDefinitions>
           <Image Source="{x:Bind ViewModel.Poster, Mode=OneWay, Converter={StaticResource ImageSource}}" Stretch="Uniform" MaxWidth="720" x:Uid="Preview_PosterView" />
-          <FontIcon Glyph="&#xE8D6;" FontSize="72" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+          <FontIcon Glyph="&#xE8D6;" FontSize="72" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Visibility="{x:Bind ViewModel.Poster, Mode=OneWay, Converter={StaticResource NullToVisible}}" />
           <MediaPlayerElement x:Name="Player" AreTransportControlsEnabled="True" AutoPlay="True" Visibility="Collapsed" />
           <StackPanel Grid.Row="1" HorizontalAlignment="Center" Spacing="8">
@@ -217,8 +217,8 @@
         <!-- Unsupported, unavailable, failed, password, online-only -->
         <ScrollViewer Visibility="{x:Bind ViewModel.IsMessage, Mode=OneWay}">
           <StackPanel MaxWidth="520" Margin="24,48" Spacing="12" HorizontalAlignment="Center">
-            <FontIcon Glyph="{x:Bind ViewModel.MessageGlyph, Mode=OneWay}" FontSize="48" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-            <TextBlock Text="{x:Bind ViewModel.MessageTitle, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" TextAlignment="Center" TextWrapping="Wrap" />
+            <FontIcon Glyph="{x:Bind ViewModel.MessageGlyph, Mode=OneWay}" FontSize="48" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            <TextBlock Text="{x:Bind ViewModel.MessageTitle, Mode=OneWay}" Style="{StaticResource PanelTitleStyle}" TextAlignment="Center" TextWrapping="Wrap" />
             <TextBlock Text="{x:Bind ViewModel.MessageText, Mode=OneWay}" Style="{StaticResource MutedBodyStyle}" TextAlignment="Center" />
             <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.NeedsPassword, Mode=OneWay}">
               <PasswordBox x:Name="PasswordInput" x:Uid="Preview_PasswordBox" KeyDown="OnPasswordKeyDown" />

@@ -20,7 +20,7 @@
     </Grid.RowDefinitions>
 
     <StackPanel Spacing="2">
-      <TextBlock x:Uid="Tags_Title" Style="{StaticResource TitleTextBlockStyle}" />
+      <TextBlock x:Uid="Tags_Title" Style="{StaticResource PageTitleStyle}" />
       <TextBlock Style="{StaticResource MutedBodyStyle}">
         <Run Text="{x:Bind ViewModel.CountText, Mode=OneWay}" /><Run Text=" · " /><Run x:Uid="Tags_Subtitle" />
       </TextBlock>
@@ -83,8 +83,8 @@
       </ListView>
       <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" MaxWidth="440"
                   Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}">
-        <FontIcon Glyph="&#xE8EC;" FontSize="36" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-        <TextBlock x:Uid="Tags_EmptyTitle" Style="{StaticResource BodyStrongTextBlockStyle}" TextAlignment="Center" />
+        <FontIcon Glyph="&#xE8EC;" Style="{StaticResource EmptyStateGlyphStyle}" />
+        <TextBlock x:Uid="Tags_EmptyTitle" Style="{StaticResource EmptyStateTitleStyle}" />
         <TextBlock x:Uid="Tags_EmptyText" Style="{StaticResource MutedBodyStyle}" TextAlignment="Center" />
       </StackPanel>
     </Grid>

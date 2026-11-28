@@ -14,7 +14,7 @@
     </Grid.RowDefinitions>
 
     <StackPanel Spacing="2">
-      <TextBlock x:Uid="Sources_Title" Style="{StaticResource TitleTextBlockStyle}" />
+      <TextBlock x:Uid="Sources_Title" Style="{StaticResource PageTitleStyle}" />
       <TextBlock x:Uid="Sources_Subtitle" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" />
     </StackPanel>
 
@@ -99,7 +99,7 @@
                 <ColumnDefinition Width="130" />
                 <ColumnDefinition Width="190" />
               </Grid.ColumnDefinitions>
-              <FontIcon Glyph="{x:Bind ClassGlyph}" FontSize="20" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+              <FontIcon Glyph="{x:Bind ClassGlyph}" FontSize="20" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         VerticalAlignment="Top" Margin="0,2,0,0" />
               <StackPanel Grid.Column="1" Spacing="2">
                 <TextBlock Text="{x:Bind Name}" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
@@ -128,8 +128,8 @@
       </ListView>
       <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" MaxWidth="440"
                   Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}">
-        <FontIcon Glyph="&#xE8B7;" FontSize="36" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-        <TextBlock x:Uid="Sources_EmptyTitle" Style="{StaticResource BodyStrongTextBlockStyle}" TextAlignment="Center" />
+        <FontIcon Glyph="&#xE8B7;" Style="{StaticResource EmptyStateGlyphStyle}" />
+        <TextBlock x:Uid="Sources_EmptyTitle" Style="{StaticResource EmptyStateTitleStyle}" />
         <TextBlock x:Uid="Sources_EmptyText" Style="{StaticResource MutedBodyStyle}" TextAlignment="Center" TextWrapping="Wrap" />
       </StackPanel>
     </Grid>

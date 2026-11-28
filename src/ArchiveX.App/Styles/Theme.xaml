@@ -15,48 +15,7 @@
   <svc:EmptyToCollapsedConverter x:Key="EmptyToCollapsed" />
   <svc:HealthToBrushConverter x:Key="HealthToBrush" />
 
-  <!-- Restrained teal accent. Light/Dark variants feed WinUI's accent brushes in both themes. -->
-  <Color x:Key="SystemAccentColor">#0E8C96</Color>
-  <Color x:Key="SystemAccentColorLight1">#22A6AF</Color>
-  <Color x:Key="SystemAccentColorLight2">#4DBDC4</Color>
-  <Color x:Key="SystemAccentColorLight3">#86D4D9</Color>
-  <Color x:Key="SystemAccentColorDark1">#0B747D</Color>
-  <Color x:Key="SystemAccentColorDark2">#085C63</Color>
-  <Color x:Key="SystemAccentColorDark3">#05434A</Color>
-
-  <!--
-    Phase 18: a plain ItemsControl is a tab stop by default but has nothing to show for focus and no UI Automation element, so Tab
-    landed on an invisible stop once per list (Dashboard 2, Recovery 3; found in the keyboard walk). Its items stay reachable.
-    Applies to ItemsControl itself only, not to ListView/GridView.
-  -->
-  <Style TargetType="ItemsControl">
-    <Setter Property="IsTabStop" Value="False" />
-  </Style>
-
-  <x:Double x:Key="PageMaxWidth">1200</x:Double>
-  <Thickness x:Key="PagePadding">36,24,36,36</Thickness>
-
-  <Style x:Key="CardStyle" TargetType="Border">
-    <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
-    <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="Padding" Value="16" />
-  </Style>
-
-  <Style x:Key="CardLabelStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
-    <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
-    <Setter Property="TextWrapping" Value="Wrap" />
-  </Style>
-
-  <Style x:Key="SectionHeaderStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
-    <Setter Property="Margin" Value="0,20,0,8" />
-  </Style>
-
-  <Style x:Key="MutedBodyStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
-    <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
-    <Setter Property="TextWrapping" Value="Wrap" />
-  </Style>
+  <!-- Tokens: Tokens.xaml; shared styles: Components.xaml (V1 UI Redesign). -->
 
   <!-- Read-only syntax coloring in the text preview (muted, readable in both themes; system colors in high contrast). -->
   <ResourceDictionary.ThemeDictionaries>

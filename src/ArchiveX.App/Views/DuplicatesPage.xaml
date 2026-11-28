@@ -20,7 +20,7 @@
     </Grid.RowDefinitions>
 
     <StackPanel Spacing="2">
-      <TextBlock x:Uid="Duplicates_Title" Style="{StaticResource TitleTextBlockStyle}" />
+      <TextBlock x:Uid="Duplicates_Title" Style="{StaticResource PageTitleStyle}" />
       <TextBlock Text="{x:Bind ViewModel.SummaryText, Mode=OneWay}" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" />
       <TextBlock Text="{x:Bind ViewModel.PendingText, Mode=OneWay}" Style="{StaticResource CardLabelStyle}" TextWrapping="Wrap" />
     </StackPanel>
@@ -95,7 +95,7 @@
                               <ColumnDefinition Width="Auto" />
                               <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <FontIcon Glyph="{x:Bind Glyph}" FontSize="14" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                            <FontIcon Glyph="{x:Bind Glyph}" FontSize="14" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                             <TextBlock Grid.Column="1" Text="{x:Bind KindText}" Style="{StaticResource CardLabelStyle}" />
                             <TextBlock Grid.Column="2" Text="{x:Bind Location}" TextTrimming="CharacterEllipsis" IsTextSelectionEnabled="True"
                                        ToolTipService.ToolTip="{x:Bind Location}" />
@@ -118,8 +118,8 @@
       </ScrollViewer>
       <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" MaxWidth="460"
                   Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}">
-        <FontIcon Glyph="&#xE73E;" FontSize="36" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-        <TextBlock x:Uid="Duplicates_EmptyTitle" Style="{StaticResource BodyStrongTextBlockStyle}" TextAlignment="Center" />
+        <FontIcon Glyph="&#xE73E;" Style="{StaticResource EmptyStateGlyphStyle}" />
+        <TextBlock x:Uid="Duplicates_EmptyTitle" Style="{StaticResource EmptyStateTitleStyle}" />
         <TextBlock x:Uid="Duplicates_EmptyText" Style="{StaticResource MutedBodyStyle}" TextAlignment="Center" TextWrapping="Wrap" />
       </StackPanel>
     </Grid>

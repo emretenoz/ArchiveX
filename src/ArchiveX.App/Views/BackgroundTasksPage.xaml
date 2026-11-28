@@ -19,7 +19,7 @@
     </Grid.RowDefinitions>
 
     <StackPanel Spacing="2">
-      <TextBlock x:Uid="Tasks_Title" Style="{StaticResource TitleTextBlockStyle}" />
+      <TextBlock x:Uid="Tasks_Title" Style="{StaticResource PageTitleStyle}" />
       <TextBlock Text="{x:Bind ViewModel.CountsText, Mode=OneWay}" Style="{StaticResource MutedBodyStyle}" />
     </StackPanel>
 
@@ -58,7 +58,7 @@
                 <ColumnDefinition Width="Auto" />
               </Grid.ColumnDefinitions>
               <FontIcon Glyph="{x:Bind Glyph, Mode=OneWay}" FontSize="18" VerticalAlignment="Top" Margin="0,2,0,0"
-                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
               <StackPanel Grid.Column="1" Spacing="2">
                 <TextBlock Text="{x:Bind Title, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
                 <TextBlock Style="{StaticResource CardLabelStyle}" TextWrapping="Wrap">
@@ -95,8 +95,8 @@
       </ListView>
       <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" MaxWidth="440"
                   Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}">
-        <FontIcon Glyph="&#xE9F5;" FontSize="36" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-        <TextBlock x:Uid="Tasks_EmptyTitle" Style="{StaticResource BodyStrongTextBlockStyle}" TextAlignment="Center" />
+        <FontIcon Glyph="&#xE9F5;" Style="{StaticResource EmptyStateGlyphStyle}" />
+        <TextBlock x:Uid="Tasks_EmptyTitle" Style="{StaticResource EmptyStateTitleStyle}" />
         <TextBlock x:Uid="Tasks_EmptyText" Style="{StaticResource MutedBodyStyle}" TextAlignment="Center" TextWrapping="Wrap" />
       </StackPanel>
     </Grid>

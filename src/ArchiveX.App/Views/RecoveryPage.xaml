@@ -13,7 +13,7 @@
   <ScrollViewer>
     <StackPanel Padding="{StaticResource PagePadding}" MaxWidth="{StaticResource PageMaxWidth}" Spacing="12">
       <StackPanel Spacing="2">
-        <TextBlock x:Uid="Recovery_Title" Style="{StaticResource TitleTextBlockStyle}" />
+        <TextBlock x:Uid="Recovery_Title" Style="{StaticResource PageTitleStyle}" />
         <TextBlock x:Uid="Recovery_Subtitle" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" />
       </StackPanel>
 

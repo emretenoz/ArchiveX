@@ -329,7 +329,7 @@ Enum numeric values that are persisted are pinned by `EnumContractTests`.
 
 - WinUI 3 (Windows App SDK 2.6), unpackaged during development, self-contained WinAppSDK runtime.
 - Custom title bar, Mica backdrop, `NavigationView` with the 11 required sections plus Favorites.
-- Teal accent via `SystemAccentColor*` overrides in `Styles/Theme.xaml`; light/dark/system theme persisted.
+- Teal accent via `SystemAccentColor*` overrides in `Styles/Tokens.xaml` (V1 UI Redesign: tokens, shared styles in `Styles/Components.xaml`, ADR-155); light/dark/system theme persisted.
 - All strings in `Strings/<lang>/Resources.resw` (en-US, tr-TR); XAML uses `x:Uid`, code uses `ILocalizer`.
   Tests verify key parity, non-empty values, placeholder parity and that every `x:Uid` has resources.
 - Every sidebar section is implemented (Phase 6 replaced the last placeholders). No fake data anywhere.
@@ -920,7 +920,7 @@ View models (Presentation) ── IAnnouncer ──► UiaAnnouncer (App): Annou
 MainWindow: focus after in-page navigation (first control of the new page) · Alt+Left in PreviewKeyDown · OpenPaneLength from text size
 WindowContext: every picker gives focus back to the control that opened it (deferred while that control is disabled)
 Motion: page / drill-in transitions only when Windows animation effects are on
-Theme.xaml: implicit ItemsControl style (no tab stop); ThemeService: caption buttons in system colours under high contrast
+Theme.xaml (since the V1 UI Redesign: Components.xaml): implicit ItemsControl style (no tab stop); ThemeService: caption buttons in system colours under high contrast
 ```
 
 - No WinUI type in Presentation (ArchitectureTests unchanged): announcements, names and layout arithmetic are plain .NET and tested there;

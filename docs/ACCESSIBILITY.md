@@ -234,3 +234,20 @@ fully succeed), resume/roll back/pause/cancel. Progress updates are not announce
   rename dialog, previews and undo/redo by UI Automation patterns only. Not verified in Phase 20: Narrator speech, a keyboard-only walk
   of the new dialog with real key presses, high contrast and 200 % scaling of the new controls (the dialog uses standard controls and
   wraps its texts; the Phase 18 200 % display-scaling gap stays open).
+
+## 12. V1 UI Redesign (between Phase 20 and Check #2; ADR-155)
+
+- Every page title is a level-1 heading and every section header a level-2 heading (set once in `PageTitleStyle` and
+  `SectionHeaderStyle`); before, only the Operations page marked its title. No accessible name, AutomationId or keyboard
+  accelerator changed. The Dashboard's application data moved into an Expander (one new tab stop at the end of the page, opened
+  with Enter or Space) whose header is its accessible name (`Dashboard_EnvExpander.Header`, en-US and tr-TR); the values inside are
+  unchanged and still selectable.
+- Colour is still never the only signal: icons that lost the accent colour (kind, storage, collection glyphs) always had a text
+  equivalent in the row's accessible name or next to them. The content layer and side-panel brushes have high-contrast entries
+  (`Tokens.xaml`).
+- Verified: static XAML accessibility tests (all files) pass; Axe.Windows scan of all 19 pages (English, dark theme, synthetic library
+  with 209 files): **0 errors**. Real-app screenshots of every page in dark and light theme, the Library at 860 px width (compact
+  sidebar, details hidden) and in grid view.
+- Not verified in this milestone: Narrator speech, a keyboard-only walk with real key presses, high contrast and 200 % text size
+  (both need a change of Windows settings on the development PC). The changes are within shared styles and standard controls; these
+  belong to the Check #2 accessibility verification.

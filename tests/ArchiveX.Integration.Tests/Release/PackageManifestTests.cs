@@ -107,7 +107,7 @@ public sealed class PackageManifestTests
     {
         var visual = Application.Element(Uap + "VisualElements")!;
         Assert.Equal("#0E8C96", (string?)visual.Attribute("BackgroundColor"));
-        Assert.Contains("#0E8C96", File.ReadAllText(Path.Combine(AppDir, "Styles", "Theme.xaml")), StringComparison.Ordinal);
+        Assert.Contains("#0E8C96", File.ReadAllText(Path.Combine(AppDir, "Styles", "Tokens.xaml")), StringComparison.Ordinal); // V1 UI Redesign: accent ramp lives in the tokens
     }
 
     [Fact]

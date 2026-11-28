@@ -22,7 +22,7 @@
     </Grid.RowDefinitions>
 
     <StackPanel Spacing="2">
-      <TextBlock x:Uid="Operations_Title" Style="{StaticResource TitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level1" />
+      <TextBlock x:Uid="Operations_Title" Style="{StaticResource PageTitleStyle}" AutomationProperties.HeadingLevel="Level1" />
       <TextBlock x:Uid="Operations_Explanation" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" MaxWidth="900" HorizontalAlignment="Left" />
       <TextBlock x:Name="UndoHint" x:Uid="Operations_UndoHint" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" MaxWidth="900" HorizontalAlignment="Left"
                  Visibility="Collapsed" />
@@ -77,13 +77,13 @@
       </ListView>
       <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" MaxWidth="460"
                   Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}">
-        <FontIcon Glyph="&#xE8DE;" FontSize="36" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-        <TextBlock x:Uid="Operations_EmptyTitle" Style="{StaticResource BodyStrongTextBlockStyle}" TextAlignment="Center" />
+        <FontIcon Glyph="&#xE8DE;" Style="{StaticResource EmptyStateGlyphStyle}" />
+        <TextBlock x:Uid="Operations_EmptyTitle" Style="{StaticResource EmptyStateTitleStyle}" />
         <TextBlock x:Uid="Operations_EmptyText" Style="{StaticResource MutedBodyStyle}" TextAlignment="Center" TextWrapping="Wrap" />
       </StackPanel>
     </Grid>
 
-    <TextBlock Grid.Row="3" Text="{x:Bind ViewModel.DetailsTitle, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}"
+    <TextBlock Grid.Row="3" Text="{x:Bind ViewModel.DetailsTitle, Mode=OneWay}" Style="{StaticResource PanelTitleStyle}"
                AutomationProperties.HeadingLevel="Level2" TextWrapping="Wrap" />
 
     <ListView Grid.Row="4" x:Uid="Operations_Details" ItemsSource="{x:Bind ViewModel.Details}" SelectionMode="None" IsItemClickEnabled="False">

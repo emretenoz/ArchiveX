@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  V1 UI Redesign: shared component styles. Every page uses these keys instead of local styling (docs/UI_UX.md §2).
+  Keys that existed before (CardStyle, CardLabelStyle, SectionHeaderStyle, MutedBodyStyle) keep their names and meaning.
+-->
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!--
+    Phase 18: a plain ItemsControl is a tab stop by default but has nothing to show for focus and no UI Automation element, so Tab
+    landed on an invisible stop once per list (Dashboard 2, Recovery 3; found in the keyboard walk). Its items stay reachable.
+    Applies to ItemsControl itself only, not to ListView/GridView.
+  -->
+  <Style TargetType="ItemsControl">
+    <Setter Property="IsTabStop" Value="False" />
+  </Style>
+
+  <!-- ===== Typography ===== -->
+
+  <!-- Page title: 24 px Display (was the 28 px Title ramp) — one step quieter, more room for content. -->
+  <Style x:Key="PageTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource TitleTextBlockStyle}">
+    <Setter Property="FontSize" Value="24" />
+    <Setter Property="LineHeight" Value="32" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    <Setter Property="TextWrapping" Value="NoWrap" />
+    <!-- Narrator: page titles are level-1 headings on every page (H key navigation), not only on Operations. -->
+    <Setter Property="AutomationProperties.HeadingLevel" Value="Level1" />
+  </Style>
+
+  <!-- Section header: hierarchy by weight and space, no rules or colour. Level-2 heading for Narrator. -->
+  <Style x:Key="SectionHeaderStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
+    <Setter Property="Margin" Value="0,24,0,8" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
+  </Style>
+
+  <!-- Section header placed directly under a page header or inside a panel (no extra top space). -->
+  <Style x:Key="FirstSectionHeaderStyle" TargetType="TextBlock" BasedOn="{StaticResource SectionHeaderStyle}">
+    <Setter Property="Margin" Value="0,4,0,8" />
+  </Style>
+
+  <!-- Title of a side panel (Library details) or a large card. -->
+  <Style x:Key="PanelTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource SubtitleTextBlockStyle}">
+    <Setter Property="FontSize" Value="16" />
+    <Setter Property="LineHeight" Value="22" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <!-- Secondary text, labels, metadata (12 px). -->
+  <Style x:Key="CardLabelStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+    <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <!-- Column header of a list (12 px semibold, secondary). -->
+  <Style x:Key="ColumnHeaderStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+    <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+  </Style>
+
+  <!-- Supporting description under a title or in a surface (14 px, secondary). -->
+  <Style x:Key="MutedBodyStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
+    <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <!-- A number that summarizes something (Dashboard overview). Segoe UI figures are tabular, so values align. -->
+  <Style x:Key="StatValueStyle" TargetType="TextBlock" BasedOn="{StaticResource SubtitleTextBlockStyle}">
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    <Setter Property="TextWrapping" Value="NoWrap" />
+  </Style>
+
+  <!-- ===== Surfaces ===== -->
+
+  <!-- Card: an opaque, bordered group of related content on the content layer. -->
+  <Style x:Key="CardStyle" TargetType="Border">
+    <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+    <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{StaticResource SurfaceCornerRadius}" />
+    <Setter Property="Padding" Value="{StaticResource SurfacePadding}" />
+  </Style>
+
+  <!-- Side panel next to a list: separated by a hairline, not boxed, so it reads as part of the workspace. -->
+  <Style x:Key="SidePanelStyle" TargetType="Border">
+    <Setter Property="BorderBrush" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
+    <Setter Property="BorderThickness" Value="1,0,0,0" />
+    <Setter Property="Padding" Value="20,2,4,16" />
+  </Style>
+
+  <!-- Hairline divider. -->
+  <Style x:Key="DividerStyle" TargetType="Rectangle">
+    <Setter Property="Height" Value="1" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="Fill" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
+  </Style>
+  <Style x:Key="VerticalDividerStyle" TargetType="Rectangle">
+    <Setter Property="Width" Value="1" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+    <Setter Property="Fill" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
+  </Style>
+
+  <!-- ===== Icons ===== -->
+
+  <!-- Informative glyph in a list or label (kind, storage): secondary, so rows do not compete with the selection. -->
+  <Style x:Key="MetaGlyphStyle" TargetType="FontIcon">
+    <Setter Property="FontSize" Value="{StaticResource IconSizeSmall}" />
+    <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+  </Style>
+
+  <!-- ===== Empty states: glyph, title, one sentence, next action ===== -->
+  <Style x:Key="EmptyStateGlyphStyle" TargetType="FontIcon">
+    <Setter Property="FontSize" Value="{StaticResource IconSizeEmptyState}" />
+    <Setter Property="Foreground" Value="{ThemeResource TextFillColorTertiaryBrush}" />
+    <Setter Property="Margin" Value="0,0,0,4" />
+  </Style>
+  <Style x:Key="EmptyStateTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
+    <Setter Property="TextAlignment" Value="Center" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <!-- ===== Toolbars ===== -->
+
+  <!-- Square icon button/toggle sized to the 32 px search box, so the toolbar has one baseline. Default visuals and states. -->
+  <Style x:Key="ToolbarIconButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+    <Setter Property="Width" Value="36" />
+    <Setter Property="Height" Value="32" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <Style x:Key="ToolbarIconToggleStyle" TargetType="ToggleButton" BasedOn="{StaticResource DefaultToggleButtonStyle}">
+    <Setter Property="Width" Value="36" />
+    <Setter Property="Height" Value="32" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+</ResourceDictionary>

@@ -1592,3 +1592,24 @@ metadata actions; plugins, rules and sync reference none of the Phase 20 types (
 operations of the milestone scope are not implemented in Phase 20.
 **Consequences:** Default users see the same menus, buttons and preview texts as Phase 19 (presentation test), plus one Settings
 section. Turning the switch off does not cancel anything in progress.
+
+### ADR-155 — V1 UI Redesign: a token and component layer over the WinUI defaults
+**Date:** 2026-11-28 · **Status:** Accepted (V1 UI Redesign, between Phase 20 and Check #2)
+**Context:** The owner's V1 visual direction asks for quiet, professional Windows 11 software with one consistent design system,
+applied to every page, without a destructive redesign: the Phase 11/18 interface is the baseline. Check #2 must audit the interface
+that ships. Before this change `Styles/Theme.xaml` held the accent ramp, four shared styles and the page padding; pages added their
+own radii, icon colours and title sizes.
+**Decision:** Three resource dictionaries merged in order: `Styles/Tokens.xaml` (accent ramp, 4 px spacing scale, page padding, radii,
+icon sizes, motion durations, the shell's content-layer brushes with a high-contrast dictionary), `Styles/Components.xaml` (all shared
+styles: page title 24 px as a level-1 heading, section header as a level-2 heading, panel title, labels, column header, statistic
+value, card, side panel, dividers, meta glyph, empty state, toolbar icon button/toggle) and `Styles/Theme.xaml` (converters and syntax
+brushes). Existing keys keep their names, so most pages change through the shared styles; page edits are limited to the Library
+(rhythm, row density, column header, side-panel details, quieter icons), the Dashboard (one overview strip, application data in a
+collapsed Expander) and empty states. Informative glyphs use the secondary text colour; the accent is kept for the primary action,
+selection, focus, links and progress. No custom controls, no new fonts, no acrylic; WinUI control templates and states are unchanged.
+Sidebar section headers were tried and rejected (fixed 40 px height, invisible to UI Automation). Grid column widths stay literal:
+a `ColumnDefinition.Width` cannot take an `x:Double` resource (it fails at run time with a XamlParseException).
+**Consequences:** About 40 % more Library rows at the same window size (14 instead of 10 at 1440 × 900); every page title and section
+header is a Narrator heading. New pages must use `Components.xaml` styles instead of local styling (docs/UI_UX.md §2). Two static
+tests that read `Theme.xaml` now read the dictionary that holds the value. No view model, command, shortcut, confirmation or text
+changed, except one resource key renamed for the Expander header (`Dashboard_EnvExpander.Header`, both languages).

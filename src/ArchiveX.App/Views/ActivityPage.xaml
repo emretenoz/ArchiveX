@@ -18,7 +18,7 @@
     </Grid.RowDefinitions>
 
     <StackPanel Spacing="2">
-      <TextBlock x:Uid="Activity_Title" Style="{StaticResource TitleTextBlockStyle}" />
+      <TextBlock x:Uid="Activity_Title" Style="{StaticResource PageTitleStyle}" />
       <TextBlock x:Uid="Activity_Subtitle" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" />
     </StackPanel>
 
@@ -68,8 +68,8 @@
       </ListView>
       <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" MaxWidth="440"
                   Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}">
-        <FontIcon Glyph="&#xE81C;" FontSize="36" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-        <TextBlock x:Uid="Activity_EmptyTitle" Style="{StaticResource BodyStrongTextBlockStyle}" TextAlignment="Center" />
+        <FontIcon Glyph="&#xE81C;" Style="{StaticResource EmptyStateGlyphStyle}" />
+        <TextBlock x:Uid="Activity_EmptyTitle" Style="{StaticResource EmptyStateTitleStyle}" />
       </StackPanel>
     </Grid>
   </Grid>

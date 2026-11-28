@@ -168,7 +168,8 @@ and recorded in `docs/PROGRESS.md`.
 | Phase 18 — Accessibility and localization | Development phase | Phase 17 |
 | Phase 19 — Advanced file operations | Development phase | Phase 18 |
 | Phase 20 — Power tools and advanced workflows | Development phase | Phase 19 |
-| Check #2 — Independent final audit and release readiness | Checkpoint — not a phase | Phase 20 |
+| V1 UI Redesign — refinement of the shipped interface | Milestone — not a numbered phase (added 2026-11-28, ADR-155) | Phase 20 |
+| Check #2 — Independent final audit and release readiness | Checkpoint — not a phase | V1 UI Redesign |
 | Phase 21 — Local AI intelligence | First AI development phase | Check #2 concluded |
 
 - Phases 9–20 are feature-development phases, not release checklists. None of them is a release; Phase 20 is **not** the
@@ -947,8 +948,28 @@ templates.
 
 ---
 
+## V1 UI Redesign — refinement of the shipped interface
+Status: `[x]` implemented on branch `v1-ui-redesign` (2026-11-28), not merged. Added by the owner on 2026-11-28 between Phase 20 and
+Check #2 so that Check #2 audits the interface that ships in V1. Not Phase 21 (reserved for local AI) and not a numbered phase.
+
+**Scope.** A small design system (typography, spacing, colour, radii, component states, motion) in `Styles/Tokens.xaml` and
+`Styles/Components.xaml`, applied to the shell and every page; most attention to the Library, a quieter Dashboard. Refinement of the
+Phase 11/18 interface, not a reset: navigation, controls, texts, shortcuts, confirmations and data-safety wording stay.
+
+**Acceptance criteria**
+- [x] One token and component layer; pages use shared keys, not local styling (ADR-155, `docs/UI_UX.md` §2)
+- [x] Library: more rows at the same window size, aligned column header, quieter icons, side-panel details (14 instead of 10 rows at 1440 × 900)
+- [x] Dashboard: one overview strip; support information on demand
+- [x] Each significant visual change documented with its usability reason (`docs/UI_UX.md` §2a)
+- [x] No functional, view-model, shortcut, confirmation or wording change; en-US and tr-TR complete
+- [x] Full test suite 0 failed; Axe.Windows 0 errors on all 19 pages; real-app screenshots (dark, light, narrow, grid) with synthetic data
+- [x] Local release pipeline passes
+- [ ] Narrator, keyboard-only walk, high contrast and 200 % text size of the redesigned pages — moved to the Check #2 accessibility verification
+
+**Deliverables.** Design record `docs/superpowers/specs/2026-11-28-v1-ui-redesign-design.md`, ADR-155, `docs/UI_UX.md` §2/§2a,
+`docs/ACCESSIBILITY.md` §12, `docs/images/v1-ui-redesign-before-after.png`, `docs/PROGRESS.md` entry.
 ## Check #2 — Independent final audit and release readiness
-Status: `[ ]` not started. A separate checkpoint after Phase 20 — not a phase and not part of Phase 19 or 20. No release
+Status: `[ ]` not started. A separate checkpoint after Phase 20 and the V1 UI Redesign — not a phase and not part of Phase 19 or 20. No release
 date is set; completion is not assumed.
 
 **Purpose.** Decide, based on evidence, whether ArchiveX is ready for public distribution.

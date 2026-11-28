@@ -36,7 +36,7 @@
   <data name="Dashboard_JobsEmpty.Text" xml:space="preserve"><value>Scans, imports and checks are listed on the Background Tasks page.</value></data>
   <data name="Dashboard_IntegrityHeader.Text" xml:space="preserve"><value>Integrity warnings</value></data>
   <data name="Dashboard_IntegrityEmpty.Text" xml:space="preserve"><value>Check results and recommendations are in the Integrity Center.</value></data>
-  <data name="Dashboard_EnvHeader.Text" xml:space="preserve"><value>Application data</value></data>
+  <data name="Dashboard_EnvExpander.Header" xml:space="preserve"><value>Application data</value></data>
   <data name="Dashboard_DataFolderLabel.Text" xml:space="preserve"><value>Data folder</value></data>
   <data name="Dashboard_LogsFolderLabel.Text" xml:space="preserve"><value>Log folder</value></data>
   <data name="Dashboard_VersionLabel.Text" xml:space="preserve"><value>Version</value></data>

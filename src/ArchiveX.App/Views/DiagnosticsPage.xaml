@@ -25,7 +25,7 @@
   <ScrollViewer>
     <StackPanel Padding="{StaticResource PagePadding}" MaxWidth="{StaticResource PageMaxWidth}" Spacing="12">
       <StackPanel Spacing="2">
-        <TextBlock x:Uid="Diagnostics_Title" Style="{StaticResource TitleTextBlockStyle}" />
+        <TextBlock x:Uid="Diagnostics_Title" Style="{StaticResource PageTitleStyle}" />
         <TextBlock x:Uid="Diagnostics_Subtitle" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" />
       </StackPanel>
 

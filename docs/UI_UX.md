@@ -7,28 +7,66 @@ decisions: ADR-081…085 in `docs/DECISIONS.md`. User-visible text is in `src/Ar
 
 1. **Data safety before convenience.** Nothing that was confirmable became silent. Every change that affects more than one
    item shows the item count first; nothing in the UI modifies, moves or deletes referenced files.
-2. **Native Windows 11.** WinUI 3 controls with their default styles, Mica backdrop, theme brushes (`{ThemeResource …}`) and
-   Segoe Fluent Icons. No custom theming engine; light, dark and high contrast come from the system resources. The only
-   colors defined by ArchiveX are the teal accent ramp and the syntax-coloring brushes (with a high-contrast dictionary).
+2. **Native Windows 11, quiet premium.** WinUI 3 controls with their default templates, Mica behind the shell, opaque working
+   surfaces, theme brushes (`{ThemeResource …}`) and Segoe Fluent Icons. No custom theming engine; light, dark and high contrast
+   come from the system resources. The only colors defined by ArchiveX are the teal accent ramp and the syntax-coloring brushes
+   (with a high-contrast dictionary). Every visual element must serve clarity, usability, hierarchy or feedback (V1 UI Redesign).
 3. **Honest information.** Numbers come from the catalog or recorded checks. When something is unknown the page says so
    ("not checked yet", "no verified backup yet") instead of showing an estimate.
 4. **Responsiveness at a million records.** Lists are virtualized and page through the catalog with keyset paging; no page
    materializes the catalog; no database call runs on the UI thread (enforced, §6).
 5. **Restrained motion.** Only the filter panel animates (167 ms fade/slide), and not at all when Windows animations are off.
 
-## 2. Visual language
+## 2. Visual language (design system, V1 UI Redesign — ADR-155)
+
+All styling comes from three dictionaries merged in `App.xaml`: `Styles/Tokens.xaml` (values), `Styles/Components.xaml`
+(shared styles) and `Styles/Theme.xaml` (converters, syntax brushes). Pages use these keys; they do not define their own
+radii, title sizes or icon colours. Design record: `docs/superpowers/specs/2026-11-28-v1-ui-redesign-design.md`.
+
+**Tokens.** Spacing on a 4 px grid (`SpaceXS` 4 … `SpaceXXL` 32). Page padding 32,20,32,32 (`PagePadding`; 16,12,16,16 in narrow
+windows on the library page). Radii: controls 4 (WinUI), surfaces 8 (`SurfaceCornerRadius`), small marks 4 (`SmallCornerRadius`).
+Motion 83 ms (`MotionFast`) and 167 ms (`MotionNormal`). One accent (teal ramp); semantic colours are the WinUI success / caution /
+critical brushes and are always paired with an icon or text. Shell: Mica behind title bar and sidebar only, the content area is
+an opaque layer with a hairline edge.
 
 | Element | Convention |
 |---|---|
-| Page header | `TitleTextBlockStyle` title, `MutedBodyStyle` subtitle (count or description), `PagePadding` 36,24,36,36 (16,12,16,16 in narrow windows on the library page) |
-| Section header | `SectionHeaderStyle` (BodyStrong, 20 px above, 8 below) |
-| Surfaces | `CardStyle`: card background and stroke brushes, 8 px corners, 16 px padding; overlay radius for thumbnails |
+| Page header | `PageTitleStyle` (24 px SemiBold, Narrator heading level 1), `MutedBodyStyle` subtitle (count or description), 16 px below the header |
+| Section header | `SectionHeaderStyle` (BodyStrong, 24 px above, 8 below, heading level 2) |
+| Panel title | `PanelTitleStyle` (16 px SemiBold): Library details name, bulk selection count, dialog-like panels |
+| Surfaces | `CardStyle`: card background and stroke brushes, 8 px corners, 16 px padding. `SidePanelStyle`: a panel beside a list, separated by a 1 px divider instead of a box |
+| Statistics | `StatValueStyle` (20 px SemiBold) inside one overview surface with `VerticalDividerStyle` dividers |
+| Lists | Column header row in `ColumnHeaderStyle` (12 px SemiBold, secondary) over a hairline divider; informative glyphs (kind, storage, collection) in `MetaGlyphStyle` / secondary text colour |
 | Labels / secondary text | `CardLabelStyle` (caption, secondary text brush, wraps) |
+| Toolbars | Icon-only buttons and toggles use `ToolbarIconButtonStyle` / `ToolbarIconToggleStyle` (36 × 32, the height of the search box); one accent button per toolbar |
+| Accent | Primary action, selection, focus, links and progress only. Decorative or informative icons are never accent |
 | Messages | One `InfoBar` per page bound to the view model's message (`NoticeSeverity` → `InfoBarSeverity`) |
 | Progress | Determinate `ProgressBar` only where real progress exists (import bytes, backup pages); otherwise indeterminate |
-| Empty states | Glyph, title, one sentence, and the next action (clear search and filters, or import) |
+| Empty states | `EmptyStateGlyphStyle` (32 px, tertiary), `EmptyStateTitleStyle`, one sentence (`MutedBodyStyle`), and the next action (clear search and filters, or import) |
 | Icon-only buttons | Always `AutomationProperties.Name` and a tooltip; the tooltip names the shortcut when there is one |
 | Long names | `CharacterEllipsis` trimming in lists with the full name as tooltip; full text (selectable) in the details pane |
+
+## 2a. V1 UI Redesign: what changed and why
+
+The Phase 11/18 interface is the baseline; only changes with a usability reason were made. Before/after:
+`docs/images/v1-ui-redesign-before-after.png`.
+
+| Change | Why it is better |
+|---|---|
+| Page titles 28 → 24 px, page padding 36,24 → 32,20 | Titles still lead, but the first screen holds more content; matches the scale of Windows 11 productivity apps |
+| Library: removed the 36 px of blank space between toolbar and list (grid `RowSpacing` across empty rows); rows 56 → 44 px (36 px thumbnail, 4 px padding) | 14 instead of 10 rows at 1440 × 900 with the same information per row: more of a large library is visible without scrolling |
+| Library: column header in semibold caption over a hairline divider, aligned with the file name | Columns read as a table; the header no longer looks like row metadata |
+| Kind, storage and collection icons from accent to secondary text colour (Library rows and tiles, Collections, Duplicates, Sources, Background Tasks, preview placeholder) | Every row competed with the selection for the accent; now the accent marks only what is actionable or selected, and names stay the strongest element |
+| Library details: a side panel with a hairline divider instead of a boxed card; name 20 → 16 px; preview frame 220 → 200 px | The details read as part of the workspace instead of a floating card; long names wrap less, more metadata fits above the fold |
+| Toolbar icon buttons and toggles 36 × 32 | One baseline with the search box and the sort box |
+| Dashboard: four statistic cards → one overview strip with dividers | One summary instead of four competing boxes; the same numbers and hints |
+| Dashboard: "Application data" in a collapsed Expander | Folder paths and versions are support information; they stay one click away instead of taking a fifth of the first screen |
+| Empty states: one glyph style (32 px, tertiary) and one title style on all pages | Same convention everywhere; an empty page is calm instead of drawing an accent icon |
+| Page titles and section headers are Narrator headings (level 1 / 2) on every page | Heading navigation (H / 1 / 2 in Narrator scan mode) works the same on all pages; before, only Operations had it |
+
+Kept deliberately: navigation structure and order, sidebar width, separators (section headers were tried and rejected: fixed
+40 px height in WinUI and invisible to UI Automation), WinUI control templates and states, the teal accent, the dark theme, all
+texts, shortcuts, confirmations and data-safety wording.
 
 ## 3. Navigation
 

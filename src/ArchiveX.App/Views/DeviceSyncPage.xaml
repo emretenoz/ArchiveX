@@ -15,7 +15,7 @@
     </Grid.RowDefinitions>
 
     <StackPanel Spacing="2">
-      <TextBlock x:Uid="Sync_Title" Style="{StaticResource TitleTextBlockStyle}" />
+      <TextBlock x:Uid="Sync_Title" Style="{StaticResource PageTitleStyle}" />
       <TextBlock x:Uid="Sync_Subtitle" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" />
     </StackPanel>
 
