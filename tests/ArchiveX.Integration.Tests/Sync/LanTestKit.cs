@@ -132,9 +132,54 @@ internal static class LanTestKit
         return ports;
     }
 
+    /// <summary>
+    /// Check #2: open TCP connections of this process whose local port is <paramref name="port"/> (any state except LISTEN; TIME_WAIT
+    /// rows belong to no process). Scoped to one session's port, so parallel tests elsewhere cannot disturb it.
+    /// </summary>
+    public static int OpenConnectionsOnPort(int port)
+    {
+        var pid = (uint)Environment.ProcessId;
+        var count = 0;
+        foreach (var family in new[] { AfInet, AfInet6 })
+        {
+            var size = 0;
+            _ = GetExtendedTcpTable(IntPtr.Zero, ref size, false, family, TableOwnerPidAll, 0);
+            var buffer = Marshal.AllocHGlobal(size);
+            try
+            {
+                if (GetExtendedTcpTable(buffer, ref size, false, family, TableOwnerPidAll, 0) != 0)
+                {
+                    continue;
+                }
+
+                var rows = Marshal.ReadInt32(buffer);
+                var rowSize = family == AfInet ? 24 : 56;
+                var (stateOffset, portOffset, pidOffset) = family == AfInet ? (0, 8, 20) : (48, 20, 52);
+                for (var i = 0; i < rows; i++)
+                {
+                    var row = buffer + 4 + (i * rowSize);
+                    var raw = (ushort)Marshal.ReadInt32(row + portOffset);
+                    if ((uint)Marshal.ReadInt32(row + pidOffset) == pid && Marshal.ReadInt32(row + stateOffset) != MibTcpStateListen
+                        && (IPAddress.NetworkToHostOrder((short)raw) & 0xFFFF) == port)
+                    {
+                        count++;
+                    }
+                }
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(buffer);
+            }
+        }
+
+        return count;
+    }
+
     private const int AfInet = 2;
     private const int AfInet6 = 23;
     private const int TableOwnerPidListener = 3;
+    private const int TableOwnerPidAll = 5;
+    private const int MibTcpStateListen = 2;
 
     [DllImport("iphlpapi.dll", SetLastError = true)]
     private static extern uint GetExtendedTcpTable(IntPtr table, ref int size, bool order, int family, int tableClass, uint reserved);
@@ -197,7 +242,23 @@ internal sealed class TcpRelay : IAsyncDisposable
             }
 
             var outbound = new TcpClient();
-            await outbound.ConnectAsync(_target, _cts.Token);
+            try
+            {
+                await outbound.ConnectAsync(_target, _cts.Token);
+            }
+            catch (Exception ex) when (ex is OperationCanceledException or SocketException or ObjectDisposedException)
+            {
+                // Check #2 round 2: a failed or cancelled connect used to leave both sockets open (and fault this loop unobserved).
+                outbound.Dispose();
+                inbound.Dispose();
+                if (_cts.IsCancellationRequested)
+                {
+                    return;
+                }
+
+                continue;
+            }
+
             var both = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
             _ = PumpAsync(inbound, outbound, upstream: true, both);
             _ = PumpAsync(outbound, inbound, upstream: false, both);

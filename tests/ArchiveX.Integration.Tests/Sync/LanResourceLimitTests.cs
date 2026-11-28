@@ -49,6 +49,14 @@ public class LanResourceLimitTests
         }
 
         Assert.Equal(0, device.Lan().IncomingConnections);
+
+        // Every server-side socket of the session was closed, not just its counter (WSAENOBUFS investigation, Check #2 round 2).
+        for (var i = 0; i < 100 && OpenConnectionsOnPort(endpoint.Port) > 0; i++)
+        {
+            await Task.Delay(50, Ct);
+        }
+
+        Assert.Equal(0, OpenConnectionsOnPort(endpoint.Port));
         await device.Lan().StopReceivingAsync();
     }
 }
