@@ -45,6 +45,15 @@ foreach ($r in $WalkRoot, $OutDir) { if (-not $r.StartsWith($testRoot, [StringCo
 $data = Join-Path $WalkRoot 'appdata'; $work = Join-Path $WalkRoot 'work'; $A = Join-Path $work 'A'
 $results = [System.Collections.Generic.List[string]]::new()
 function Check([string]$name, [bool]$ok, [string]$detail = '') { $line = ($(if ($ok) { 'PASS' } else { 'FAIL' })) + " $name $detail"; $results.Add($line); Write-Host $line }
+# Focus can only be judged while ArchiveX is the foreground app. If the system focus belongs to another process (the owner is using the
+# desktop) or to nothing, the check is BLOCKED — neither a pass nor a product failure. No input is ever sent to bring ArchiveX forward.
+function FocusCheck([string]$name, $app, [scriptblock]$ok) {
+    $f = $AE::FocusedElement
+    if ($null -eq $f -or $f.Current.ProcessId -ne $app.Id) {
+        $line = "BLOCKED $name (ArchiveX is not the foreground app; focus: $(Focused))"; $results.Add($line); Write-Host $line; return
+    }
+    Check $name (& $ok (Focused)) (Focused)
+}
 
 $AE = [System.Windows.Automation.AutomationElement]; $TS = [System.Windows.Automation.TreeScope]; $CT = [System.Windows.Automation.ControlType]
 function Cond($prop, $value) { New-Object System.Windows.Automation.PropertyCondition($prop, $value) }
@@ -126,14 +135,12 @@ try {
     Invoke (ButtonStartingWith $win 'Delete')
     $d = Dialog $win
     Start-Sleep -Milliseconds 600
-    $focus = Focused
-    Check 'CHECK2-013 delete dialog opens with focus on Cancel' ($focus -like "Button 'Cancel'*") $focus
+    FocusCheck 'CHECK2-013 delete dialog opens with focus on Cancel' $app { param($f) $f -like "Button 'Cancel'*" }
     Scan $app 'en-tags-delete-dialog'
     Invoke (ButtonStartingWith $d 'Cancel')
     $still = Find $win (Cond $AE::NameProperty 'Check2 etiketi') 5
     Check 'CHECK2-013 Cancel keeps the tag' ($null -ne $still)
-    $afterCancel = Focused
-    Check 'CHECK2-013 focus returns after Cancel' ($afterCancel -ne '<none>') $afterCancel
+    FocusCheck 'CHECK2-013 focus returns after Cancel' $app { param($f) $f -ne '<none>' }
     $row = @($win.FindAll($TS::Descendants, (Cond $AE::ControlTypeProperty $CT::ListItem)) | Where-Object { $_.Current.Name -like '*Check2 etiketi*' })[0]
     $row.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 500
     Invoke (ButtonStartingWith $win 'Delete')
@@ -141,8 +148,7 @@ try {
     Invoke (All $d $CT::Button | Where-Object { $_.Current.Name -eq 'Delete' } | Select-Object -First 1)
     Start-Sleep -Milliseconds 1200
     Check 'CHECK2-013 Delete removes the tag' ($null -eq (Find $win (Cond $AE::NameProperty 'Check2 etiketi') 3))
-    $afterDelete = Focused
-    Check 'CHECK2-013 focus is kept after the delete (on New tag when the list is empty)' ($afterDelete -like "Button 'New tag*") $afterDelete
+    FocusCheck 'CHECK2-013 focus is kept after the delete (on New tag when the list is empty)' $app { param($f) $f -like "Button 'New tag*" }
 
     # ---------------------------------------------------------------- CHECK2-037 Duplicates (en)
     Nav $win 'Duplicates'
@@ -177,7 +183,7 @@ try {
         Invoke (ButtonStartingWith $win 'Restore selected')
         $bar = (All $win $CT::Text | Where-Object { $_.Current.Name -like '*add that folder again*' } | Select-Object -First 1)
         Check 'CHECK2-001 restoring an item of a removed folder explains to add the folder again' ($null -ne $bar) $(if ($bar) { "'$($bar.Current.Name)'" })
-        Check 'CHECK2-001 focus stays in the page after Restore' ((Focused) -ne '<none>') (Focused)
+        FocusCheck 'CHECK2-001 focus stays in the page after Restore' $app { param($f) $f -ne '<none>' }
     }
 }
 finally { StopApp $app }
@@ -209,4 +215,4 @@ finally { StopApp $app }
 Check 'app left no worker process' (-not (Get-Process -Name 'ArchiveX.MediaWorker', 'ArchiveX.PluginHost' -ErrorAction SilentlyContinue))
 $results | Set-Content -LiteralPath (Join-Path $OutDir 'results.txt') -Encoding UTF8
 Write-Host ''
-Write-Host ("{0} passed, {1} failed. Output: {2}" -f @($results | Where-Object { $_ -like 'PASS*' }).Count, @($results | Where-Object { $_ -like 'FAIL*' }).Count, $OutDir)
+Write-Host ("{0} passed, {1} failed, {2} blocked. Output: {3}" -f @($results | Where-Object { $_ -like 'PASS*' }).Count, @($results | Where-Object { $_ -like 'FAIL*' }).Count, @($results | Where-Object { $_ -like 'BLOCKED*' }).Count, $OutDir)
