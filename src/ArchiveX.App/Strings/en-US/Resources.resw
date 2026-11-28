@@ -2447,4 +2447,22 @@
   <data name="Preset_BuiltInSuffix" xml:space="preserve"><value>(built in)</value></data>
   <data name="Operations_UndoHint.Text" xml:space="preserve"><value>Ctrl+Z undoes the selected operation and Ctrl+Y redoes it; each time you see a preview first.</value></data>
   <data name="Preset_FileType" xml:space="preserve"><value>ArchiveX presets</value></data>
+  <data name="Sync_ChangesHeader.Text" xml:space="preserve"><value>Changes without a conflict</value></data>
+  <data name="Sync_ChangesHelp.Text" xml:space="preserve"><value>Applying makes exactly these changes and your conflict decisions. A record that changes here after this review is left alone.</value></data>
+  <data name="Sync_ChangeFieldBox.Header" xml:space="preserve"><value>Show</value></data>
+  <data name="Sync_ChangeList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Changes without a conflict</value></data>
+  <data name="Sync_MoreChangesButton.Content" xml:space="preserve"><value>Show more changes</value></data>
+  <data name="Sync_FieldAll" xml:space="preserve"><value>All fields</value></data>
+  <data name="Sync_NoChanges" xml:space="preserve"><value>This import changes nothing without a conflict.</value></data>
+  <data name="Sync_ChangeSummaryTotal" xml:space="preserve"><value>{0} change(s) without a conflict.</value></data>
+  <data name="Sync_ChangeUpdate" xml:space="preserve"><value>Takes the incoming value</value></data>
+  <data name="Sync_ChangeMerge" xml:space="preserve"><value>Merged (both sides kept)</value></data>
+  <data name="Sync_ChangeCreate" xml:space="preserve"><value>New here</value></data>
+  <data name="Sync_ChangeDelete" xml:space="preserve"><value>Deleted (items go to the Trash)</value></data>
+  <data name="Sync_ChangeFieldRecord" xml:space="preserve"><value>Record</value></data>
+  <data name="Sync_ValueNone" xml:space="preserve"><value>(not here)</value></data>
+  <data name="Sync_ChangeAccessible" xml:space="preserve"><value>{0}, {1}, {2}: on this device {3}, after the import {4}</value></data>
+  <data name="Sync_ReviewStale" xml:space="preserve"><value>This review is out of date: the package was analysed again. Nothing was applied. Check the changes again, then apply.</value></data>
+  <data name="Sync_ChangeLocalLabel.Text" xml:space="preserve"><value>On this device now</value></data>
+  <data name="Sync_ChangeIncomingLabel.Text" xml:space="preserve"><value>After the import</value></data>
 </root>

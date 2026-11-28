@@ -86,7 +86,7 @@ public class Schema14MigrationTests
             before = Fingerprint(c);
         }
 
-        Assert.Equal(14, runner.Run(EmbeddedMigrations.All).ToVersion);
+        Assert.Equal(14, runner.Run(EmbeddedMigrations.All.Take(14).ToList()).ToVersion); // pinned: schema 15 has its own tests
         using var db = factory.Open();
         Assert.Equal(before, Fingerprint(db));
         using var check = db.CreateCommand();
@@ -127,15 +127,15 @@ public class Schema14MigrationTests
     }
 
     [Fact]
-    public async Task A_schema_14_library_is_refused_by_a_schema_13_build_without_changes()
+    public void A_schema_14_library_is_refused_by_a_schema_13_build_without_changes()
     {
         using var dir = new TestDirectory();
-        var lib = await TestLibrary.CreateAsync(dir);
-        var paths = lib.Paths;
-        lib.CloseKeepingFiles();
+        var (paths, _, runner) = At13(dir);
+        Assert.Equal(14, runner.Run(EmbeddedMigrations.All.Take(14).ToList()).ToVersion);
+        SqliteConnection.ClearAllPools();
         var before = File.ReadAllBytes(paths.DatabaseFile);
-        var runner = new MigrationRunner(new SqliteConnectionFactory(paths), paths, new FakeClock(TestLibrary.Start), NullLogger<MigrationRunner>.Instance);
-        var error = Assert.Throws<DatabaseSchemaException>(() => runner.Run(EmbeddedMigrations.All.Take(13).ToList()));
+        var older = new MigrationRunner(new SqliteConnectionFactory(paths), paths, new FakeClock(TestLibrary.Start), NullLogger<MigrationRunner>.Instance);
+        var error = Assert.Throws<DatabaseSchemaException>(() => older.Run(EmbeddedMigrations.All.Take(13).ToList()));
         Assert.Contains("schema version 14", error.Message, StringComparison.Ordinal);
         SqliteConnection.ClearAllPools();
         Assert.Equal(before, File.ReadAllBytes(paths.DatabaseFile));

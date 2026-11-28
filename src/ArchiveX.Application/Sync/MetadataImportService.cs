@@ -22,6 +22,14 @@ public sealed record ImportReview(
 {
     public long UnresolvedConflicts => ConflictCounts.Values.Sum(c => c.Unresolved);
 
+    /// <summary>CHECK2-007: number of reviewed changes (made without a conflict) per field.</summary>
+    public IReadOnlyDictionary<ConflictField, long> ChangeCounts { get; init; } = new Dictionary<ConflictField, long>();
+
+    public long TotalChanges => ChangeCounts.Values.Sum();
+
+    /// <summary>CHECK2-007: the analysis this review shows; <see cref="MetadataImportService.ApplyReviewedAsync"/> applies only this one.</summary>
+    public long Revision => Import.ReviewRevision;
+
     public bool CanApply => Import.State is ImportState.Review or ImportState.Interrupted && UnresolvedConflicts == 0;
 }
 
@@ -188,8 +196,18 @@ public sealed class MetadataImportService
         }, cancellationToken);
         var rows = summary.Sources.Select(s => new ForeignSourceRow(s, summary.ItemsPerSource.GetValueOrDefault(s.Id), options.SourceMap.TryGetValue(s.Id, out var m) ? m : null)).ToList();
         return new ImportReview(import, manifest, newer, options, ImportCounters.FromJson(import.SummaryJson),
-            await _catalog.CountConflictsAsync(importId, cancellationToken), rows, await _catalog.ListLocalSourcesAsync(cancellationToken), summary.ItemsWithoutLocation);
+            await _catalog.CountConflictsAsync(importId, cancellationToken), rows, await _catalog.ListLocalSourcesAsync(cancellationToken), summary.ItemsWithoutLocation)
+        {
+            ChangeCounts = await _catalog.CountChangesAsync(importId, cancellationToken),
+        };
     }
+
+    /// <summary>
+    /// CHECK2-007: a page of the changes this import would make without a conflict — record, field, current value and incoming value —
+    /// optionally of one field. Applying makes only these changes (and the resolved conflicts).
+    /// </summary>
+    public Task<IReadOnlyList<SyncChange>> GetChangesAsync(Guid importId, ConflictField? field, long afterSeq, int limit, CancellationToken cancellationToken = default) =>
+        _catalog.ReadChangesAsync(importId, field, afterSeq, Math.Clamp(limit, 1, 200), cancellationToken);
 
     /// <summary>Folders and per-folder counts (a full read; the package is the private, verified copy).</summary>
     private static PackageSummary ReadSources(PortablePackageReader reader, CancellationToken ct) => PortablePackageValidator.Validate(reader, ct);
@@ -209,7 +227,26 @@ public sealed class MetadataImportService
         return await _catalog.SetResolutionAsync(importId, resolution, kind, seqs, onlyUnresolved, cancellationToken);
     }
 
-    /// <summary>Applies a reviewed import. Every conflict must have a resolution.</summary>
+    /// <summary>
+    /// CHECK2-007: applies the import only if <paramref name="reviewedRevision"/> is still its current analysis — a review screen that
+    /// shows an older analysis (the options were changed and the package analysed again elsewhere) cannot apply the newer one.
+    /// </summary>
+    /// <exception cref="StaleReviewException">The import was analysed again after the shown review; nothing was applied.</exception>
+    public async Task<ImportCounters> ApplyReviewedAsync(Guid importId, long reviewedRevision, IProgress<SyncProgress>? progress = null, CancellationToken cancellationToken = default)
+    {
+        var import = await RequireImportAsync(importId, cancellationToken);
+        if (import.ReviewRevision != reviewedRevision)
+        {
+            throw new StaleReviewException();
+        }
+
+        return await ApplyAsync(importId, progress, cancellationToken);
+    }
+
+    /// <summary>
+    /// Applies a reviewed import. Every conflict must have a resolution. Only the changes the review listed are made (CHECK2-007); a
+    /// record whose value changed since the analysis is left alone and counted as changed since the review.
+    /// </summary>
     public async Task<ImportCounters> ApplyAsync(Guid importId, IProgress<SyncProgress>? progress = null, CancellationToken cancellationToken = default)
     {
         RequireIdentity();
@@ -304,7 +341,7 @@ public sealed class MetadataImportService
         var resumeFrom = mode == PlanMode.Apply ? import.Cursor : 0;
         if (mode == PlanMode.Analyze)
         {
-            await _catalog.ClearConflictsAsync(importId, ct);
+            await _catalog.StartAnalysisAsync(importId, ct); // conflicts and reviewed changes cleared, revision + 1 (CHECK2-007)
         }
 
         using var reader = PortablePackageReader.Open(import.PackagePath);
@@ -344,6 +381,8 @@ public sealed class MetadataImportService
                 keys.UnionWith(collections.Select(c => "c:" + c.Id.ToString("D")));
                 var stored = await _catalog.ReadConflictsForAsync(importId, keys, ct);
                 planner.StoredConflict = (key, field) => stored.GetValueOrDefault((key, field));
+                var reviewed = await _catalog.ReadChangesForAsync(importId, keys, ct);
+                planner.ReviewedChange = (key, field) => reviewed.GetValueOrDefault((key, field));
             }
 
             var batch = NewBatch(manifest);
@@ -457,6 +496,12 @@ public sealed class MetadataImportService
             await _catalog.SaveConflictsAsync(importId, planner.NewConflicts, ct);
             planner.NewConflicts.Clear();
         }
+
+        if (planner.NewChanges.Count > 0)
+        {
+            await _catalog.SaveChangesAsync(importId, planner.NewChanges, ct);
+            planner.NewChanges.Clear();
+        }
     }
 
     private async Task FlushItemsAsync(Guid importId, ImportPlanner planner, PlanMode mode, PortableManifest manifest, ImportOptions options, List<PortablePackageRecord> records, ImportCounters? before, CancellationToken ct)
@@ -473,6 +518,8 @@ public sealed class MetadataImportService
             var keys = localIds.Select(id => "i:" + id.ToString("D")).Concat(records.Select(r => "i:" + r.Item.Id.ToString("D"))).Distinct().ToList();
             var stored = await _catalog.ReadConflictsForAsync(importId, keys, ct);
             planner.StoredConflict = (key, field) => stored.GetValueOrDefault((key, field));
+            var reviewed = await _catalog.ReadChangesForAsync(importId, keys, ct);
+            planner.ReviewedChange = (key, field) => reviewed.GetValueOrDefault((key, field));
         }
 
         planner.PlanItems(records.Select(r => r.Item).ToList(), matches, locals, batch);
@@ -498,6 +545,8 @@ public sealed class MetadataImportService
             var keys = tombstones.Select(t => (t.Kind == TombstoneKind.Tag ? "t:" : t.Kind == TombstoneKind.Collection ? "c:" : "i:") + t.Id.ToString("D")).ToList();
             var stored = await _catalog.ReadConflictsForAsync(importId, keys, ct);
             planner.StoredConflict = (key, field) => stored.GetValueOrDefault((key, field));
+            var reviewed = await _catalog.ReadChangesForAsync(importId, keys, ct);
+            planner.ReviewedChange = (key, field) => reviewed.GetValueOrDefault((key, field));
         }
 
         planner.PlanTombstones(tombstones, locals, batch);
@@ -587,5 +636,24 @@ public sealed class MetadataImportService
         {
             _logger.LogWarning(ex, "An import package copy could not be removed");
         }
+    }
+}
+
+/// <summary>CHECK2-007: the import was analysed again after the review the user saw; nothing was applied.</summary>
+public sealed class StaleReviewException : InvalidOperationException
+{
+    public StaleReviewException()
+        : base("The import was analysed again after this review was shown. Nothing was applied; review it again.")
+    {
+    }
+
+    public StaleReviewException(string message)
+        : base(message)
+    {
+    }
+
+    public StaleReviewException(string message, Exception innerException)
+        : base(message, innerException)
+    {
     }
 }

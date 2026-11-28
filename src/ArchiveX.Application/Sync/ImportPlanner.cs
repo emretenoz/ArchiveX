@@ -135,6 +135,12 @@ public sealed class ImportPlanner
     /// <summary>Apply mode: the stored conflict (with its resolution) of a record field, or null when the analysis did not find one.</summary>
     public Func<string, ConflictField, SyncConflict?> StoredConflict { get; set; } = (_, _) => null;
 
+    /// <summary>CHECK2-007: analysis — every change this plan would make without a conflict, as the review shows it.</summary>
+    public List<SyncChange> NewChanges { get; } = [];
+
+    /// <summary>CHECK2-007: apply mode — the reviewed change of a record field, or null when the review did not show one.</summary>
+    public Func<string, ConflictField, SyncChange?> ReviewedChange { get; set; } = (_, _) => null;
+
     private bool Has(PortableCategories category) => _manifest.Categories.HasFlag(category);
 
     // ------------------------------------------------------------------ tags
@@ -165,6 +171,7 @@ public sealed class ImportPlanner
             if (localId is null)
             {
                 var key = "t:" + p.Id.ToString("D");
+                var decidedInConflict = false;
                 if (_defs.Tombstones.TryGetValue(key, out var deletedValue))
                 {
                     if (DeletedHash(deletedValue, TombstoneKind.Tag) == p.Hash || p.BaseHash is not null && DeletedHash(deletedValue, TombstoneKind.Tag) == p.BaseHash)
@@ -182,11 +189,22 @@ public sealed class ImportPlanner
                     {
                         continue;
                     }
+
+                    decidedInConflict = true;
                 }
 
                 if (_defs.TagsByNameKey.ContainsKey(p.Name.ToUpperInvariant()))
                 {
                     Counters.Invalid++; // the name is taken by a tag already matched to another incoming tag
+                    continue;
+                }
+
+                if (!decidedInConflict && !Propose(new SyncChange
+                    {
+                        RecordKey = key, Field = ConflictField.Existence, Kind = SyncChangeKind.Create, Label = p.Name,
+                        IncomingText = Display(p.Name + (p.Color is null ? string.Empty : " " + p.Color)), LocalHash = SyncHash.Null, IncomingHash = p.Hash,
+                    }))
+                {
                     continue;
                 }
 
@@ -216,6 +234,16 @@ public sealed class ImportPlanner
                     if (NameTakenByOtherTag(p.Name, local.Id))
                     {
                         Counters.Invalid++;
+                        break;
+                    }
+
+                    if (!Propose(new SyncChange
+                        {
+                            RecordKey = objectKey, Field = ConflictField.TagDefinition, Kind = SyncChangeKind.Update, Label = local.Name,
+                            LocalText = Display(local.Name + (local.Color is null ? string.Empty : " " + local.Color)),
+                            IncomingText = Display(p.Name + (p.Color is null ? string.Empty : " " + p.Color)), LocalHash = local.Hash, IncomingHash = p.Hash,
+                        }))
+                    {
                         break;
                     }
 
@@ -299,6 +327,7 @@ public sealed class ImportPlanner
 
             if (!_defs.Collections.TryGetValue(p.Id, out var local))
             {
+                var decidedInConflict = false;
                 if (_defs.Tombstones.TryGetValue(key, out var deletedValue))
                 {
                     var deletedHash = DeletedHash(deletedValue, TombstoneKind.Collection);
@@ -317,6 +346,17 @@ public sealed class ImportPlanner
                     {
                         continue;
                     }
+
+                    decidedInConflict = true;
+                }
+
+                if (!decidedInConflict && !Propose(new SyncChange
+                    {
+                        RecordKey = key, Field = ConflictField.Existence, Kind = SyncChangeKind.Create, Label = p.Name,
+                        IncomingText = Display(DescribeCollection(p.Name, p.ParentId, p.Description)), LocalHash = SyncHash.Null, IncomingHash = incomingHash,
+                    }))
+                {
+                    continue;
                 }
 
                 batch.Collections.Add(new CollectionChange(p.Id, p.ParentId, p.Name, p.Description, p.IsSmart, filter, Create: true));
@@ -351,17 +391,22 @@ public sealed class ImportPlanner
                     batch.ObjectBases.Add((key, incomingHash));
                     break;
                 case FieldOutcome.TakeIncoming:
-                    if (CanUpdate(local, change))
+                    if (!CanUpdate(local, change))
+                    {
+                        Counters.Invalid++;
+                    }
+                    else if (Propose(new SyncChange
+                        {
+                            RecordKey = key, Field = ConflictField.CollectionDefinition, Kind = SyncChangeKind.Update, Label = local.Name,
+                            LocalText = Display(DescribeCollection(local.Name, local.ParentId, local.Description)),
+                            IncomingText = Display(DescribeCollection(p.Name, p.ParentId, p.Description)), LocalHash = local.Hash, IncomingHash = incomingHash,
+                        }))
                     {
                         batch.Collections.Add(change);
                         batch.ObjectBases.Add((key, incomingHash));
                         _parents[p.Id] = p.ParentId;
                         Counters.CollectionsUpdated++;
                         Counters.FieldsTakenIncoming++;
-                    }
-                    else
-                    {
-                        Counters.Invalid++;
                     }
 
                     break;
@@ -483,6 +528,14 @@ public sealed class ImportPlanner
             Counters.ItemsUnmatchedSkipped++;
             return;
         }
+        else if (!Propose(new SyncChange
+                 {
+                     RecordKey = "i:" + p.Id.ToString("D"), Field = ConflictField.Existence, Kind = SyncChangeKind.Create, Label = p.Name,
+                     IncomingText = Display(p.Name), LocalHash = SyncHash.Null, IncomingHash = SyncHash.Text(p.Name),
+                 }))
+        {
+            return;
+        }
 
         var tags = Has(PortableCategories.Tags) ? MapTags(p.Tags) : new HashSet<Guid>();
         var collections = Has(PortableCategories.Collections) ? InCollectionUniverse(p.Collections) : new HashSet<Guid>();
@@ -536,7 +589,7 @@ public sealed class ImportPlanner
             var l = SyncHash.Text(local.Name);
             var i = SyncHash.Text(p.Name);
             var (take, setBase) = Resolve(ThreeWay.Scalar(l, i, lb?.NameHash, ib?.NameHash, hints, local.Exported?.NameHash), key, ConflictField.Name, lb?.NameHash is null && ib?.NameHash is null,
-                local.Name, local.Name, p.Name, l, canMerge: false, out _);
+                local.Name, local.Name, p.Name, l, i, canMerge: false, out _);
             if (take)
             {
                 name = p.Name;
@@ -555,7 +608,7 @@ public sealed class ImportPlanner
             var l = SyncHash.Text(local.Description);
             var i = SyncHash.Text(p.Description);
             var (take, setBase) = Resolve(ThreeWay.Scalar(l, i, lb?.DescriptionHash, ib?.DescriptionHash, hints, local.Exported?.DescriptionHash), key, ConflictField.Description,
-                lb?.DescriptionHash is null && ib?.DescriptionHash is null, local.Name, local.Description, p.Description, l, canMerge: false, out _);
+                lb?.DescriptionHash is null && ib?.DescriptionHash is null, local.Name, local.Description, p.Description, l, i, canMerge: false, out _);
             if (take)
             {
                 description = p.Description;
@@ -575,7 +628,7 @@ public sealed class ImportPlanner
             var l = local.Favorite ? "1" : "0";
             var i = p.Favorite ? "1" : "0";
             var (take, setBase) = Resolve(ThreeWay.Scalar(l, i, Fav(lb?.Favorite), Fav(ib?.Favorite), hints, Fav(local.Exported?.Favorite)), key, ConflictField.Favorite,
-                lb?.Favorite is null && ib?.Favorite is null, local.Name, l, i, l, canMerge: false, out _);
+                lb?.Favorite is null && ib?.Favorite is null, local.Name, l, i, l, i, canMerge: false, out _);
             if (take)
             {
                 favorite = p.Favorite;
@@ -708,6 +761,7 @@ public sealed class ImportPlanner
         var outcome = ThreeWay.Set(local, incoming, localBase, ib, ancestor, hints, exported);
         SortedSet<Guid>? inside = null;
         var setBase = false;
+        SyncChangeKind? proposal = null; // CHECK2-007: a change without a conflict must have been shown in the review
         switch (outcome)
         {
             case FieldOutcome.Same:
@@ -718,14 +772,14 @@ public sealed class ImportPlanner
                 setBase = true;
                 break;
             case FieldOutcome.TakeIncoming:
-                Counters.FieldsTakenIncoming++;
                 inside = new SortedSet<Guid>(incoming);
                 setBase = true;
+                proposal = SyncChangeKind.Update;
                 break;
             case FieldOutcome.Merge:
-                Counters.FieldsMerged++;
                 inside = ThreeWay.MergeSets(local, incoming, ancestor!);
                 setBase = true;
+                proposal = SyncChangeKind.Merge;
                 break;
             default:
             {
@@ -756,7 +810,33 @@ public sealed class ImportPlanner
 
         if (inside is null || inside.SetEquals(local))
         {
+            if (proposal == SyncChangeKind.Merge)
+            {
+                Counters.FieldsMerged++; // merged to the local value: nothing changes, nothing to review
+            }
+
             return new SetResult(null, setBase);
+        }
+
+        if (proposal is { } kind)
+        {
+            if (!Propose(new SyncChange
+                {
+                    RecordKey = key, Field = field, Kind = kind, Label = label, LocalText = Display(Names(local, nameOf)), IncomingText = Display(Names(inside, nameOf)),
+                    LocalHash = SyncHash.SetText(local), IncomingHash = SyncHash.SetText(inside),
+                }))
+            {
+                return new SetResult(null, false);
+            }
+
+            if (kind == SyncChangeKind.Merge)
+            {
+                Counters.FieldsMerged++;
+            }
+            else
+            {
+                Counters.FieldsTakenIncoming++;
+            }
         }
 
         // Elements outside the package's universe are never touched.
@@ -795,7 +875,7 @@ public sealed class ImportPlanner
     /// Decides a scalar field. Returns whether to take the incoming value and whether the base moves to the incoming value.
     /// </summary>
     private (bool Take, bool SetBase) Resolve(FieldOutcome outcome, string key, ConflictField field, bool noBase, string label, string? localText,
-        string? incomingText, string localHash, bool canMerge, out ConflictResolution resolution)
+        string? incomingText, string localHash, string incomingHash, bool canMerge, out ConflictResolution resolution)
     {
         resolution = ConflictResolution.Unresolved;
         switch (outcome)
@@ -806,6 +886,15 @@ public sealed class ImportPlanner
                 Counters.FieldsKeptLocal++;
                 return (false, true);
             case FieldOutcome.TakeIncoming:
+                if (!Propose(new SyncChange
+                    {
+                        RecordKey = key, Field = field, Kind = SyncChangeKind.Update, Label = label, LocalText = Display(localText), IncomingText = Display(incomingText),
+                        LocalHash = localHash, IncomingHash = incomingHash,
+                    }))
+                {
+                    return (false, false);
+                }
+
                 Counters.FieldsTakenIncoming++;
                 return (true, true);
             default:
@@ -821,6 +910,31 @@ public sealed class ImportPlanner
                     _ => (false, false),
                 };
         }
+    }
+
+    /// <summary>
+    /// CHECK2-007: a change without a conflict. Analysis records it for the review and returns true. Apply returns true only when the
+    /// review showed exactly this change (same record, field, kind, local value and planned value); otherwise the change is not made, it
+    /// is counted as changed since the review, and the base of the field does not move (the next import compares it again).
+    /// </summary>
+    private bool Propose(SyncChange change)
+    {
+        if (_mode == PlanMode.Analyze)
+        {
+            NewChanges.Add(change);
+            return true;
+        }
+
+        var reviewed = ReviewedChange(change.RecordKey, change.Field);
+        if (reviewed is not null && reviewed.Kind == change.Kind
+            && string.Equals(reviewed.LocalHash, change.LocalHash, StringComparison.Ordinal)
+            && string.Equals(reviewed.IncomingHash, change.IncomingHash, StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        Counters.ChangedSinceReview++;
+        return false;
     }
 
     /// <summary>
@@ -898,7 +1012,11 @@ public sealed class ImportPlanner
                     if (localItems.TryGetValue(t.Id, out var item) && !item.Trashed)
                     {
                         Counters.DeletionsOffered++;
-                        if (_options.ApplyDeletions)
+                        if (_options.ApplyDeletions && Propose(new SyncChange
+                            {
+                                RecordKey = "i:" + item.Id.ToString("D"), Field = ConflictField.Existence, Kind = SyncChangeKind.Delete, Label = item.Name,
+                                LocalText = Display(item.Name), LocalHash = SyncHash.Text(item.Name), IncomingHash = SyncHash.Null,
+                            }))
                         {
                             batch.ItemsToTrash.Add(item.Id); // reversible: the Trash, never a permanent deletion
                             Counters.DeletionsApplied++;
@@ -915,7 +1033,11 @@ public sealed class ImportPlanner
         if (deletedHash is not null && (localHash == deletedHash || localHash == localBase))
         {
             Counters.DeletionsOffered++;
-            if (_options.ApplyDeletions)
+            if (_options.ApplyDeletions && Propose(new SyncChange
+                {
+                    RecordKey = key, Field = ConflictField.Existence, Kind = SyncChangeKind.Delete, Label = label, LocalText = Display(localText),
+                    LocalHash = localHash, IncomingHash = SyncHash.Null,
+                }))
             {
                 delete();
                 Counters.DeletionsApplied++;

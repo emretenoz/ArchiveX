@@ -127,6 +127,56 @@ public class DeviceSyncViewModelTests
         Assert.StartsWith("B ", (await b.Library.Catalog.GetItemAsync(ids[5], Ct))!.Description, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// Check #2 (CHECK2-007): the review lists each change without a conflict with the value on this device and the value after the
+    /// import, in the UI language; a review that the package was analysed again behind is not applied, and the page says so.
+    /// </summary>
+    [Theory]
+    [InlineData("en-US")]
+    [InlineData("tr-TR")]
+    public async Task The_review_shows_each_change_with_both_values_and_a_stale_review_is_not_applied(string language)
+    {
+        var (a, vmA) = await CreateAsync(language);
+        var (b, vmB) = await CreateAsync(language);
+        using var _ = a;
+        using var __ = b;
+        using var ___ = vmA;
+        using var ____ = vmB;
+        var ids = await SeedAsync(a.Library, 3);
+        await vmA.LoadAsync();
+        var path = a.Library.Directory.Combine("paket" + PortableFormat.FileExtension);
+        await vmA.ExportAsync(path);
+        await vmB.OpenPackageAsync(path);
+        await vmB.ApplyImportAsync();
+        await a.Library.Catalog.SetDescriptionAsync(ids[1], "yeni değer", Ct);
+        await vmA.ExportAsync(path);
+
+        await vmB.OpenPackageAsync(path);
+
+        var row = Assert.Single(vmB.Changes);
+        Assert.Equal("dosya1.txt", row.Title);
+        Assert.Equal(b.Localizer.GetString("Sync_FieldDescription"), row.FieldText);
+        Assert.Equal(b.Localizer.GetString("Sync_ChangeUpdate"), row.KindText);
+        Assert.Equal("açıklama 1", row.LocalText);
+        Assert.Equal("yeni değer", row.IncomingText);
+        Assert.Equal(b.Localizer.Format("Sync_ChangeAccessible", row.Title, row.FieldText, row.KindText, row.LocalText, row.IncomingText), row.AccessibleName);
+        Assert.Equal(b.Localizer.Format("Sync_ChangeSummaryTotal", 1.ToString("N0", System.Globalization.CultureInfo.CurrentCulture)), vmB.ChangeSummary);
+        Assert.True(vmB.CanApply);
+
+        // The package is analysed again behind this screen (another window, the same import).
+        await b.Get<MetadataImportService>().UpdateOptionsAsync(vmB.ReviewId!.Value, new ImportOptions { MatchByContent = false }, null, Ct);
+        await vmB.ApplyImportAsync();
+
+        Assert.Equal(NoticeSeverity.Warning, vmB.MessageSeverity);
+        Assert.Equal(b.Localizer.GetString("Sync_ReviewStale"), vmB.Message);
+        Assert.True(vmB.HasReview);
+        Assert.Equal("açıklama 1", (await b.Library.Catalog.GetItemAsync(ids[1], Ct))!.Description);
+
+        await vmB.ApplyImportAsync(); // the page now shows the current analysis
+        Assert.False(vmB.HasReview);
+        Assert.Equal("yeni değer", (await b.Library.Catalog.GetItemAsync(ids[1], Ct))!.Description);
+    }
+
     [Theory]
     [InlineData("en-US")]
     [InlineData("tr-TR")]

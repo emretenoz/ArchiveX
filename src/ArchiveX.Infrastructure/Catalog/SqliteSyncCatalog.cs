@@ -968,7 +968,7 @@ public sealed partial class SqliteSyncCatalog : ISyncCatalog
     public Task UpdateImportOptionsAsync(Guid importId, string optionsJson, CancellationToken cancellationToken) =>
         _db.WriteAsync((c, tx) => c.Execute(tx, "UPDATE SyncImports SET options_json = $o WHERE id = $id", ("$o", optionsJson), ("$id", importId.ToDb())), cancellationToken);
 
-    private const string ImportColumns = "id, package_id, package_path, package_sha256, origin, origin_label, sequence, state, options_json, summary_json, cursor, conflicts, unresolved, error, created_utc, applied_utc, finished_utc";
+    private const string ImportColumns = "id, package_id, package_path, package_sha256, origin, origin_label, sequence, state, options_json, summary_json, cursor, conflicts, unresolved, error, created_utc, applied_utc, finished_utc, review_revision";
 
     private static ImportRecord ReadImport(SqliteDataReader r) => new()
     {
@@ -976,7 +976,7 @@ public sealed partial class SqliteSyncCatalog : ISyncCatalog
         Origin = r.GetString(4).ToGuid(), OriginLabel = r.GetString(5), Sequence = r.GetInt64(6), State = (ImportState)r.GetInt32(7),
         OptionsJson = r.GetNullableString(8), SummaryJson = r.GetNullableString(9), Cursor = r.GetInt64(10), Conflicts = r.GetInt64(11),
         Unresolved = r.GetInt64(12), Error = r.GetNullableString(13), CreatedUtc = r.GetInt64(14).ToTime(), AppliedUtc = r.GetNullableInt64(15)?.ToTime(),
-        FinishedUtc = r.GetNullableInt64(16)?.ToTime(),
+        FinishedUtc = r.GetNullableInt64(16)?.ToTime(), ReviewRevision = r.GetInt64(17),
     };
 
     public Task<ImportRecord?> GetImportAsync(Guid importId, CancellationToken cancellationToken) =>
@@ -1007,6 +1007,118 @@ public sealed partial class SqliteSyncCatalog : ISyncCatalog
 
     public Task ClearConflictsAsync(Guid importId, CancellationToken cancellationToken) =>
         _db.WriteAsync((c, tx) => c.Execute(tx, "DELETE FROM SyncImportConflicts WHERE import_id = $id", ("$id", importId.ToDb())), cancellationToken);
+
+    public Task<long> StartAnalysisAsync(Guid importId, CancellationToken cancellationToken) =>
+        _db.WriteAsync(
+            (c, tx) =>
+            {
+                c.Execute(tx, "DELETE FROM SyncImportConflicts WHERE import_id = $id", ("$id", importId.ToDb()));
+                c.Execute(tx, "DELETE FROM SyncImportChanges WHERE import_id = $id", ("$id", importId.ToDb()));
+                c.Execute(tx, "UPDATE SyncImports SET review_revision = review_revision + 1 WHERE id = $id", ("$id", importId.ToDb()));
+                return c.Scalar<long?>(tx, "SELECT review_revision FROM SyncImports WHERE id = $id", ("$id", importId.ToDb()))
+                    ?? throw new InvalidOperationException($"Import {importId} does not exist.");
+            },
+            cancellationToken);
+
+    public Task SaveChangesAsync(Guid importId, IReadOnlyList<SyncChange> changes, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(changes);
+        return _db.WriteAsync(
+            (c, tx) =>
+            {
+                var seq = c.Scalar<long?>(tx, "SELECT max(seq) FROM SyncImportChanges WHERE import_id = $id", ("$id", importId.ToDb())) ?? 0;
+                using var insert = c.Command(tx, """
+                    INSERT OR IGNORE INTO SyncImportChanges (import_id, seq, record_key, field, kind, label, local_text, incoming_text, local_hash, incoming_hash)
+                    VALUES ($id, $seq, $k, $f, $kind, $label, $lt, $it, $lh, $ih)
+                    """,
+                    ("$id", importId.ToDb()), ("$seq", 0L), ("$k", string.Empty), ("$f", 0), ("$kind", 0), ("$label", null), ("$lt", null), ("$it", null),
+                    ("$lh", string.Empty), ("$ih", string.Empty));
+                insert.Prepare();
+                foreach (var x in changes)
+                {
+                    // A second change of the same record and field (two incoming records matched to one local item) is not recorded:
+                    // applying it then finds no reviewed change for its values and leaves the field alone.
+                    seq++;
+                    insert.Parameters["$seq"].Value = seq;
+                    insert.Parameters["$k"].Value = x.RecordKey;
+                    insert.Parameters["$f"].Value = (int)x.Field;
+                    insert.Parameters["$kind"].Value = (int)x.Kind;
+                    insert.Parameters["$label"].Value = (object?)x.Label ?? DBNull.Value;
+                    insert.Parameters["$lt"].Value = (object?)x.LocalText ?? DBNull.Value;
+                    insert.Parameters["$it"].Value = (object?)x.IncomingText ?? DBNull.Value;
+                    insert.Parameters["$lh"].Value = x.LocalHash;
+                    insert.Parameters["$ih"].Value = x.IncomingHash;
+                    insert.ExecuteNonQuery();
+                }
+            },
+            cancellationToken);
+    }
+
+    private const string ChangeColumns = "seq, record_key, field, kind, label, local_text, incoming_text, local_hash, incoming_hash";
+
+    private static SyncChange ReadChange(SqliteDataReader r) => new()
+    {
+        Seq = r.GetInt64(0), RecordKey = r.GetString(1), Field = (ConflictField)r.GetInt32(2), Kind = (SyncChangeKind)r.GetInt32(3), Label = r.GetNullableString(4),
+        LocalText = r.GetNullableString(5), IncomingText = r.GetNullableString(6), LocalHash = r.GetString(7), IncomingHash = r.GetString(8),
+    };
+
+    public Task<IReadOnlyList<SyncChange>> ReadChangesAsync(Guid importId, ConflictField? field, long afterSeq, int limit, CancellationToken cancellationToken) =>
+        _db.ReadAsync<IReadOnlyList<SyncChange>>(
+            c =>
+            {
+                var list = new List<SyncChange>();
+                using var command = c.Command(null, field is null
+                        ? $"SELECT {ChangeColumns} FROM SyncImportChanges WHERE import_id = $id AND seq > $after ORDER BY seq LIMIT $l"
+                        : $"SELECT {ChangeColumns} FROM SyncImportChanges WHERE import_id = $id AND field = $f AND seq > $after ORDER BY seq LIMIT $l",
+                    ("$id", importId.ToDb()), ("$f", (int?)field), ("$after", afterSeq), ("$l", Math.Clamp(limit, 1, 1000)));
+                using var r = command.ExecuteReader();
+                while (r.Read())
+                {
+                    list.Add(ReadChange(r));
+                }
+
+                return list;
+            },
+            cancellationToken);
+
+    public Task<IReadOnlyDictionary<ConflictField, long>> CountChangesAsync(Guid importId, CancellationToken cancellationToken) =>
+        _db.ReadAsync<IReadOnlyDictionary<ConflictField, long>>(
+            c =>
+            {
+                var map = new Dictionary<ConflictField, long>();
+                using var command = c.Command(null, "SELECT field, count(*) FROM SyncImportChanges WHERE import_id = $id GROUP BY field", ("$id", importId.ToDb()));
+                using var r = command.ExecuteReader();
+                while (r.Read())
+                {
+                    map[(ConflictField)r.GetInt32(0)] = r.GetInt64(1);
+                }
+
+                return map;
+            },
+            cancellationToken);
+
+    public Task<IReadOnlyDictionary<(string RecordKey, ConflictField Field), SyncChange>> ReadChangesForAsync(Guid importId, IReadOnlyCollection<string> recordKeys, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(recordKeys);
+        return _db.ReadAsync<IReadOnlyDictionary<(string, ConflictField), SyncChange>>(
+            c =>
+            {
+                var map = new Dictionary<(string, ConflictField), SyncChange>();
+                using var command = c.Command(null, $"""
+                    SELECT {ChangeColumns} FROM SyncImportChanges INDEXED BY UX_SyncImportChanges_Record
+                    WHERE import_id = $id AND record_key IN (SELECT value FROM json_each($keys))
+                    """, ("$id", importId.ToDb()), ("$keys", JsonText(recordKeys)));
+                using var r = command.ExecuteReader();
+                while (r.Read())
+                {
+                    var change = ReadChange(r);
+                    map[(change.RecordKey, change.Field)] = change;
+                }
+
+                return map;
+            },
+            cancellationToken);
+    }
 
     public Task SaveConflictsAsync(Guid importId, IReadOnlyList<SyncConflict> conflicts, CancellationToken cancellationToken)
     {

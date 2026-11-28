@@ -120,6 +120,8 @@ public sealed partial class DeviceSyncPage : Page
 
     private async void OnMoreConflictsClick(object sender, RoutedEventArgs e) => await ViewModel.LoadMoreConflictsAsync();
 
+    private async void OnMoreChangesClick(object sender, RoutedEventArgs e) => await ViewModel.LoadMoreChangesAsync();
+
     private async void OnResolveSelectedClick(object sender, RoutedEventArgs e) => await ResolveAsync(sender, all: false);
 
     private async void OnResolveAllClick(object sender, RoutedEventArgs e) => await ResolveAsync(sender, all: true);

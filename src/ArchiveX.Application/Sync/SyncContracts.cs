@@ -199,6 +199,24 @@ public interface ISyncCatalog
 
     Task ClearConflictsAsync(Guid importId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// CHECK2-007 (schema 15): a new analysis starts. Its conflicts and reviewed changes are cleared and the review revision grows, in
+    /// one transaction; returns the new revision.
+    /// </summary>
+    Task<long> StartAnalysisAsync(Guid importId, CancellationToken cancellationToken);
+
+    /// <summary>CHECK2-007: records the changes an analysis found (each record and field at most once per import).</summary>
+    Task SaveChangesAsync(Guid importId, IReadOnlyList<SyncChange> changes, CancellationToken cancellationToken);
+
+    /// <summary>CHECK2-007: a page of the reviewed changes, optionally of one field, in analysis order.</summary>
+    Task<IReadOnlyList<SyncChange>> ReadChangesAsync(Guid importId, ConflictField? field, long afterSeq, int limit, CancellationToken cancellationToken);
+
+    /// <summary>CHECK2-007: number of reviewed changes per field.</summary>
+    Task<IReadOnlyDictionary<ConflictField, long>> CountChangesAsync(Guid importId, CancellationToken cancellationToken);
+
+    /// <summary>CHECK2-007: the reviewed changes of the given record keys (apply checks each planned change against them).</summary>
+    Task<IReadOnlyDictionary<(string RecordKey, ConflictField Field), SyncChange>> ReadChangesForAsync(Guid importId, IReadOnlyCollection<string> recordKeys, CancellationToken cancellationToken);
+
     Task SaveConflictsAsync(Guid importId, IReadOnlyList<SyncConflict> conflicts, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<SyncConflict>> ReadConflictsAsync(Guid importId, ConflictKind? kind, long afterSeq, int limit, CancellationToken cancellationToken);
@@ -269,6 +287,9 @@ public sealed record ImportRecord
     public DateTimeOffset? AppliedUtc { get; init; }
 
     public DateTimeOffset? FinishedUtc { get; init; }
+
+    /// <summary>CHECK2-007 (schema 15): grows with every analysis; a review screen applies only the revision it shows.</summary>
+    public long ReviewRevision { get; init; }
 }
 
 public enum ConflictField
@@ -335,6 +356,49 @@ public sealed record SyncConflict
     public bool CanMerge { get; init; }
 
     public ConflictResolution Resolution { get; init; }
+}
+
+/// <summary>What a reviewed change does to its record (CHECK2-007). Values are stored (SyncImportChanges.kind).</summary>
+public enum SyncChangeKind
+{
+    /// <summary>A field takes the incoming value.</summary>
+    Update = 0,
+
+    /// <summary>A set (tags, collection memberships) becomes the element-wise merge of both sides.</summary>
+    Merge = 1,
+
+    /// <summary>A record that does not exist here is created (items as metadata-only entries).</summary>
+    Create = 2,
+
+    /// <summary>A record deleted on the other device is deleted here (items go to the Trash).</summary>
+    Delete = 3,
+}
+
+/// <summary>
+/// One change an import would make without a conflict, as the review shows it (CHECK2-007): the record, the field, the current and
+/// the incoming value. Applying makes this change only while the local value still hashes to <see cref="LocalHash"/> and the planned
+/// value to <see cref="IncomingHash"/>; anything else is reported as changed since the review and left alone.
+/// </summary>
+public sealed record SyncChange
+{
+    public long Seq { get; init; }
+
+    /// <summary>"i:&lt;id&gt;", "t:&lt;id&gt;", "c:&lt;id&gt;" (local id space; incoming id for records that are created).</summary>
+    public required string RecordKey { get; init; }
+
+    public required ConflictField Field { get; init; }
+
+    public required SyncChangeKind Kind { get; init; }
+
+    public string? Label { get; init; }
+
+    public string? LocalText { get; init; }
+
+    public string? IncomingText { get; init; }
+
+    public required string LocalHash { get; init; }
+
+    public required string IncomingHash { get; init; }
 }
 
 /// <summary>User choices for one import.</summary>

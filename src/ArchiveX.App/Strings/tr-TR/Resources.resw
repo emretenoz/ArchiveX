@@ -2447,4 +2447,22 @@
   <data name="Preset_BuiltInSuffix" xml:space="preserve"><value>(yerleşik)</value></data>
   <data name="Operations_UndoHint.Text" xml:space="preserve"><value>Ctrl+Z seçili işlemi geri alır, Ctrl+Y yineler; her seferinde önce bir önizleme görürsünüz.</value></data>
   <data name="Preset_FileType" xml:space="preserve"><value>ArchiveX hazır ayarları</value></data>
+  <data name="Sync_ChangesHeader.Text" xml:space="preserve"><value>Çakışmasız değişiklikler</value></data>
+  <data name="Sync_ChangesHelp.Text" xml:space="preserve"><value>Uygulamak tam olarak bu değişiklikleri ve çakışma kararlarınızı yapar. Bu incelemeden sonra burada değişen bir kayda dokunulmaz.</value></data>
+  <data name="Sync_ChangeFieldBox.Header" xml:space="preserve"><value>Göster</value></data>
+  <data name="Sync_ChangeList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Çakışmasız değişiklikler</value></data>
+  <data name="Sync_MoreChangesButton.Content" xml:space="preserve"><value>Daha fazla değişiklik göster</value></data>
+  <data name="Sync_FieldAll" xml:space="preserve"><value>Tüm alanlar</value></data>
+  <data name="Sync_NoChanges" xml:space="preserve"><value>Bu içe aktarma çakışma olmadan hiçbir şeyi değiştirmiyor.</value></data>
+  <data name="Sync_ChangeSummaryTotal" xml:space="preserve"><value>{0} çakışmasız değişiklik.</value></data>
+  <data name="Sync_ChangeUpdate" xml:space="preserve"><value>Gelen değeri alır</value></data>
+  <data name="Sync_ChangeMerge" xml:space="preserve"><value>Birleştirildi (iki taraf da korunur)</value></data>
+  <data name="Sync_ChangeCreate" xml:space="preserve"><value>Burada yeni</value></data>
+  <data name="Sync_ChangeDelete" xml:space="preserve"><value>Silinir (öğeler Çöp Kutusu'na gider)</value></data>
+  <data name="Sync_ChangeFieldRecord" xml:space="preserve"><value>Kayıt</value></data>
+  <data name="Sync_ValueNone" xml:space="preserve"><value>(burada yok)</value></data>
+  <data name="Sync_ChangeAccessible" xml:space="preserve"><value>{0}, {1}, {2}: bu cihazda {3}, içe aktarmadan sonra {4}</value></data>
+  <data name="Sync_ReviewStale" xml:space="preserve"><value>Bu inceleme eski: paket yeniden çözümlendi. Hiçbir şey uygulanmadı. Değişiklikleri yeniden kontrol edip uygulayın.</value></data>
+  <data name="Sync_ChangeLocalLabel.Text" xml:space="preserve"><value>Şu an bu cihazda</value></data>
+  <data name="Sync_ChangeIncomingLabel.Text" xml:space="preserve"><value>İçe aktarmadan sonra</value></data>
 </root>

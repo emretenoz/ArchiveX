@@ -21,6 +21,12 @@ public sealed record SyncConflictRow(long Seq, string Title, string FieldText, s
     public string AccessibleName { get; init; } = Title + ", " + FieldText;
 }
 
+/// <summary>CHECK2-007: one change an import makes without a conflict — record, field, what it does, current and incoming value.</summary>
+public sealed record SyncChangeRow(long Seq, string Title, string FieldText, string KindText, string LocalText, string IncomingText)
+{
+    public string AccessibleName { get; init; } = Title + ", " + FieldText;
+}
+
 public sealed record SyncImportRow(Guid Id, string Title, string StateText, bool CanResume);
 
 public sealed record SyncPairedRow(Guid DeviceId, string Label, string Pin, string PairedText);
@@ -110,6 +116,11 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
     public ObservableCollection<SyncConflictRow> Conflicts { get; } = [];
 
     public ObservableCollection<OptionRow> ConflictKindOptions { get; } = [];
+
+    /// <summary>CHECK2-007: the changes the shown review makes without a conflict (paged).</summary>
+    public ObservableCollection<SyncChangeRow> Changes { get; } = [];
+
+    public ObservableCollection<OptionRow> ChangeFieldOptions { get; } = [];
 
     public ObservableCollection<SyncImportRow> Imports { get; } = [];
 
@@ -219,6 +230,18 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     public partial string ConflictSummary { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial OptionRow? SelectedChangeField { get; set; }
+
+    [ObservableProperty]
+    public partial bool HasChanges { get; set; }
+
+    [ObservableProperty]
+    public partial bool HasMoreChanges { get; set; }
+
+    [ObservableProperty]
+    public partial string ChangeSummary { get; set; } = string.Empty;
 
     [ObservableProperty]
     public partial bool CanApply { get; set; }
@@ -342,6 +365,14 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
         }
     }
 
+    partial void OnSelectedChangeFieldChanged(OptionRow? value)
+    {
+        if (ReviewId is not null && !_showingReview)
+        {
+            _ = ReloadChangesAsync();
+        }
+    }
+
     partial void OnSelectedConflictKindChanged(OptionRow? value)
     {
         if (ReviewId is not null)
@@ -360,6 +391,9 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
     }
 
     private bool _canApplyReview;
+    private long _reviewRevision;
+    private long _changeAfter;
+    private bool _showingReview;
 
     // ================================================================== loading
     public async Task LoadAsync()
@@ -627,10 +661,89 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
 
         SelectedConflictKind = ConflictKindOptions[0];
         _canApplyReview = review.CanApply;
+        _reviewRevision = review.Revision;
         var total = review.ConflictCounts.Values.Sum(v => v.Total);
         ConflictSummary = total == 0 ? _l.GetString("Sync_NoConflicts") : _l.Format("Sync_ConflictSummary", N(total), N(review.UnresolvedConflicts));
+
+        // CHECK2-007: every change without a conflict, field by field, with the current and the incoming value.
+        _showingReview = true;
+        try
+        {
+            ChangeFieldOptions.Clear();
+            ChangeFieldOptions.Add(new OptionRow(null, _l.GetString("Sync_FieldAll")));
+            foreach (var field in review.ChangeCounts.Keys.Order())
+            {
+                ChangeFieldOptions.Add(new OptionRow(new Guid((int)field, 0, 0, new byte[8]), ChangeFieldText(field) + " (" + N(review.ChangeCounts[field]) + ")"));
+            }
+
+            SelectedChangeField = ChangeFieldOptions[0];
+        }
+        finally
+        {
+            _showingReview = false;
+        }
+
+        ChangeSummary = review.TotalChanges == 0 ? _l.GetString("Sync_NoChanges") : _l.Format("Sync_ChangeSummaryTotal", N(review.TotalChanges));
         await ReloadConflictsAsync();
+        await ReloadChangesAsync();
         UpdateCommands();
+    }
+
+    private ConflictField? SelectedField => SelectedChangeField?.Id is { } id ? (ConflictField)id.ToByteArray()[0] : null;
+
+    private async Task ReloadChangesAsync()
+    {
+        _changeAfter = 0;
+        Changes.Clear();
+        await LoadMoreChangesAsync();
+    }
+
+    public async Task LoadMoreChangesAsync()
+    {
+        if (ReviewId is not { } id)
+        {
+            return;
+        }
+
+        try
+        {
+            var page = await _import.GetChangesAsync(id, SelectedField, _changeAfter, ConflictPageSize);
+            foreach (var c in page)
+            {
+                Changes.Add(ToRow(c));
+            }
+
+            if (page.Count > 0)
+            {
+                _changeAfter = page[^1].Seq;
+            }
+
+            HasMoreChanges = page.Count == ConflictPageSize;
+            HasChanges = Changes.Count > 0;
+        }
+        catch (Exception ex) when (IsExpected(ex))
+        {
+            Show(NoticeSeverity.Error, ErrorText.Describe(ex, _l));
+        }
+    }
+
+    private string ChangeFieldText(ConflictField field) =>
+        field == ConflictField.Existence ? _l.GetString("Sync_ChangeFieldRecord") : _l.GetString("Sync_Field" + field);
+
+    private SyncChangeRow ToRow(SyncChange c)
+    {
+        string Value(string? text) => c.Field == ConflictField.Favorite
+            ? _l.GetString(text == "1" ? "Sync_FavoriteYes" : "Sync_FavoriteNo")
+            : text is null ? _l.GetString(c.Field == ConflictField.Existence ? "Sync_ValueNone" : "Sync_ValueEmpty") : text.Length == 0 ? _l.GetString("Sync_ValueEmpty") : text;
+        var title = c.Label ?? c.RecordKey;
+        var field = ChangeFieldText(c.Field);
+        var kind = _l.GetString("Sync_Change" + c.Kind);
+        var local = c.Kind == SyncChangeKind.Create ? _l.GetString("Sync_ValueNone") : Value(c.LocalText);
+        var incoming = c.Kind == SyncChangeKind.Delete ? _l.GetString("Sync_ValueDeleted") : Value(c.IncomingText);
+        return new SyncChangeRow(c.Seq, title, field, kind, local, incoming)
+        {
+            AccessibleName = _l.Format("Sync_ChangeAccessible", title, field, kind, local, incoming),
+        };
     }
 
     private ConflictKind? SelectedKind => SelectedConflictKind?.Id is { } id ? (ConflictKind)id.ToByteArray()[0] : null;
@@ -729,7 +842,19 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
 
         await RunAsync(async ct =>
         {
-            var counters = await _import.ApplyAsync(id, new Progress<SyncProgress>(p => ProgressText = DescribeProgress(p)), ct);
+            ImportCounters counters;
+            try
+            {
+                // CHECK2-007: only the analysis this screen shows can be applied.
+                counters = await _import.ApplyReviewedAsync(id, _reviewRevision, new Progress<SyncProgress>(p => ProgressText = DescribeProgress(p)), ct);
+            }
+            catch (StaleReviewException)
+            {
+                await ShowReviewAsync(await _import.GetReviewAsync(id, ct));
+                Show(NoticeSeverity.Warning, _l.GetString("Sync_ReviewStale"));
+                return;
+            }
+
             Show(counters.ChangedSinceReview > 0 ? NoticeSeverity.Warning : NoticeSeverity.Success,
                 _l.Format("Sync_ImportDone", N(counters.ItemsCreated), N(counters.ItemsUpdated), N(counters.ConflictsApplied), N(counters.ChangedSinceReview)));
             CloseReview();
@@ -758,10 +883,15 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
         HasReview = false;
         ReviewLines.Clear();
         Conflicts.Clear();
+        Changes.Clear();
+        ChangeFieldOptions.Clear();
         SourceMappings.Clear();
         HasConflicts = false;
+        HasChanges = false;
+        HasMoreChanges = false;
         HasSourceMappings = false;
         _canApplyReview = false;
+        _reviewRevision = 0;
         UpdateCommands();
     }
 
