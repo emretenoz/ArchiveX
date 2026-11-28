@@ -23,36 +23,7 @@ public sealed partial class LanSyncService
         var peer = connection.Peer!;
         var transferId = LanFrames.ReqId(offer, "transferId");
         var planSha = LanFrames.ReqHex(offer, "planSha256", 64);
-        if (!offer.TryGetProperty("files", out var filesElement) || filesElement.ValueKind != JsonValueKind.Array || filesElement.GetArrayLength() is 0 or > MaxTransferFiles)
-        {
-            throw new LanProtocolException("The transfer offer has no valid file list.");
-        }
-
-        var files = new List<TransferFileInfo>();
-        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var f in filesElement.EnumerateArray())
-        {
-            var name = LanFrames.ReqStr(f, "name", 255);
-            if (!PathPolicy.IsSafeName(name) || name is "." or ".." || name.StartsWith(".archivex-", StringComparison.OrdinalIgnoreCase))
-            {
-                throw new LanProtocolException("A file name in the offer is not a plain file name.");
-            }
-
-            var itemText = LanFrames.Str(f, "itemId", 36);
-            files.Add(new TransferFileInfo((int)LanFrames.ReqLong(f, "idx", 0, MaxTransferFiles - 1), Guid.TryParseExact(itemText, "D", out var item) ? item : null,
-                Domain.Search.UntrustedText.RequireSafeName(name, "file name", "name"), LanFrames.ReqLong(f, "size", 0, long.MaxValue / 4), LanFrames.ReqHex(f, "sha256", 64)));
-        }
-
-        if (files.Select(f => f.Index).Distinct().Count() != files.Count)
-        {
-            throw new LanProtocolException("The transfer offer lists a file twice.");
-        }
-
-        // The plan id binds exactly this list: a resumed offer must present the same files and hashes.
-        if (!string.Equals(PlanHash(transferId, files), planSha, StringComparison.Ordinal))
-        {
-            throw new LanProtocolException("The transfer offer does not match its plan checksum.");
-        }
+        var files = ParseOfferFiles(offer, transferId, planSha);
 
         var existing = await _transfers.GetAsync(transferId, connection.Token);
         if (existing is { } e && (e.Transfer.Direction != 1 || e.Transfer.PeerDevice != peer.DeviceId || !string.Equals(e.Transfer.PlanSha256, planSha, StringComparison.Ordinal)))
@@ -174,6 +145,58 @@ public sealed partial class LanSyncService
     private static string PartName(int index) => index.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".part";
 
     /// <summary>The same canonical plan checksum the sending side computes.</summary>
+    /// <summary>
+    /// Validates the file list of a transfer offer from a paired peer (untrusted): plain names, bounded sizes and total (CHECK2-008), no
+    /// repeated index, and the plan checksum. Throws <see cref="LanProtocolException"/> for anything else.
+    /// </summary>
+    internal static List<TransferFileInfo> ParseOfferFiles(JsonElement offer, Guid transferId, string planSha)
+    {
+        if (!offer.TryGetProperty("files", out var filesElement) || filesElement.ValueKind != JsonValueKind.Array || filesElement.GetArrayLength() is 0 or > MaxTransferFiles)
+        {
+            throw new LanProtocolException("The transfer offer has no valid file list.");
+        }
+
+        var files = new List<TransferFileInfo>();
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var f in filesElement.EnumerateArray())
+        {
+            var name = LanFrames.ReqStr(f, "name", 255);
+            if (!PathPolicy.IsSafeName(name) || name is "." or ".." || name.StartsWith(".archivex-", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new LanProtocolException("A file name in the offer is not a plain file name.");
+            }
+
+            var itemText = LanFrames.Str(f, "itemId", 36);
+            files.Add(new TransferFileInfo((int)LanFrames.ReqLong(f, "idx", 0, MaxTransferFiles - 1), Guid.TryParseExact(itemText, "D", out var item) ? item : null,
+                Domain.Search.UntrustedText.RequireSafeName(name, "file name", "name"), LanFrames.ReqLong(f, "size", 0, MaxTransferBytes), LanFrames.ReqHex(f, "sha256", 64)));
+        }
+
+        if (files.Select(f => f.Index).Distinct().Count() != files.Count)
+        {
+            throw new LanProtocolException("The transfer offer lists a file twice.");
+        }
+
+        // Check #2 (CHECK2-008): every size is bounded and so is the total, so no later sum (the approval prompt, progress, free-space
+        // checks) can overflow. A peer that offers more is refused as a protocol error; the app never sees the offer.
+        long total = 0;
+        foreach (var file in files)
+        {
+            total += file.SizeBytes; // each size is at most MaxTransferBytes and there are at most MaxTransferFiles: no overflow here
+            if (total > MaxTransferBytes)
+            {
+                throw new LanProtocolException("The transfer offer is larger than ArchiveX accepts in one transfer.");
+            }
+        }
+
+        // The plan id binds exactly this list: a resumed offer must present the same files and hashes.
+        if (!string.Equals(PlanHash(transferId, files), planSha, StringComparison.Ordinal))
+        {
+            throw new LanProtocolException("The transfer offer does not match its plan checksum.");
+        }
+
+        return files;
+    }
+
     internal static string PlanHash(Guid transferId, IEnumerable<TransferFileInfo> files)
     {
         var text = transferId.ToString("D") + "\n" + string.Join('\n', files.OrderBy(f => f.Index)

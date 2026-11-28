@@ -17,6 +17,9 @@ public sealed partial class LanSyncService
 {
     public const long MaxPackageBytes = 2L * 1024 * 1024 * 1024;
     public const int MaxTransferFiles = 10_000;
+
+    /// <summary>CHECK2-008: largest single file and largest total of one transfer offer (16 TiB).</summary>
+    public const long MaxTransferBytes = 16L * 1024 * 1024 * 1024 * 1024;
     public const int MaxInbox = 20;
     private const long FlushEvery = 8L * 1024 * 1024;
 
