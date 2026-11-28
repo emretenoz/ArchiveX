@@ -2449,7 +2449,7 @@
   <data name="Preset_FileType" xml:space="preserve"><value>ArchiveX hazır ayarları</value></data>
   <data name="Sync_ChangesHeader.Text" xml:space="preserve"><value>Çakışmasız değişiklikler</value></data>
   <data name="Sync_ChangesHelp.Text" xml:space="preserve"><value>Uygulamak tam olarak bu değişiklikleri ve çakışma kararlarınızı yapar. Bu incelemeden sonra burada değişen bir kayda dokunulmaz.</value></data>
-  <data name="Sync_ChangeFieldBox.Header" xml:space="preserve"><value>Göster</value></data>
+  <data name="Sync_ChangeFieldBox.Header" xml:space="preserve"><value>Değişiklikleri gösterilecek alan</value></data>
   <data name="Sync_ChangeList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Çakışmasız değişiklikler</value></data>
   <data name="Sync_MoreChangesButton.Content" xml:space="preserve"><value>Daha fazla değişiklik göster</value></data>
   <data name="Sync_FieldAll" xml:space="preserve"><value>Tüm alanlar</value></data>

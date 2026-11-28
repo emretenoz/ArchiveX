@@ -2449,7 +2449,7 @@
   <data name="Preset_FileType" xml:space="preserve"><value>ArchiveX presets</value></data>
   <data name="Sync_ChangesHeader.Text" xml:space="preserve"><value>Changes without a conflict</value></data>
   <data name="Sync_ChangesHelp.Text" xml:space="preserve"><value>Applying makes exactly these changes and your conflict decisions. A record that changes here after this review is left alone.</value></data>
-  <data name="Sync_ChangeFieldBox.Header" xml:space="preserve"><value>Show</value></data>
+  <data name="Sync_ChangeFieldBox.Header" xml:space="preserve"><value>Show changes of</value></data>
   <data name="Sync_ChangeList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Changes without a conflict</value></data>
   <data name="Sync_MoreChangesButton.Content" xml:space="preserve"><value>Show more changes</value></data>
   <data name="Sync_FieldAll" xml:space="preserve"><value>All fields</value></data>
