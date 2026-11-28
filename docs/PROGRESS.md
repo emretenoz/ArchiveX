@@ -2007,13 +2007,28 @@ within noise. The 1M template was not on the machine and was not regenerated.
   UI (not observed; a known gap).
 - Load-sensitive existing tests: the PDF latency test (Preview) and a LAN timeout test (Phase 16) failed intermittently under full-suite
   load — the PDF test also on the unchanged `main` baseline.
-- **Unexplained (open):** in the main working directory (`C:\Projeler\ArchiveX`), the **Release** build of `ArchiveX.Preview.Tests` under
-  `dotnet test` ends with a native exception 0x87A raised in KERNELBASE during process teardown (exit code 2170) **after every test
-  passed** (306/306; the test session itself ends with exit code 0). It happens with a completely clean rebuild there, but not for the
-  same commit built in a fresh worktree (several runs), not for `main` in that worktree, not in Debug, and not when the test executable is
-  run directly. The release script therefore failed twice in the main directory and passed in the fresh worktree. Phase 19 changes no
-  Preview code; Windows compatibility and fault-tolerant-heap entries for the executable were checked (none). Root cause not found —
-  recorded for investigation before the next release from that directory.
+- **Preview test-host teardown crash (mechanism found, Windows-side; open):** in the main working directory (`C:\Projeler\ArchiveX`),
+  the **Release** build of `ArchiveX.Preview.Tests` under `dotnet test` intermittently ends with exit code 2170 (native exception
+  0x87A) **after every test passed** (306/306). The release script therefore failed twice there and passed in a fresh worktree.
+  - *Mechanism* (native stack captured with a temporary hand-written vectored exception handler and unwound offline from the modules'
+    unwind tables): `ExitProcess` → `LdrShutdownProcess` → **Windows.Data.Pdf.dll** process detach → CRT `_execute_onexit_table` →
+    a Windows.Data.Pdf static destructor → `D3D11CreateDevice` → dxgi. dxgi checks `RtlIsCriticalSectionLockedByThread(PEB->LoaderLock)`
+    and, because the loader lock is held during process exit, raises 0x87A with `DXGI_ERROR_INVALID_CALL` (its guard against creating
+    devices from `DllMain`); nothing handles it, so the process ends. ArchiveX code is not on the stack.
+  - *When:* only when the in-process PDF renderer was used (`PdfPreviewTests`, and the in-process tests that `IsolatedPdfPreviewTests`
+    inherits). Measured on 2026-11-28: this folder, Release ≈ 50 % of full runs (the rate varies: 1 in 5 earlier that day); this folder,
+    Debug 0/10; subsets of the test classes (PDF classes alone, with the media, video and other Direct3D classes, or with either half of the rest)
+    0/45; a fresh worktree of the same commit 0/8; **the same Release
+    binaries copied into that worktree 0/6**. So the trigger depends on the executable's location (some per-executable state kept by
+    Windows or the GPU drivers; per-app GPU preferences, compatibility layers and fault-tolerant-heap entries checked: none), not on the
+    build. A minimal program that renders PDFs (sequentially, in parallel, with GC, waits up to 40 s) never reproduced it. The exact state
+    that makes the Windows.Data.Pdf destructor create a device is internal to Windows and was not identified (no symbols).
+  - *Not caused by Phase 19* (no Preview code changed; ArchiveX's app process never loads Windows.Data.Pdf: PDF rendering runs in the
+    decoder worker). The decoder worker renders PDFs in-process and exits normally, so in principle it can hit the same exit-time
+    crash after its work is done (no data effect; no such event recorded on this machine).
+  - *Possible workaround (not applied):* ending the test host with `TerminateProcess(Environment.ExitCode)` from `ProcessExit` skips
+    the faulty unload: 6/6 clean in this folder, exit code preserved (checked with a zero-test run, exit 8). Until decided, run the
+    release pipeline from a clean worktree.
 - Carried forward unchanged: Phase 15 real removable-device/reconnect verification and HDD/cold-cache numbers; Phase 16 physical
   two-device LAN test; Phase 17 installed-MSIX plugin hosting and publisher provenance; Phase 18 200 % display scaling (only 175 %
   available) and untranslated internal error messages; schema bump of the package version before any distribution.
