@@ -2304,8 +2304,8 @@
   <data name="FileOp_UndoButton" xml:space="preserve"><value>İşlemi geri al…</value></data>
   <data name="FileOp_RedoButton" xml:space="preserve"><value>İşlemi yinele…</value></data>
   <data name="FileOp_UndoState_InProgress" xml:space="preserve"><value>Geri alınıyor</value></data>
-  <data name="FileOp_UndoState_Undone" xml:space="preserve"><value>Geri alındı</value></data>
-  <data name="FileOp_UndoState_Redone" xml:space="preserve"><value>Yinelendi</value></data>
+  <data name="FileOp_UndoState_Undone" xml:space="preserve"><value>İşlem geri alındı</value></data>
+  <data name="FileOp_UndoState_Redone" xml:space="preserve"><value>İşlem yinelendi</value></data>
   <data name="FileOp_UndoState_Undoable" xml:space="preserve"><value>Dosyalar değişmediği sürece geri alınabilir</value></data>
   <data name="FileOp_UndoState_Partly" xml:space="preserve"><value>Kısmen geri alınabilir: {0} dosya geri alınabilir, {1} dosya alınamaz</value></data>
   <data name="FileOp_UndoState_NotUndoable" xml:space="preserve"><value>Geri alınamaz</value></data>
