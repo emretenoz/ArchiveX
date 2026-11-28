@@ -445,7 +445,7 @@ public sealed class FileOperationExecutor
                 _fs.MoveNoReplace(staging, dest, stagingId);
                 destFacts = _fs.Probe(dest);
             }
-            else if (!(destFacts.IsRegularFile && destFacts.FileId == stagingId))
+            else if (!await CommittedCopyIsOursAsync(dest, destFacts, stagingId, hash, row.SourceSize).ConfigureAwait(false))
             {
                 if (destFacts.Exists)
                 {
@@ -1061,14 +1061,42 @@ public sealed class FileOperationExecutor
     private async Task<bool> DestinationIsOursAsync(OperationItemRecord row, bool rehash)
     {
         var facts = _fs.Probe(row.DestinationPath!);
-        if (!facts.IsRegularFile || row.DestinationFileId is null || facts.FileId != row.DestinationFileId || facts.Size != (row.SourceSize ?? -1))
+        if (!facts.IsRegularFile || facts.Size != (row.SourceSize ?? -1))
         {
             return false;
         }
 
-        return !rehash || string.Equals((await _hasher.ComputeFileAsync(row.DestinationPath!, null, CancellationToken.None).ConfigureAwait(false)).Value,
-            row.ContentHash, StringComparison.Ordinal);
+        // Check #2 round 2 (CHECK2-025 follow-up): on a volume without stable file ids (FAT, exFAT) the copy is recognized by its
+        // verified content instead, always re-hashed. Used only on the forward path; roll-back never deletes a copy without an id.
+        if (row.DestinationFileId is null)
+        {
+            return facts.FileId is null && row.ContentHash is { } expected && await HashEqualsAsync(row.DestinationPath!, expected).ConfigureAwait(false);
+        }
+
+        if (facts.FileId != row.DestinationFileId)
+        {
+            return false;
+        }
+
+        return !rehash || await HashEqualsAsync(row.DestinationPath!, row.ContentHash).ConfigureAwait(false);
     }
+
+    /// <summary>Resumed at Prepared, the staging file gone: is the file now at the destination the copy this row committed?</summary>
+    private async Task<bool> CommittedCopyIsOursAsync(string dest, FileFacts destFacts, string? stagingId, string? hash, long? size)
+    {
+        if (!destFacts.IsRegularFile)
+        {
+            return false;
+        }
+
+        // With a file id the id decides. Without one (FAT, exFAT) "both null" proves nothing: the size and the verified SHA-256 must match.
+        return stagingId is not null
+            ? destFacts.FileId == stagingId
+            : destFacts.FileId is null && destFacts.Size == (size ?? -1) && hash is not null && await HashEqualsAsync(dest, hash).ConfigureAwait(false);
+    }
+
+    private async Task<bool> HashEqualsAsync(string path, string? expected) =>
+        expected is not null && string.Equals((await _hasher.ComputeFileAsync(path, null, CancellationToken.None).ConfigureAwait(false)).Value, expected, StringComparison.Ordinal);
 
     private OperationIssue RevalidateSource(OperationItemRecord row)
     {

@@ -351,4 +351,58 @@ public class Check2RegressionTests
 
         Assert.True(File.Exists(source));
     }
+    // CHECK2-025 follow-up (independent review, round 2): on a volume without file ids a cross-volume move still completes — the copy is
+    // recognized by its verified SHA-256 — and the original goes to the (simulated) Recycle Bin only after that.
+    [Fact]
+    public async Task A_cross_volume_move_completes_on_a_volume_without_file_ids()
+    {
+        using var s = await FileOperationSetup.CreateAsync(new FileOperationOptions { ForceCrossVolume = true });
+        var source = FileOperationSetup.Write(Path.Combine(s.A, "fat.pdf"), 120_000, 51);
+        await s.ScanAsync(s.SourceA);
+        var hash = FileOperationSetup.Hash(source);
+        s.Fs.NoFileIds = true;
+
+        var (_, rows, counts) = await s.RunAsync(new FileOperationRequest(FileOperationKind.Move, await s.TargetsAsync(source)) { Destination = s.B });
+
+        Assert.True(counts.IsCompleteSuccess, rows[0].Outcome + "/" + rows[0].OutcomeIssue + " " + rows[0].Detail);
+        var dest = Path.Combine(s.B, "fat.pdf");
+        Assert.Equal(hash, FileOperationSetup.Hash(dest));
+        Assert.False(File.Exists(source));
+        Assert.Equal(1, s.Fs.Recycles);
+    }
+
+    // CHECK2-025 follow-up: without file ids, a different file now at the destination is never taken for the committed copy.
+    [Fact]
+    public async Task Without_file_ids_a_foreign_file_at_the_destination_is_not_taken_for_the_copy()
+    {
+        using var s = await FileOperationSetup.CreateAsync();
+        var source = FileOperationSetup.Write(Path.Combine(s.A, "yabancı.pdf"), 80_000, 52);
+        await s.ScanAsync(s.SourceA);
+        s.Fs.NoFileIds = true;
+        var plan = await s.Service.PlanAsync(new FileOperationRequest(FileOperationKind.Copy, await s.TargetsAsync(source)) { Destination = s.B }, Ct);
+        await s.Store.ApproveAsync(plan.Id, Ct);
+        s.Hook = (_, _, p) =>
+        {
+            if (p == "prepared")
+            {
+                throw new SimulatedCrash();
+            }
+        };
+        await Assert.ThrowsAsync<SimulatedCrash>(() => s.Executor.RunAsync(plan.Id, null, null, Ct));
+        s.Hook = null;
+        await s.RestartAsync();
+        s.Fs.NoFileIds = true;
+        foreach (var staging in Directory.GetFiles(s.B, "*", SearchOption.AllDirectories))
+        {
+            File.Delete(staging); // the staging copy vanished…
+        }
+
+        var dest = Path.Combine(s.B, "yabancı.pdf");
+        FileOperationSetup.Write(dest, 80_000, 99); // …and another file of the same size took the name
+
+        await s.Executor.RunAsync(plan.Id, null, null, Ct);
+        var row = (await s.AllRowsAsync(plan.Id))[0];
+        Assert.NotEqual(OperationItemOutcome.Succeeded, row.Outcome);
+        Assert.Null(await s.Library.Catalog.FindByPathAsync(dest, Ct)); // not catalogued as a copy of the source
+    }
 }

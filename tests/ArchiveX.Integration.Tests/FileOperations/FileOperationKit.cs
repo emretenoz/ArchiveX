@@ -59,7 +59,10 @@ internal sealed class TestFileSystem(string testRoot) : IFileOperationFileSystem
     /// <summary>Wraps the staging stream (inject disk-full or corrupted writes).</summary>
     public Func<string, Stream, Stream>? WrapStaging { get; set; }
 
-    public FileFacts Probe(string path) => _inner.Probe(path);
+    /// <summary>Check #2 round 2: behave like a FAT/exFAT volume, where no file ids are reported (CHECK2-025).</summary>
+    public bool NoFileIds { get; set; }
+
+    public FileFacts Probe(string path) => NoFileIds ? _inner.Probe(path) with { FileId = null } : _inner.Probe(path);
 
     /// <summary>Free bytes reported for every volume (simulates a nearly full drive without filling one).</summary>
     public long? FreeBytes { get; set; }
