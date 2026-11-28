@@ -242,6 +242,7 @@ public sealed partial class LanSyncService
         connection.Frames.ReadTimeout = TimeSpan.FromSeconds(120);
         FileStream? current = null;
         var currentIndex = -1;
+        var finished = new HashSet<int>(); // files completed (or skipped) in this session
         long position = 0, lastFlush = 0;
         var total = rows.Values.Sum(r => r.SizeBytes);
         long received = rows.Values.Sum(r => r.DoneBytes);
@@ -307,8 +308,10 @@ public sealed partial class LanSyncService
                     {
                         var done = LanFrames.Parse(payload);
                         var index = (int)LanFrames.ReqLong(done, "idx", 0, MaxTransferFiles);
-                        if (!rows.TryGetValue(index, out var row) || (currentIndex != -1 && currentIndex != index))
+                        if (!rows.TryGetValue(index, out var row) || (currentIndex != -1 && currentIndex != index) || !finished.Add(index))
                         {
+                            // CHECK2-026: a second FileDone for a file already completed in this session is a protocol error, not a
+                            // reason to finalize and register it again.
                             throw new LanProtocolException("FileDone names an unexpected file.");
                         }
 

@@ -39,6 +39,10 @@ public sealed partial class LanSyncService : ILanSyncService, IDisposable
     private readonly PairingStore _pairings;
     private readonly SqliteTransferStore _transfers;
     private readonly ConcurrentDictionary<Guid, Connection> _connections = new();
+    private int _incoming;
+
+    /// <summary>Incoming connections accepted and not yet ended (test hook for the cap, CHECK2-026).</summary>
+    internal int IncomingConnections => Volatile.Read(ref _incoming);
     private readonly Lock _gate = new();
     private TcpListener? _listener;
     private CancellationTokenSource? _sessionCts;
@@ -226,13 +230,26 @@ public sealed partial class LanSyncService : ILanSyncService, IDisposable
                 return;
             }
 
-            if (_connections.Count(c => c.Value.Incoming) >= MaxConnections)
+            // Check #2 (CHECK2-026): the cap is a counter reserved here, at accept, and released when the handler ends. Counting
+            // registered connections let a burst through, because a connection registers only once its handler runs.
+            if (Interlocked.Increment(ref _incoming) > MaxConnections)
             {
+                Interlocked.Decrement(ref _incoming);
                 client.Dispose(); // resource limit: refuse without reading anything
                 continue;
             }
 
-            _ = Task.Run(() => HandleIncomingAsync(client, ct), CancellationToken.None);
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await HandleIncomingAsync(client, ct);
+                }
+                finally
+                {
+                    Interlocked.Decrement(ref _incoming);
+                }
+            }, CancellationToken.None);
         }
     }
 
@@ -472,6 +489,9 @@ public sealed partial class LanSyncService : ILanSyncService, IDisposable
             await connection.Frames.WriteJsonAsync(FrameType.Hello, new { min = LanProtocolVersions.Min, max = LanProtocolVersions.Max, purpose, deviceId = me.DeviceId.ToString("D"), label = me.Label }, ct);
             var reply = await connection.Frames.ExpectJsonAsync(FrameType.HelloReply, ct);
             var remoteId = LanFrames.ReqId(reply, "deviceId");
+
+            // Check #2 (CHECK2-026): outgoing connections carry their peer too, so revoking a pairing also closes a session we opened.
+            connection.Peer ??= seenPin is null ? null : _pairings.ByPin(seenPin);
             string remoteLabel;
             try
             {
