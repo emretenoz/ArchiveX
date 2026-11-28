@@ -29,7 +29,7 @@ there (`ArchiveXGeneratePackageManifest` target), so the packaged version can ne
 | Start menu tile (`uap:VisualElements`) | Display name ArchiveX, teal `#0E8C96` background, provisional logos |
 
 Not declared: `broadFileSystemAccess` (full-trust apps already use normal user file access), `internetClient` (not
-meaningful for full trust, and ArchiveX makes no network calls), app execution alias (Windows refuses it in packages
+meaningful for full trust; ArchiveX makes no internet calls — its only network use is the opt-in LAN transfer between paired devices, docs/DEVICE_SYNC.md), app execution alias (Windows refuses it in packages
 that are not trusted-signed; revisit for signed releases), protocol/file associations, startup tasks, services.
 `scripts/release/ArchiveX.Release.psm1` (`Test-ArchiveXManifestXml`) fails verification for anything outside this list.
 

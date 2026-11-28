@@ -57,7 +57,7 @@ Each version gets `docs/release-notes/<version>.md`, written from the actual com
 ## 4. Update strategy
 
 ### What exists now (0.1.0-preview)
-- **No automatic update check and no updater.** ArchiveX makes no network calls. The About section says so instead of
+- **No automatic update check and no updater.** ArchiveX makes no internet calls (its only network use is the opt-in LAN transfer between paired devices). The About section says so instead of
   showing an invented "up to date".
 - Updating = installing a newer package (double-click the `.msix` or `Add-AppxPackage`). Windows replaces the program
   files in place; the library in `%LOCALAPPDATA%\ArchiveX` is outside the package and is not touched by the installer.

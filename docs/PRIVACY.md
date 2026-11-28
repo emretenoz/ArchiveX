@@ -1,12 +1,13 @@
 # ArchiveX data handling and privacy statement
 
-Status: Phase 13 (2026-11-18; content indexing in §2a, media analysis in §2b). This describes what the current code does; it is checked against the code, not a promise for
+Status: current through the Check #2 remediation (2026-11-28); first written in Phase 13, extended per phase in §2a … §2h. This describes what the current code does; it is checked against the code, not a promise for
 future features. Security model: [SECURITY.md](SECURITY.md).
 
 ## 1. In short
 
-- ArchiveX works **offline**. It has no telemetry, no analytics, no crash upload, no account and no network code. Nothing
-  leaves your computer unless you copy it somewhere yourself (for example by exporting a diagnostic report).
+- ArchiveX works **offline**. It has no telemetry, no analytics, no crash upload and no account. Its only network code is the
+  opt-in LAN transfer between devices you pair yourself (§2f; off by default, no listening socket unless you start receiving). Nothing
+  leaves your computer unless you copy it somewhere yourself (for example by exporting a diagnostic report) or send it to a paired device.
 - Everything ArchiveX stores is under one data folder: `%LOCALAPPDATA%\ArchiveX` (or the folder named by
   `ARCHIVEX_DATA_DIR`), plus the vault folder you chose. Installing, updating or uninstalling the package does not remove it
   (ADR-055); deleting the folders removes all ArchiveX data.
