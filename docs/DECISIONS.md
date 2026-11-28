@@ -1501,3 +1501,20 @@ Hosts that never loaded the PDF renderer exit normally. Application code, the de
 longer be visible; test results are complete before that point, and all test-owned clean-up runs inside the test run. The decoder
 worker keeps the theoretical exit-time exposure (no data effect, its work is returned before exit); revisit if it is ever observed, or
 remove the workaround if a Windows update stops the crash.
+
+### ADR-150 — The large-PDF latency test runs in the serial decoder collection
+**Date:** 2026-11-28 · **Status:** Accepted (Phase 19 follow-up)
+**Context:** `Large_documents_open_quickly_and_render_any_page` (a 1,500-page PDF must open and render its last page within 10 s,
+in-process and through the decoder worker) failed in three of four full-solution runs on 2026-11-28, including the official release
+pipeline at `56c4c68` (open 8.6 s, total 14.8 s, worker variant). Measured on the development machine (Release, 12 logical processors):
+alone 0.7–1.0 s; alone with the Integration and Plugins suites running 1.5–3.4 s; inside the whole Preview assembly 1.8–2.7 s, and
+2.6–6.4 s with those two suites running beside it. The full solution runs seven test processes at once, each with parallel tests and
+decoder workers, so the wall-clock budget measured machine load, not the renderer. Phase 19's heavier Integration tests made the
+overload more frequent; the same test had failed once on the unchanged `main` baseline under load (10.1 s).
+**Decision:** The test moves out of `PdfPreviewTests` into `LargePdfLatencyTests` (both variants), which belongs to the
+`SerialDecoderTests` collection: it runs after the parallel tests of its assembly and alone in its process — the Phase 9 remedy
+(commit 7a36976) applied to the timing test itself. The 10 s budget is unchanged. Test parallelism of the suite and the release
+script are unchanged.
+**Consequences:** Other test processes of a full solution run can still overlap with it, so the bound is not a controlled benchmark;
+PERFORMANCE measurements (`ARCHIVEX_BENCH=1`) remain the place for latency numbers. If it fails again, the next step is to measure
+it in a separate pipeline step, not to raise the bound.

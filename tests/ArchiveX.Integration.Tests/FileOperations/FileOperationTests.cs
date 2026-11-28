@@ -325,6 +325,41 @@ public class FileOperationTests
     }
 
     [Fact]
+    public async Task A_source_replaced_by_a_link_is_skipped_and_the_link_target_is_never_touched()
+    {
+        // ADR-147: a catalogued file that became a link (here a junction, which needs no elevation) is never followed.
+        using var s = await FileOperationSetup.CreateAsync(new FileOperationOptions { ForceCrossVolume = true });
+        var a = FileOperationSetup.Write(Path.Combine(s.A, "a.txt"), 100, 1);
+        var late = FileOperationSetup.Write(Path.Combine(s.A, "late.txt"), 100, 2);
+        await s.ScanAsync(s.SourceA);
+        var elsewhere = s.Library.Directory.Combine("elsewhere");
+        FileOperationSetup.Write(Path.Combine(elsewhere, "inside.txt"), 50, 3);
+        string Elsewhere() => string.Join(";", FileLinks.Fingerprint(elsewhere));
+        var before = Elsewhere();
+        var earlyTargets = await s.TargetsAsync(a);
+
+        // Replaced before planning: the planner skips the row.
+        File.Delete(a);
+        FileLinks.CreateJunction(a, elsewhere);
+        var early = await s.Service.PlanAsync(new FileOperationRequest(FileOperationKind.Move, earlyTargets) { Destination = s.B }, Ct);
+        Assert.Equal(OperationItemAction.Skip, early.Items[0].Action);
+        Assert.Equal(OperationIssue.SourceIsLink, early.Items[0].Issue);
+        await s.Service.DiscardAsync(early.Id, Ct);
+        var plan = await s.Service.PlanAsync(new FileOperationRequest(FileOperationKind.Move, await s.TargetsAsync(late)) { Destination = s.B }, Ct);
+
+        // Replaced after the preview: the executor's re-check refuses it.
+        File.Delete(late);
+        FileLinks.CreateJunction(late, elsewhere);
+        await s.Store.ApproveAsync(plan.Id, Ct);
+        await s.Executor.RunAsync(plan.Id, null, null, Ct);
+
+        Assert.NotEqual(OperationItemOutcome.Succeeded, (await s.AllRowsAsync(plan.Id))[0].Outcome);
+        Assert.Equal(before, Elsewhere());
+        Assert.Empty(Directory.EnumerateFileSystemEntries(s.B));
+        Assert.Equal(0, s.Fs.Recycles);
+    }
+
+    [Fact]
     public async Task A_catalogued_but_missing_path_at_the_destination_counts_as_taken()
     {
         using var s = await FileOperationSetup.CreateAsync();

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using ArchiveX.Application.Preview;
 using ArchiveX.Preview.Pdf;
 using ArchiveX.Preview.Tests.Fixtures;
@@ -140,23 +139,7 @@ public class PdfPreviewTests
         Assert.True(PreviewHost.IsUnlocked(source.Path));
     }
 
-    [Fact]
-    public async Task Large_documents_open_quickly_and_render_any_page()
-    {
-        using var dir = new TestDirectory();
-        var (source, type) = await FileAsync(dir, "large.pdf", Synthetic.Pdf(1500));
-
-        var watch = Stopwatch.StartNew();
-        await using var session = (IPdfPreviewSession)await Provider.OpenAsync(source, type, PreviewOptions.Default, Ct);
-        var open = watch.Elapsed;
-        var page = await session.RenderPageAsync(1499, 0.5, Ct);
-        var total = watch.Elapsed;
-
-        Assert.Equal(1500, session.PageCount);
-        Assert.True(page.Width > 0);
-        Assert.True(total < TimeSpan.FromSeconds(10), $"open {open.TotalMilliseconds:0} ms, last page {total.TotalMilliseconds:0} ms");
-        TestContext.Current.SendDiagnosticMessage($"1500-page PDF: open {open.TotalMilliseconds:0} ms, open+render last page {total.TotalMilliseconds:0} ms");
-    }
+    // The 1,500-page latency test lives in LargePdfLatencyTests: it runs in the serial collection (ADR-150).
 
     [Fact]
     public async Task Rendering_can_be_cancelled_and_dispose_releases_the_file()
