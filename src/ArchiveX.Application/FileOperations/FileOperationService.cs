@@ -40,8 +40,23 @@ public sealed class FileOperationService : IFileOperationService
 
     public async Task<FileOperationPlan> PlanAsync(FileOperationRequest request, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(request);
+        if (request is { Kind: FileOperationKind.Undo, UndoOf: { } undoOf })
+        {
+            // An undo preview that was closed without an answer (for example the app was closed) never ran; it makes way for a new one.
+            await _store.DiscardPlannedReversalAsync(undoOf, cancellationToken).ConfigureAwait(false);
+        }
+
         var plan = await _planner.PlanAsync(request, cancellationToken).ConfigureAwait(false);
-        await _store.SavePlanAsync(plan, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await _store.SavePlanAsync(plan, cancellationToken).ConfigureAwait(false);
+        }
+        catch (DuplicateReversalException ex)
+        {
+            throw new FileOperationPlanException(PlanProblem.AlreadyUndone, ex.Message);
+        }
+
         return plan;
     }
 
@@ -117,6 +132,11 @@ public sealed class FileOperationService : IFileOperationService
                 if (row.Action != OperationItemAction.Skip && row.SourceSourceId is { } s)
                 {
                     ids.Add(s);
+                }
+
+                if (row.Action != OperationItemAction.Skip && row.DestinationSourceId is { } d2)
+                {
+                    ids.Add(d2);
                 }
             }
 

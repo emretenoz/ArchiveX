@@ -24,12 +24,24 @@ public sealed class SqliteFileOperationStore : IFileOperationStore
     private const string ItemColumns = """
         operation_id, seq, item_id, location_id, display_name, action, planned_issue, renamed, source_path, source_source_id, source_size,
         source_write_utc, source_file_id, source_volume_serial, destination_path, keep_path, expected_hash, step, content_hash,
-        destination_file_id, outcome, issue, detail, finished_utc
+        destination_file_id, outcome, issue, detail, finished_utc, destination_source_id
         """;
 
     private const string OperationColumns = """
         o.id, o.kind, o.state, o.conflict_policy, o.destination, o.destination_source_id, o.item_count, o.bytes_planned, o.created_utc,
-        o.approved_utc, o.finished_utc, o.job_id, o.rollback_requested
+        o.approved_utc, o.finished_utc, o.job_id, o.rollback_requested, o.reverses_operation_id,
+        (SELECT r.kind FROM FileOperations r WHERE r.id = o.reverses_operation_id),
+        (SELECT u.id FROM FileOperations u WHERE u.reverses_operation_id = o.id AND u.state <> 3),
+        (SELECT u.state FROM FileOperations u WHERE u.reverses_operation_id = o.id AND u.state <> 3)
+        """;
+
+    // Phase 20 command model (OperationCommands.IsReversible, pinned by FileOperationContractTests): a succeeded same-volume rename row
+    // of a move, bulk rename or undo can be reversed; any other row that changed the disk (succeeded, or a move that kept its original)
+    // cannot.
+    private const string ReversalCounts = """
+        SELECT coalesce(sum(CASE WHEN $k IN (2, 4, 5) AND action = 2 AND outcome = 1 THEN 1 ELSE 0 END), 0),
+               coalesce(sum(CASE WHEN outcome IN (1, 6) AND NOT ($k IN (2, 4, 5) AND action = 2 AND outcome = 1) THEN 1 ELSE 0 END), 0)
+        FROM FileOperationItems WHERE operation_id = $id
         """;
 
     private readonly SqliteExecutor _db;
@@ -199,12 +211,22 @@ public sealed class SqliteFileOperationStore : IFileOperationStore
                     {
                         // The header is written with the first rows; it stays Planned (never executable) until approval, so a plan
                         // whose later chunks failed to save is only ever discarded, never run with missing rows.
-                        c.Execute(tx, """
-                            INSERT INTO FileOperations (id, kind, state, conflict_policy, destination, destination_source_id, item_count, bytes_planned, created_utc)
-                            VALUES ($id, $k, 0, $p, $d, $ds, $n, $b, $t)
-                            """,
-                            ("$id", plan.Id.ToDb()), ("$k", (int)plan.Kind), ("$p", (int)plan.Policy), ("$d", plan.Destination),
-                            ("$ds", plan.DestinationSourceId?.ToDb()), ("$n", plan.Items.Count), ("$b", plan.BytesPlanned), ("$t", plan.CreatedUtc.ToDb()));
+                        try
+                        {
+                            c.Execute(tx, """
+                                INSERT INTO FileOperations (id, kind, state, conflict_policy, destination, destination_source_id, item_count, bytes_planned, created_utc,
+                                    reverses_operation_id)
+                                VALUES ($id, $k, 0, $p, $d, $ds, $n, $b, $t, $rev)
+                                """,
+                                ("$id", plan.Id.ToDb()), ("$k", (int)plan.Kind), ("$p", (int)plan.Policy), ("$d", plan.Destination),
+                                ("$ds", plan.DestinationSourceId?.ToDb()), ("$n", plan.Items.Count), ("$b", plan.BytesPlanned), ("$t", plan.CreatedUtc.ToDb()),
+                                ("$rev", plan.ReversesOperationId?.ToDb()));
+                        }
+                        catch (SqliteException ex) when (ex.IsUniqueViolation() && plan.ReversesOperationId is not null)
+                        {
+                            // Schema 13 allows one live undo per operation: two undo plans of the same operation can never both exist.
+                            throw new DuplicateReversalException("This operation already has an undo.", ex);
+                        }
                     }
 
                     foreach (var i in chunk)
@@ -212,13 +234,14 @@ public sealed class SqliteFileOperationStore : IFileOperationStore
                         c.Execute(tx, """
                             INSERT INTO FileOperationItems (operation_id, seq, item_id, location_id, display_name, action, planned_issue, renamed,
                                 source_path, source_source_id, source_size, source_write_utc, source_file_id, source_volume_serial,
-                                destination_path, keep_path, expected_hash)
-                            VALUES ($op, $seq, $item, $loc, $name, $a, $issue, $ren, $sp, $ss, $size, $lw, $fid, $vs, $dp, $kp, $eh)
+                                destination_path, keep_path, expected_hash, destination_source_id)
+                            VALUES ($op, $seq, $item, $loc, $name, $a, $issue, $ren, $sp, $ss, $size, $lw, $fid, $vs, $dp, $kp, $eh, $ds)
                             """,
                             ("$op", plan.Id.ToDb()), ("$seq", i.Seq), ("$item", i.ItemId?.ToDb()), ("$loc", i.LocationId?.ToDb()),
                             ("$name", i.DisplayName), ("$a", (int)i.Action), ("$issue", (int)i.Issue), ("$ren", i.Renamed ? 1 : 0),
                             ("$sp", i.SourcePath), ("$ss", i.SourceSourceId?.ToDb()), ("$size", i.SourceSize), ("$lw", i.SourceWriteUtc?.ToDb()),
-                            ("$fid", i.SourceFileId), ("$vs", i.SourceVolumeSerial), ("$dp", i.DestinationPath), ("$kp", i.KeepPath), ("$eh", i.ExpectedHash));
+                            ("$fid", i.SourceFileId), ("$vs", i.SourceVolumeSerial), ("$dp", i.DestinationPath), ("$kp", i.KeepPath), ("$eh", i.ExpectedHash),
+                            ("$ds", i.DestinationSourceId?.ToDb()));
                     }
                 },
                 cancellationToken).ConfigureAwait(false);
@@ -231,7 +254,7 @@ public sealed class SqliteFileOperationStore : IFileOperationStore
             {
                 using var command = c.Command(null, $"SELECT {OperationColumns} FROM FileOperations o WHERE o.id = $id", ("$id", id.ToDb()));
                 using var r = command.ExecuteReader();
-                return r.Read() ? ReadOperation(r) with { Counts = Count(c, null, id) } : null;
+                return r.Read() ? WithCounts(c, ReadOperation(r)) : null;
             },
             cancellationToken);
 
@@ -250,7 +273,7 @@ public sealed class SqliteFileOperationStore : IFileOperationStore
                     }
                 }
 
-                return list.Select(o => o with { Counts = Count(c, null, o.Id) }).ToList();
+                return list.Select(o => WithCounts(c, o)).ToList();
             },
             cancellationToken);
 
@@ -500,6 +523,11 @@ public sealed class SqliteFileOperationStore : IFileOperationStore
                     ("$s", m.NewSourceId.ToDb()), ("$p", m.NewPath), ("$k", newKey), ("$d", CatalogWriter.DirectoryKey(m.NewPath)),
                     ("$size", m.Facts.SizeBytes), ("$lw", m.Facts.LastWriteUtc.ToDb()), ("$now", now), ("$scan", scan),
                     ("$vs", m.Facts.VolumeSerial), ("$fid", m.Facts.FileId), ("$h", m.Facts.ContentHash), ("$id", m.LocationId.ToDb()));
+                if (m.FollowFileName)
+                {
+                    FollowFileName(c, tx, item, Path.GetFileName(m.ExpectedOldPath), Path.GetFileName(m.NewPath), now);
+                }
+
                 SearchIndexWriter.Reindex(c, tx, item.ToGuid(), _clock);
                 CatalogWriter.RefreshDerivedState(c, tx, item.ToGuid());
                 return null;
@@ -566,7 +594,127 @@ public sealed class SqliteFileOperationStore : IFileOperationStore
         }
     }
 
+    /// <summary>
+    /// Phase 20: the display name follows a renamed file only while it still equals the old file name exactly (it was never edited);
+    /// the extension column follows the name as it does when an item is added.
+    /// </summary>
+    private static void FollowFileName(SqliteConnection c, SqliteTransaction tx, string item, string oldName, string newName, long now)
+    {
+        if (string.Equals(oldName, newName, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        var name = CatalogWriter.NormalizeDisplayName(newName);
+        c.Execute(tx, """
+            UPDATE LibraryItems SET display_name = $n, sort_name = $s, extension = $e, modified_utc = $now
+            WHERE id = $id AND display_name = $old
+            """,
+            ("$n", name), ("$s", CatalogWriter.SortKey(name)), ("$e", LibraryItem.ExtensionOf(name)), ("$now", now), ("$id", item), ("$old", oldName));
+    }
+
+    // ------------------------------------------------------------------ Phase 20 reads
+
+    public Task<IReadOnlyList<FolderEntry>> ListFolderEntriesAsync(IReadOnlyCollection<(Guid SourceId, string Folder)> folders, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(folders);
+        return _db.ReadAsync<IReadOnlyList<FolderEntry>>(
+            c =>
+            {
+                var list = new List<FolderEntry>();
+                foreach (var (source, folder) in folders)
+                {
+                    using var command = c.Command(null, """
+                        SELECT l.item_id, l.id, l.path FROM FileLocations l
+                        WHERE l.kind = 2 AND l.source_id = $s AND l.dir_key = $d
+                        """, ("$s", source.ToDb()), ("$d", PathKey.From(folder)));
+                    using var r = command.ExecuteReader();
+                    while (r.Read())
+                    {
+                        list.Add(new FolderEntry(r.GetString(0).ToGuid(), r.GetString(1).ToGuid(), r.GetString(2)));
+                    }
+                }
+
+                return list;
+            },
+            cancellationToken);
+    }
+
+    public Task<IReadOnlyDictionary<Guid, RenameMediaFacts>> LoadRenameFactsAsync(IReadOnlyCollection<Guid> itemIds, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(itemIds);
+        var ids = JsonSerializer.Serialize(itemIds.Select(i => i.ToDb()));
+        return _db.ReadAsync<IReadOnlyDictionary<Guid, RenameMediaFacts>>(
+            c =>
+            {
+                var result = new Dictionary<Guid, RenameMediaFacts>();
+                using var command = c.Command(null, """
+                    SELECT item_id, taken_local, width, height FROM MediaInfo
+                    WHERE state = 0 AND item_id IN (SELECT value FROM json_each($ids))
+                    """, ("$ids", ids));
+                using var r = command.ExecuteReader();
+                while (r.Read())
+                {
+                    // taken_local is wall-clock time stored as milliseconds with a zero offset (SqliteMediaCatalog.WallClockMs).
+                    var taken = r.GetNullableInt64(1) is { } ms
+                        ? DateTime.SpecifyKind(DateTimeOffset.FromUnixTimeMilliseconds(ms).DateTime, DateTimeKind.Unspecified)
+                        : (DateTime?)null;
+                    result[r.GetString(0).ToGuid()] = new RenameMediaFacts(taken, (int?)r.GetNullableInt64(2), (int?)r.GetNullableInt64(3));
+                }
+
+                return result;
+            },
+            cancellationToken);
+    }
+
+    public Task<IReadOnlyDictionary<Guid, string>> GetLocationPathsAsync(IReadOnlyCollection<Guid> locationIds, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(locationIds);
+        var ids = JsonSerializer.Serialize(locationIds.Select(i => i.ToDb()));
+        return _db.ReadAsync<IReadOnlyDictionary<Guid, string>>(
+            c =>
+            {
+                var result = new Dictionary<Guid, string>();
+                using var command = c.Command(null, "SELECT id, path FROM FileLocations WHERE kind = 2 AND id IN (SELECT value FROM json_each($ids))", ("$ids", ids));
+                using var r = command.ExecuteReader();
+                while (r.Read())
+                {
+                    result[r.GetString(0).ToGuid()] = r.GetString(1);
+                }
+
+                return result;
+            },
+            cancellationToken);
+    }
+
+    public Task DiscardPlannedReversalAsync(Guid operationId, CancellationToken cancellationToken = default) =>
+        _db.WriteAsync(
+            (c, tx) =>
+            {
+                var planned = c.Scalar<string>(tx, "SELECT id FROM FileOperations WHERE reverses_operation_id = $id AND state = 0", ("$id", operationId.ToDb()));
+                if (planned is not null)
+                {
+                    c.Execute(tx, "UPDATE FileOperations SET state = 3, finished_utc = $t WHERE id = $p AND state = 0", ("$t", _clock.UtcNow.ToDb()), ("$p", planned));
+                    c.Execute(tx, "DELETE FROM FileOperationItems WHERE operation_id = $p", ("$p", planned));
+                }
+            },
+            cancellationToken);
+
     // ------------------------------------------------------------------ helpers
+
+    private static FileOperationRecord WithCounts(SqliteConnection c, FileOperationRecord o)
+    {
+        int reversible, irreversible;
+        using (var command = c.Command(null, ReversalCounts, ("$k", (int)o.Kind), ("$id", o.Id.ToDb())))
+        using (var r = command.ExecuteReader())
+        {
+            r.Read();
+            reversible = r.GetInt32(0);
+            irreversible = r.GetInt32(1);
+        }
+
+        return o with { Counts = Count(c, null, o.Id), ReversibleRows = reversible, IrreversibleRows = irreversible };
+    }
 
     private static OperationItemAction? ActionOf(SqliteConnection c, SqliteTransaction tx, Guid id, int seq) =>
         c.Scalar<long?>(tx, "SELECT action FROM FileOperationItems WHERE operation_id = $id AND seq = $seq", ("$id", id.ToDb()), ("$seq", seq)) is { } a
@@ -612,6 +760,10 @@ public sealed class SqliteFileOperationStore : IFileOperationStore
         FinishedUtc = r.GetNullableInt64(10)?.ToTime(),
         JobId = r.GetNullableString(11)?.ToGuid(),
         RollbackRequested = r.GetInt64(12) != 0,
+        ReversesOperationId = r.GetNullableString(13)?.ToGuid(),
+        ReversesKind = r.GetNullableInt64(14) is { } rk ? (FileOperationKind)rk : null,
+        ReversedById = r.GetNullableString(15)?.ToGuid(),
+        ReversedByState = r.GetNullableInt64(16) is { } rs ? (FileOperationState)rs : null,
     };
 
     private static OperationItemRecord ReadItem(SqliteDataReader r) => new()
@@ -639,6 +791,7 @@ public sealed class SqliteFileOperationStore : IFileOperationStore
         OutcomeIssue = (OperationIssue)r.GetInt32(21),
         Detail = r.GetNullableString(22),
         FinishedUtc = r.GetNullableInt64(23)?.ToTime(),
+        DestinationSourceId = r.GetNullableString(24)?.ToGuid(),
     };
 
     private static string? Truncate(string? text) => text is null ? null : text.Length <= 1000 ? text : text[..1000];

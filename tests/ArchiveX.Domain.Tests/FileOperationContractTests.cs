@@ -8,14 +8,16 @@ public class FileOperationContractTests
     [Fact]
     public void Persisted_values_are_stable()
     {
-        Assert.Equal([1, 2, 3], Enum.GetValues<FileOperationKind>().Select(v => (int)v));
+        Assert.Equal([1, 2, 3, 4, 5], Enum.GetValues<FileOperationKind>().Select(v => (int)v));
         Assert.Equal([0, 1], Enum.GetValues<ConflictPolicy>().Select(v => (int)v));
         Assert.Equal([0, 1, 2, 3], Enum.GetValues<FileOperationState>().Select(v => (int)v));
         Assert.Equal([0, 1, 2, 3, 4], Enum.GetValues<OperationItemAction>().Select(v => (int)v));
         Assert.Equal([0, 1, 2, 3, 4], Enum.GetValues<OperationItemStep>().Select(v => (int)v));
         Assert.Equal([0, 1, 2, 3, 4, 5, 6, 7], Enum.GetValues<OperationItemOutcome>().Select(v => (int)v));
-        Assert.Equal(Enumerable.Range(0, 28), Enum.GetValues<OperationIssue>().Select(v => (int)v));
+        Assert.Equal(Enumerable.Range(0, 33), Enum.GetValues<OperationIssue>().Select(v => (int)v));
         Assert.Equal(16, (int)OperationIssue.NoRecycleBin);
+        Assert.Equal(32, (int)OperationIssue.ChangedSinceOperation);
+        Assert.Equal([0, 1, 2], Enum.GetValues<Reversibility>().Select(v => (int)v));
         Assert.Equal(15, (int)Jobs.JobKind.FileOperation);
         Assert.Equal(ConflictPolicy.Skip, default(ConflictPolicy)); // the default never overwrites, renames or replaces
     }
@@ -60,5 +62,42 @@ public class FileOperationContractTests
         Assert.False(OperationCounts.Empty.IsCompleteSuccess);
         Assert.True(OperationSteps.SourceGone(OperationItemStep.SourceRemoved));
         Assert.False(OperationSteps.SourceGone(OperationItemStep.Committed));
+    }
+
+    // ------------------------------------------------------------------ Phase 20 command model (ADR-152)
+
+    [Theory]
+    [InlineData(FileOperationKind.Copy, Reversibility.NotReversible)]
+    [InlineData(FileOperationKind.Recycle, Reversibility.NotReversible)]
+    [InlineData(FileOperationKind.Move, Reversibility.PartlyReversible)]
+    [InlineData(FileOperationKind.Rename, Reversibility.Reversible)]
+    [InlineData(FileOperationKind.Undo, Reversibility.Reversible)]
+    public void Every_kind_declares_whether_it_is_reversible(FileOperationKind kind, Reversibility expected) =>
+        Assert.Equal(expected, OperationCommands.ReversibilityOf(kind));
+
+    [Fact]
+    public void Only_a_succeeded_same_volume_rename_row_is_reversible()
+    {
+        foreach (var kind in Enum.GetValues<FileOperationKind>())
+        {
+            foreach (var action in Enum.GetValues<OperationItemAction>())
+            {
+                foreach (var outcome in Enum.GetValues<OperationItemOutcome>())
+                {
+                    var expected = kind is FileOperationKind.Move or FileOperationKind.Rename or FileOperationKind.Undo
+                        && action == OperationItemAction.Rename && outcome == OperationItemOutcome.Succeeded;
+                    Assert.Equal(expected, OperationCommands.IsReversible(kind, action, outcome));
+                    // A row that changed the disk is either reversible or reported as "cannot be undone" — never silently neither.
+                    if (OperationSteps.ChangedDisk(outcome))
+                    {
+                        Assert.NotEqual(OperationCommands.IsReversible(kind, action, outcome), OperationCommands.IsIrreversibleChange(kind, action, outcome));
+                    }
+                }
+            }
+        }
+
+        Assert.True(OperationCommands.IsIrreversibleChange(FileOperationKind.Move, OperationItemAction.CopyThenRecycle, OperationItemOutcome.Succeeded));
+        Assert.True(OperationCommands.IsIrreversibleChange(FileOperationKind.Copy, OperationItemAction.Copy, OperationItemOutcome.Succeeded));
+        Assert.False(OperationCommands.IsIrreversibleChange(FileOperationKind.Rename, OperationItemAction.Skip, OperationItemOutcome.Skipped));
     }
 }

@@ -14,6 +14,15 @@ public enum FileOperationKind
 
     /// <summary>Send extra copies of duplicate files to the Windows Recycle Bin after both copies are re-verified by SHA-256.</summary>
     Recycle = 3,
+
+    /// <summary>Phase 20 (ADR-151): give referenced files new names in their own folders (bulk rename from a template). One rename per file.</summary>
+    Rename = 4,
+
+    /// <summary>
+    /// Phase 20 (ADR-152): reverse the reversible rows of a finished operation — each moved or renamed file is renamed back, after its
+    /// identity and content facts are re-checked. Undoing an undo is "redo". Never reverses copies, Recycle Bin removals or cross-volume moves.
+    /// </summary>
+    Undo = 5,
 }
 
 /// <summary>What happens when a destination name is already taken (on disk, in the catalog, or by another row of the same plan).</summary>
@@ -142,6 +151,23 @@ public enum OperationIssue
     CatalogConflict = 25,
     RecycleDeclined = 26,
     ItemTrashed = 27,
+
+    // Phase 20 (ADR-151, ADR-152).
+
+    /// <summary>Rename: the template gives this file the name it already has.</summary>
+    NameUnchanged = 28,
+
+    /// <summary>Rename: this file's new name is the old name of another file of the batch, and that file's new name is this one's (a cycle).</summary>
+    RenameCycle = 29,
+
+    /// <summary>Rename: a token of the template has no value for this file (for example no capture date).</summary>
+    TokenUnavailable = 30,
+
+    /// <summary>Undo: this row changed something that ArchiveX cannot reverse (a copy, a Recycle Bin removal, a cross-volume move).</summary>
+    NotUndoable = 31,
+
+    /// <summary>Undo: the file was moved, renamed, replaced or changed after the operation; reversing it could overwrite newer work.</summary>
+    ChangedSinceOperation = 32,
 }
 
 /// <summary>Allowed journal steps. Anything else is a programming error or a lost race, and the store refuses it.</summary>
@@ -200,6 +226,45 @@ public static class OperationSteps
 
         return -1;
     }
+}
+
+/// <summary>Whether a kind of operation has a tested reversal path (Phase 20 command model, ADR-152).</summary>
+public enum Reversibility
+{
+    /// <summary>No reversal path: shown as "cannot be undone" and confirmed explicitly before it runs.</summary>
+    NotReversible = 0,
+
+    /// <summary>Every row that ran can be reversed (rename, undo/redo).</summary>
+    Reversible = 1,
+
+    /// <summary>Some rows can be reversed (same-volume moves), others not (cross-volume moves: the original is in the Recycle Bin).</summary>
+    PartlyReversible = 2,
+}
+
+/// <summary>
+/// The command model of Phase 20 (ADR-152): each operation kind declares whether it is reversible, and each journal row whether it can
+/// be reversed. Only one reversal exists: renaming a file back to where a same-volume rename put it, after re-checking its identity.
+/// </summary>
+public static class OperationCommands
+{
+    public static Reversibility ReversibilityOf(FileOperationKind kind) => kind switch
+    {
+        FileOperationKind.Rename or FileOperationKind.Undo => Reversibility.Reversible,
+        FileOperationKind.Move => Reversibility.PartlyReversible,
+        _ => Reversibility.NotReversible,
+    };
+
+    /// <summary>
+    /// True for a row of a finished operation that has a tested reversal path: a same-volume rename (move, bulk rename, undo) that
+    /// succeeded. Copies (the new file could hold later work), Recycle Bin removals and cross-volume moves (the original is in the
+    /// Recycle Bin) are not reversed by ArchiveX.
+    /// </summary>
+    public static bool IsReversible(FileOperationKind kind, OperationItemAction action, OperationItemOutcome outcome) =>
+        ReversibilityOf(kind) != Reversibility.NotReversible && action == OperationItemAction.Rename && outcome == OperationItemOutcome.Succeeded;
+
+    /// <summary>True for a row that changed the disk but cannot be reversed (shown as "cannot be undone" in an undo preview).</summary>
+    public static bool IsIrreversibleChange(FileOperationKind kind, OperationItemAction action, OperationItemOutcome outcome) =>
+        OperationSteps.ChangedDisk(outcome) && !IsReversible(kind, action, outcome);
 }
 
 /// <summary>Counts of row outcomes; <see cref="NotStarted"/> includes rows without an outcome when the job has ended.</summary>

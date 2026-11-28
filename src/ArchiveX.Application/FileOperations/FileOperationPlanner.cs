@@ -13,7 +13,7 @@ namespace ArchiveX.Application.FileOperations;
 /// <see cref="OperationIssue"/>, so the preview shows exactly what will and will not happen. The job later re-checks every fact the
 /// row records before it changes anything, because the disk may change between preview and execution.
 /// </summary>
-public sealed class FileOperationPlanner
+public sealed partial class FileOperationPlanner
 {
     private const int CandidateChunk = 500;
     private const int MaxKeepBothAttempts = 9_999;
@@ -36,6 +36,21 @@ public sealed class FileOperationPlanner
     public async Task<FileOperationPlan> PlanAsync(FileOperationRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
+        if (!Enum.IsDefined(request.Kind) || !Enum.IsDefined(request.Policy))
+        {
+            throw new ArgumentException("Unknown operation kind or conflict policy.", nameof(request));
+        }
+
+        if (request.Kind == FileOperationKind.Undo)
+        {
+            return await PlanUndoAsync(request, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (request.UndoOf is not null || (request.Rename is not null && request.Kind != FileOperationKind.Rename))
+        {
+            throw new ArgumentException("Naming rules belong to a rename and an operation to undo belongs to an undo.", nameof(request));
+        }
+
         if (request.Targets is null || request.Targets.Count == 0)
         {
             throw new FileOperationPlanException(PlanProblem.NoTargets, "Nothing is selected.");
@@ -47,9 +62,9 @@ public sealed class FileOperationPlanner
                 string.Create(CultureInfo.InvariantCulture, $"At most {_options.MaxTargets:N0} files can be planned at once."));
         }
 
-        if (!Enum.IsDefined(request.Kind) || !Enum.IsDefined(request.Policy))
+        if (request.Kind == FileOperationKind.Rename)
         {
-            throw new ArgumentException("Unknown operation kind or conflict policy.", nameof(request));
+            return await PlanRenameAsync(request, cancellationToken).ConfigureAwait(false);
         }
 
         var sources = await _store.ListSourcesAsync(cancellationToken).ConfigureAwait(false);

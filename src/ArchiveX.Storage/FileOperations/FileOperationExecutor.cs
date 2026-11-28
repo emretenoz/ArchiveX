@@ -267,6 +267,7 @@ public sealed class FileOperationExecutor
     {
         var intents = new List<OperationItemRecord>();
         var early = new List<RowFinish>();
+        var vacating = new HashSet<string>(StringComparer.OrdinalIgnoreCase); // Phase 20: names an earlier row of this group renames away
         foreach (var row in group)
         {
             started(row);
@@ -280,13 +281,16 @@ public sealed class FileOperationExecutor
                 {
                     early.Add(new RowFinish(row.Seq, OperationItemStep.Pending, OperationItemOutcome.Failed, destProblem));
                 }
-                else if (_fs.Probe(row.DestinationPath!).Exists)
+                else if (TargetTaken(row) && !vacating.Contains(Path.GetFullPath(row.DestinationPath!)))
                 {
                     early.Add(new RowFinish(row.Seq, OperationItemStep.Pending, OperationItemOutcome.Skipped, OperationIssue.DestinationExists));
                 }
                 else
                 {
+                    // A target an earlier row of the group vacates is still occupied now; the rename itself never replaces, so if that
+                    // earlier row does not run, this one fails safely as "destination exists".
                     intents.Add(row with { DestinationFileId = _fs.Probe(row.SourcePath!).FileId });
+                    vacating.Add(Path.GetFullPath(row.SourcePath!));
                 }
             }
             catch (Exception ex) when (IsItemError(ex))
@@ -588,7 +592,7 @@ public sealed class FileOperationExecutor
                 return;
             }
 
-            if (_fs.Probe(dest).Exists)
+            if (TargetTaken(row))
             {
                 await FinishAsync(op, row, step, OperationItemOutcome.Skipped, OperationIssue.DestinationExists).ConfigureAwait(false);
                 return;
@@ -608,7 +612,8 @@ public sealed class FileOperationExecutor
             var target = _fs.Probe(dest);
             if (IsSameFile(row, source, id))
             {
-                if (target.Exists)
+                // A case-only rename (a.jpg → A.jpg) finds the file itself at the target: NTFS compares names without case.
+                if (target.Exists && !IsCaseOnly(row))
                 {
                     await FinishAsync(op, row, step, OperationItemOutcome.Skipped, OperationIssue.DestinationExists).ConfigureAwait(false);
                     return;
@@ -851,6 +856,24 @@ public sealed class FileOperationExecutor
         var id = row.DestinationFileId;
         var source = _fs.Probe(row.SourcePath!);
         var target = _fs.Probe(row.DestinationPath!);
+        if (IsCaseOnly(row))
+        {
+            // Both names reach the same file, so the journal cannot tell from a probe whether the case changed: putting the old name back
+            // through the file's handle (identity-checked) is right either way, and a no-op when the rename never happened.
+            if (IsSameFile(row, source, id))
+            {
+                _fs.MoveNoReplace(row.DestinationPath!, row.SourcePath!, id);
+                await FinishAsync(op, row, step, OperationItemOutcome.RolledBack, OperationIssue.None).ConfigureAwait(false);
+            }
+            else
+            {
+                await FinishAsync(op, row, step, OperationItemOutcome.Blocked, OperationIssue.SourceChanged,
+                    "The file under this name is not the one that was renamed; nothing was changed.").ConfigureAwait(false);
+            }
+
+            return;
+        }
+
         if (IsSameFile(row, source, id))
         {
             await FinishAsync(op, row, step, OperationItemOutcome.NotStarted, OperationIssue.None).ConfigureAwait(false);
@@ -1052,6 +1075,23 @@ public sealed class FileOperationExecutor
     /// The file a rename row is about: by file id where the file system has one, otherwise by the size and write time the plan
     /// recorded (a rename changes neither).
     /// </summary>
+    /// <summary>Phase 20: a rename that changes only the letter case of the name (the old and new path are one path to NTFS).</summary>
+    private static bool IsCaseOnly(OperationItemRecord row) =>
+        row.SourcePath is { } s && row.DestinationPath is { } d && !string.Equals(s, d, StringComparison.Ordinal)
+        && string.Equals(Path.GetFullPath(s), Path.GetFullPath(d), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>True when something other than the row's own file has the target name (a case-only rename finds its own file there).</summary>
+    private bool TargetTaken(OperationItemRecord row)
+    {
+        var target = _fs.Probe(row.DestinationPath!);
+        if (!target.Exists)
+        {
+            return false;
+        }
+
+        return !IsCaseOnly(row) || target.FileId is null || !string.Equals(target.FileId, _fs.Probe(row.SourcePath!).FileId, StringComparison.Ordinal);
+    }
+
     private static bool IsSameFile(OperationItemRecord row, FileFacts facts, string? id) =>
         facts.IsRegularFile && (id is not null ? string.Equals(facts.FileId, id, StringComparison.Ordinal) : !SourceChanged(row, facts));
 
@@ -1080,7 +1120,8 @@ public sealed class FileOperationExecutor
     /// <summary>The catalog change of a completed move: the location keeps its id and gets the facts of the file now at the destination.</summary>
     private MoveLocation? MovedCatalog(FileOperationRecord op, OperationItemRecord row)
     {
-        if (row.LocationId is not { } loc || op.DestinationSourceId is not { } ds)
+        // Phase 20: renames and undos land in a registered folder per row; Phase 19 plans have one for the whole operation.
+        if (row.LocationId is not { } loc || (row.DestinationSourceId ?? op.DestinationSourceId) is not { } ds)
         {
             return null;
         }
@@ -1088,7 +1129,10 @@ public sealed class FileOperationExecutor
         var dest = _fs.Probe(row.DestinationPath!);
         return new MoveLocation(loc, row.SourcePath!, row.DestinationPath!, ds,
             new NewFileFacts(dest.Exists ? dest.Size : row.SourceSize ?? 0, dest.Exists ? dest.LastWriteUtc : row.SourceWriteUtc ?? default,
-                row.Action == OperationItemAction.Rename ? null : row.ContentHash, dest.FileId, dest.VolumeSerial));
+                row.Action == OperationItemAction.Rename ? null : row.ContentHash, dest.FileId, dest.VolumeSerial))
+        {
+            FollowFileName = op.Kind is FileOperationKind.Rename or FileOperationKind.Undo,
+        };
     }
 
     private async Task FinishAsync(FileOperationRecord op, OperationItemRecord row, OperationItemStep from, OperationItemOutcome outcome, OperationIssue issue,

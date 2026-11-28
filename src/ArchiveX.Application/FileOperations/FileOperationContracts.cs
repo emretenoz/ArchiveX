@@ -15,6 +15,12 @@ public sealed record FileOperationRequest(FileOperationKind Kind, IReadOnlyList<
     public string? Destination { get; init; }
 
     public ConflictPolicy Policy { get; init; } = ConflictPolicy.Skip;
+
+    /// <summary>Phase 20: the naming rules of a <see cref="FileOperationKind.Rename"/> request (required for it, refused for others).</summary>
+    public RenameSpec? Rename { get; init; }
+
+    /// <summary>Phase 20: the finished operation an <see cref="FileOperationKind.Undo"/> request reverses (no targets are given).</summary>
+    public Guid? UndoOf { get; init; }
 }
 
 /// <summary>A catalogued physical copy, as the planner needs it.</summary>
@@ -87,6 +93,15 @@ public record PlannedItem
 
     /// <summary>Recycle: the SHA-256 both copies must still have.</summary>
     public string? ExpectedHash { get; init; }
+
+    /// <summary>
+    /// Phase 20: the registered folder the file lands in, for plans without one destination folder (rename, undo). Null for Phase 19
+    /// plans, whose rows all land in <see cref="FileOperationPlan.DestinationSourceId"/>.
+    /// </summary>
+    public Guid? DestinationSourceId { get; init; }
+
+    /// <summary>Phase 20 rename: this row was added because it is a related file (same folder and name, other extension) of a selected one.</summary>
+    public bool Related { get; init; }
 }
 
 /// <summary>A plan as the planner produced it (and as it is stored before approval).</summary>
@@ -111,6 +126,12 @@ public sealed record FileOperationPlan
 
     /// <summary>Every source folder the plan reads or writes (the job holds their scan locks).</summary>
     public IReadOnlyList<Guid> SourceIds { get; init; } = [];
+
+    /// <summary>Phase 20 undo: the operation this plan reverses.</summary>
+    public Guid? ReversesOperationId { get; init; }
+
+    /// <summary>Phase 20 undo: the kind of the operation being reversed (an undo of an undo is shown as "redo").</summary>
+    public FileOperationKind? ReversesKind { get; init; }
 }
 
 /// <summary>Counts by planned action and by issue, for the preview header.</summary>
@@ -165,6 +186,23 @@ public sealed record FileOperationRecord
     public bool RollbackRequested { get; init; }
 
     public OperationCounts Counts { get; init; } = OperationCounts.Empty;
+
+    /// <summary>Phase 20 undo: the operation this one reverses.</summary>
+    public Guid? ReversesOperationId { get; init; }
+
+    /// <summary>Phase 20 undo: kind of the reversed operation (Undo means this one is a redo).</summary>
+    public FileOperationKind? ReversesKind { get; init; }
+
+    /// <summary>Phase 20: the live (planned, approved or finished) undo of this operation, if any. An operation is undone at most once.</summary>
+    public Guid? ReversedById { get; init; }
+
+    public FileOperationState? ReversedByState { get; init; }
+
+    /// <summary>Phase 20: rows that ran and have a tested reversal path (<see cref="OperationCommands.IsReversible"/>).</summary>
+    public int ReversibleRows { get; init; }
+
+    /// <summary>Phase 20: rows that changed the disk without a reversal path (shown as "cannot be undone").</summary>
+    public int IrreversibleRows { get; init; }
 }
 
 /// <summary>A journal row: the plan plus what happened.</summary>
@@ -189,7 +227,14 @@ public sealed record OperationItemRecord : PlannedItem
 public abstract record CatalogReconciliation;
 
 /// <summary>A moved file: the location keeps its id (and so the item, tags, collections, favorites) and gets the new path.</summary>
-public sealed record MoveLocation(Guid LocationId, string ExpectedOldPath, string NewPath, Guid NewSourceId, NewFileFacts Facts) : CatalogReconciliation;
+public sealed record MoveLocation(Guid LocationId, string ExpectedOldPath, string NewPath, Guid NewSourceId, NewFileFacts Facts) : CatalogReconciliation
+{
+    /// <summary>
+    /// Phase 20 rename and undo: when the item's display name is still the old file name (the user never gave it another one), it
+    /// becomes the new file name. A display name the user chose is never changed by a file rename.
+    /// </summary>
+    public bool FollowFileName { get; init; }
+}
 
 /// <summary>A copied file inside a registered folder: a further location of the same item (never a second item).</summary>
 public sealed record AddLocation(Guid ItemId, string Path, Guid SourceId, NewFileFacts Facts) : CatalogReconciliation;
@@ -256,9 +301,29 @@ public interface IFileOperationStore
 
     Task<OperationCounts> CountAsync(Guid id, CancellationToken cancellationToken = default);
 
+    // Phase 20 (rename, undo).
+
+    /// <summary>Catalogued referenced locations in the given folders (by registered folder and folder path): related files of a rename.</summary>
+    Task<IReadOnlyList<FolderEntry>> ListFolderEntriesAsync(IReadOnlyCollection<(Guid SourceId, string Folder)> folders, CancellationToken cancellationToken = default);
+
+    /// <summary>Media facts the naming tokens use (capture date, pixel size), for items whose media analysis succeeded.</summary>
+    Task<IReadOnlyDictionary<Guid, RenameMediaFacts>> LoadRenameFactsAsync(IReadOnlyCollection<Guid> itemIds, CancellationToken cancellationToken = default);
+
+    /// <summary>The path each location has in the catalog now (referenced locations only; absent ids were removed).</summary>
+    Task<IReadOnlyDictionary<Guid, string>> GetLocationPathsAsync(IReadOnlyCollection<Guid> locationIds, CancellationToken cancellationToken = default);
+
+    /// <summary>Removes an unapproved undo plan of <paramref name="operationId"/> (one left open by a closed preview), so a new one can be made.</summary>
+    Task DiscardPlannedReversalAsync(Guid operationId, CancellationToken cancellationToken = default);
+
     /// <summary>Approved → Finished with counts, and one activity row describing the result.</summary>
     Task<bool> FinishOperationAsync(Guid id, OperationCounts counts, bool rolledBack, CancellationToken cancellationToken = default);
 }
+
+/// <summary>A catalogued file in a folder (related-file detection).</summary>
+public sealed record FolderEntry(Guid ItemId, Guid LocationId, string Path);
+
+/// <summary>Media facts for naming tokens. Capture date is local wall-clock time as the camera recorded it.</summary>
+public sealed record RenameMediaFacts(DateTime? TakenLocal, int? Width, int? Height);
 
 /// <summary>One journal step change of a group commit.</summary>
 public sealed record StepChange(int Seq, OperationItemStep From, OperationItemStep To, string? ContentHash = null, string? DestinationFileId = null);
@@ -349,6 +414,25 @@ public interface IFileOperationService
     Task<IReadOnlyList<OperationItemRecord>> GetItemsAsync(Guid operationId, int afterSeq = -1, int limit = 500, CancellationToken cancellationToken = default);
 }
 
+/// <summary>Raised when SQLite refuses a second live undo of the same operation (unique index, schema 13).</summary>
+public sealed class DuplicateReversalException : Exception
+{
+    public DuplicateReversalException()
+        : base("This operation already has an undo.")
+    {
+    }
+
+    public DuplicateReversalException(string message)
+        : base(message)
+    {
+    }
+
+    public DuplicateReversalException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+}
+
 /// <summary>The plan cannot be made at all (destination unusable). Row-level problems never throw; they are rows with an issue.</summary>
 public sealed class FileOperationPlanException : Exception
 {
@@ -370,6 +454,9 @@ public sealed class FileOperationPlanException : Exception
     }
 
     public PlanProblem Problem { get; }
+
+    /// <summary>Phase 20: for <see cref="PlanProblem.TemplateInvalid"/>, what is wrong with the naming template.</summary>
+    public TemplateProblem Template { get; init; }
 }
 
 /// <summary>Why a whole request was refused.</summary>
@@ -387,6 +474,14 @@ public enum PlanProblem
     DestinationSourceUnavailable,
     DestinationReadOnly,
     UnexpectedDestination,
+
+    // Phase 20.
+    RenameSpecRequired,
+    TemplateInvalid,
+    OperationNotFound,
+    OperationNotFinished,
+    NotUndoable,
+    AlreadyUndone,
 }
 
 /// <summary>Limits and test seams.</summary>
