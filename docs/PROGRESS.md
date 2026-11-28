@@ -1888,7 +1888,7 @@ merged into `main`; nothing installed, signed or published.
 **Fast-forward merged into `main`:** `6477eac` → `14a180f`; main CI run 45069869675 passed (2,096 tests, 2,051 passed, 0 failed,
 45 skipped). Nothing installed, signed or published.
 
-## 2026-11-28 — Milestone: Phase 19 (Advanced file operations) — implemented, partially complete (branch only, not pushed, not merged)
+## 2026-11-28 — Milestone: Phase 19 (Advanced file operations) — implemented, partially complete (merged into `main`, local release pipeline passed)
 
 Branch `phase-19-advanced-file-operations` from `main` `a3cb379`. Local commits only: nothing pushed, merged, installed, signed or
 published. Specification: MILESTONES.md Phase 19 (all six acceptance criteria met with tests; the required **manual cross-volume check
@@ -2100,4 +2100,9 @@ time-of-check/time-of-use windows (FILE_OPERATIONS §8) end in the Recycle Bin a
 - this commit: PROGRESS record
 
 ### Push and CI
-Nothing pushed, merged, installed, signed or published. No CI run started (ADR-142: a run needs the owner's agreement).
+- Pushed `phase-19-advanced-file-operations` at `812a1f2` (new remote branch); `main` fast-forwarded `a3cb379..812a1f2` and pushed
+  (no force, no merge commit; 13 commits). Local `main`, `origin/main` and the branch point to `812a1f2`.
+- Remote CI: none ran. `build.yml` runs only on pull requests and on demand (ADR-142); no run was started. The two last `main`
+  runs (46052986820, 46059864371, 2026-11-27, before the trigger change) failed only at "Upload artifacts" (Actions storage quota
+  exhausted); their build and test steps were not the failure. The local release pipeline at `071139b` is the gate for this merge.
+- Nothing installed, signed or published; no GitHub release.

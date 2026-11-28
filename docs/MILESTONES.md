@@ -829,8 +829,8 @@ language.
 ---
 
 ## Phase 19 — Advanced file operations
-Status: `[~]` implemented, **partially complete** (2026-11-28, branch `phase-19-advanced-file-operations` from `main` `a3cb379`; not pushed,
-not merged). Schema 12, ADR-143 … ADR-148, `docs/FILE_OPERATIONS.md`, ARCHITECTURE §19, SECURITY §21, PRIVACY §2i, PERFORMANCE §24.
+Status: `[~]` implemented, **partially complete** (2026-11-28, branch `phase-19-advanced-file-operations` from `main` `a3cb379`; pushed and
+fast-forwarded into `main` at `812a1f2`; local release pipeline at `071139b` passed, 2,180 tests, 0 failed). Schema 12, ADR-143 … ADR-150, `docs/FILE_OPERATIONS.md`, ARCHITECTURE §19, SECURITY §21, PRIVACY §2i, PERFORMANCE §24.
 Scope reconciled with the milestone (ADR-144): copy, move (rename on one volume; copy → SHA-256 → Recycle Bin across volumes) and
 duplicate clean-up through a planned, previewed, approved and journaled job; comparison; background hashing. Rename and undo stay in
 Phase 20. Open: the **manual cross-volume check with removable storage** — no second physical volume or removable device was available;
