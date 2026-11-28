@@ -1,6 +1,7 @@
 # Release checklist
 
-Use for every release. Current target: **0.1.0-preview** (development-signed preview; not production-ready).
+Use for every release. Current target: **0.2.0-preview** (development-signed preview after the Check #2 remediation; not production-ready;
+not distributed until the independent re-audit). Previous: 0.1.0-preview.
 Tick items in the release PR or tracking issue, not in this file.
 
 ## Before building

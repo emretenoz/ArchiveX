@@ -1,6 +1,8 @@
 # Releasing ArchiveX
 
-Current planned release: **0.1.0-preview** (package version `0.1.0.0`). Preview builds are not production-ready;
+Current planned release: **0.2.0-preview** (package version `0.2.0.0`; development bump during the Check #2 remediation,
+CHECK2-018 — the public version is the owner's decision, `docs/audits/CHECK_2_REMEDIATION.md` §8). The last distributed
+preview was 0.1.0-preview (`0.1.0.0`); the examples below still use its numbers. Preview builds are not production-ready;
 a working package does not change that.
 
 ## 1. Version policy
