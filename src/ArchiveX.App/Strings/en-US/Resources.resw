@@ -2258,4 +2258,129 @@
   <data name="Library_BulkCopyTo.Content" xml:space="preserve"><value>Copy the selected files to a folder…</value></data>
   <data name="Library_BulkMoveTo.Content" xml:space="preserve"><value>Move the selected files to a folder…</value></data>
   <data name="Library_BulkCompare.Content" xml:space="preserve"><value>Compare the two selected items</value></data>
+  <data name="FileOp_Kind_Rename" xml:space="preserve"><value>Rename</value></data>
+  <data name="FileOp_Kind_Undo" xml:space="preserve"><value>Undo</value></data>
+  <data name="FileOp_Kind_Redo" xml:space="preserve"><value>Redo</value></data>
+  <data name="FileOp_Action_RenameInPlace" xml:space="preserve"><value>Rename</value></data>
+  <data name="FileOp_Action_RenameBack" xml:space="preserve"><value>Rename back</value></data>
+  <data name="FileOp_Issue_NameUnchanged" xml:space="preserve"><value>The new name is the same as the current one.</value></data>
+  <data name="FileOp_Issue_RenameCycle" xml:space="preserve"><value>Two or more files would take each other's names; they keep their names.</value></data>
+  <data name="FileOp_Issue_TokenUnavailable" xml:space="preserve"><value>The template needs a value this file does not have (for example a capture date).</value></data>
+  <data name="FileOp_Issue_NotUndoable" xml:space="preserve"><value>This change cannot be undone in ArchiveX (a copy, a removal to the Recycle Bin or a move to another drive).</value></data>
+  <data name="FileOp_Issue_ChangedSinceOperation" xml:space="preserve"><value>The file was changed, moved or replaced after the operation; it is left as it is.</value></data>
+  <data name="FileOp_Problem_RenameSpecRequired" xml:space="preserve"><value>Enter a naming template.</value></data>
+  <data name="FileOp_Problem_TemplateInvalid" xml:space="preserve"><value>The naming template cannot be used.</value></data>
+  <data name="FileOp_Problem_OperationNotFound" xml:space="preserve"><value>The operation no longer exists.</value></data>
+  <data name="FileOp_Problem_OperationNotFinished" xml:space="preserve"><value>Only a finished operation can be undone. An unfinished one can be resumed or rolled back.</value></data>
+  <data name="FileOp_Problem_NotUndoable" xml:space="preserve"><value>This operation cannot be undone in ArchiveX.</value></data>
+  <data name="FileOp_Problem_AlreadyUndone" xml:space="preserve"><value>This operation was already undone, or its undo is running.</value></data>
+  <data name="FileOp_Template_None" xml:space="preserve"><value>Check the naming template.</value></data>
+  <data name="FileOp_Template_Empty" xml:space="preserve"><value>The template is empty.</value></data>
+  <data name="FileOp_Template_TooLong" xml:space="preserve"><value>The template is longer than 255 characters.</value></data>
+  <data name="FileOp_Template_UnclosedBrace" xml:space="preserve"><value>A {{ has no closing }}.</value></data>
+  <data name="FileOp_Template_StrayBrace" xml:space="preserve"><value>A }} has no opening {{. Write }}}} for a literal }}.</value></data>
+  <data name="FileOp_Template_UnknownToken" xml:space="preserve"><value>Unknown token. Use {{name}}, {{ext}}, {{n}}, {{modified}}, {{taken}}, {{folder}}, {{width}} or {{height}}.</value></data>
+  <data name="FileOp_Template_BadArgument" xml:space="preserve"><value>A token has an invalid option: {{n:3}} for a 3-digit number, {{taken:yyyy-MM-dd}} for a date (letters y M d H h m s and - _ . space).</value></data>
+  <data name="FileOp_Template_InvalidCharacter" xml:space="preserve"><value>File names cannot contain \ / : * ? " &lt; &gt; | or control characters.</value></data>
+  <data name="FileOp_Template_BadCounter" xml:space="preserve"><value>The counter must start between 0 and 1,000,000,000.</value></data>
+  <data name="FileOp_Template_BadFind" xml:space="preserve"><value>The find or replace text is too long or contains a character file names cannot contain.</value></data>
+  <data name="FileOp_PreviewTitle_Rename" xml:space="preserve"><value>Rename {0} file(s)?</value></data>
+  <data name="FileOp_PreviewTitle_Undo" xml:space="preserve"><value>Undo: rename {0} file(s) back?</value></data>
+  <data name="FileOp_PreviewTitle_Redo" xml:space="preserve"><value>Redo: rename {0} file(s) again?</value></data>
+  <data name="FileOp_Approve_Rename" xml:space="preserve"><value>Rename {0} file(s)</value></data>
+  <data name="FileOp_Approve_Undo" xml:space="preserve"><value>Undo for {0} file(s)</value></data>
+  <data name="FileOp_Approve_Redo" xml:space="preserve"><value>Redo for {0} file(s)</value></data>
+  <data name="FileOp_Preview_Rename" xml:space="preserve"><value>Each file stays in its folder and keeps its tags, collections and favorite; only its name on disk changes (one rename each, never a copy). A display name you changed yourself is kept.</value></data>
+  <data name="FileOp_Preview_Undo" xml:space="preserve"><value>Each file goes back to the name and folder it had before the operation — only if it is still the same file, unchanged, and its old name is free. Files changed since are left as they are.</value></data>
+  <data name="FileOp_Preview_Related" xml:space="preserve"><value>{0} related file(s) (same name, another extension, for example RAW + JPEG or a sidecar) get the same new name.</value></data>
+  <data name="FileOp_Preview_CanUndo" xml:space="preserve"><value>This can be undone on the Operations page while the files stay unchanged.</value></data>
+  <data name="FileOp_Preview_CanRedo" xml:space="preserve"><value>This undo can itself be undone (redo) on the Operations page.</value></data>
+  <data name="FileOp_Preview_PartlyUndoable" xml:space="preserve"><value>Only part of this can be undone: {0} move(s) on the same drive can be undone on the Operations page; {1} move(s) to another drive cannot be undone (the originals go to the Recycle Bin).</value></data>
+  <data name="FileOp_Preview_CannotUndo" xml:space="preserve"><value>This cannot be undone in ArchiveX. Files sent to the Recycle Bin can be restored from there.</value></data>
+  <data name="FileOp_Preview_CannotUndoCopy" xml:space="preserve"><value>This cannot be undone in ArchiveX. The originals are not changed; the copies can be removed like any other files.</value></data>
+  <data name="FileOp_Preview_NotUndoableRows" xml:space="preserve"><value>{0} file(s) of the operation cannot be undone and are listed as such.</value></data>
+  <data name="FileOp_Acknowledge_Irreversible" xml:space="preserve"><value>I understand that this cannot be undone in ArchiveX</value></data>
+  <data name="FileOp_Row_Related" xml:space="preserve"><value>(related file)</value></data>
+  <data name="FileOp_UndoButton" xml:space="preserve"><value>Undo…</value></data>
+  <data name="FileOp_RedoButton" xml:space="preserve"><value>Redo…</value></data>
+  <data name="FileOp_UndoState_InProgress" xml:space="preserve"><value>Being undone</value></data>
+  <data name="FileOp_UndoState_Undone" xml:space="preserve"><value>Undone</value></data>
+  <data name="FileOp_UndoState_Redone" xml:space="preserve"><value>Redone</value></data>
+  <data name="FileOp_UndoState_Undoable" xml:space="preserve"><value>Can be undone while the files stay unchanged</value></data>
+  <data name="FileOp_UndoState_Partly" xml:space="preserve"><value>Partly undoable: {0} file(s) can be undone, {1} cannot</value></data>
+  <data name="FileOp_UndoState_NotUndoable" xml:space="preserve"><value>Cannot be undone</value></data>
+  <data name="FileOp_NothingToUndo" xml:space="preserve"><value>The selected operation cannot be undone or redone.</value></data>
+  <data name="Menu_RenameFiles" xml:space="preserve"><value>Rename files…</value></data>
+  <data name="Library_BulkRename.Content" xml:space="preserve"><value>Rename the selected files…</value></data>
+  <data name="Library_Rename.Content" xml:space="preserve"><value>Rename file…</value></data>
+  <data name="Rename_Title" xml:space="preserve"><value>Rename files</value></data>
+  <data name="Rename_Explanation" xml:space="preserve"><value>Only files in your registered folders are renamed, each in its own folder. You see every new name before anything changes.</value></data>
+  <data name="Rename_Preview" xml:space="preserve"><value>Preview</value></data>
+  <data name="Rename_TemplateLabel" xml:space="preserve"><value>Naming template</value></data>
+  <data name="Rename_TokenHelp" xml:space="preserve"><value>{{name}} current name · {{n}} or {{n:3}} number · {{taken:yyyy-MM-dd}} capture date · {{modified}} last modified · {{folder}} folder · {{width}} {{height}} pixels · {{ext}} extension. The extension itself is kept.</value></data>
+  <data name="Rename_FindLabel" xml:space="preserve"><value>Find (optional)</value></data>
+  <data name="Rename_ReplaceLabel" xml:space="preserve"><value>Replace with</value></data>
+  <data name="Rename_MatchCase" xml:space="preserve"><value>Match letter case</value></data>
+  <data name="Rename_CaseLabel" xml:space="preserve"><value>Letter case of the name</value></data>
+  <data name="Rename_Case_Keep" xml:space="preserve"><value>Keep as written</value></data>
+  <data name="Rename_Case_Lower" xml:space="preserve"><value>lower case</value></data>
+  <data name="Rename_Case_Upper" xml:space="preserve"><value>UPPER CASE</value></data>
+  <data name="Rename_Case_Title" xml:space="preserve"><value>Title Case</value></data>
+  <data name="Rename_ExtCaseLabel" xml:space="preserve"><value>Letter case of the extension</value></data>
+  <data name="Rename_ExtCase_Keep" xml:space="preserve"><value>Keep</value></data>
+  <data name="Rename_ExtCase_Lower" xml:space="preserve"><value>lower case (.jpg)</value></data>
+  <data name="Rename_ExtCase_Upper" xml:space="preserve"><value>UPPER CASE (.JPG)</value></data>
+  <data name="Rename_OrderLabel" xml:space="preserve"><value>Number files in this order</value></data>
+  <data name="Rename_Order_Name" xml:space="preserve"><value>Current name</value></data>
+  <data name="Rename_Order_Modified" xml:space="preserve"><value>Last modified</value></data>
+  <data name="Rename_Order_Taken" xml:space="preserve"><value>Capture date</value></data>
+  <data name="Rename_CounterLabel" xml:space="preserve"><value>First number</value></data>
+  <data name="Rename_KeepRelated" xml:space="preserve"><value>Rename related files with them (same name, other extension: RAW + JPEG, sidecars)</value></data>
+  <data name="Rename_KeepBoth" xml:space="preserve"><value>If a name is taken, add a number ("name (2)") instead of skipping the file</value></data>
+  <data name="Rename_PresetLabel" xml:space="preserve"><value>Preset</value></data>
+  <data name="Rename_PresetNone" xml:space="preserve"><value>No preset</value></data>
+  <data name="Rename_SavePreset" xml:space="preserve"><value>Save as preset…</value></data>
+  <data name="Rename_PresetNameLabel" xml:space="preserve"><value>Preset name</value></data>
+  <data name="Rename_PresetNameTitle" xml:space="preserve"><value>Save the naming rules as a preset</value></data>
+  <data name="Rename_ExampleFolder" xml:space="preserve"><value>Folder</value></data>
+  <data name="Rename_Example" xml:space="preserve"><value>Example: {0} → {1}</value></data>
+  <data name="Rename_PresetApplied" xml:space="preserve"><value>Preset applied: {0}. Nothing has changed yet.</value></data>
+  <data name="Rename_PresetSaved" xml:space="preserve"><value>Preset saved: {0}</value></data>
+  <data name="PowerTools_Header.Text" xml:space="preserve"><value>Power tools</value></data>
+  <data name="PowerTools_Note.Text" xml:space="preserve"><value>Bulk renaming with naming templates, undo and redo of finished operations, and reusable presets. Off by default; when off, ArchiveX looks and works as before.</value></data>
+  <data name="PowerTools_Toggle.Header" xml:space="preserve"><value>Show power tools</value></data>
+  <data name="PowerTools_Toggle.OnContent" xml:space="preserve"><value>On</value></data>
+  <data name="PowerTools_Toggle.OffContent" xml:space="preserve"><value>Off</value></data>
+  <data name="PowerTools_PresetsHeader.Text" xml:space="preserve"><value>Presets</value></data>
+  <data name="PowerTools_PresetsNote.Text" xml:space="preserve"><value>Presets only fill in a dialog; every operation is still previewed and approved. Imported files are checked completely and may contain only naming rules and folders — never commands.</value></data>
+  <data name="PowerTools_Import.Content" xml:space="preserve"><value>Import presets…</value></data>
+  <data name="PowerTools_Export.Content" xml:space="preserve"><value>Export presets…</value></data>
+  <data name="PowerTools_PresetsList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Presets</value></data>
+  <data name="PowerTools_DeletePreset" xml:space="preserve"><value>Delete preset {0}</value></data>
+  <data name="PowerTools_Enabled" xml:space="preserve"><value>Power tools are shown.</value></data>
+  <data name="PowerTools_Disabled" xml:space="preserve"><value>Power tools are hidden.</value></data>
+  <data name="PowerTools_Deleted" xml:space="preserve"><value>Preset deleted: {0}</value></data>
+  <data name="PowerTools_Imported" xml:space="preserve"><value>{0} preset(s) imported.</value></data>
+  <data name="PowerTools_ImportRefused" xml:space="preserve"><value>Nothing was imported: {0}</value></data>
+  <data name="PowerTools_Exported" xml:space="preserve"><value>Presets exported to {0}</value></data>
+  <data name="Workflow_Problem_None" xml:space="preserve"><value>The file could not be read as presets.</value></data>
+  <data name="Workflow_Problem_TooLarge" xml:space="preserve"><value>The file is too large (at most 256 KB).</value></data>
+  <data name="Workflow_Problem_NotJson" xml:space="preserve"><value>The file is not valid JSON.</value></data>
+  <data name="Workflow_Problem_WrongFormat" xml:space="preserve"><value>This is not an ArchiveX presets file.</value></data>
+  <data name="Workflow_Problem_UnsupportedVersion" xml:space="preserve"><value>The file was made for another version of the presets format.</value></data>
+  <data name="Workflow_Problem_UnknownProperty" xml:space="preserve"><value>The file contains something that is not part of the presets format.</value></data>
+  <data name="Workflow_Problem_MissingProperty" xml:space="preserve"><value>A required value is missing.</value></data>
+  <data name="Workflow_Problem_InvalidValue" xml:space="preserve"><value>A value is not allowed.</value></data>
+  <data name="Workflow_Problem_TooManyPresets" xml:space="preserve"><value>Too many presets (at most 200).</value></data>
+  <data name="Workflow_Problem_DuplicateId" xml:space="preserve"><value>Two presets have the same identifier.</value></data>
+  <data name="Workflow_Problem_InvalidTemplate" xml:space="preserve"><value>A naming template in the file cannot be used.</value></data>
+  <data name="Preset_BuiltIn_1" xml:space="preserve"><value>Capture date + number</value></data>
+  <data name="Preset_BuiltIn_2" xml:space="preserve"><value>Folder name + number</value></data>
+  <data name="Preset_BuiltIn_3" xml:space="preserve"><value>Lower-case names</value></data>
+  <data name="Preset_Describe_Rename" xml:space="preserve"><value>Rename: {0}</value></data>
+  <data name="Preset_Describe_Copy" xml:space="preserve"><value>Copy to {0}</value></data>
+  <data name="Preset_Describe_Move" xml:space="preserve"><value>Move to {0}</value></data>
+  <data name="Preset_BuiltInSuffix" xml:space="preserve"><value>(built in)</value></data>
+  <data name="Operations_UndoHint.Text" xml:space="preserve"><value>Ctrl+Z undoes the selected operation and Ctrl+Y redoes it; each time you see a preview first.</value></data>
+  <data name="Preset_FileType" xml:space="preserve"><value>ArchiveX presets</value></data>
 </root>

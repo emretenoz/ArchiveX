@@ -24,6 +24,63 @@ public sealed partial class SettingsPage : Page
         await ViewModel.LoadCacheUsageAsync();
         await ViewModel.ContentIndex.LoadAsync();
         await ViewModel.MediaAnalysis.LoadAsync();
+        await ViewModel.PowerTools.LoadAsync();
+    }
+
+    // ------------------------------------------------------------------ Phase 20: presets (logic in PowerToolsSettingsViewModel)
+
+    private async void OnDeletePresetClick(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is PresetRow row)
+        {
+            await ViewModel.PowerTools.DeleteAsync(row);
+        }
+    }
+
+    private async void OnImportPresetsClick(object sender, RoutedEventArgs e)
+    {
+        var window = App.Services.GetRequiredService<WindowContext>();
+        var l = App.Services.GetRequiredService<ILocalizer>();
+        try
+        {
+            if (await window.PickOpenFileAsync(".json") is not { } path)
+            {
+                return;
+            }
+
+            if (new FileInfo(path).Length > ArchiveX.Application.Workflows.WorkflowConfiguration.MaxBytes)
+            {
+                ViewModel.PowerTools.ReportError(l.Format("PowerTools_ImportRefused", l.GetString("Workflow_Problem_TooLarge"))); // not read at all
+                return;
+            }
+
+            await ViewModel.PowerTools.ImportAsync(await File.ReadAllTextAsync(path));
+        }
+        catch (Exception ex) when (ex is PickerUnavailableException or IOException or UnauthorizedAccessException)
+        {
+            ViewModel.PowerTools.ReportError(ErrorText.Describe(ex, l));
+        }
+    }
+
+    private async void OnExportPresetsClick(object sender, RoutedEventArgs e)
+    {
+        var window = App.Services.GetRequiredService<WindowContext>();
+        var l = App.Services.GetRequiredService<ILocalizer>();
+        try
+        {
+            if (await ViewModel.PowerTools.ExportAsync() is not { } json
+                || await window.PickSaveFileAsync("archivex-presets", l.GetString("Preset_FileType"), ".json") is not { } path)
+            {
+                return;
+            }
+
+            await File.WriteAllTextAsync(path, json);
+            ViewModel.PowerTools.ReportExported(path);
+        }
+        catch (Exception ex) when (ex is PickerUnavailableException or IOException or UnauthorizedAccessException)
+        {
+            ViewModel.PowerTools.ReportError(ErrorText.Describe(ex, l));
+        }
     }
 
     private async void OnAnalyzeMediaClick(object sender, RoutedEventArgs e) => await ViewModel.MediaAnalysis.AnalyzeNowAsync(everything: false);

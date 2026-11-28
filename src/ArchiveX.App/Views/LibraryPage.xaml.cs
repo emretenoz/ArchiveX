@@ -66,6 +66,8 @@ public sealed partial class LibraryPage : Page
         ViewModel.SelectionRestoreRequested -= OnSelectionRestoreRequested;
         ViewModel.SelectionRestoreRequested += OnSelectionRestoreRequested;
         var scope = LibraryScope.FromParameter(e.Parameter as string);
+        // Phase 20 (ADR-154): power tools appear only when advanced features are on; otherwise this page is exactly as before.
+        BulkRenameButton.Visibility = RenameButton.Visibility = ViewModel.ShowPowerTools ? Visibility.Visible : Visibility.Collapsed;
         await ViewModel.InitializeAsync(scope);
 
         // Back to where the list was (bounded: at most a few pages are loaded to find it).
@@ -666,6 +668,10 @@ public sealed partial class LibraryPage : Page
         menu.Items.Add(Item("Menu_CopyTo", "\uE8C8", true, () => PlanTransferAsync(Domain.FileOperations.FileOperationKind.Copy)));
         menu.Items.Add(Item("Menu_MoveTo", "\uE8DE", true, () => PlanTransferAsync(Domain.FileOperations.FileOperationKind.Move)));
         menu.Items.Add(Item("Menu_Compare", "\uE8A9", ViewModel.SelectedItemIds.Count == 2, CompareAsync));
+        if (ViewModel.ShowPowerTools)
+        {
+            menu.Items.Add(Item("Menu_RenameFiles", "\uE8AC", true, RenameFilesAsync, "Shift+F2")); // Phase 20
+        }
         if (single && ViewModel.CanCopyToVault)
         {
             menu.Items.Add(new MenuFlyoutSeparator());
@@ -698,6 +704,49 @@ public sealed partial class LibraryPage : Page
         {
             ViewModel.ReportFileOperation(result.Started, result.Message);
         }
+    }
+
+    // ------------------------------------------------------------------ Phase 20: bulk rename
+
+    /// <summary>Naming rules → preview → approval, through the Phase 19 planner and journal. Nothing changes before the approval.</summary>
+    private async Task RenameFilesAsync()
+    {
+        var ids = ViewModel.SelectedItemIds.ToArray();
+        if (ids.Length == 0 || !ViewModel.ShowPowerTools || Dialogs.IsOpen)
+        {
+            return;
+        }
+
+        var rename = App.Services.GetRequiredService<RenameDialogViewModel>();
+        if (ActiveList.SelectedItem is ItemRow first)
+        {
+            rename.SampleFileName = first.Name;
+        }
+
+        if (!await FileOperationDialogs.ShowRenameAsync(XamlRoot, _localizer, rename))
+        {
+            return;
+        }
+
+        var launcher = App.Services.GetRequiredService<FileOperationLauncher>();
+        var attempt = await launcher.PlanRenameAsync(ids, rename.BuildSpec(), rename.Policy);
+        if (await FileOperationDialogs.ReviewAndApproveAsync(XamlRoot, _localizer, launcher, attempt) is { } result)
+        {
+            ViewModel.ReportFileOperation(result.Started, result.Message);
+        }
+    }
+
+    private async void OnRenameFilesClick(object sender, RoutedEventArgs e) => await RenameFilesAsync();
+
+    private async void OnRenameFilesInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        if (!ViewModel.ShowPowerTools || ActiveList.SelectedItems.Count == 0 || Dialogs.IsOpen)
+        {
+            return; // without power tools Shift+F2 does what it did before: nothing
+        }
+
+        args.Handled = true;
+        await RenameFilesAsync();
     }
 
     private async void OnCopyToClick(object sender, RoutedEventArgs e) => await PlanTransferAsync(Domain.FileOperations.FileOperationKind.Copy);

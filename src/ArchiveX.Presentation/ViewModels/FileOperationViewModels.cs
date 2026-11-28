@@ -5,6 +5,7 @@ using ArchiveX.App.Services;
 using ArchiveX.Application.Catalog;
 using ArchiveX.Application.FileOperations;
 using ArchiveX.Application.Jobs;
+using ArchiveX.Application.Settings;
 using ArchiveX.Domain.FileOperations;
 using ArchiveX.Domain.Jobs;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -22,11 +23,25 @@ public static class FileOperationText
 
     public static string Action(OperationItemAction action, ILocalizer l) => l.GetString("FileOp_Action_" + action);
 
+    /// <summary>A rename row of a bulk rename or an undo is not a "move (same drive)".</summary>
+    public static string Action(OperationItemAction action, ILocalizer l, FileOperationKind kind) =>
+        action == OperationItemAction.Rename && kind == FileOperationKind.Rename ? l.GetString("FileOp_Action_RenameInPlace")
+        : action == OperationItemAction.Rename && kind == FileOperationKind.Undo ? l.GetString("FileOp_Action_RenameBack")
+        : Action(action, l);
+
     public static string Outcome(OperationItemOutcome outcome, ILocalizer l) => l.GetString("FileOp_Outcome_" + outcome);
 
     public static string Issue(OperationIssue issue, ILocalizer l) => l.GetString("FileOp_Issue_" + issue);
 
     public static string Problem(PlanProblem problem, ILocalizer l) => l.GetString("FileOp_Problem_" + problem);
+
+    /// <summary>Phase 20: why a naming template cannot be used.</summary>
+    // Formatted without arguments: the texts show literal {tokens}, written {{ }} in the resources.
+    public static string Template(TemplateProblem problem, ILocalizer l) => l.Format("FileOp_Template_" + problem);
+
+    /// <summary>Phase 20: the kind shown for an operation; an undo of an undo is a redo.</summary>
+    public static string KindOf(FileOperationKind kind, FileOperationKind? reverses, ILocalizer l) =>
+        kind == FileOperationKind.Undo && reverses == FileOperationKind.Undo ? l.GetString("FileOp_Kind_Redo") : Kind(kind, l);
 
     /// <summary>"82 done, 3 skipped, 1 failed, 4 not started" — every non-zero count, so a partial result is never shown as success.</summary>
     public static string Counts(OperationCounts c, bool jobEnded, ILocalizer l)
@@ -63,24 +78,30 @@ public sealed class FileOperationPreview
 {
     public const int MaxRows = 300;
 
-    public FileOperationPreview(FileOperationPlan plan, ILocalizer l)
+    public FileOperationPreview(FileOperationPlan plan, ILocalizer l, bool advanced = false, FileOperationRequest? request = null)
     {
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(l);
         Plan = plan;
+        Request = request;
         Summary = PlanSummary.Of(plan);
         var n = Summary.WillRun.ToString("N0", CultureInfo.CurrentCulture);
         var destination = plan.Destination ?? string.Empty;
+        var redo = plan.Kind == FileOperationKind.Undo && plan.ReversesKind == FileOperationKind.Undo;
         Title = plan.Kind switch
         {
             FileOperationKind.Copy => l.Format("FileOp_PreviewTitle_Copy", n),
             FileOperationKind.Move => l.Format("FileOp_PreviewTitle_Move", n),
+            FileOperationKind.Rename => l.Format("FileOp_PreviewTitle_Rename", n),
+            FileOperationKind.Undo => l.Format(redo ? "FileOp_PreviewTitle_Redo" : "FileOp_PreviewTitle_Undo", n),
             _ => l.Format("FileOp_PreviewTitle_Recycle", n),
         };
         PrimaryText = plan.Kind switch
         {
             FileOperationKind.Copy => l.Format("FileOp_Approve_Copy", n),
             FileOperationKind.Move => l.Format("FileOp_Approve_Move", n),
+            FileOperationKind.Rename => l.Format("FileOp_Approve_Rename", n),
+            FileOperationKind.Undo => l.Format(redo ? "FileOp_Approve_Redo" : "FileOp_Approve_Undo", n),
             _ => l.Format("FileOp_Approve_Recycle", n),
         };
 
@@ -94,9 +115,17 @@ public sealed class FileOperationPreview
         {
             FileOperationKind.Copy => l.GetString(plan.DestinationSourceId is null ? "FileOp_Preview_CopyOutside" : "FileOp_Preview_CopyInside"),
             FileOperationKind.Move => l.GetString("FileOp_Preview_Move"),
+            FileOperationKind.Rename => l.GetString("FileOp_Preview_Rename"),
+            FileOperationKind.Undo => l.GetString("FileOp_Preview_Undo"),
             _ => l.GetString("FileOp_Preview_Recycle"),
         });
-        if (Summary.Renames > 0)
+        var related = plan.Items.Count(i => i.Related && i.Action != OperationItemAction.Skip);
+        if (related > 0)
+        {
+            lines.Add(l.Format("FileOp_Preview_Related", related.ToString("N0", CultureInfo.CurrentCulture)));
+        }
+
+        if (Summary.Renames > 0 && plan.Kind == FileOperationKind.Move)
         {
             lines.Add(l.Format("FileOp_Preview_Renames", Summary.Renames.ToString("N0", CultureInfo.CurrentCulture)));
         }
@@ -128,11 +157,43 @@ public sealed class FileOperationPreview
         }
 
         lines.Add(l.GetString("FileOp_Preview_NeverOverwrite"));
-        lines.Add(l.GetString(plan.Kind == FileOperationKind.Copy ? "FileOp_Preview_UndoCopy" : "FileOp_Preview_UndoMove"));
+
+        // Phase 20 command model (ADR-152): whether this operation can be undone afterwards, in words. Without advanced features there
+        // is no undo in the interface, and the Phase 19 sentences are shown unchanged (ADR-154).
+        Reversibility = ReversibilityOf(plan, Summary);
+        if (advanced)
+        {
+            lines.Add(Reversibility switch
+            {
+                Domain.FileOperations.Reversibility.Reversible => l.GetString(plan.Kind == FileOperationKind.Undo ? "FileOp_Preview_CanRedo" : "FileOp_Preview_CanUndo"),
+                Domain.FileOperations.Reversibility.PartlyReversible => l.Format("FileOp_Preview_PartlyUndoable",
+                    Summary.Renames.ToString("N0", CultureInfo.CurrentCulture), Summary.CrossVolumeMoves.ToString("N0", CultureInfo.CurrentCulture)),
+                _ => l.GetString(plan.Kind == FileOperationKind.Copy ? "FileOp_Preview_CannotUndoCopy" : "FileOp_Preview_CannotUndo"),
+            });
+            RequiresAcknowledgement = Reversibility != Domain.FileOperations.Reversibility.Reversible && Summary.WillRun > 0;
+            AcknowledgementText = RequiresAcknowledgement ? l.GetString("FileOp_Acknowledge_Irreversible") : string.Empty;
+        }
+        else
+        {
+            lines.Add(l.GetString(plan.Kind == FileOperationKind.Copy ? "FileOp_Preview_UndoCopy" : "FileOp_Preview_UndoMove"));
+            AcknowledgementText = string.Empty;
+        }
+
+        var notUndoable = plan.Items.Count(i => i.Issue == OperationIssue.NotUndoable);
+        if (plan.Kind == FileOperationKind.Undo && notUndoable > 0)
+        {
+            lines.Add(l.Format("FileOp_Preview_NotUndoableRows", notUndoable.ToString("N0", CultureInfo.CurrentCulture)));
+        }
+
         Lines = lines;
+        var byName = plan.Kind is FileOperationKind.Rename;
         Rows = plan.Items.OrderBy(i => i.Action == OperationItemAction.Skip ? 0 : 1).ThenBy(i => i.Seq).Take(MaxRows)
-            .Select(i => new FileOperationRowView(i.DisplayName, FileOperationText.Action(i.Action, l),
-                i.Action == OperationItemAction.Skip || i.Issue != OperationIssue.None ? FileOperationText.Issue(i.Issue, l) : i.DestinationPath ?? i.SourcePath ?? string.Empty,
+            .Select(i => new FileOperationRowView(
+                byName && i.SourcePath is { } sp ? Path.GetFileName(sp) : i.DisplayName,
+                FileOperationText.Action(plan.Kind == FileOperationKind.Rename && i.Action == OperationItemAction.Rename ? OperationItemAction.Rename : i.Action, l, plan.Kind),
+                i.Action == OperationItemAction.Skip || i.Issue != OperationIssue.None ? FileOperationText.Issue(i.Issue, l)
+                    : byName ? Path.GetFileName(i.DestinationPath ?? string.Empty) + (i.Related ? " " + l.GetString("FileOp_Row_Related") : string.Empty)
+                    : i.DestinationPath ?? i.SourcePath ?? string.Empty,
                 i.Action == OperationItemAction.Skip))
             .ToList();
         MoreRowsText = plan.Items.Count > MaxRows ? l.Format("FileOp_Preview_MoreRows", (plan.Items.Count - MaxRows).ToString("N0", CultureInfo.CurrentCulture)) : string.Empty;
@@ -143,7 +204,28 @@ public sealed class FileOperationPreview
 
     public FileOperationPlan Plan { get; }
 
+    /// <summary>The request the plan was made from (to plan it again with "Keep both").</summary>
+    public FileOperationRequest? Request { get; }
+
     public PlanSummary Summary { get; }
+
+    /// <summary>Phase 20: whether the operation can be undone after it ran (rename, undo: yes; same-volume moves: yes; others: no).</summary>
+    public Reversibility Reversibility { get; }
+
+    /// <summary>
+    /// Phase 20, with advanced features on: an operation (or part of one) without a reversal path needs an explicit "I understand this
+    /// cannot be undone" before it can be approved, because other operations in the same interface can be undone with one command.
+    /// </summary>
+    public bool RequiresAcknowledgement { get; }
+
+    public string AcknowledgementText { get; }
+
+    private static Reversibility ReversibilityOf(FileOperationPlan plan, PlanSummary summary) => plan.Kind switch
+    {
+        FileOperationKind.Move when summary.CrossVolumeMoves == 0 => Domain.FileOperations.Reversibility.Reversible,
+        FileOperationKind.Move when summary.Renames == 0 => Domain.FileOperations.Reversibility.NotReversible,
+        _ => OperationCommands.ReversibilityOf(plan.Kind),
+    };
 
     public string Title { get; }
 
@@ -174,15 +256,26 @@ public sealed class FileOperationLauncher
     private readonly ILocalizer _l;
     private readonly IAnnouncer _announcer;
     private readonly ILogger<FileOperationLauncher> _logger;
+    private readonly ISettingsService _settings;
 
-    public FileOperationLauncher(IFileOperationService service, FileComparisonService comparison, ILocalizer localizer, IAnnouncer announcer, ILogger<FileOperationLauncher> logger)
+    public FileOperationLauncher(IFileOperationService service, FileComparisonService comparison, ILocalizer localizer, IAnnouncer announcer, ILogger<FileOperationLauncher> logger,
+        ISettingsService settings)
     {
         _service = service;
         _comparison = comparison;
         _l = localizer;
         _announcer = announcer;
         _logger = logger;
+        _settings = settings;
     }
+
+    /// <summary>Phase 20: plans a bulk rename of the selected items (related files join when the spec asks for it).</summary>
+    public Task<PlanAttempt> PlanRenameAsync(IReadOnlyList<Guid> itemIds, RenameSpec spec, ConflictPolicy policy) =>
+        PlanAsync(new FileOperationRequest(FileOperationKind.Rename, itemIds.Select(i => new OperationTarget(i)).ToList()) { Rename = spec, Policy = policy });
+
+    /// <summary>Phase 20: plans the undo of a finished operation (redo when that operation is itself an undo).</summary>
+    public Task<PlanAttempt> PlanUndoAsync(Guid operationId) =>
+        PlanAsync(new FileOperationRequest(FileOperationKind.Undo, []) { UndoOf = operationId });
 
     public Task<PlanAttempt> PlanTransferAsync(FileOperationKind kind, IReadOnlyList<Guid> itemIds, string destination, ConflictPolicy policy) =>
         PlanAsync(new FileOperationRequest(kind, itemIds.Select(i => new OperationTarget(i)).ToList()) { Destination = destination, Policy = policy });
@@ -195,6 +288,12 @@ public sealed class FileOperationLauncher
     {
         ArgumentNullException.ThrowIfNull(preview);
         await DiscardAsync(preview).ConfigureAwait(true);
+        if (preview.Request is { Kind: FileOperationKind.Rename } rename)
+        {
+            // The original selection again (related files are found again by the planner), with the same naming rules.
+            return await PlanAsync(rename with { Policy = ConflictPolicy.KeepBoth }).ConfigureAwait(true);
+        }
+
         return await PlanAsync(new FileOperationRequest(preview.Plan.Kind, preview.Plan.Items.Select(i => new OperationTarget(i.ItemId ?? Guid.Empty, i.LocationId)).ToList())
         {
             Destination = preview.Plan.Destination,
@@ -209,7 +308,7 @@ public sealed class FileOperationLauncher
         try
         {
             await _service.ApproveAsync(preview.Plan.Id).ConfigureAwait(true);
-            var message = _l.Format("FileOp_Started", FileOperationText.Kind(preview.Plan.Kind, _l), preview.Summary.WillRun.ToString("N0", CultureInfo.CurrentCulture));
+            var message = _l.Format("FileOp_Started", FileOperationText.KindOf(preview.Plan.Kind, preview.Plan.ReversesKind, _l), preview.Summary.WillRun.ToString("N0", CultureInfo.CurrentCulture));
             _announcer.Announce(message, AnnouncementKind.Status, "file-operation");
             return (true, message);
         }
@@ -255,13 +354,15 @@ public sealed class FileOperationLauncher
         try
         {
             var plan = await _service.PlanAsync(request).ConfigureAwait(true);
-            var preview = new FileOperationPreview(plan, _l);
+            var preview = new FileOperationPreview(plan, _l, _settings.Current.AdvancedFeaturesEnabled, request);
             _announcer.Announce(preview.CountsText, AnnouncementKind.Status, "file-operation");
             return new PlanAttempt(preview, null);
         }
         catch (FileOperationPlanException ex)
         {
-            return new PlanAttempt(null, FileOperationText.Problem(ex.Problem, _l));
+            return new PlanAttempt(null, ex.Problem == PlanProblem.TemplateInvalid
+                ? FileOperationText.Problem(ex.Problem, _l) + " " + FileOperationText.Template(ex.Template, _l)
+                : FileOperationText.Problem(ex.Problem, _l));
         }
         catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException or ArgumentException)
         {
@@ -310,6 +411,8 @@ public sealed partial class FileOperationRow : ObservableObject
 
     public Guid? JobId { get; set; }
 
+    public FileOperationKind Kind { get; set; }
+
     [ObservableProperty]
     public partial string Title { get; set; } = string.Empty;
 
@@ -343,11 +446,31 @@ public sealed partial class FileOperationRow : ObservableObject
     [ObservableProperty]
     public partial bool NeedsAttention { get; set; }
 
-    public string AutomationName => Title + ", " + StatusText + ", " + CountsText;
+    /// <summary>Phase 20: the operation can be undone now (advanced features on, finished, reversible rows, not undone yet).</summary>
+    [ObservableProperty]
+    public partial bool CanUndo { get; set; }
+
+    /// <summary>"Undo" or, for an undo operation, "Redo".</summary>
+    [ObservableProperty]
+    public partial string UndoText { get; set; } = string.Empty;
+
+    /// <summary>Phase 20: whether and how this operation can be undone, in words (advanced features on).</summary>
+    [ObservableProperty]
+    public partial string UndoStateText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool HasUndoState { get; set; }
+
+    /// <summary>The undo of this operation, when one ran (Ctrl+Y on this row redoes it).</summary>
+    public Guid? ReversedById { get; set; }
+
+    public string AutomationName => Title + ", " + StatusText + ", " + CountsText + (HasUndoState ? ", " + UndoStateText : string.Empty);
 
     partial void OnStatusTextChanged(string value) => OnPropertyChanged(nameof(AutomationName));
 
     partial void OnCountsTextChanged(string value) => OnPropertyChanged(nameof(AutomationName));
+
+    partial void OnUndoStateTextChanged(string value) => OnPropertyChanged(nameof(AutomationName));
 }
 
 /// <summary>
@@ -368,9 +491,13 @@ public sealed partial class FileOperationsViewModel : ObservableObject
     private readonly JobEventPump _pump;
     private readonly Dictionary<Guid, string> _lastStatus = [];
 
+    private readonly ISettingsService _settings;
+
     public FileOperationsViewModel(IFileOperationService service, IJobScheduler scheduler, IJobStore jobs, IUiDispatcher dispatcher, ILocalizer localizer,
-        IAnnouncer announcer, ILogger<FileOperationsViewModel> logger)
+        IAnnouncer announcer, ILogger<FileOperationsViewModel> logger, ISettingsService settings, FileOperationLauncher launcher)
     {
+        _settings = settings;
+        Launcher = launcher;
         _service = service;
         _scheduler = scheduler;
         _jobs = jobs;
@@ -381,6 +508,32 @@ public sealed partial class FileOperationsViewModel : ObservableObject
     }
 
     public ObservableCollection<FileOperationRow> Operations { get; } = [];
+
+    /// <summary>Plans undo and redo (the page shows the preview and asks for approval, as for every operation).</summary>
+    public FileOperationLauncher Launcher { get; }
+
+    /// <summary>Phase 20: undo and redo are offered only with advanced features on (ADR-154).</summary>
+    public bool ShowPowerTools => _settings.Current.AdvancedFeaturesEnabled;
+
+    /// <summary>Undo of the selected operation (Ctrl+Z): a preview to approve, or null when the selection cannot be undone.</summary>
+    public async Task<PlanAttempt?> PlanUndoAsync(FileOperationRow? row) =>
+        row is { CanUndo: true } ? await Launcher.PlanUndoAsync(row.Id) : null;
+
+    /// <summary>Redo of the selected operation (Ctrl+Y): undoes the undo that reversed it, when that undo can itself be undone.</summary>
+    public async Task<PlanAttempt?> PlanRedoAsync(FileOperationRow? row)
+    {
+        if (row is null)
+        {
+            return null;
+        }
+
+        if (row.ReversedById is { } undo && Operations.FirstOrDefault(o => o.Id == undo) is { CanUndo: true } undoRow)
+        {
+            return await Launcher.PlanUndoAsync(undoRow.Id);
+        }
+
+        return null;
+    }
 
     public ObservableCollection<FileOperationRowView> Details { get; } = [];
 
@@ -460,7 +613,7 @@ public sealed partial class FileOperationsViewModel : ObservableObject
             var detail = issue != OperationIssue.None ? FileOperationText.Issue(issue, _l) + (i.Detail is { Length: > 0 } d ? " — " + d : string.Empty)
                 : i.DestinationPath ?? i.SourcePath ?? string.Empty;
             Details.Add(new FileOperationRowView(i.DisplayName,
-                i.Outcome == OperationItemOutcome.None ? FileOperationText.Action(i.Action, _l) : FileOperationText.Outcome(i.Outcome, _l), detail,
+                i.Outcome == OperationItemOutcome.None ? FileOperationText.Action(i.Action, _l, row.Kind) : FileOperationText.Outcome(i.Outcome, _l), detail,
                 i.Outcome is OperationItemOutcome.Failed or OperationItemOutcome.Blocked or OperationItemOutcome.SourceKept));
         }
     }
@@ -498,9 +651,10 @@ public sealed partial class FileOperationsViewModel : ObservableObject
     {
         var culture = CultureInfo.CurrentCulture;
         row.JobId = op.JobId;
+        row.Kind = op.Kind;
         row.Title = op.Destination is { } d
             ? _l.Format("FileOp_RowTitle", FileOperationText.Kind(op.Kind, _l), op.ItemCount.ToString("N0", culture), d)
-            : _l.Format("FileOp_RowTitleNoDestination", FileOperationText.Kind(op.Kind, _l), op.ItemCount.ToString("N0", culture));
+            : _l.Format("FileOp_RowTitleNoDestination", FileOperationText.KindOf(op.Kind, op.ReversesKind, _l), op.ItemCount.ToString("N0", culture));
         row.When = ReliabilityText.Time(op.ApprovedUtc ?? op.CreatedUtc, culture);
         var jobEnded = job is null || JobTransitions.IsTerminal(job.State);
         row.CountsText = FileOperationText.Counts(op.Counts, jobEnded && op.State == FileOperationState.Finished || job?.State is JobState.Failed or JobState.Cancelled, _l);
@@ -512,6 +666,7 @@ public sealed partial class FileOperationsViewModel : ObservableObject
         row.CanRollBack = unfinished && job?.State is not (JobState.Running or JobState.Pending);
         row.NeedsAttention = op.Counts.Failed + op.Counts.Blocked + op.Counts.SourceKept > 0 || job?.State is JobState.Interrupted or JobState.Failed;
         row.Progress = op.ItemCount == 0 ? 0 : 100.0 * (op.Counts.Total - op.Counts.Unfinished) / op.ItemCount;
+        FillUndo(row, op, job);
         row.StatusText = op.State switch
         {
             FileOperationState.Finished when op.Counts.IsCompleteSuccess => _l.GetString("FileOp_Status_Completed"),
@@ -521,6 +676,26 @@ public sealed partial class FileOperationsViewModel : ObservableObject
             _ when op.RollbackRequested && job?.State is JobState.Running or JobState.Pending => _l.GetString("FileOp_Status_RollingBack"),
             _ => job is null ? _l.GetString("FileOp_Status_Planned") : ReliabilityText.State(job.State, _l),
         };
+    }
+
+    private void FillUndo(FileOperationRow row, FileOperationRecord op, JobRecord? job)
+    {
+        var culture = CultureInfo.CurrentCulture;
+        var advanced = _settings.Current.AdvancedFeaturesEnabled;
+        row.ReversedById = op.ReversedById;
+        row.UndoText = _l.GetString(op.Kind == FileOperationKind.Undo ? "FileOp_RedoButton" : "FileOp_UndoButton");
+        var undone = op.ReversedById is not null && op.ReversedByState is FileOperationState.Approved or FileOperationState.Finished;
+        row.CanUndo = advanced && op.State == FileOperationState.Finished && !undone && op.ReversibleRows > 0
+            && OperationCommands.ReversibilityOf(op.Kind) != Reversibility.NotReversible && job?.State is not (JobState.Running or JobState.Pending);
+        var text = op.State != FileOperationState.Finished ? string.Empty
+            : undone && op.ReversedByState == FileOperationState.Approved ? _l.GetString("FileOp_UndoState_InProgress")
+            : undone ? _l.GetString(op.Kind == FileOperationKind.Undo ? "FileOp_UndoState_Redone" : "FileOp_UndoState_Undone")
+            : op.ReversibleRows > 0 && op.IrreversibleRows == 0 ? _l.GetString("FileOp_UndoState_Undoable")
+            : op.ReversibleRows > 0 ? _l.Format("FileOp_UndoState_Partly", op.ReversibleRows.ToString("N0", culture), op.IrreversibleRows.ToString("N0", culture))
+            : op.IrreversibleRows > 0 ? _l.GetString("FileOp_UndoState_NotUndoable")
+            : string.Empty;
+        row.UndoStateText = advanced ? text : string.Empty;
+        row.HasUndoState = advanced && text.Length > 0;
     }
 
     private void OnLive(JobChangedEventArgs e)

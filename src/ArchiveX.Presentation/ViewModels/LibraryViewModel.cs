@@ -1278,6 +1278,9 @@ public sealed partial class LibraryViewModel : ObservableObject
     public IReadOnlyList<Guid> SelectedItemIds => _selectedIds;
 
     /// <summary>Phase 19: shows the result of planning or starting a file operation in the page's message bar.</summary>
+    /// <summary>Phase 20: power tools (bulk rename) are offered only when advanced features are on (ADR-154).</summary>
+    public bool ShowPowerTools => _settings.Current.AdvancedFeaturesEnabled;
+
     public void ReportFileOperation(bool success, string message) => ShowMessage(success ? NoticeSeverity.Success : NoticeSeverity.Error, message);
 
     private void ShowMessage(NoticeSeverity severity, string message)

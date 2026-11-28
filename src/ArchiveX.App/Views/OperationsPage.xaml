@@ -8,6 +8,8 @@
     KeyboardAcceleratorPlacementMode="Hidden">
   <Page.KeyboardAccelerators>
     <KeyboardAccelerator Key="F5" Invoked="OnRefreshInvoked" />
+    <KeyboardAccelerator Key="Z" Modifiers="Control" Invoked="OnUndoInvoked" />
+    <KeyboardAccelerator Key="Y" Modifiers="Control" Invoked="OnRedoInvoked" />
   </Page.KeyboardAccelerators>
 
   <Grid Padding="{StaticResource PagePadding}" RowSpacing="12">
@@ -22,6 +24,8 @@
     <StackPanel Spacing="2">
       <TextBlock x:Uid="Operations_Title" Style="{StaticResource TitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level1" />
       <TextBlock x:Uid="Operations_Explanation" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" MaxWidth="900" HorizontalAlignment="Left" />
+      <TextBlock x:Name="UndoHint" x:Uid="Operations_UndoHint" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" MaxWidth="900" HorizontalAlignment="Left"
+                 Visibility="Collapsed" />
     </StackPanel>
 
     <InfoBar Grid.Row="1" IsClosable="True" Severity="{x:Bind services:Ui.Severity(ViewModel.MessageSeverity), Mode=OneWay}"
@@ -47,6 +51,8 @@
                   <Run Text="{x:Bind StatusText, Mode=OneWay}" /><Run Text=" · " /><Run Text="{x:Bind When, Mode=OneWay}" />
                 </TextBlock>
                 <TextBlock Text="{x:Bind CountsText, Mode=OneWay}" Style="{StaticResource CardLabelStyle}" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Bind UndoStateText, Mode=OneWay}" Style="{StaticResource CardLabelStyle}" TextWrapping="Wrap"
+                           Visibility="{x:Bind HasUndoState, Mode=OneWay}" />
                 <ProgressBar Margin="0,4,0,0" Maximum="100" Value="{x:Bind Progress, Mode=OneWay}" Visibility="{x:Bind IsRunning, Mode=OneWay}" />
               </StackPanel>
               <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
@@ -59,6 +65,8 @@
                 <Button x:Uid="Operations_RollBackButton" Click="OnRollBackClick" Visibility="{x:Bind CanRollBack, Mode=OneWay}">
                   <FontIcon Glyph="&#xE7A7;" FontSize="14" />
                 </Button>
+                <Button Content="{x:Bind UndoText, Mode=OneWay}" Click="OnUndoClick" Visibility="{x:Bind CanUndo, Mode=OneWay}"
+                        AutomationProperties.AutomationId="UndoOperationButton" />
                 <Button x:Uid="Operations_CancelButton" Click="OnCancelClick" Visibility="{x:Bind CanCancel, Mode=OneWay}">
                   <FontIcon Glyph="&#xE711;" FontSize="14" />
                 </Button>

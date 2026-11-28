@@ -55,6 +55,12 @@ public sealed record AppSettings
     /// </summary>
     public bool LanTransferEnabled { get; init; }
 
+    /// <summary>
+    /// Phase 20 (ADR-154): power tools — bulk rename, undo/redo of finished operations, operation presets — are shown only when this
+    /// is on. Off by default: with it off the interface offers exactly what it offered before Phase 20. Older files load with the default.
+    /// </summary>
+    public bool AdvancedFeaturesEnabled { get; init; }
+
     public long ThumbnailCacheLimitBytes() =>
         Math.Clamp(ThumbnailCacheMegabytes, MinThumbnailCacheMegabytes, MaxThumbnailCacheMegabytes) * 1024L * 1024;
 }

@@ -129,6 +129,24 @@ public sealed class WindowContext
         }
     }
 
+    /// <summary>Phase 20: one file of a given type (presets import). Returns null when cancelled.</summary>
+    /// <exception cref="PickerUnavailableException">The system dialog could not be shown.</exception>
+    public async Task<string?> PickOpenFileAsync(string extension)
+    {
+        try
+        {
+            var picker = new FileOpenPicker(WindowId) { SuggestedStartLocation = PickerLocationId.DocumentsLibrary, ViewMode = PickerViewMode.List };
+            picker.FileTypeFilter.Add(extension);
+            var result = await KeepingFocusAsync(async () => await picker.PickSingleFileAsync());
+            return string.IsNullOrEmpty(result?.Path) ? null : result.Path;
+        }
+        catch (COMException ex)
+        {
+            _logger.LogError(ex, "File picker failed (0x{HResult:X8})", ex.HResult);
+            throw new PickerUnavailableException(ex.Message, ex);
+        }
+    }
+
     /// <exception cref="PickerUnavailableException">The system dialog could not be shown.</exception>
     public async Task<string?> PickFolderAsync()
     {

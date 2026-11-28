@@ -2,7 +2,9 @@
 <Page
     x:Class="ArchiveX.App.Views.SettingsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:services="using:ArchiveX.App.Services"
+    xmlns:vm="using:ArchiveX.App.ViewModels">
   <ScrollViewer>
     <StackPanel Padding="{StaticResource PagePadding}" MaxWidth="{StaticResource PageMaxWidth}" Spacing="4">
       <TextBlock x:Uid="Settings_Title" Style="{StaticResource TitleTextBlockStyle}" Margin="0,0,0,8" />
@@ -117,6 +119,51 @@
           <InfoBar x:Uid="Media_ErrorInfo" Severity="Warning" IsClosable="True"
                    IsOpen="{x:Bind ViewModel.MediaAnalysis.HasError, Mode=TwoWay}"
                    Message="{x:Bind ViewModel.MediaAnalysis.ErrorMessage, Mode=OneWay}" />
+        </StackPanel>
+      </Border>
+
+      <!-- Phase 20 (ADR-154): the one switch for power tools; the presets appear only when it is on. -->
+      <TextBlock x:Uid="PowerTools_Header" Style="{StaticResource SectionHeaderStyle}" AutomationProperties.HeadingLevel="Level2" />
+      <Border Style="{StaticResource CardStyle}">
+        <StackPanel Spacing="12">
+          <TextBlock x:Uid="PowerTools_Note" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" />
+          <ToggleSwitch x:Uid="PowerTools_Toggle" AutomationProperties.AutomationId="PowerToolsToggle"
+                        IsOn="{x:Bind ViewModel.PowerTools.IsEnabled, Mode=TwoWay}" />
+          <InfoBar IsClosable="True" Severity="{x:Bind services:Ui.Severity(ViewModel.PowerTools.MessageSeverity), Mode=OneWay}"
+                   IsOpen="{x:Bind ViewModel.PowerTools.HasMessage, Mode=TwoWay}" Message="{x:Bind ViewModel.PowerTools.Message, Mode=OneWay}" />
+          <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.PowerTools.IsEnabled, Mode=OneWay}">
+            <TextBlock x:Uid="PowerTools_PresetsHeader" Style="{StaticResource BodyStrongTextBlockStyle}" AutomationProperties.HeadingLevel="Level3" />
+            <TextBlock x:Uid="PowerTools_PresetsNote" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" />
+            <ListView x:Uid="PowerTools_PresetsList" ItemsSource="{x:Bind ViewModel.PowerTools.Presets}" SelectionMode="None" MaxHeight="320">
+              <ListView.ItemContainerStyle>
+                <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                  <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                </Style>
+              </ListView.ItemContainerStyle>
+              <ListView.ItemTemplate>
+                <DataTemplate x:DataType="vm:PresetRow">
+                  <Grid ColumnSpacing="8" Padding="0,4" AutomationProperties.Name="{x:Bind AutomationName}">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="{x:Bind Name}" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
+                      <TextBlock Text="{x:Bind Description}" Style="{StaticResource CardLabelStyle}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Click="OnDeletePresetClick" Visibility="{x:Bind CanDelete}" VerticalAlignment="Center"
+                            AutomationProperties.Name="{x:Bind DeleteName}" ToolTipService.ToolTip="{x:Bind DeleteName}">
+                      <FontIcon Glyph="&#xE74D;" FontSize="14" />
+                    </Button>
+                  </Grid>
+                </DataTemplate>
+              </ListView.ItemTemplate>
+            </ListView>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button x:Uid="PowerTools_Import" AutomationProperties.AutomationId="PowerToolsImport" Click="OnImportPresetsClick" />
+              <Button x:Uid="PowerTools_Export" AutomationProperties.AutomationId="PowerToolsExport" Click="OnExportPresetsClick" />
+            </StackPanel>
+          </StackPanel>
         </StackPanel>
       </Border>
 

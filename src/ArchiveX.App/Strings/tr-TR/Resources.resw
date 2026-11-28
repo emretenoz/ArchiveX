@@ -2258,4 +2258,129 @@
   <data name="Library_BulkCopyTo.Content" xml:space="preserve"><value>Seçili dosyaları bir klasöre kopyala…</value></data>
   <data name="Library_BulkMoveTo.Content" xml:space="preserve"><value>Seçili dosyaları bir klasöre taşı…</value></data>
   <data name="Library_BulkCompare.Content" xml:space="preserve"><value>Seçili iki öğeyi karşılaştır</value></data>
+  <data name="FileOp_Kind_Rename" xml:space="preserve"><value>Yeniden adlandırma</value></data>
+  <data name="FileOp_Kind_Undo" xml:space="preserve"><value>Geri alma</value></data>
+  <data name="FileOp_Kind_Redo" xml:space="preserve"><value>Yineleme</value></data>
+  <data name="FileOp_Action_RenameInPlace" xml:space="preserve"><value>Yeniden adlandır</value></data>
+  <data name="FileOp_Action_RenameBack" xml:space="preserve"><value>Eski adına döndür</value></data>
+  <data name="FileOp_Issue_NameUnchanged" xml:space="preserve"><value>Yeni ad şimdiki adla aynı.</value></data>
+  <data name="FileOp_Issue_RenameCycle" xml:space="preserve"><value>İki veya daha fazla dosya birbirinin adını alacaktı; adları değişmez.</value></data>
+  <data name="FileOp_Issue_TokenUnavailable" xml:space="preserve"><value>Şablon, bu dosyada olmayan bir değere ihtiyaç duyuyor (örneğin çekim tarihi).</value></data>
+  <data name="FileOp_Issue_NotUndoable" xml:space="preserve"><value>Bu değişiklik ArchiveX'te geri alınamaz (kopya, Geri Dönüşüm Kutusu'na gönderme veya başka sürücüye taşıma).</value></data>
+  <data name="FileOp_Issue_ChangedSinceOperation" xml:space="preserve"><value>Dosya işlemden sonra değiştirilmiş, taşınmış veya başka bir dosyayla değiştirilmiş; olduğu gibi bırakılır.</value></data>
+  <data name="FileOp_Problem_RenameSpecRequired" xml:space="preserve"><value>Bir adlandırma şablonu girin.</value></data>
+  <data name="FileOp_Problem_TemplateInvalid" xml:space="preserve"><value>Adlandırma şablonu kullanılamıyor.</value></data>
+  <data name="FileOp_Problem_OperationNotFound" xml:space="preserve"><value>İşlem artık yok.</value></data>
+  <data name="FileOp_Problem_OperationNotFinished" xml:space="preserve"><value>Yalnızca tamamlanmış bir işlem geri alınabilir. Tamamlanmamış bir işlem sürdürülebilir veya geri sarılabilir.</value></data>
+  <data name="FileOp_Problem_NotUndoable" xml:space="preserve"><value>Bu işlem ArchiveX'te geri alınamaz.</value></data>
+  <data name="FileOp_Problem_AlreadyUndone" xml:space="preserve"><value>Bu işlem zaten geri alındı veya geri alma işlemi çalışıyor.</value></data>
+  <data name="FileOp_Template_None" xml:space="preserve"><value>Adlandırma şablonunu denetleyin.</value></data>
+  <data name="FileOp_Template_Empty" xml:space="preserve"><value>Şablon boş.</value></data>
+  <data name="FileOp_Template_TooLong" xml:space="preserve"><value>Şablon 255 karakterden uzun.</value></data>
+  <data name="FileOp_Template_UnclosedBrace" xml:space="preserve"><value>Bir {{ işaretinin kapanan }} işareti yok.</value></data>
+  <data name="FileOp_Template_StrayBrace" xml:space="preserve"><value>Bir }} işaretinin açan {{ işareti yok. Düz }} için }}}} yazın.</value></data>
+  <data name="FileOp_Template_UnknownToken" xml:space="preserve"><value>Bilinmeyen simge. {{name}}, {{ext}}, {{n}}, {{modified}}, {{taken}}, {{folder}}, {{width}} veya {{height}} kullanın.</value></data>
+  <data name="FileOp_Template_BadArgument" xml:space="preserve"><value>Bir simgenin seçeneği geçersiz: 3 basamaklı sayı için {{n:3}}, tarih için {{taken:yyyy-MM-dd}} (y M d H h m s harfleri ve - _ . boşluk).</value></data>
+  <data name="FileOp_Template_InvalidCharacter" xml:space="preserve"><value>Dosya adlarında \ / : * ? " &lt; &gt; | veya denetim karakterleri bulunamaz.</value></data>
+  <data name="FileOp_Template_BadCounter" xml:space="preserve"><value>Sayaç 0 ile 1.000.000.000 arasında başlamalıdır.</value></data>
+  <data name="FileOp_Template_BadFind" xml:space="preserve"><value>Bul veya değiştir metni çok uzun ya da dosya adlarında bulunamayan bir karakter içeriyor.</value></data>
+  <data name="FileOp_PreviewTitle_Rename" xml:space="preserve"><value>{0} dosya yeniden adlandırılsın mı?</value></data>
+  <data name="FileOp_PreviewTitle_Undo" xml:space="preserve"><value>Geri alma: {0} dosya eski adına döndürülsün mü?</value></data>
+  <data name="FileOp_PreviewTitle_Redo" xml:space="preserve"><value>Yineleme: {0} dosya yeniden adlandırılsın mı?</value></data>
+  <data name="FileOp_Approve_Rename" xml:space="preserve"><value>{0} dosyayı yeniden adlandır</value></data>
+  <data name="FileOp_Approve_Undo" xml:space="preserve"><value>{0} dosya için geri al</value></data>
+  <data name="FileOp_Approve_Redo" xml:space="preserve"><value>{0} dosya için yinele</value></data>
+  <data name="FileOp_Preview_Rename" xml:space="preserve"><value>Her dosya klasöründe kalır; etiketleri, koleksiyonları ve favori durumu korunur; yalnızca diskteki adı değişir (her biri tek bir yeniden adlandırma, asla kopya değil). Kendiniz değiştirdiğiniz görünen ad korunur.</value></data>
+  <data name="FileOp_Preview_Undo" xml:space="preserve"><value>Her dosya işlemden önceki adına ve klasörüne döner — yalnızca hâlâ aynı dosyaysa, değişmemişse ve eski adı boştaysa. O zamandan beri değişen dosyalar olduğu gibi bırakılır.</value></data>
+  <data name="FileOp_Preview_Related" xml:space="preserve"><value>{0} ilişkili dosya (aynı ad, farklı uzantı; örneğin RAW + JPEG veya yan dosya) aynı yeni adı alır.</value></data>
+  <data name="FileOp_Preview_CanUndo" xml:space="preserve"><value>Dosyalar değişmediği sürece bu işlem İşlemler sayfasında geri alınabilir.</value></data>
+  <data name="FileOp_Preview_CanRedo" xml:space="preserve"><value>Bu geri alma da İşlemler sayfasında geri alınabilir (yineleme).</value></data>
+  <data name="FileOp_Preview_PartlyUndoable" xml:space="preserve"><value>Bunun yalnızca bir kısmı geri alınabilir: aynı sürücüdeki {0} taşıma İşlemler sayfasında geri alınabilir; başka sürücüye {1} taşıma geri alınamaz (asıl dosyalar Geri Dönüşüm Kutusu'na gider).</value></data>
+  <data name="FileOp_Preview_CannotUndo" xml:space="preserve"><value>Bu işlem ArchiveX'te geri alınamaz. Geri Dönüşüm Kutusu'na gönderilen dosyalar oradan geri yüklenebilir.</value></data>
+  <data name="FileOp_Preview_CannotUndoCopy" xml:space="preserve"><value>Bu işlem ArchiveX'te geri alınamaz. Asıl dosyalar değişmez; kopyalar diğer dosyalar gibi kaldırılabilir.</value></data>
+  <data name="FileOp_Preview_NotUndoableRows" xml:space="preserve"><value>İşlemin {0} dosyası geri alınamaz ve öyle listelenir.</value></data>
+  <data name="FileOp_Acknowledge_Irreversible" xml:space="preserve"><value>Bunun ArchiveX'te geri alınamayacağını anlıyorum</value></data>
+  <data name="FileOp_Row_Related" xml:space="preserve"><value>(ilişkili dosya)</value></data>
+  <data name="FileOp_UndoButton" xml:space="preserve"><value>İşlemi geri al…</value></data>
+  <data name="FileOp_RedoButton" xml:space="preserve"><value>İşlemi yinele…</value></data>
+  <data name="FileOp_UndoState_InProgress" xml:space="preserve"><value>Geri alınıyor</value></data>
+  <data name="FileOp_UndoState_Undone" xml:space="preserve"><value>Geri alındı</value></data>
+  <data name="FileOp_UndoState_Redone" xml:space="preserve"><value>Yinelendi</value></data>
+  <data name="FileOp_UndoState_Undoable" xml:space="preserve"><value>Dosyalar değişmediği sürece geri alınabilir</value></data>
+  <data name="FileOp_UndoState_Partly" xml:space="preserve"><value>Kısmen geri alınabilir: {0} dosya geri alınabilir, {1} dosya alınamaz</value></data>
+  <data name="FileOp_UndoState_NotUndoable" xml:space="preserve"><value>Geri alınamaz</value></data>
+  <data name="FileOp_NothingToUndo" xml:space="preserve"><value>Seçili işlem geri alınamaz veya yinelenemez.</value></data>
+  <data name="Menu_RenameFiles" xml:space="preserve"><value>Dosyaları yeniden adlandır…</value></data>
+  <data name="Library_BulkRename.Content" xml:space="preserve"><value>Seçili dosyaları yeniden adlandır…</value></data>
+  <data name="Library_Rename.Content" xml:space="preserve"><value>Dosyayı yeniden adlandır…</value></data>
+  <data name="Rename_Title" xml:space="preserve"><value>Dosyaları yeniden adlandır</value></data>
+  <data name="Rename_Explanation" xml:space="preserve"><value>Yalnızca kayıtlı klasörlerinizdeki dosyalar, her biri kendi klasöründe yeniden adlandırılır. Herhangi bir şey değişmeden önce her yeni adı görürsünüz.</value></data>
+  <data name="Rename_Preview" xml:space="preserve"><value>Önizle</value></data>
+  <data name="Rename_TemplateLabel" xml:space="preserve"><value>Adlandırma şablonu</value></data>
+  <data name="Rename_TokenHelp" xml:space="preserve"><value>{{name}} şimdiki ad · {{n}} veya {{n:3}} sayı · {{taken:yyyy-MM-dd}} çekim tarihi · {{modified}} son değişiklik · {{folder}} klasör · {{width}} {{height}} piksel · {{ext}} uzantı. Uzantının kendisi korunur.</value></data>
+  <data name="Rename_FindLabel" xml:space="preserve"><value>Bul (isteğe bağlı)</value></data>
+  <data name="Rename_ReplaceLabel" xml:space="preserve"><value>Şununla değiştir</value></data>
+  <data name="Rename_MatchCase" xml:space="preserve"><value>Büyük/küçük harf eşleşsin</value></data>
+  <data name="Rename_CaseLabel" xml:space="preserve"><value>Adın harf durumu</value></data>
+  <data name="Rename_Case_Keep" xml:space="preserve"><value>Yazıldığı gibi</value></data>
+  <data name="Rename_Case_Lower" xml:space="preserve"><value>küçük harf</value></data>
+  <data name="Rename_Case_Upper" xml:space="preserve"><value>BÜYÜK HARF</value></data>
+  <data name="Rename_Case_Title" xml:space="preserve"><value>Baş Harfler Büyük</value></data>
+  <data name="Rename_ExtCaseLabel" xml:space="preserve"><value>Uzantının harf durumu</value></data>
+  <data name="Rename_ExtCase_Keep" xml:space="preserve"><value>Koru</value></data>
+  <data name="Rename_ExtCase_Lower" xml:space="preserve"><value>küçük harf (.jpg)</value></data>
+  <data name="Rename_ExtCase_Upper" xml:space="preserve"><value>BÜYÜK HARF (.JPG)</value></data>
+  <data name="Rename_OrderLabel" xml:space="preserve"><value>Dosyaları bu sırayla numarala</value></data>
+  <data name="Rename_Order_Name" xml:space="preserve"><value>Şimdiki ad</value></data>
+  <data name="Rename_Order_Modified" xml:space="preserve"><value>Son değişiklik</value></data>
+  <data name="Rename_Order_Taken" xml:space="preserve"><value>Çekim tarihi</value></data>
+  <data name="Rename_CounterLabel" xml:space="preserve"><value>İlk sayı</value></data>
+  <data name="Rename_KeepRelated" xml:space="preserve"><value>İlişkili dosyaları da birlikte adlandır (aynı ad, farklı uzantı: RAW + JPEG, yan dosyalar)</value></data>
+  <data name="Rename_KeepBoth" xml:space="preserve"><value>Bir ad kullanılıyorsa dosyayı atlamak yerine numara ekle ("ad (2)")</value></data>
+  <data name="Rename_PresetLabel" xml:space="preserve"><value>Hazır ayar</value></data>
+  <data name="Rename_PresetNone" xml:space="preserve"><value>Hazır ayar yok</value></data>
+  <data name="Rename_SavePreset" xml:space="preserve"><value>Hazır ayar olarak kaydet…</value></data>
+  <data name="Rename_PresetNameLabel" xml:space="preserve"><value>Hazır ayar adı</value></data>
+  <data name="Rename_PresetNameTitle" xml:space="preserve"><value>Adlandırma kurallarını hazır ayar olarak kaydet</value></data>
+  <data name="Rename_ExampleFolder" xml:space="preserve"><value>Klasör</value></data>
+  <data name="Rename_Example" xml:space="preserve"><value>Örnek: {0} → {1}</value></data>
+  <data name="Rename_PresetApplied" xml:space="preserve"><value>Hazır ayar uygulandı: {0}. Henüz hiçbir şey değişmedi.</value></data>
+  <data name="Rename_PresetSaved" xml:space="preserve"><value>Hazır ayar kaydedildi: {0}</value></data>
+  <data name="PowerTools_Header.Text" xml:space="preserve"><value>Gelişmiş araçlar</value></data>
+  <data name="PowerTools_Note.Text" xml:space="preserve"><value>Adlandırma şablonlarıyla toplu yeniden adlandırma, tamamlanan işlemleri geri alma ve yineleme, yeniden kullanılabilir hazır ayarlar. Varsayılan olarak kapalıdır; kapalıyken ArchiveX önceki gibi görünür ve çalışır.</value></data>
+  <data name="PowerTools_Toggle.Header" xml:space="preserve"><value>Gelişmiş araçları göster</value></data>
+  <data name="PowerTools_Toggle.OnContent" xml:space="preserve"><value>Açık</value></data>
+  <data name="PowerTools_Toggle.OffContent" xml:space="preserve"><value>Kapalı</value></data>
+  <data name="PowerTools_PresetsHeader.Text" xml:space="preserve"><value>Hazır ayarlar</value></data>
+  <data name="PowerTools_PresetsNote.Text" xml:space="preserve"><value>Hazır ayarlar yalnızca bir iletişim kutusunu doldurur; her işlem yine önizlenir ve onaylanır. İçe aktarılan dosyalar tamamen denetlenir ve yalnızca adlandırma kuralları ile klasörler içerebilir — asla komut içeremez.</value></data>
+  <data name="PowerTools_Import.Content" xml:space="preserve"><value>Hazır ayarları içe aktar…</value></data>
+  <data name="PowerTools_Export.Content" xml:space="preserve"><value>Hazır ayarları dışa aktar…</value></data>
+  <data name="PowerTools_PresetsList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Hazır ayarlar</value></data>
+  <data name="PowerTools_DeletePreset" xml:space="preserve"><value>{0} hazır ayarını sil</value></data>
+  <data name="PowerTools_Enabled" xml:space="preserve"><value>Gelişmiş araçlar gösteriliyor.</value></data>
+  <data name="PowerTools_Disabled" xml:space="preserve"><value>Gelişmiş araçlar gizlendi.</value></data>
+  <data name="PowerTools_Deleted" xml:space="preserve"><value>Hazır ayar silindi: {0}</value></data>
+  <data name="PowerTools_Imported" xml:space="preserve"><value>{0} hazır ayar içe aktarıldı.</value></data>
+  <data name="PowerTools_ImportRefused" xml:space="preserve"><value>Hiçbir şey içe aktarılmadı: {0}</value></data>
+  <data name="PowerTools_Exported" xml:space="preserve"><value>Hazır ayarlar şuraya aktarıldı: {0}</value></data>
+  <data name="Workflow_Problem_None" xml:space="preserve"><value>Dosya hazır ayar olarak okunamadı.</value></data>
+  <data name="Workflow_Problem_TooLarge" xml:space="preserve"><value>Dosya çok büyük (en fazla 256 KB).</value></data>
+  <data name="Workflow_Problem_NotJson" xml:space="preserve"><value>Dosya geçerli JSON değil.</value></data>
+  <data name="Workflow_Problem_WrongFormat" xml:space="preserve"><value>Bu bir ArchiveX hazır ayar dosyası değil.</value></data>
+  <data name="Workflow_Problem_UnsupportedVersion" xml:space="preserve"><value>Dosya, hazır ayar biçiminin başka bir sürümü için hazırlanmış.</value></data>
+  <data name="Workflow_Problem_UnknownProperty" xml:space="preserve"><value>Dosya, hazır ayar biçiminin parçası olmayan bir şey içeriyor.</value></data>
+  <data name="Workflow_Problem_MissingProperty" xml:space="preserve"><value>Gerekli bir değer eksik.</value></data>
+  <data name="Workflow_Problem_InvalidValue" xml:space="preserve"><value>Bir değere izin verilmiyor.</value></data>
+  <data name="Workflow_Problem_TooManyPresets" xml:space="preserve"><value>Çok fazla hazır ayar (en fazla 200).</value></data>
+  <data name="Workflow_Problem_DuplicateId" xml:space="preserve"><value>İki hazır ayarın tanımlayıcısı aynı.</value></data>
+  <data name="Workflow_Problem_InvalidTemplate" xml:space="preserve"><value>Dosyadaki bir adlandırma şablonu kullanılamıyor.</value></data>
+  <data name="Preset_BuiltIn_1" xml:space="preserve"><value>Çekim tarihi + sayı</value></data>
+  <data name="Preset_BuiltIn_2" xml:space="preserve"><value>Klasör adı + sayı</value></data>
+  <data name="Preset_BuiltIn_3" xml:space="preserve"><value>Küçük harfli adlar</value></data>
+  <data name="Preset_Describe_Rename" xml:space="preserve"><value>Yeniden adlandır: {0}</value></data>
+  <data name="Preset_Describe_Copy" xml:space="preserve"><value>Şuraya kopyala: {0}</value></data>
+  <data name="Preset_Describe_Move" xml:space="preserve"><value>Şuraya taşı: {0}</value></data>
+  <data name="Preset_BuiltInSuffix" xml:space="preserve"><value>(yerleşik)</value></data>
+  <data name="Operations_UndoHint.Text" xml:space="preserve"><value>Ctrl+Z seçili işlemi geri alır, Ctrl+Y yineler; her seferinde önce bir önizleme görürsünüz.</value></data>
+  <data name="Preset_FileType" xml:space="preserve"><value>ArchiveX hazır ayarları</value></data>
 </root>

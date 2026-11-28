@@ -247,6 +247,7 @@
             <KeyboardAccelerator Key="Delete" Invoked="OnDeleteInvoked" />
             <KeyboardAccelerator Key="Escape" Invoked="OnEscapeInvoked" />
             <KeyboardAccelerator Key="F2" Invoked="OnEditInvoked" />
+            <KeyboardAccelerator Key="F2" Modifiers="Shift" Invoked="OnRenameFilesInvoked" />
           </ListView.KeyboardAccelerators>
           <ListView.ItemContainerStyle>
             <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
@@ -303,6 +304,7 @@
             <KeyboardAccelerator Key="Delete" Invoked="OnDeleteInvoked" />
             <KeyboardAccelerator Key="Escape" Invoked="OnEscapeInvoked" />
             <KeyboardAccelerator Key="F2" Invoked="OnEditInvoked" />
+            <KeyboardAccelerator Key="F2" Modifiers="Shift" Invoked="OnRenameFilesInvoked" />
           </GridView.KeyboardAccelerators>
           <GridView.ItemTemplate>
             <DataTemplate x:DataType="vm:ItemRow">
@@ -398,6 +400,8 @@
               <Button x:Uid="Library_BulkFavorite" HorizontalAlignment="Stretch" Click="OnBulkFavoriteClick" />
               <Button x:Uid="Library_BulkCopyTo" HorizontalAlignment="Stretch" Click="OnCopyToClick" />
               <Button x:Uid="Library_BulkMoveTo" HorizontalAlignment="Stretch" Click="OnMoveToClick" />
+              <Button x:Name="BulkRenameButton" x:Uid="Library_BulkRename" HorizontalAlignment="Stretch" Click="OnRenameFilesClick" Visibility="Collapsed"
+                      AutomationProperties.AutomationId="BulkRenameButton" />
               <Button x:Uid="Library_BulkCompare" HorizontalAlignment="Stretch" Click="OnCompareClick"
                       Visibility="{x:Bind ViewModel.IsPairSelected, Mode=OneWay}" />
               <Button x:Uid="Library_BulkUnfavorite" HorizontalAlignment="Stretch" Click="OnBulkUnfavoriteClick" />
@@ -605,6 +609,7 @@
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <Button x:Uid="Library_CopyTo" Click="OnCopyToClick" />
                 <Button x:Uid="Library_MoveTo" Click="OnMoveToClick" />
+                <Button x:Name="RenameButton" x:Uid="Library_Rename" Click="OnRenameFilesClick" Visibility="Collapsed" AutomationProperties.AutomationId="RenameFileButton" />
               </StackPanel>
             </StackPanel>
           </Grid>

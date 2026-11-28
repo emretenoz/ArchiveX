@@ -26,6 +26,7 @@ public sealed partial class OperationsPage : Page
     {
         base.OnNavigatedTo(e);
         ViewModel.Attach();
+        UndoHint.Visibility = ViewModel.ShowPowerTools ? Visibility.Visible : Visibility.Collapsed; // Phase 20 (ADR-154)
         await ViewModel.LoadAsync();
     }
 
@@ -74,6 +75,52 @@ public sealed partial class OperationsPage : Page
         if (RowOf(sender) is { } row)
         {
             await ViewModel.PauseAsync(row);
+        }
+    }
+
+    // ------------------------------------------------------------------ Phase 20: undo and redo (always previewed and approved)
+
+    private async void OnUndoClick(object sender, RoutedEventArgs e)
+    {
+        if (RowOf(sender) is { } row)
+        {
+            await ReviewAsync(ViewModel.PlanUndoAsync(row));
+        }
+    }
+
+    private async void OnUndoInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        if (!ViewModel.ShowPowerTools || Dialogs.IsOpen)
+        {
+            return;
+        }
+
+        args.Handled = true;
+        await ReviewAsync(ViewModel.PlanUndoAsync(ViewModel.Selected));
+    }
+
+    private async void OnRedoInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        if (!ViewModel.ShowPowerTools || Dialogs.IsOpen)
+        {
+            return;
+        }
+
+        args.Handled = true;
+        await ReviewAsync(ViewModel.PlanRedoAsync(ViewModel.Selected));
+    }
+
+    private async Task ReviewAsync(Task<PlanAttempt?> planning)
+    {
+        if (await planning is not { } attempt)
+        {
+            await Dialogs.ShowErrorAsync(XamlRoot, _localizer, _localizer.GetString("FileOp_NothingToUndo"));
+            return;
+        }
+
+        if (await FileOperationDialogs.ReviewAndApproveAsync(XamlRoot, _localizer, ViewModel.Launcher, attempt) is not null)
+        {
+            await ViewModel.LoadAsync();
         }
     }
 

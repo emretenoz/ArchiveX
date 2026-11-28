@@ -33,8 +33,9 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public SettingsViewModel(ISettingsService settings, IAppPaths paths, IManagedStorageLocation vault, ILibraryDatabase database,
         IThumbnailCache thumbnailCache, Services.ILocalizer localizer, DataCompatibilityService compatibility, AppFacts app, StartupState startup, ILogger<SettingsViewModel> logger,
-        ContentIndexSettingsViewModel contentIndex, MediaAnalysisSettingsViewModel mediaAnalysis)
+        ContentIndexSettingsViewModel contentIndex, MediaAnalysisSettingsViewModel mediaAnalysis, PowerToolsSettingsViewModel powerTools)
     {
+        PowerTools = powerTools;
         _settings = settings;
         _paths = paths;
         _vault = vault;
@@ -55,6 +56,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         IsRestartRequired = settings.Current.Language != startup.Language;
         _initialized = true;
     }
+
+    /// <summary>Phase 20: the advanced-features switch and presets.</summary>
+    public PowerToolsSettingsViewModel PowerTools { get; }
 
     [ObservableProperty]
     public partial string VaultRoot { get; set; } = "—";

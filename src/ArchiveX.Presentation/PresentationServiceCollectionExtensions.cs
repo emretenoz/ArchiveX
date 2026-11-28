@@ -40,6 +40,8 @@ public static class PresentationServiceCollectionExtensions
         services.AddTransient<PluginsViewModel>();
         services.AddTransient<FileOperationLauncher>(); // Phase 19
         services.AddTransient<FileOperationsViewModel>();
+        services.AddTransient<RenameDialogViewModel>(); // Phase 20
+        services.AddTransient<PowerToolsSettingsViewModel>();
         return services;
     }
 }

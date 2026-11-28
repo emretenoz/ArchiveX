@@ -47,17 +47,34 @@ public static class FileOperationDialogs
             panel.Children.Add(new TextBlock { Text = preview.MoreRowsText, TextWrapping = TextWrapping.Wrap });
         }
 
+        // Phase 20 (ADR-154): with power tools on, an operation without a reversal path needs an explicit acknowledgement; the
+        // approve button stays disabled until the box is ticked (Space on the focused box ticks it).
+        CheckBox? acknowledge = null;
+        if (preview.RequiresAcknowledgement)
+        {
+            acknowledge = new CheckBox { Content = new TextBlock { Text = preview.AcknowledgementText, TextWrapping = TextWrapping.Wrap }, Margin = new Thickness(0, 4, 0, 0) };
+            AutomationProperties.SetName(acknowledge, preview.AcknowledgementText);
+            AutomationProperties.SetAutomationId(acknowledge, "AcknowledgeIrreversible");
+            panel.Children.Add(acknowledge);
+        }
+
         var dialog = new ContentDialog
         {
             XamlRoot = root,
             Title = preview.Title,
             Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
             PrimaryButtonText = preview.PrimaryText,
-            IsPrimaryButtonEnabled = preview.CanApprove,
+            IsPrimaryButtonEnabled = preview.CanApprove && acknowledge is null,
             SecondaryButtonText = preview.HasConflicts ? l.GetString("FileOp_KeepBoth") : string.Empty,
             CloseButtonText = l.GetString("Common_Cancel"),
             DefaultButton = ContentDialogButton.Close,
         };
+        if (acknowledge is not null)
+        {
+            acknowledge.Checked += (_, _) => dialog.IsPrimaryButtonEnabled = preview.CanApprove;
+            acknowledge.Unchecked += (_, _) => dialog.IsPrimaryButtonEnabled = false;
+        }
+
         return await Dialogs.ShowAsync(dialog) switch
         {
             ContentDialogResult.Primary => PreviewChoice.Approve,
@@ -112,6 +129,173 @@ public static class FileOperationDialogs
         var item = new ListViewItem { Content = grid, IsTabStop = true };
         AutomationProperties.SetName(item, automationName);
         return item;
+    }
+
+    /// <summary>
+    /// Phase 20 bulk rename: the naming rules. Returns true when the user asked for the preview (nothing has changed then; the preview
+    /// dialog follows). The view model validates as the user types and shows an example; all text comes from the resources.
+    /// </summary>
+    public static async Task<bool> ShowRenameAsync(XamlRoot root, ILocalizer l, RenameDialogViewModel vm)
+    {
+        ArgumentNullException.ThrowIfNull(vm);
+        await vm.LoadPresetsAsync();
+        var panel = new StackPanel { Spacing = 10, MaxWidth = 640 };
+        panel.Children.Add(new TextBlock { Text = l.GetString("Rename_Explanation"), TextWrapping = TextWrapping.Wrap });
+
+        var presets = new ComboBox { Header = l.GetString("Rename_PresetLabel"), MinWidth = 320, PlaceholderText = l.GetString("Rename_PresetNone") };
+        foreach (var p in vm.Presets)
+        {
+            var item = new ComboBoxItem { Content = p.Name, Tag = p };
+            AutomationProperties.SetName(item, p.AutomationName);
+            presets.Items.Add(item);
+        }
+
+        AutomationProperties.SetAutomationId(presets, "RenamePreset");
+        panel.Children.Add(presets);
+
+        var template = new TextBox { Header = l.GetString("Rename_TemplateLabel"), Text = vm.Template, MaxLength = 255 };
+        AutomationProperties.SetAutomationId(template, "RenameTemplate");
+        AutomationProperties.SetHelpText(template, vm.TokenHelp);
+        panel.Children.Add(template);
+        panel.Children.Add(new TextBlock { Text = vm.TokenHelp, TextWrapping = TextWrapping.Wrap, Opacity = 0.85 });
+        var validation = new TextBlock { TextWrapping = TextWrapping.Wrap, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
+        AutomationProperties.SetLiveSetting(validation, AutomationLiveSetting.Polite);
+        AutomationProperties.SetAutomationId(validation, "RenameValidation");
+        panel.Children.Add(validation);
+        var example = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        AutomationProperties.SetAutomationId(example, "RenameExample");
+        panel.Children.Add(example);
+
+        var findRow = new Grid { ColumnSpacing = 8 };
+        findRow.ColumnDefinitions.Add(new ColumnDefinition());
+        findRow.ColumnDefinitions.Add(new ColumnDefinition());
+        var find = new TextBox { Header = l.GetString("Rename_FindLabel"), Text = vm.Find, MaxLength = 255 };
+        var replace = new TextBox { Header = l.GetString("Rename_ReplaceLabel"), Text = vm.Replace, MaxLength = 255 };
+        AutomationProperties.SetAutomationId(find, "RenameFind");
+        AutomationProperties.SetAutomationId(replace, "RenameReplace");
+        Grid.SetColumn(replace, 1);
+        findRow.Children.Add(find);
+        findRow.Children.Add(replace);
+        panel.Children.Add(findRow);
+        var matchCase = new CheckBox { Content = l.GetString("Rename_MatchCase"), IsChecked = vm.MatchCase };
+        panel.Children.Add(matchCase);
+
+        ComboBox Choice(string header, string id, int selected, params string[] keys)
+        {
+            var box = new ComboBox { Header = l.GetString(header), MinWidth = 240 };
+            foreach (var k in keys)
+            {
+                box.Items.Add(l.GetString(k));
+            }
+
+            box.SelectedIndex = selected;
+            AutomationProperties.SetAutomationId(box, id);
+            return box;
+        }
+
+        var caseBox = Choice("Rename_CaseLabel", "RenameCase", vm.CaseIndex, "Rename_Case_Keep", "Rename_Case_Lower", "Rename_Case_Upper", "Rename_Case_Title");
+        var extBox = Choice("Rename_ExtCaseLabel", "RenameExtensionCase", vm.ExtensionCaseIndex, "Rename_ExtCase_Keep", "Rename_ExtCase_Lower", "Rename_ExtCase_Upper");
+        var orderBox = Choice("Rename_OrderLabel", "RenameOrder", vm.OrderIndex, "Rename_Order_Name", "Rename_Order_Modified", "Rename_Order_Taken");
+        var counter = new NumberBox
+        {
+            Header = l.GetString("Rename_CounterLabel"), Value = vm.CounterStart, Minimum = 0, Maximum = 1_000_000_000, SmallChange = 1,
+            SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Compact, MinWidth = 160,
+        };
+        AutomationProperties.SetAutomationId(counter, "RenameCounter");
+        var choices = new VariableSizedWrapGrid { Orientation = Orientation.Horizontal, ItemWidth = 300 };
+        foreach (var c in new FrameworkElement[] { caseBox, extBox, orderBox, counter })
+        {
+            c.Margin = new Thickness(0, 0, 12, 8);
+            choices.Children.Add(c);
+        }
+
+        panel.Children.Add(choices);
+        var related = new CheckBox { Content = new TextBlock { Text = l.GetString("Rename_KeepRelated"), TextWrapping = TextWrapping.Wrap }, IsChecked = vm.KeepRelatedTogether };
+        AutomationProperties.SetName(related, l.GetString("Rename_KeepRelated"));
+        var keepBoth = new CheckBox { Content = new TextBlock { Text = l.GetString("Rename_KeepBoth"), TextWrapping = TextWrapping.Wrap }, IsChecked = vm.KeepBoth };
+        AutomationProperties.SetName(keepBoth, l.GetString("Rename_KeepBoth"));
+        panel.Children.Add(related);
+        panel.Children.Add(keepBoth);
+
+        // Saving a preset happens inside this dialog (a window shows one dialog at a time).
+        var presetRow = new Grid { ColumnSpacing = 8 };
+        presetRow.ColumnDefinitions.Add(new ColumnDefinition());
+        presetRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var presetName = new TextBox { Header = l.GetString("Rename_PresetNameLabel"), MaxLength = 100 };
+        var save = new Button { Content = l.GetString("Rename_SavePreset"), VerticalAlignment = VerticalAlignment.Bottom, IsEnabled = false };
+        Grid.SetColumn(save, 1);
+        presetRow.Children.Add(presetName);
+        presetRow.Children.Add(save);
+        panel.Children.Add(presetRow);
+        var presetMessage = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        AutomationProperties.SetLiveSetting(presetMessage, AutomationLiveSetting.Polite);
+        panel.Children.Add(presetMessage);
+
+        var dialog = new ContentDialog
+        {
+            XamlRoot = root,
+            Title = l.GetString("Rename_Title"),
+            Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
+            PrimaryButtonText = l.GetString("Rename_Preview"),
+            CloseButtonText = l.GetString("Common_Cancel"),
+            DefaultButton = ContentDialogButton.Close,
+        };
+
+        void Refresh()
+        {
+            validation.Text = vm.ValidationText;
+            validation.Visibility = vm.ValidationText.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            example.Text = vm.ExampleText;
+            presetMessage.Text = vm.PresetMessage;
+            dialog.IsPrimaryButtonEnabled = vm.IsValid;
+            save.IsEnabled = vm.IsValid && !string.IsNullOrWhiteSpace(presetName.Text);
+        }
+
+        void Load()
+        {
+            template.Text = vm.Template;
+            find.Text = vm.Find;
+            replace.Text = vm.Replace;
+            matchCase.IsChecked = vm.MatchCase;
+            caseBox.SelectedIndex = vm.CaseIndex;
+            extBox.SelectedIndex = vm.ExtensionCaseIndex;
+            orderBox.SelectedIndex = vm.OrderIndex;
+            counter.Value = vm.CounterStart;
+            related.IsChecked = vm.KeepRelatedTogether;
+            keepBoth.IsChecked = vm.KeepBoth;
+            Refresh();
+        }
+
+        template.TextChanged += (_, _) => { vm.Template = template.Text; Refresh(); };
+        find.TextChanged += (_, _) => { vm.Find = find.Text; Refresh(); };
+        replace.TextChanged += (_, _) => { vm.Replace = replace.Text; Refresh(); };
+        matchCase.Click += (_, _) => { vm.MatchCase = matchCase.IsChecked == true; Refresh(); };
+        caseBox.SelectionChanged += (_, _) => { vm.CaseIndex = Math.Max(0, caseBox.SelectedIndex); Refresh(); };
+        extBox.SelectionChanged += (_, _) => { vm.ExtensionCaseIndex = Math.Max(0, extBox.SelectedIndex); Refresh(); };
+        orderBox.SelectionChanged += (_, _) => vm.OrderIndex = Math.Max(0, orderBox.SelectedIndex);
+        counter.ValueChanged += (_, _) => { vm.CounterStart = double.IsNaN(counter.Value) ? 1 : counter.Value; Refresh(); };
+        related.Click += (_, _) => vm.KeepRelatedTogether = related.IsChecked == true;
+        keepBoth.Click += (_, _) => vm.KeepBoth = keepBoth.IsChecked == true;
+        presetName.TextChanged += (_, _) => Refresh();
+        presets.SelectionChanged += (_, _) =>
+        {
+            if (presets.SelectedItem is ComboBoxItem { Tag: PresetRow row })
+            {
+                vm.Apply(row.Preset);
+                Load();
+            }
+        };
+        save.Click += async (_, _) =>
+        {
+            if (await vm.SaveAsPresetAsync(presetName.Text))
+            {
+                presetName.Text = string.Empty;
+            }
+
+            Refresh();
+        };
+        Refresh();
+        return await Dialogs.ShowAsync(dialog) == ContentDialogResult.Primary && vm.IsValid;
     }
 
     public static Task ShowComparisonAsync(XamlRoot root, ILocalizer l, IReadOnlyList<ComparisonRowView> rows, string verdict)
