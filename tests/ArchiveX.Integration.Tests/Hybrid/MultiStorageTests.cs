@@ -577,7 +577,153 @@ public class MultiStorageTests
         var back = await rig.Sources.RegisterAsync(rig.Root, null, Ct); // adding it again restores the folder, not a duplicate
         Assert.Equal(rig.Source.Id, back.Id);
         Assert.Equal(SourceState.Available, back.State);
-        Assert.Equal(3, (await rig.ItemsAsync(trashed: true)).Count); // items stay in Trash until the user restores them
+        // Check #2 (CHECK2-001): this used to assert that the items stay in Trash, contradicting the removal dialog ("Adding the same
+        // folder again brings it back"). Adding the folder again now brings back exactly the items its removal trashed.
+        Assert.Empty(await rig.ItemsAsync(trashed: true));
+        Assert.Equal(4, (await rig.ItemsAsync()).Count);
+        Assert.Equal(snapshot, HybridFixture.Snapshot(rig.Root));
+    }
+
+    // ------------------------------------------------------------------ Check #2: Trash is visible and restorable (CHECK2-001)
+
+    private static async Task RemoveFolderAsync(Rig rig)
+    {
+        await rig.Service.RemoveWithItemsAsync(rig.Source.Id, Ct);
+        while (await rig.States.RemoveBatchAsync(rig.Source.Id, 50, Ct) > 0)
+        {
+        }
+    }
+
+    [Fact]
+    public async Task Items_of_a_removed_folder_are_listed_in_trash_with_reason_folder_and_metadata_counts()
+    {
+        using var rig = await Rig.CreateAsync();
+        await rig.ScanAsync();
+        var report = (await rig.Library.Catalog.FindByPathAsync(Path.Combine(rig.Root, "rapor.pdf"), Ct))!;
+        var tag = await rig.Library.Tags.CreateAsync("Önemli", null, Ct);
+        await rig.Library.Tags.AssignAsync(tag.Id, [report.Id], Ct);
+        var collection = await rig.Library.Collections.CreateAsync("İş", null, null, Ct);
+        await rig.Library.Collections.AddItemsAsync(collection.Id, [report.Id], Ct);
+
+        await RemoveFolderAsync(rig);
+
+        var trash = await rig.Library.Catalog.ListTrashAsync(0, 100, Ct);
+        Assert.Equal(4, trash.Count);
+        Assert.All(trash, e => Assert.Equal(TrashReason.FolderRemoved, e.Reason));
+        Assert.All(trash, e => Assert.Equal(rig.Root, e.RemovedFolder));
+        var entry = Assert.Single(trash, e => e.ItemId == report.Id);
+        Assert.Equal(Path.Combine(rig.Root, "rapor.pdf"), entry.Path);
+        Assert.Equal((1, 1), (entry.TagCount, entry.CollectionCount));
+        Assert.Equal(2, (await rig.Library.Catalog.ListTrashAsync(2, 100, Ct)).Count); // paging
+    }
+
+    [Fact]
+    public async Task Restoring_an_item_of_a_still_removed_folder_names_the_folder_instead_of_restoring_it()
+    {
+        using var rig = await Rig.CreateAsync();
+        await rig.ScanAsync();
+        await RemoveFolderAsync(rig);
+        var ids = (await rig.ItemsAsync(trashed: true)).Select(i => i.Id).ToList();
+
+        var result = await rig.Library.Catalog.RestoreFromTrashAsync(ids, Ct);
+
+        Assert.Equal(0, result.Restored);
+        Assert.Equal([rig.Root], result.FoldersToAddAgain);
+        Assert.Equal(4, (await rig.ItemsAsync(trashed: true)).Count);
+    }
+
+    [Fact]
+    public async Task Adding_the_removed_folder_again_brings_back_its_items_with_tags_collections_and_search()
+    {
+        Guid reportId, tagId, collectionId, keptInTrash;
+        {
+            using var rig = await Rig.CreateAsync();
+            await rig.ScanAsync();
+            var report = (await rig.Library.Catalog.FindByPathAsync(Path.Combine(rig.Root, "rapor.pdf"), Ct))!;
+            reportId = report.Id;
+            tagId = (await rig.Library.Tags.CreateAsync("Önemli", null, Ct)).Id;
+            await rig.Library.Tags.AssignAsync(tagId, [report.Id], Ct);
+            collectionId = (await rig.Library.Collections.CreateAsync("İş", null, null, Ct)).Id;
+            await rig.Library.Collections.AddItemsAsync(collectionId, [report.Id], Ct);
+
+            // Trashed by the user before the removal: must stay in Trash when the folder comes back.
+            keptInTrash = (await rig.Library.Catalog.FindByPathAsync(Path.Combine(rig.Root, "Müzik", "şarkı.mp3"), Ct))!.Id;
+            await rig.Library.Catalog.MoveToTrashAsync([keptInTrash], Ct);
+            rig.Library.Clock.UtcNow = rig.Library.Clock.UtcNow.AddMinutes(5);
+
+            await RemoveFolderAsync(rig);
+            Assert.Equal(4, (await rig.ItemsAsync(trashed: true)).Count);
+            Assert.Empty(await rig.Library.Search.SearchAsync(new SearchRequest("rapor"), Ct));
+
+            var back = await rig.Sources.RegisterAsync(rig.Root, null, Ct);
+            Assert.Equal(rig.Source.Id, back.Id);
+
+            var trashed = await rig.ItemsAsync(trashed: true);
+            Assert.Equal(keptInTrash, Assert.Single(trashed).Id);
+            Assert.Contains(await rig.Library.Tags.GetTagsForItemAsync(reportId, Ct), t => t.Id == tagId);
+            var inCollection = await rig.Library.Catalog.QueryItemsAsync(new ItemQuery { CollectionId = collectionId, PageSize = 10 }, Ct);
+            Assert.Equal(reportId, Assert.Single(inCollection.Items).Id);
+            Assert.Contains(await rig.Library.Search.SearchAsync(new SearchRequest("rapor"), Ct), h => h.Item.Id == reportId);
+
+            // Survives a rescan: the scan finds the files at their catalogued paths, no duplicates.
+            await rig.ScanAsync();
+            Assert.Equal(3, (await rig.ItemsAsync()).Count);
+            Assert.Equal(1L, await IntegrityAsync(rig.Library));
+        }
+    }
+
+    [Fact]
+    public async Task An_item_whose_file_went_to_the_recycle_bin_is_restored_in_the_catalog_and_reported_as_still_in_the_recycle_bin()
+    {
+        using var rig = await Rig.CreateAsync();
+        await rig.ScanAsync();
+        var report = (await rig.Library.Catalog.FindByPathAsync(Path.Combine(rig.Root, "rapor.pdf"), Ct))!;
+        var location = Assert.Single(await rig.Library.Catalog.GetLocationsAsync(report.Id, Ct));
+        await rig.Library.Catalog.SetLocationAvailabilityAsync(location.Id, AvailabilityStatus.Deleted, null, Ct);
+        await rig.Library.Catalog.MoveToTrashAsync([report.Id], Ct);
+
+        var entry = Assert.Single(await rig.Library.Catalog.ListTrashAsync(0, 10, Ct));
+        Assert.Equal(TrashReason.FileRecycled, entry.Reason);
+
+        var result = await rig.Library.Catalog.RestoreFromTrashAsync([report.Id], Ct);
+        Assert.Equal((1, 1), (result.Restored, result.FilesInRecycleBin));
+        Assert.Empty(result.FoldersToAddAgain);
+        Assert.Empty(await rig.ItemsAsync(trashed: true));
+        Assert.True(File.Exists(Path.Combine(rig.Root, "rapor.pdf"))); // the catalog changed; the disk did not
+    }
+
+    [Fact]
+    public async Task Trash_and_restore_survive_a_restart()
+    {
+        var directory = new TestDirectory();
+        Guid id;
+        {
+            var library = await TestLibrary.CreateAsync(directory);
+            id = (await library.AddReferencedAsync("not.txt")).Id;
+            await library.Catalog.MoveToTrashAsync([id], Ct);
+            library.CloseKeepingFiles();
+        }
+
+        using (var reopened = await TestLibrary.CreateAsync(directory))
+        {
+            Assert.Equal(id, Assert.Single(await reopened.Catalog.ListTrashAsync(0, 10, Ct)).ItemId);
+            Assert.Equal(1, (await reopened.Catalog.RestoreFromTrashAsync([id, id], Ct)).Restored); // duplicate ids restore once
+            Assert.Empty(await reopened.Catalog.ListTrashAsync(0, 10, Ct));
+            Assert.Equal(0, (await reopened.Catalog.RestoreFromTrashAsync([id], Ct)).Restored); // restoring twice is a no-op
+            Assert.Equal(1L, await IntegrityAsync(reopened));
+        }
+    }
+
+    /// <summary>1 when PRAGMA integrity_check is "ok" and foreign_key_check finds nothing.</summary>
+    private static async Task<long> IntegrityAsync(TestLibrary library)
+    {
+        await using var c = library.Connections.Open();
+        await using var check = c.CreateCommand();
+        check.CommandText = "PRAGMA integrity_check";
+        var ok = (string?)await check.ExecuteScalarAsync(Ct) == "ok";
+        check.CommandText = "PRAGMA foreign_key_check";
+        await using var reader = await check.ExecuteReaderAsync(Ct);
+        return ok && !await reader.ReadAsync(Ct) ? 1 : 0;
     }
 
     [Fact]

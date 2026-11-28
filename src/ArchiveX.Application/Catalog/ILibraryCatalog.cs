@@ -38,7 +38,14 @@ public interface ILibraryCatalog
     /// <summary>Moves items to the ArchiveX trash. Files on disk are not touched.</summary>
     Task MoveToTrashAsync(IReadOnlyCollection<Guid> itemIds, CancellationToken cancellationToken = default);
 
-    Task RestoreFromTrashAsync(IReadOnlyCollection<Guid> itemIds, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Restores items from ArchiveX Trash (catalog only; files are not touched). An item whose only copies are in a removed folder is not
+    /// restored: the result names the folder to add again instead (CHECK2-001).
+    /// </summary>
+    Task<TrashRestoreResult> RestoreFromTrashAsync(IReadOnlyCollection<Guid> itemIds, CancellationToken cancellationToken = default);
+
+    /// <summary>Items in ArchiveX Trash, most recently trashed first (CHECK2-001).</summary>
+    Task<IReadOnlyList<TrashEntry>> ListTrashAsync(int offset, int limit, CancellationToken cancellationToken = default);
 
     Task SetLocationAvailabilityAsync(Guid locationId, AvailabilityStatus availability, DateTimeOffset? seenUtc, CancellationToken cancellationToken = default);
 

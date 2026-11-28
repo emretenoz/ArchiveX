@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Check #2 (CHECK2-001): ArchiveX Trash. Catalog entries hidden from the library, why each one is there, and Restore.
+     Restoring changes the catalog only; files on disk are never touched from here. -->
+<Page
+    x:Class="ArchiveX.App.Views.TrashPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:ArchiveX.App.ViewModels"
+    xmlns:services="using:ArchiveX.App.Services"
+    KeyboardAcceleratorPlacementMode="Hidden">
+  <Page.KeyboardAccelerators>
+    <KeyboardAccelerator Key="F5" Invoked="OnRefreshInvoked" />
+  </Page.KeyboardAccelerators>
+
+  <Grid Padding="{StaticResource PagePadding}" RowSpacing="12">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <StackPanel Spacing="2">
+      <TextBlock x:Uid="Trash_Title" Style="{StaticResource PageTitleStyle}" AutomationProperties.HeadingLevel="Level1" />
+      <TextBlock x:Uid="Trash_Subtitle" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
+      <Button x:Name="RestoreButton" Style="{StaticResource AccentButtonStyle}" Click="OnRestoreClick"
+              IsEnabled="{x:Bind ViewModel.CanRestore, Mode=OneWay}" x:Uid="Trash_RestoreButton">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <FontIcon Glyph="&#xE777;" FontSize="16" />
+          <TextBlock x:Uid="Trash_RestoreText" />
+        </StackPanel>
+      </Button>
+      <Button x:Name="RefreshButton" Click="OnRefreshClick" x:Uid="Trash_RefreshButton">
+        <FontIcon Glyph="&#xE72C;" FontSize="16" />
+      </Button>
+    </StackPanel>
+
+    <InfoBar Grid.Row="2" IsClosable="True" Severity="{x:Bind services:Ui.Severity(ViewModel.MessageSeverity), Mode=OneWay}"
+             IsOpen="{x:Bind ViewModel.HasMessage, Mode=TwoWay}" Message="{x:Bind ViewModel.Message, Mode=OneWay}"
+             AutomationProperties.LiveSetting="Polite" />
+
+    <Grid Grid.Row="3">
+      <ListView x:Name="TrashList" x:Uid="Trash_List" ItemsSource="{x:Bind ViewModel.Entries}" SelectionMode="Extended"
+                SelectionChanged="OnSelectionChanged">
+        <ListView.ItemContainerStyle>
+          <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+          </Style>
+        </ListView.ItemContainerStyle>
+        <ListView.ItemTemplate>
+          <DataTemplate x:DataType="vm:TrashRow">
+            <StackPanel Spacing="2" Padding="0,8" AutomationProperties.Name="{x:Bind AccessibleName}">
+              <TextBlock Text="{x:Bind Name}" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
+              <!-- The full path wraps instead of being cut off: two items with the same name stay distinguishable. -->
+              <TextBlock Text="{x:Bind Path}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+              <TextBlock Text="{x:Bind Reason}" Style="{StaticResource CardLabelStyle}" TextWrapping="Wrap" />
+              <TextBlock Text="{x:Bind Details}" Style="{StaticResource CardLabelStyle}" TextWrapping="Wrap" />
+            </StackPanel>
+          </DataTemplate>
+        </ListView.ItemTemplate>
+        <ListView.Footer>
+          <Button x:Uid="Trash_MoreButton" Click="OnMoreClick" HorizontalAlignment="Center" Margin="0,12"
+                  Visibility="{x:Bind ViewModel.HasMore, Mode=OneWay}">
+            <TextBlock x:Uid="Trash_MoreText" />
+          </Button>
+        </ListView.Footer>
+      </ListView>
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" MaxWidth="440"
+                  Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}">
+        <FontIcon Glyph="&#xE74D;" Style="{StaticResource EmptyStateGlyphStyle}" />
+        <TextBlock x:Uid="Trash_EmptyTitle" Style="{StaticResource EmptyStateTitleStyle}" />
+      </StackPanel>
+    </Grid>
+  </Grid>
+</Page>

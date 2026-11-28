@@ -122,12 +122,24 @@ public sealed partial class SqliteSourceService : ISourceService, ISourceCatalog
                 if (revived is not null)
                 {
                     id = revived.Id;
+                    var removedUtc = c.Scalar<long?>(tx, "SELECT removed_utc FROM Sources WHERE id = $id", ("$id", id.ToDb()));
                     c.Execute(tx, """
                         UPDATE Sources SET storage_state = 1, removed_utc = NULL, is_enabled = 1, state_detail = NULL, candidate_path = NULL
                         WHERE id = $id
                         """, ("$id", id.ToDb()));
+
+                    // CHECK2-001: the removal dialog promises that adding the folder again brings its items back. Exactly the items the
+                    // removal trashed come back: trashed at or after the removal, with every copy in this folder. Items trashed for
+                    // another reason before the removal stay in Trash.
+                    var back = c.Execute(tx, """
+                        UPDATE LibraryItems SET trashed_utc = NULL, modified_utc = $now
+                        WHERE trashed_utc IS NOT NULL AND trashed_utc >= $removed
+                          AND id IN (SELECT l.item_id FROM FileLocations l WHERE l.source_id = $id AND l.kind = 2)
+                          AND NOT EXISTS (SELECT 1 FROM FileLocations o WHERE o.item_id = LibraryItems.id AND (o.source_id IS NULL OR o.source_id <> $id))
+                        """, ("$now", now.ToDb()), ("$removed", removedUtc ?? long.MaxValue), ("$id", id.ToDb()));
+                    _logger.LogInformation("Removed folder added again; {Count} item(s) brought back from Trash", back);
                     ActivityWriter.Insert(c, tx, _clock, new NewActivity(ActivityCategory.Source, ActivityResult.Succeeded, "source.restored",
-                        "Removed folder added again (its items stay in Trash until restored): " + full)
+                        "Removed folder added again; its items are back from Trash: " + full)
                     {
                         Arguments = [full],
                     });

@@ -641,6 +641,27 @@
   <data name="Activity_MoreButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Show older entries</value></data>
   <data name="Activity_MoreText.Text" xml:space="preserve"><value>Show older</value></data>
   <data name="Activity_EmptyTitle.Text" xml:space="preserve"><value>No activity recorded</value></data>
+  <data name="Nav_Trash.Content" xml:space="preserve"><value>ArchiveX Trash</value></data>
+  <data name="Trash_Title.Text" xml:space="preserve"><value>ArchiveX Trash</value></data>
+  <data name="Trash_Subtitle.Text" xml:space="preserve"><value>Catalog entries hidden from the library, with their tags, collections and descriptions. Restore brings an entry back to the library; it does not change, move or restore any file on disk. Files sent to the Windows Recycle Bin are restored from the Recycle Bin.</value></data>
+  <data name="Trash_RestoreButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Restore selected items to the library</value></data>
+  <data name="Trash_RestoreButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Restore the selected entries to the library (catalog only; files are not changed)</value></data>
+  <data name="Trash_RestoreText.Text" xml:space="preserve"><value>Restore</value></data>
+  <data name="Trash_RefreshButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Trash_RefreshButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Refresh (F5)</value></data>
+  <data name="Trash_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Items in ArchiveX Trash</value></data>
+  <data name="Trash_MoreButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Show more items</value></data>
+  <data name="Trash_MoreText.Text" xml:space="preserve"><value>Show more</value></data>
+  <data name="Trash_EmptyTitle.Text" xml:space="preserve"><value>ArchiveX Trash is empty</value></data>
+  <data name="Trash_Restored" xml:space="preserve"><value>{0} item(s) are back in the library.</value></data>
+  <data name="Trash_StillInRecycleBin" xml:space="preserve"><value>{0} of them still have their file in the Windows Recycle Bin: restore it there, then scan the folder.</value></data>
+  <data name="Trash_AddFolderAgain" xml:space="preserve"><value>Items of the removed folder "{0}" were not restored: add that folder again in Referenced Folders and its items come back with it.</value></data>
+  <data name="Trash_NothingRestored" xml:space="preserve"><value>Nothing was restored; the selected items are no longer in Trash.</value></data>
+  <data name="Trash_NoPath" xml:space="preserve"><value>No file location recorded</value></data>
+  <data name="Trash_ReasonFolderRemoved" xml:space="preserve"><value>In Trash because its folder was removed from ArchiveX: {0}</value></data>
+  <data name="Trash_ReasonRecycled" xml:space="preserve"><value>In Trash because its last copy was sent to the Windows Recycle Bin</value></data>
+  <data name="Trash_ReasonOther" xml:space="preserve"><value>In Trash because it was deleted from the library (for example on a synced device)</value></data>
+  <data name="Trash_Details" xml:space="preserve"><value>Moved to Trash {0} · file: {1} · {2} tag(s) · {3} collection(s)</value></data>
   <data name="Activity_AllCategories" xml:space="preserve"><value>All categories</value></data>
   <data name="Activity_AllResults" xml:space="preserve"><value>All results</value></data>
   <data name="ActivityCategory_Other" xml:space="preserve"><value>Other</value></data>
@@ -1415,7 +1436,7 @@
   <data name="Activity_source_relocationcompleted" xml:space="preserve"><value>Catalogued paths now use the folder's new location: {1}</value></data>
   <data name="Activity_source_removedwithitems" xml:space="preserve"><value>Folder removed from ArchiveX; its catalogued items go to Trash (files untouched): {0}</value></data>
   <data name="Activity_source_removalcompleted" xml:space="preserve"><value>Folder {0} removed: {1} item(s) moved to Trash, {2} kept their other copies. Files untouched.</value></data>
-  <data name="Activity_source_restored" xml:space="preserve"><value>Removed folder added again (its items stay in Trash until restored): {0}</value></data>
+  <data name="Activity_source_restored" xml:space="preserve"><value>Removed folder added again; its items are back from Trash: {0}</value></data>
   <data name="Activity_scan_disconnected" xml:space="preserve"><value>Scan of {0}: the storage disconnected during the scan; nothing was marked missing.</value></data>
   <data name="Activity_scan_identitymismatch" xml:space="preserve"><value>Scan of {0}: a different drive or folder answers at this path; nothing was scanned.</value></data>
   <data name="Activity_scan_sourceinaccessible" xml:space="preserve"><value>Scan of {0}: access denied; files are marked inaccessible (nothing was deleted).</value></data>
