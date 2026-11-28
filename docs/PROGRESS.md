@@ -2227,3 +2227,50 @@ Two Turkish strings changed while that run was building, so the pipeline was run
   listed above, and the load-sensitive Phase 16 LAN test remain open.
 - Nothing installed, signed or published; no GitHub release.
 
+## 2026-11-28 — Milestone: V1 UI Redesign — implemented and verified locally (branch `v1-ui-redesign`, not merged, not pushed)
+
+Owner decision (2026-11-28): a standalone milestone after Phase 20 and before Check #2, so that Check #2 audits the interface that ships
+in V1; not Phase 21 (local AI). Refinement of the Phase 11/18 interface, not a reset. Design record:
+`docs/superpowers/specs/2026-11-28-v1-ui-redesign-design.md`; decision: ADR-155; rationale per change: `docs/UI_UX.md` §2a;
+before/after: `docs/images/v1-ui-redesign-before-after.png`.
+
+### Implemented
+- **Design system.** `Styles/Tokens.xaml` (accent ramp moved here unchanged, 4 px spacing scale, page padding 32,20,32,32, radii 4/8,
+  icon sizes, motion 83/167 ms, the shell's content-layer brushes with a high-contrast dictionary) and `Styles/Components.xaml` (all
+  shared styles; existing keys `CardStyle`, `CardLabelStyle`, `SectionHeaderStyle`, `MutedBodyStyle` keep their names). New:
+  `PageTitleStyle` (24 px, heading level 1), `PanelTitleStyle`, `ColumnHeaderStyle`, `StatValueStyle`, `SidePanelStyle`, divider styles,
+  `MetaGlyphStyle`, empty-state styles, toolbar icon button/toggle. `Theme.xaml` keeps converters and syntax brushes.
+- **Shell.** Smaller app mark; navigation, separators and sidebar width unchanged.
+- **Library.** Removed 36 px of blank space above the list (grid `RowSpacing` over usually empty rows); rows 56 → 44 px; column
+  header in semibold caption over a hairline, aligned with the names; kind/storage glyphs in secondary colour; details pane as a side
+  panel; toolbar icon buttons 36 × 32. Result at 1440 × 900: 14 rows visible instead of 10.
+- **Dashboard.** Four statistic cards → one overview strip; "Application data" in a collapsed Expander.
+- **All pages.** Page titles and section headers through the shared styles (Narrator headings everywhere); one empty-state style;
+  informative glyphs secondary instead of accent (Collections, Duplicates, Sources, Background Tasks, preview overlay).
+- No view model, command, shortcut, confirmation, text or behaviour change. One resource key renamed (`Dashboard_EnvHeader.Text` →
+  `Dashboard_EnvExpander.Header`, en-US and tr-TR, same values).
+
+### Tried and rejected
+- Sidebar section headers ("Library", "Organize", "Maintenance"): WinUI's header has a fixed 40 px height and is hidden from UI
+  Automation; three headers pushed the last three destinations below the fold at 900 px. Reverted to separators.
+- A `x:Double` token for grid column widths: `ColumnDefinition.Width` cannot take it (XamlParseException when the Library opened, found
+  in the real-app run). Column widths stay literal.
+
+### Verification
+- `dotnet test --solution ArchiveX.sln` → **2301 total, 2252 passed, 0 failed, 49 skipped** (skips are the opt-in benchmarks and stress
+  runs). Two static tests that read `Styles/Theme.xaml` (implicit ItemsControl style, teal accent in the tile colours) now read the
+  dictionary that holds the value; what they check is unchanged.
+- Real app, Debug x64, isolated synthetic library below `%TEMP%\ArchiveX.Tests\V1Design` (CrashHelper `seed-walk` over
+  `scripts/new-preview-samples.ps1` output plus 191 generated files; 209 items in the catalog): every one of the 19 destinations opened by UI Automation and
+  captured before and after, in dark and light theme, at 860 × 760 (compact sidebar, Library details hidden) and in grid view.
+- Axe.Windows scan of all 19 pages (`scripts/accessibility/Invoke-ArchiveXAccessibilityScan.ps1`, English, dark): **0 errors**.
+- Local release pipeline (`scripts/release/Build-ArchiveXRelease.ps1 -Force`, at `8f2745c`): **passed** in 172 s: tests 2301 total / 0 failed (Release), MSIX built with `-warnaserror` (456 files), package and artifact verification passed; unsigned `ArchiveX_0.1.0.0_x64_unsigned.msix` SHA-256 `3a625cf77ae3247d0dc2b0ab391817c07236d3ebfad68c59d47c87f670ed1fa3` in the git-ignored `artifacts/0.1.0-preview` (replaces the Phase 20 build output there).
+- Not verified: Narrator speech, keyboard-only walk with real key presses, high contrast and 200 % text size of the redesigned pages
+  (they need Windows settings changed on the development PC); recorded for Check #2 (`docs/ACCESSIBILITY.md` §12, Check #2 handoff §6).
+  Turkish UI not screenshotted (the strings are unchanged apart from the renamed key).
+
+### Commits (branch `v1-ui-redesign`)
+- `8f2745c` design-system layer and refined shell, Library and Dashboard (with design record, ADR-155, UI_UX, ACCESSIBILITY, MILESTONES)
+- this commit: release-pipeline result, Check #2 handoff update, this record
+
+Nothing pushed, merged, installed, signed or published; no CI run started (ADR-142).
