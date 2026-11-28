@@ -16,7 +16,8 @@ public static class PathKey
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
-        var p = path.Trim().Replace('/', '\\');
+        // Check #2 (CHECK2-022): only ASCII white space is trimmed; U+00A0 and other Unicode spaces are part of a Windows file name.
+        var p = path.Trim(' ', '\t', '\r', '\n').Replace('/', '\\');
         if (p.StartsWith(LongUncPrefix, StringComparison.OrdinalIgnoreCase))
         {
             p = @"\\" + p[LongUncPrefix.Length..];

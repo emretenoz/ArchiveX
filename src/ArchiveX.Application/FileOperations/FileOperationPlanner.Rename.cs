@@ -278,6 +278,17 @@ public sealed partial class FileOperationPlanner
                 continue;
             }
 
+            // Check #2 (CHECK2-023): a rename never turns a file into a program, script or shortcut type it was not (README → README.cmd).
+            // Keeping an existing extension of that kind, or changing between two such types, is not this rule's business.
+            var oldExtension = Path.GetExtension(e.FileName);
+            var newExtension = Path.GetExtension(name);
+            if (!string.Equals(oldExtension, newExtension, StringComparison.OrdinalIgnoreCase)
+                && LaunchPolicy.IsBlockedExtension(newExtension) && !LaunchPolicy.IsBlockedExtension(oldExtension))
+            {
+                e.Issue = OperationIssue.ExecutableExtension;
+                continue;
+            }
+
             var path = Path.Combine(e.Folder, name);
             var check = PathPolicy.Check(path);
             if (!check.IsValid)

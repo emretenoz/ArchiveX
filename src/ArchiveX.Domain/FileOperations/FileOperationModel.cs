@@ -168,6 +168,9 @@ public enum OperationIssue
 
     /// <summary>Undo: the file was moved, renamed, replaced or changed after the operation; reversing it could overwrite newer work.</summary>
     ChangedSinceOperation = 32,
+
+    /// <summary>Check #2 (CHECK2-023): rename would give this file a program or script type it did not have (for example README → README.cmd).</summary>
+    ExecutableExtension = 33,
 }
 
 /// <summary>Allowed journal steps. Anything else is a programming error or a lost race, and the store refuses it.</summary>

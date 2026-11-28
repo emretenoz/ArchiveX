@@ -2288,6 +2288,7 @@
   <data name="FileOp_Action_RenameInPlace" xml:space="preserve"><value>Rename</value></data>
   <data name="FileOp_Action_RenameBack" xml:space="preserve"><value>Rename back</value></data>
   <data name="FileOp_Issue_NameUnchanged" xml:space="preserve"><value>The new name is the same as the current one.</value></data>
+  <data name="FileOp_Issue_ExecutableExtension" xml:space="preserve"><value>The new name would make this file a program, script or shortcut type it was not; it was not renamed.</value></data>
   <data name="FileOp_Issue_RenameCycle" xml:space="preserve"><value>Two or more files would take each other's names; they keep their names.</value></data>
   <data name="FileOp_Issue_TokenUnavailable" xml:space="preserve"><value>The template needs a value this file does not have (for example a capture date).</value></data>
   <data name="FileOp_Issue_NotUndoable" xml:space="preserve"><value>This change cannot be undone in ArchiveX (a copy, a removal to the Recycle Bin or a move to another drive).</value></data>

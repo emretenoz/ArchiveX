@@ -245,4 +245,26 @@ public class Check2RegressionTests
         var now = File.Exists(source) ? source : renamed;
         Assert.Equal(editedHash, FileOperationSetup.Hash(now));
     }
+    // CHECK2-023: a rename template never gives a file a program or script type it did not have; other renames of the batch go ahead.
+    [Theory]
+    [InlineData("README", "{name}.cmd")]
+    [InlineData("Makefile", "{name}.ps1")]
+    public async Task A_rename_cannot_turn_a_file_into_a_script(string fileName, string template)
+    {
+        using var s = await FileOperationSetup.CreateAsync();
+        var risky = FileOperationSetup.Write(Path.Combine(s.A, fileName), 1_000, 4);
+        var keepsCmd = FileOperationSetup.Write(Path.Combine(s.A, "kur.cmd"), 1_000, 5); // already a script: renaming it is not refused
+        await s.ScanAsync(s.SourceA);
+
+        var (plan, rows, _) = await s.RunAsync(new FileOperationRequest(FileOperationKind.Rename, await s.TargetsAsync(risky, keepsCmd))
+        {
+            Rename = new RenameSpec { Template = "yeni " + template },
+        });
+
+        var refused = plan.Items.Single(i => i.SourcePath == risky);
+        Assert.Equal(OperationIssue.ExecutableExtension, refused.Issue);
+        Assert.True(File.Exists(risky));
+        Assert.DoesNotContain(Directory.GetFiles(s.A, "yeni *" + Path.GetExtension(template)), f => !f.Contains("kur", StringComparison.Ordinal));
+        Assert.Contains(rows, r => r.Outcome == OperationItemOutcome.Succeeded); // kur.cmd was renamed
+    }
 }
