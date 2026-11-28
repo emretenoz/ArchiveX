@@ -663,6 +663,45 @@
   <data name="Trash_ReasonOther" xml:space="preserve"><value>In Trash because it was deleted from the library (for example on a synced device)</value></data>
   <data name="Trash_Details" xml:space="preserve"><value>Moved to Trash {0} · file: {1} · {2} tag(s) · {3} collection(s)</value></data>
   <data name="RowAction_Format" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="DomainError_Frame" xml:space="preserve"><value>{0}</value></data>
+  <data name="DomainError_PlanGone" xml:space="preserve"><value>The plan no longer exists.</value></data>
+  <data name="DomainError_PlanAlreadyApproved" xml:space="preserve"><value>The plan was already approved or discarded.</value></data>
+  <data name="DomainError_OperationGone" xml:space="preserve"><value>The file operation no longer exists.</value></data>
+  <data name="DomainError_OperationNotApproved" xml:space="preserve"><value>The file operation was not approved; nothing was changed.</value></data>
+  <data name="DomainError_RecycledBeforeRollBack" xml:space="preserve"><value>Already in the Recycle Bin when the roll-back ran; restore it from there if needed.</value></data>
+  <data name="DomainError_NeitherPathHolds" xml:space="preserve"><value>Neither path holds the file that was moved; nothing was changed.</value></data>
+  <data name="DomainError_CopyChangedNotDeleted" xml:space="preserve"><value>The copy at the destination changed after ArchiveX wrote it; it was not deleted.</value></data>
+  <data name="DomainError_CopyChangedOriginalKept" xml:space="preserve"><value>The copy at the destination changed after it was verified. The original was not removed.</value></data>
+  <data name="DomainError_CopyReplaced" xml:space="preserve"><value>The copy at the destination was replaced by another file; nothing was deleted.</value></data>
+  <data name="DomainError_CopyMismatch" xml:space="preserve"><value>The copy did not match the original when read back.</value></data>
+  <data name="DomainError_RenamedFileReplaced" xml:space="preserve"><value>The file under this name is not the one that was renamed; nothing was changed.</value></data>
+  <data name="DomainError_OriginalChangedKept" xml:space="preserve"><value>The original changed after it was copied, so it was kept. The copy at the destination has the earlier content.</value></data>
+  <data name="DomainError_OriginalChangedCopyKept" xml:space="preserve"><value>The original changed after it was copied, so the verified copy was kept instead of rolled back.</value></data>
+  <data name="DomainError_MovedNotRolledBack" xml:space="preserve"><value>The original was already in the Recycle Bin, so the move was completed instead of rolled back.</value></data>
+  <data name="DomainError_OriginalGoneCopyRecorded" xml:space="preserve"><value>The original was no longer at its old place, so the copy was kept and recorded.</value></data>
+  <data name="DomainError_OriginalGoneCopyKept" xml:space="preserve"><value>The original was no longer at its old place, so the verified copy was kept instead of rolled back.</value></data>
+  <data name="DomainError_OriginalOfflineNotRemoved" xml:space="preserve"><value>The original's drive is not connected, so it was not removed. The verified copy is at the destination.</value></data>
+  <data name="DomainError_OriginalOfflineCopyKept" xml:space="preserve"><value>The original's drive is not connected, so the verified copy was kept instead of rolled back.</value></data>
+  <data name="DomainError_VaultCopyMismatch" xml:space="preserve"><value>The vault copy does not match its recorded SHA-256; run vault verification.</value></data>
+  <data name="DomainError_CopyVanished" xml:space="preserve"><value>The verified copy disappeared before it was committed and another file now has the destination name.</value></data>
+  <data name="DomainError_RecycledStillThere" xml:space="preserve"><value>Windows reported the file as recycled, but it is still there.</value></data>
+  <data name="DomainError_OriginalRecycledStillThere" xml:space="preserve"><value>Windows reported the original as recycled, but it is still there.</value></data>
+  <data name="DomainError_CataloguedPathChanged" xml:space="preserve"><value>The catalogued path changed since the plan was made.</value></data>
+  <data name="DomainError_PathCataloguedElsewhere" xml:space="preserve"><value>The new path is already catalogued for another entry.</value></data>
+  <data name="DomainError_ImportIdentityExport" xml:space="preserve"><value>This device's identity must be renewed before metadata can be exported (the data folder appears to have been copied from another installation).</value></data>
+  <data name="DomainError_ImportIdentityImport" xml:space="preserve"><value>This device's identity must be renewed before metadata can be imported (the data folder appears to have been copied from another installation).</value></data>
+  <data name="DomainError_ImportNotChangeable" xml:space="preserve"><value>Only an import that has not been applied can be changed.</value></data>
+  <data name="DomainError_ImportFolderMapping" xml:space="preserve"><value>A folder can only be mapped to a folder registered in this library.</value></data>
+  <data name="DomainError_ImportConflictsLocked" xml:space="preserve"><value>The conflicts of an applied or discarded import cannot be changed.</value></data>
+  <data name="DomainError_ImportFinished" xml:space="preserve"><value>This import has already been applied or discarded.</value></data>
+  <data name="DomainError_ImportNeedsDecisions" xml:space="preserve"><value>Every conflict needs a decision before the import can be applied.</value></data>
+  <data name="DomainError_ImportApplying" xml:space="preserve"><value>An import that is being applied cannot be discarded.</value></data>
+  <data name="DomainError_DeviceNameRequired" xml:space="preserve"><value>A device name is required.</value></data>
+  <data name="DomainError_PluginPreviewGone" xml:space="preserve"><value>The package preview is no longer available; inspect the package again.</value></data>
+  <data name="DomainError_PluginNotNewer" xml:space="preserve"><value>Only a newer version can replace the installed one.</value></data>
+  <data name="DomainError_PluginRemovalPending" xml:space="preserve"><value>A previous removal of this plugin has not finished.</value></data>
+  <data name="DomainError_PluginExportDestination" xml:space="preserve"><value>The export destination must be a full path outside the plugin folders.</value></data>
+  <data name="DomainError_PluginExportType" xml:space="preserve"><value>A plugin export can only be saved as a plain data file (for example .csv, .json or .txt).</value></data>
   <data name="FileOp_Row_RecycleKeeps" xml:space="preserve"><value>{0} (the copy that stays: {1})</value></data>
   <data name="Activity_AllCategories" xml:space="preserve"><value>All categories</value></data>
   <data name="Activity_AllResults" xml:space="preserve"><value>All results</value></data>

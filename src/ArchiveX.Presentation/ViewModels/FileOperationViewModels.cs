@@ -636,8 +636,8 @@ public sealed partial class FileOperationsViewModel : ObservableObject
         {
             var issue = i.Outcome is OperationItemOutcome.Skipped or OperationItemOutcome.Failed or OperationItemOutcome.Blocked or OperationItemOutcome.SourceKept
                 ? i.OutcomeIssue : i.Outcome == OperationItemOutcome.None && i.Action == OperationItemAction.Skip ? i.Issue : OperationIssue.None;
-            var detail = issue != OperationIssue.None ? FileOperationText.Issue(issue, _l) + (i.Detail is { Length: > 0 } d ? " — " + d : string.Empty)
-                : i.DestinationPath ?? i.SourcePath ?? string.Empty;
+            var detail = issue != OperationIssue.None ? FileOperationText.Issue(issue, _l) + (i.Detail is { Length: > 0 } d ? " — " + DomainText.Localize(d, _l) : string.Empty)
+                : (i.DestinationPath ?? i.SourcePath ?? string.Empty) + (i.Detail is { Length: > 0 } note ? " — " + DomainText.Localize(note, _l) : string.Empty);
             Details.Add(new FileOperationRowView(i.DisplayName,
                 i.Outcome == OperationItemOutcome.None ? FileOperationText.Action(i.Action, _l, row.Kind) : FileOperationText.Outcome(i.Outcome, _l), detail,
                 i.Outcome is OperationItemOutcome.Failed or OperationItemOutcome.Blocked or OperationItemOutcome.SourceKept));

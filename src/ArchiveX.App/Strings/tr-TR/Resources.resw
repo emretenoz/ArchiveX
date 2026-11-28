@@ -663,6 +663,45 @@
   <data name="Trash_ReasonOther" xml:space="preserve"><value>Kitaplıktan silindiği için Çöp Kutusu'nda (örneğin eşitlenen bir cihazda)</value></data>
   <data name="Trash_Details" xml:space="preserve"><value>Çöp Kutusu'na taşınma: {0} · dosya: {1} · {2} etiket · {3} koleksiyon</value></data>
   <data name="RowAction_Format" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="DomainError_Frame" xml:space="preserve"><value>İşlem tamamlanamadı (ayrıntı yalnızca İngilizce): {0}</value></data>
+  <data name="DomainError_PlanGone" xml:space="preserve"><value>Plan artık yok.</value></data>
+  <data name="DomainError_PlanAlreadyApproved" xml:space="preserve"><value>Plan zaten onaylandı veya iptal edildi.</value></data>
+  <data name="DomainError_OperationGone" xml:space="preserve"><value>Dosya işlemi artık yok.</value></data>
+  <data name="DomainError_OperationNotApproved" xml:space="preserve"><value>Dosya işlemi onaylanmadı; hiçbir şey değiştirilmedi.</value></data>
+  <data name="DomainError_RecycledBeforeRollBack" xml:space="preserve"><value>Geri sarma çalıştığında zaten Geri Dönüşüm Kutusu'ndaydı; gerekirse oradan geri yükleyin.</value></data>
+  <data name="DomainError_NeitherPathHolds" xml:space="preserve"><value>Taşınan dosya iki konumda da yok; hiçbir şey değiştirilmedi.</value></data>
+  <data name="DomainError_CopyChangedNotDeleted" xml:space="preserve"><value>Hedefteki kopya ArchiveX yazdıktan sonra değişti; silinmedi.</value></data>
+  <data name="DomainError_CopyChangedOriginalKept" xml:space="preserve"><value>Hedefteki kopya doğrulandıktan sonra değişti. Asıl dosya kaldırılmadı.</value></data>
+  <data name="DomainError_CopyReplaced" xml:space="preserve"><value>Hedefteki kopyanın yerine başka bir dosya konmuş; hiçbir şey silinmedi.</value></data>
+  <data name="DomainError_CopyMismatch" xml:space="preserve"><value>Kopya geri okunduğunda asıl dosyayla eşleşmedi.</value></data>
+  <data name="DomainError_RenamedFileReplaced" xml:space="preserve"><value>Bu addaki dosya yeniden adlandırılan dosya değil; hiçbir şey değiştirilmedi.</value></data>
+  <data name="DomainError_OriginalChangedKept" xml:space="preserve"><value>Asıl dosya kopyalandıktan sonra değişti, bu yüzden korundu. Hedefteki kopyada önceki içerik var.</value></data>
+  <data name="DomainError_OriginalChangedCopyKept" xml:space="preserve"><value>Asıl dosya kopyalandıktan sonra değişti, bu yüzden doğrulanmış kopya geri sarılmadı, korundu.</value></data>
+  <data name="DomainError_MovedNotRolledBack" xml:space="preserve"><value>Asıl dosya zaten Geri Dönüşüm Kutusu'ndaydı, bu yüzden taşıma geri sarılmadı, tamamlandı.</value></data>
+  <data name="DomainError_OriginalGoneCopyRecorded" xml:space="preserve"><value>Asıl dosya artık eski yerinde değildi, bu yüzden kopya korundu ve kaydedildi.</value></data>
+  <data name="DomainError_OriginalGoneCopyKept" xml:space="preserve"><value>Asıl dosya artık eski yerinde değildi, bu yüzden doğrulanmış kopya geri sarılmadı, korundu.</value></data>
+  <data name="DomainError_OriginalOfflineNotRemoved" xml:space="preserve"><value>Asıl dosyanın sürücüsü bağlı değil, bu yüzden kaldırılmadı. Doğrulanmış kopya hedefte.</value></data>
+  <data name="DomainError_OriginalOfflineCopyKept" xml:space="preserve"><value>Asıl dosyanın sürücüsü bağlı değil, bu yüzden doğrulanmış kopya geri sarılmadı, korundu.</value></data>
+  <data name="DomainError_VaultCopyMismatch" xml:space="preserve"><value>Kasadaki kopya kayıtlı SHA-256 değeriyle eşleşmiyor; kasa doğrulamasını çalıştırın.</value></data>
+  <data name="DomainError_CopyVanished" xml:space="preserve"><value>Doğrulanmış kopya kaydedilmeden önce kayboldu ve hedef adı artık başka bir dosyada.</value></data>
+  <data name="DomainError_RecycledStillThere" xml:space="preserve"><value>Windows dosyanın Geri Dönüşüm Kutusu'na gönderildiğini bildirdi, ama dosya hâlâ yerinde.</value></data>
+  <data name="DomainError_OriginalRecycledStillThere" xml:space="preserve"><value>Windows asıl dosyanın Geri Dönüşüm Kutusu'na gönderildiğini bildirdi, ama dosya hâlâ yerinde.</value></data>
+  <data name="DomainError_CataloguedPathChanged" xml:space="preserve"><value>Plan yapıldığından beri katalogdaki yol değişti.</value></data>
+  <data name="DomainError_PathCataloguedElsewhere" xml:space="preserve"><value>Yeni yol katalogda başka bir kayıt için zaten var.</value></data>
+  <data name="DomainError_ImportIdentityExport" xml:space="preserve"><value>Meta veri dışa aktarılmadan önce bu cihazın kimliği yenilenmeli (veri klasörü başka bir kurulumdan kopyalanmış görünüyor).</value></data>
+  <data name="DomainError_ImportIdentityImport" xml:space="preserve"><value>Meta veri içe aktarılmadan önce bu cihazın kimliği yenilenmeli (veri klasörü başka bir kurulumdan kopyalanmış görünüyor).</value></data>
+  <data name="DomainError_ImportNotChangeable" xml:space="preserve"><value>Yalnızca henüz uygulanmamış bir içe aktarma değiştirilebilir.</value></data>
+  <data name="DomainError_ImportFolderMapping" xml:space="preserve"><value>Bir klasör yalnızca bu kitaplıkta kayıtlı bir klasörle eşleştirilebilir.</value></data>
+  <data name="DomainError_ImportConflictsLocked" xml:space="preserve"><value>Uygulanmış veya iptal edilmiş bir içe aktarmanın çakışmaları değiştirilemez.</value></data>
+  <data name="DomainError_ImportFinished" xml:space="preserve"><value>Bu içe aktarma zaten uygulandı veya iptal edildi.</value></data>
+  <data name="DomainError_ImportNeedsDecisions" xml:space="preserve"><value>İçe aktarma uygulanmadan önce her çakışma için bir karar gerekir.</value></data>
+  <data name="DomainError_ImportApplying" xml:space="preserve"><value>Uygulanmakta olan bir içe aktarma iptal edilemez.</value></data>
+  <data name="DomainError_DeviceNameRequired" xml:space="preserve"><value>Bir cihaz adı gerekli.</value></data>
+  <data name="DomainError_PluginPreviewGone" xml:space="preserve"><value>Paket önizlemesi artık yok; paketi yeniden inceleyin.</value></data>
+  <data name="DomainError_PluginNotNewer" xml:space="preserve"><value>Yüklü sürümün yerini yalnızca daha yeni bir sürüm alabilir.</value></data>
+  <data name="DomainError_PluginRemovalPending" xml:space="preserve"><value>Bu eklentinin önceki kaldırma işlemi tamamlanmadı.</value></data>
+  <data name="DomainError_PluginExportDestination" xml:space="preserve"><value>Dışa aktarma hedefi, eklenti klasörlerinin dışında tam bir yol olmalı.</value></data>
+  <data name="DomainError_PluginExportType" xml:space="preserve"><value>Eklenti dışa aktarımı yalnızca düz bir veri dosyası olarak kaydedilebilir (örneğin .csv, .json veya .txt).</value></data>
   <data name="FileOp_Row_RecycleKeeps" xml:space="preserve"><value>{0} (kalan kopya: {1})</value></data>
   <data name="Activity_AllCategories" xml:space="preserve"><value>Tüm kategoriler</value></data>
   <data name="Activity_AllResults" xml:space="preserve"><value>Tüm sonuçlar</value></data>

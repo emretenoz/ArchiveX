@@ -106,7 +106,7 @@ public static class ErrorText
         var kind = Classify(ex);
         return kind switch
         {
-            ErrorKind.Domain => ex.Message,
+            ErrorKind.Domain => DomainText.Localize(DomainText.MessageOf(ex), l), // CHECK2-015
             ErrorKind.Unexpected when fallbackKey is not null => l.GetString(fallbackKey),
             ErrorKind.Unexpected => l.Format("Error_UnexpectedDetail", ex.Message),
             _ => l.GetString("Error_" + kind),
