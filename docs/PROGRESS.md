@@ -2007,7 +2007,7 @@ within noise. The 1M template was not on the machine and was not regenerated.
   UI (not observed; a known gap).
 - Load-sensitive existing tests: the PDF latency test (Preview) and a LAN timeout test (Phase 16) failed intermittently under full-suite
   load — the PDF test also on the unchanged `main` baseline.
-- **Preview test-host teardown crash (mechanism found, Windows-side; open):** in the main working directory (`C:\Projeler\ArchiveX`),
+- **Preview test-host teardown crash (mechanism found, Windows-side; worked around in the test host, ADR-149):** in the main working directory (`C:\Projeler\ArchiveX`),
   the **Release** build of `ArchiveX.Preview.Tests` under `dotnet test` intermittently ends with exit code 2170 (native exception
   0x87A) **after every test passed** (306/306). The release script therefore failed twice there and passed in a fresh worktree.
   - *Mechanism* (native stack captured with a temporary hand-written vectored exception handler and unwound offline from the modules'
@@ -2026,9 +2026,18 @@ within noise. The 1M template was not on the machine and was not regenerated.
   - *Not caused by Phase 19* (no Preview code changed; ArchiveX's app process never loads Windows.Data.Pdf: PDF rendering runs in the
     decoder worker). The decoder worker renders PDFs in-process and exits normally, so in principle it can hit the same exit-time
     crash after its work is done (no data effect; no such event recorded on this machine).
-  - *Possible workaround (not applied):* ending the test host with `TerminateProcess(Environment.ExitCode)` from `ProcessExit` skips
-    the faulty unload: 6/6 clean in this folder, exit code preserved (checked with a zero-test run, exit 8). Until decided, run the
-    release pipeline from a clean worktree.
+  - *Workaround (applied, ADR-149):* `ArchiveX.Preview.Tests` has its own entry point (`Program.cs`). It runs xUnit exactly as the
+    generated entry point did and, only when Windows.Data.Pdf.dll is loaded, flushes the console and ends with
+    `TerminateProcess(exitCode)` after the run has returned, which skips the faulty unload. Checked in this folder, Release: full runs
+    10/10 exit 0 (306 total, 0 failed, 4 skipped); PDF tests alone exit 0; exit codes kept on the PDF path (`--minimum-expected-tests`
+    above the count → 9) and with no tests (→ 8); no decoder worker processes left afterwards. The release pipeline no longer needs a
+    clean worktree. Cost: a crash in the Preview host's own normal shutdown after a PDF test would no longer show.
+  - *Side finding:* while rebuilding, a `ArchiveX.MediaWorker.exe` started at 08:11 from this folder's test output, whose parent test
+    host no longer existed, was still running and locked the build output; it was test-owned and was stopped. It most likely came from
+    one of the diagnostic runs of this investigation (hosts killed or delayed at exit); it was not reproduced in the 13 runs above.
+  - *Full suite after the change:* 2179 total, 0 failed. One earlier full run had 2 failures of the 10-second large-PDF timing check
+    (`Large_documents_open_quickly_and_render_any_page`, Debug: open 14.4 s and 7.1 s inside the Windows PDF API while the machine was
+    busy); two Debug Preview reruns and the next full run passed.
 - Carried forward unchanged: Phase 15 real removable-device/reconnect verification and HDD/cold-cache numbers; Phase 16 physical
   two-device LAN test; Phase 17 installed-MSIX plugin hosting and publisher provenance; Phase 18 200 % display scaling (only 175 %
   available) and untranslated internal error messages; schema bump of the package version before any distribution.
