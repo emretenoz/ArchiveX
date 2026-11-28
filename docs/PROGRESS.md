@@ -1995,6 +1995,51 @@ within noise. The 1M template was not on the machine and was not regenerated.
   destination; no staging file left anywhere after the tests.
 - Secrets and personal data: none in the diff (pattern scan); documentation links resolve (15 changed Markdown files).
 
+### Final validation before push and merge (2026-11-28, main working directory)
+Gate is local (ADR-142): `.github/workflows/build.yml` runs only on pull requests and on demand, so pushing the branch and
+fast-forwarding `main` start no remote run; none was started.
+- **First pipeline run at `56c4c68` failed** at the test step: 2,179 total, 1 failed (`IsolatedPdfPreviewTests.Large_documents_…`,
+  open 8.6 s, total 14.8 s against 10 s). Investigated rather than rerun: alone 0.7–1.0 s; alone beside the Integration and Plugins
+  suites 1.5–3.4 s; inside the whole Preview assembly 1.8–2.7 s, 2.6–6.4 s with those suites beside it — CPU oversubscription by seven
+  test processes. Fix `071139b` (ADR-150): the test moves to `LargePdfLatencyTests` in the serial decoder collection, budget unchanged.
+  Three full Release suites after the fix: 2,179 total, 0 failed each, the test at 0.4–3.8 s.
+- **Added test** (`071139b`): `A_source_replaced_by_a_link_is_skipped_and_the_link_target_is_never_touched` — ADR-147's source-side
+  rule had no test. A catalogued file replaced by a junction is skipped at planning (`SourceIsLink`); one replaced after the preview
+  is refused at execution; the junction's target folder is byte-for-byte unchanged, nothing is recycled. Mutation check: with the
+  planner's link guard removed the test fails (the row falls to the next guard, `SourceOffline`); source restored afterwards.
+- **Official pipeline** `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\release\Build-ArchiveXRelease.ps1` at `071139b`
+  (isolated `ARCHIVEX_DATA_DIR`), exit 0 in 168 s: clean Release build with warnings as errors; **2,180 total, 2,131 passed,
+  0 failed, 49 skipped**; unsigned `ArchiveX_0.1.0.0_x64_unsigned.msix` (64,896,032 bytes, SHA-256
+  `ecbc60cb17951a05545680b591a003350a08dd8a3d527c60f768c2ee0458db77`) unpacked and verified (manifest 0.1.0.0 x64,
+  `CN=ArchiveX Development`, capabilities within policy, write virtualization disabled, no forbidden content: no test tools, test
+  assemblies, samples, PDBs, databases or keys; same 457 package entries as the `40944a4` package); checksums and
+  `release-manifest.json` (`workingTreeDirty=false`, `versionOverridden=false`) verified. In `artifacts\0.1.0-preview\` (not committed).
+  Not installed, not signed, not published.
+- **ADR-149 re-verified** on the pipeline's Release binaries: full Preview runs 3/3 exit 0 (306 total, 302 passed, 4 skipped); PDF
+  classes only exit 0 (20 tests); classes that never load the PDF renderer exit 0 (24 tests); a temporary test that loads
+  Windows.Data.Pdf and then fails returned **exit 2** (file removed, DLL rebuilt without it); no tests → 8; count check above the
+  number run on the PDF path → 9; no decoder worker process left. `56c4c68` changes only the Preview test project and docs; no change
+  under `src\ArchiveX.Preview` or `src\ArchiveX.MediaWorker` since `main`.
+- Secrets and personal data: none in the 69-file branch diff (pattern scan); no binary or generated file added.
+
+| Official criterion (MILESTONES) | Implementation | Automated evidence | Real app (walkthrough above) | Limits | Status |
+|---|---|---|---|---|---|
+| Termination at any step of a cross-volume move: source intact or verified destination, never neither | Per-row journal, ADR-145/146 | `FileOperationProcessKillTests` (8 real kills), `FileOperationRecoveryTests` | Killed move resumed after restart (step 1) | No physical second drive; forced cross-volume mode and `\\localhost\C$` | Pass (manual removable-drive check open) |
+| Source removed only after matching SHA-256 at the destination | Independent re-read, identity re-check before recycle | `A_copy_that_does_not_verify_…`, `A_destination_modified_after_it_was_verified_…`, `The_last_copy_is_never_recycled_…` | Copy hashes equal (steps 2, 9) | — | Pass |
+| No referenced file changes without an approved plan | Plan → preview → approve; executor refuses unapproved plans | `Planning_and_discarding_change_nothing_on_disk`, `An_unapproved_or_discarded_plan_never_runs`, `Only_the_approved_rows_run_…`, `FileOperationBoundaryTests` | Every change went through the preview dialog | Plugins, automation, sync have no path (ADR-148) | Pass |
+| Interrupted operation resumes or compensates per journal | Resume and roll-back, ADR-146 | Recovery and kill tests; `Cancellation_mid_copy_…`, `Roll_back_after_a_crash_…` | Resume (step 1), cancel (7), roll back in Turkish (8) | Finished operations cannot be undone (Phase 20) | Pass |
+| Preview matches the executed result for 10k synthetic files | Stored rows are what runs | `PreviewEqualsResultCopyTests`, `PreviewEqualsResultMoveTests` (1k default; 10k with `ARCHIVEX_STRESS=1`, passed earlier, not rerun today) | — | — | Pass |
+| Permission, disk-full and offline errors reported per item | Per-row outcome; batch continues | `Permission_disk_full_lock_and_offline_errors_…`, `Free_space_is_checked_…` | — | Real "too large for the Recycle Bin" prompt not triggered | Pass |
+| Required: manual cross-volume check with removable storage | — | — | Not done (no device) | Environmental | Open |
+
+Areas named in the release brief that are not Phase 19 criteria: **rename and undo** are Phase 20 (ADR-144) and were not implemented
+or claimed; conflicts are Skip (default) / Keep both, never overwrite (`Conflicts_are_never_overwritten_…`); catalog consistency
+(row step and catalog change in one SQLite transaction; schema 12 migration with `PRAGMA integrity_check`; walk library checked);
+links and reparse points (`Move_destination_…` refuses a junction destination; new source-side test above); Phase 14 automation has
+only metadata actions, Phase 16 sync and Phase 17 plugins cannot reach file operations (`FileOperationBoundaryTests`); Phase 15
+offline handling (`A_disconnected_source_is_offline_never_missing_…`). No critical unresolved data-loss risk was found; the residual
+time-of-check/time-of-use windows (FILE_OPERATIONS §8) end in the Recycle Bin at worst.
+
 ### Known limitations / not done
 - **Manual cross-volume check with removable storage**: not done (no device). Cross-volume moves verified on one NTFS volume (forced
   mode, same executor code) and through the loopback share (real cross-device refusal, SMB copy).
@@ -2006,7 +2051,8 @@ within noise. The 1M template was not on the machine and was not regenerated.
 - If queuing the job fails right after approval (database error), the plan stays approved without a job and cannot be resumed from the
   UI (not observed; a known gap).
 - Load-sensitive existing tests: the PDF latency test (Preview) and a LAN timeout test (Phase 16) failed intermittently under full-suite
-  load — the PDF test also on the unchanged `main` baseline.
+  load — the PDF test also on the unchanged `main` baseline. The PDF test now runs serially (ADR-150; 4/4 full runs clean since); its
+  10 s bound still overlaps with other test processes, so it is not a controlled benchmark. The LAN timeout test is unchanged.
 - **Preview test-host teardown crash (mechanism found, Windows-side; worked around in the test host, ADR-149):** in the main working directory (`C:\Projeler\ArchiveX`),
   the **Release** build of `ArchiveX.Preview.Tests` under `dotnet test` intermittently ends with exit code 2170 (native exception
   0x87A) **after every test passed** (306/306). The release script therefore failed twice there and passed in a fresh worktree.
