@@ -306,6 +306,31 @@ public class MultiStorageTests
         Assert.Equal(SourceState.Available, (await rig.CurrentAsync()).State);
     }
 
+    /// <summary>
+    /// Check #2 (CHECK2-020): another medium behind the registered drive letter, before the monitor noticed. Planning probes the folders
+    /// it touches, so the rows are skipped instead of being planned from the stale "available" state.
+    /// </summary>
+    [Fact]
+    public async Task Planning_a_file_operation_notices_a_swapped_medium_at_once()
+    {
+        using var rig = await Rig.CreateAsync();
+        await rig.ScanAsync();
+        var item = (await rig.Library.Catalog.FindByPathAsync(Path.Combine(rig.Root, "rapor.pdf"), Ct))!;
+        var real = await rig.Storage.RealProbeAsync(rig.Root);
+        rig.Storage.Override = _ => ScriptedStorageInspector.OtherDevice(real);
+        Assert.Equal(SourceState.Available, (await rig.CurrentAsync()).State); // the stored state is still the old one
+
+        var destination = rig.Library.Directory.Combine("hedef");
+        Directory.CreateDirectory(destination);
+        var plan = await rig.Library.Get<ArchiveX.Application.FileOperations.IFileOperationService>().PlanAsync(
+            new ArchiveX.Application.FileOperations.FileOperationRequest(ArchiveX.Domain.FileOperations.FileOperationKind.Copy,
+                [new ArchiveX.Application.FileOperations.OperationTarget(item.Id)]) { Destination = destination }, Ct);
+
+        var row = Assert.Single(plan.Items);
+        Assert.Equal(ArchiveX.Domain.FileOperations.OperationItemAction.Skip, row.Action);
+        Assert.NotEqual(SourceState.Available, (await rig.CurrentAsync()).State);
+    }
+
     [Fact]
     public async Task A_recreated_folder_at_the_same_path_needs_confirmation()
     {
