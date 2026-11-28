@@ -156,7 +156,7 @@ public sealed class SqliteTransferStore
 
                     var location = new NewReferencedLocation(finalPath, file.SizeBytes) { SourceId = source, LastWriteUtc = lastWriteUtc };
                     Guid itemId;
-                    if (file.ItemId is { } existing && ItemRows.ItemExists(c, tx, existing))
+                    if (file.ItemId is { } existing && ItemRows.ItemExists(c, tx, existing) && ContentBelongsTo(c, tx, existing, transferId, file))
                     {
                         itemId = existing;
                         CatalogWriter.InsertLocation(c, tx, _clock, itemId, location);
@@ -179,6 +179,30 @@ public sealed class SqliteTransferStore
                     ("$s", (int)TransferFileState.Registered), ("$f", finalPath), ("$id", transferId.ToDb()), ("$i", file.Index));
             },
             ct);
+
+    /// <summary>
+    /// Check #2 (CHECK2-019): the item id in a transfer is the peer's claim. The received file joins that item only when its content is
+    /// proven (a copy of the item has the same SHA-256) or, for an item known here only from metadata, when this same peer announced a
+    /// location of it with the same size and no copy of it has different content. Otherwise the file becomes a new item, so a peer cannot
+    /// attach arbitrary content to the user's tags, collections and description.
+    /// </summary>
+    private static bool ContentBelongsTo(Microsoft.Data.Sqlite.SqliteConnection c, Microsoft.Data.Sqlite.SqliteTransaction tx, Guid itemId, Guid transferId, TransferFileRow file)
+    {
+        if (c.Scalar<long>(tx, "SELECT EXISTS (SELECT 1 FROM FileLocations WHERE item_id = $i AND (content_hash = $h OR blob_hash = $h))",
+                ("$i", itemId.ToDb()), ("$h", file.Sha256)) == 1)
+        {
+            return true;
+        }
+
+        var differs = c.Scalar<long>(tx, """
+            SELECT EXISTS (SELECT 1 FROM FileLocations WHERE item_id = $i
+                           AND ((content_hash IS NOT NULL AND content_hash <> $h) OR (blob_hash IS NOT NULL AND blob_hash <> $h)))
+            """, ("$i", itemId.ToDb()), ("$h", file.Sha256)) == 1;
+        return !differs && c.Scalar<long>(tx, """
+            SELECT EXISTS (SELECT 1 FROM SyncForeignLocations f JOIN SyncTransfers t ON t.id = $t
+                           WHERE f.item_id = $i AND f.origin = t.peer_device AND f.size_bytes = $size)
+            """, ("$i", itemId.ToDb()), ("$t", transferId.ToDb()), ("$size", file.SizeBytes)) == 1;
+    }
 
     /// <summary>Transfers left "transferring" by a crash become "interrupted" (resumable).</summary>
     public Task<int> MarkInterruptedAsync(CancellationToken ct) =>
