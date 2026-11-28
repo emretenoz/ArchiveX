@@ -2182,7 +2182,16 @@ Bulk rename of 10,000 files with 100 collisions (`ARCHIVEX_STRESS=1`, Debug, two
 `scripts\release\Build-ArchiveXRelease.ps1` at `a6346ce`: exit 0 — clean Release build with warnings as errors (0 warnings), full suite
 2,293 total / 0 failed / 2,244 passed / 49 skipped, unsigned MSIX `ArchiveX_0.1.0.0_x64_unsigned.msix` built and verified (unpacks,
 manifest, capabilities within policy, 456 files, no forbidden content), SHA-256 checksums, release manifest and notes verified.
-Two Turkish strings changed while that run was building, so the pipeline was run again on the final code commit (below).
+Two Turkish strings changed while that run was building, so the pipeline was run again on the final commit `f9b5e1e`:
+- Run 2 at `f9b5e1e`: **failed** at the test step — 2,293 total, 1 failed: `Sync.FileTransferTests.An_interrupted_transfer_resumes_…`
+  threw `SocketException` WSAENOBUFS ("no buffer space / queue full") inside `TcpListener.Start` → `Bind` of its loopback test relay
+  (`LanTestKit.cs:159`), i.e. Windows refused a socket bind, before any assertion. Phase 20 touches no sync or socket code. Afterwards
+  the machine had 356 TCP connections (97 TIME_WAIT, default 16,384-port dynamic range): no exhaustion left. The class alone in
+  Release passed 5/5. Assessed as transient socket-resource pressure under full-suite parallel load — the same Phase 16 LAN suite that
+  Phase 19 recorded as load-sensitive; not fixed in Phase 20 (no threshold or retry added).
+- Run 3 at `f9b5e1e` (one rerun after that analysis): **exit 0** — Release build 0 warnings, 2,293 total / 0 failed / 2,244 passed /
+  49 skipped, unsigned MSIX verified (456 files, no forbidden content), SHA-256 `ca424239…73c6d`, manifest and notes verified.
+  Artifacts in `artifacts\0.1.0-preview-phase20-f9b5e1e` (git-ignored, not committed, not installed, not signed).
 
 ### Known limitations (Phase 20) and carried forward
 - Scope not implemented: customizable workspaces, cross-collection operations, multi-step workflows, copy/move presets in dialogs.
@@ -2203,4 +2212,5 @@ Two Turkish strings changed while that run was building, so the pipeline was run
 - `480709e` real Process.Kill tests for bulk rename and its undo
 - `a6346ce` real-app walkthrough script and walk seed; ADR-151 … ADR-154
 - `6b34fbc` Turkish undo states distinguishable from roll back
-- documentation commit (this record, MILESTONES, FILE_OPERATIONS §16–§19, cross-cutting docs, README, Check #2 handoff)
+- `f9b5e1e` documentation (this record, MILESTONES, FILE_OPERATIONS §16–§19, cross-cutting docs, README, Check #2 handoff)
+- this commit: release-pipeline record
