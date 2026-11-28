@@ -171,7 +171,7 @@ and recorded in `docs/PROGRESS.md`.
 | V1 UI Redesign — refinement of the shipped interface | Milestone — not a numbered phase (added 2026-11-28, ADR-155) | Phase 20 |
 | Check #2 — Independent final audit and release readiness | Checkpoint — not a phase | V1 UI Redesign |
 
-Check #2 status (2026-11-28): audit concluded **NO-GO** (`docs/audits/CHECK_2_FABLE_5_2.md`); remediation on branch `check-2-remediation` (ledger `docs/audits/CHECK_2_REMEDIATION.md`), awaiting independent re-audit.
+Check #2 status (2026-11-28): audit concluded **NO-GO** (`docs/audits/CHECK_2_FABLE_5_2.md`); remediation on branch `check-2-remediation` (ledger `docs/audits/CHECK_2_REMEDIATION.md`): round 2 addressed all 37 findings in code or documentation; locally **partially ready — external verification required** (clean VM, removable media, Recycle Bin settings, installed MSIX, two PCs, Narrator/high contrast/scaling, owner's version decision); awaiting independent re-audit. Development version 0.2.0-preview.
 
 | Phase 21 — Local AI intelligence | First AI development phase | Check #2 concluded |
 

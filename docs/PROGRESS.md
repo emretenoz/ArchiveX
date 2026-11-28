@@ -2315,3 +2315,37 @@ merged, installed, signed or published; no CI run was started.
 Clean-VM install/upgrade/uninstall (CHECK2-003 evidence), Narrator speech, high contrast, 200 % text and display scaling, two-PC LAN,
 removable media, the real Recycle Bin, installed-MSIX plugin host and worker. Performance benchmarks were not re-run (one extra query
 per scan start for CHECK2-004; no change to catalog queries, thumbnails or the scan walk otherwise).
+
+## 2026-11-28 — Check #2 remediation round 2 — all 37 findings addressed, locally verified where possible, awaiting independent re-audit (branch `check-2-remediation`, not pushed)
+
+Second round against `docs/audits/CHECK_2_FABLE_5_2.md` (decision **NO-GO**, unchanged; the report was not edited). Ledger with the
+full 37-finding matrix: `docs/audits/CHECK_2_REMEDIATION.md`; decisions ADR-159 (updated: implemented) and ADR-160 (isolated
+processes fail closed); hardware/clean-machine plans: `docs/audits/CHECK_2_HANDOFF.md` §10. Nothing was pushed, merged, installed,
+signed or published; no CI run was started; no Windows setting was changed.
+
+### Implemented (the 16 findings left open by round 1)
+- 007 export ledger (schema 14, additive; a package's base vouches for the local value only if this catalog exported it);
+  012/028 decoder worker and plugin host refuse to run without their hardening; 015 Turkish texts for domain messages;
+  018 development version 0.2.0-preview (public version = owner's decision); 019 received files attach only to matching content;
+  020 storage probed when a file operation is planned; 024 Recycle Bin policy read first, row skipped when Windows would delete;
+  025 no file ids on FAT family, copy recognized by verified SHA-256; 026 LAN connection cap, repeated FileDone, outgoing peer,
+  4 GiB inbox; 029 release script and pinned workflow; 030 redaction of relative paths and names, probe only with isolated data;
+  031 documentation wording; 034 resume/discard of half-created operations; 035 five database start-up safeguards; 036 user's
+  stop wins over a failure while stopping.
+- Independent review of the round-2 diff: no data-loss path in `src`; four issues found and fixed (release `-Force` order, FAT moves,
+  foreign file on FAT without ids, backup reuse by time only).
+
+### Verification
+- Full suite in the Release pipeline: **2451 total, 2402 passed, 0 failed, 49 skipped** (Release pipeline at `536dc71`; round-1 end 2392; baseline 2301).
+- Local Release pipeline: **passed** at `536dc71` (2451 total, 0 failed; `ArchiveX_0.2.0.0_x64_unsigned.msix`, 101,346,922 bytes, 643 files, SHA-256 `63d382c8…0c4e`; not installed, not signed). The first round-2 run (`d40f063`) failed 6 tests: 4 real omissions of the version bump
+  (fixed in `536dc71`) and 2 intermittent under load (decoder crash via WER slower than the deadline; plugin folder briefly in use at
+  removal), each passing 3 of 3 alone, recorded in the ledger §6.
+- Real-app walk (no input): 24 PASS, 0 FAIL, 2 BLOCKED (desktop in use). Axe.Windows: all 20 pages en and tr, 0 errors.
+- LAN suite 3 of 3 runs green (WSAENOBUFS: test-relay contention, harness leak fixed). Benchmarks within noise except export
+  (+0.2–0.4 s for the ledger), PERFORMANCE figures in the ledger §6.
+
+### Not verified
+Clean-VM install/upgrade/uninstall (003), removable/FAT media (020, 025), Recycle Bin settings (024), installed-MSIX worker and plugin
+host (012, 028), two PCs (006/007/008/019/026), Narrator, high contrast, 200 % text and scaling, CI run of the pinned workflow (029).
+The import review still shows non-conflicting changes as counts (second half of 007); three of the four 026 items have no automated
+test.

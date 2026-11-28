@@ -1,110 +1,152 @@
 # Check #2 — Remediation ledger
 
-Branch `check-2-remediation`, from `main` = `origin/main` = `d0f9c50` (verified: clean tree, one worktree, the audit report and
-probes untracked). Started and recorded 2026-11-28. Local commits only: nothing was pushed, merged, installed, signed or
-published.
+Branch `check-2-remediation`, from `main` = `origin/main` = `d0f9c50` (verified: clean tree, one worktree). Round 1 and round 2 both
+2026-11-28. Local commits only: nothing was pushed, merged, installed, signed or published, and no CI run was started.
 
-This ledger tracks what was changed in answer to the independent audit
-[CHECK_2_FABLE_5_2.md](CHECK_2_FABLE_5_2.md). It does **not** amend that report. **The audit's NO-GO decision stands** until
-an independent re-audit says otherwise. "Locally verified" below means verified by the author of the fix on this PC; it never
-means "independently re-verified" — only the follow-up audit can establish that (column *Re-audit*: all "pending").
+This ledger tracks what was changed in answer to the independent audit [CHECK_2_FABLE_5_2.md](CHECK_2_FABLE_5_2.md). It does **not**
+amend that report. **The audit's NO-GO decision stands** until an independent re-audit says otherwise. "Locally verified" means verified
+by the author of the fix on this PC; it never means independently re-verified. The *Re-audit* status of every finding is **pending**.
 
 ## 1. Evidence preserved
-
 | File | How it is tracked |
 |---|---|
-| `CHECK_2_FABLE_5_2.md`, `check2-probes/*.cs` | Committed as received (`1ba984b`) |
-| `check2-probes/live-tab-walk-en-redacted.txt`, `live-tr-duplicates-1320px-redacted.png` | Committed copies with the Windows account name replaced (`%USERPROFILE%`) or painted over |
-| `check2-probes/live-tab-walk-en.txt`, `live-tr-duplicates-1320px.png` (originals) | Kept in place, unaltered, untracked; excluded locally through `.git/info/exclude` because they contain the account name |
-| `check2-remediation/walk-results-redacted.txt` | Result of the remediation walk (§5), account name redacted |
+| `CHECK_2_FABLE_5_2.md`, `check2-probes/*.cs` | Committed as received (`1ba984b`); never edited |
+| `check2-probes/live-tab-walk-en-redacted.txt`, `live-tr-duplicates-1320px-redacted.png` | Committed copies, Windows account name replaced or painted over |
+| `check2-probes/live-tab-walk-en.txt`, `live-tr-duplicates-1320px.png` (originals) | Kept in place, unaltered, untracked (`.git/info/exclude`): they contain the account name |
+| `check2-remediation/walk-results-redacted.txt`, `walk-results-round2-redacted.txt` | Real-app walk results (§5), account name redacted |
 
-## 2. Status legend
-*Fixed* = code changed and regression-tested · *Test* = automated regression test (✓ = it fails against the original code,
-checked by running it against the unfixed file where marked "red→green") · *Live* = checked in the running app (§5) ·
-*Open* = not fixed, with the reason.
+## 2. Legend
+*Code* = changed in code · *Test* = automated regression test; **R→G** = the test was run against the unfixed code and failed there ·
+*Live* = checked in the running app (§5) · *Env* = needs hardware, a clean machine or Windows setting changes (CHECK_2_HANDOFF.md §10).
 
-## 3. Finding matrix
-
-| ID | Sev. (audit) | Status | Root cause | Correction | Tests | Live | Commit |
+## 3. Finding matrix (all 37)
+| ID | Sev. | Status | Root cause → correction | Tests | Live | Env still needed | Commits |
 |---|---|---|---|---|---|---|---|
-| **CHECK2-032** | High | Fixed, locally verified | Roll-back of a committed plain copy deleted the verified copy without probing the original | Copy is deleted only when the original exists and matches recorded size/time/id; otherwise kept and recorded as a completed copy (gone / drive not connected / changed) | `FileOperations.Check2RegressionTests` (audit probe + original-changed + original-unchanged), red→green ✓ | — (crash window; not reproducible by UI) | `0b74036` |
-| **CHECK2-001** | High | Fixed, locally verified | `RestoreFromTrashAsync` had no caller; no view listed trashed items; re-adding a removed folder kept its items in Trash, contradicting the dialog | New **ArchiveX Trash** page (reason, full path, time, availability, tag/collection counts; multi-select Restore, keyboard reachable); `ListTrashAsync`; restore refuses items whose only copies are in a removed folder and names the folder; **re-adding the folder brings back exactly the items its removal trashed**; restored items still in the Recycle Bin are reported | `MultiStorageTests` (+5: listing/reason/paging, refusal with folder, re-add with tags/collections/search/rescan + integrity_check/foreign_key_check, recycle-bin case, restart), `TrashViewModelTests` (en, tr) | ✓ en, tr (listing, reason, refusal message, focus after Restore) | `7814dc9` |
-| **CHECK2-002** | High | Fixed, locally verified | `fileExtension` only had a character pattern; export wrote any type, no MotW, picker showed the plugin's label only | Allow-list of data/text types in the manifest **and** in `PluginExportService` (backend boundary); export written with Internet zone; picker label shows the real extension | `Plugins.Check2RegressionTests` (audit probe inverted + html/svg/wsf/jar, backend refusal incl. `export.csv.exe`, MotW) | — | `0b67057` |
-| **CHECK2-003** | High (release) | Fixed in the package, **not verified on a clean machine** | App, worker and plugin host were framework-dependent; MSIX cannot declare .NET | Package builds publish all three self-contained (dev builds unchanged); `Test-ArchiveXPackage.ps1` fails a package without the runtime or with a framework-dependent runtimeconfig | Package check (now part of every pipeline run); packaged worker started from the bundled runtime with `DOTNET_ROOT` pointing nowhere | Clean-VM install still required | `b56c5e9` |
-| CHECK2-004 | Medium | Fixed, locally verified | Scans catalogued a moved file as a new item before Resume | `BeginScanAsync` loads paths of started, unfinished rows of approved operations; the scan leaves new files at those paths to Resume/Roll back | Audit probe (4 cases) | — | `0b74036` |
-| CHECK2-005 | Medium | Fixed, locally verified | Zone stream written after the write time | Zone first, write time last | Audit probe (copy, cross-volume move) | — | `0b74036` |
-| CHECK2-006 | Medium | Fixed, locally verified | Vault blobs have no zone stream; LAN finalize wrote none | Vault copy-out writes the zone recorded at import (`IItemMetadataStore`); LAN-received files get Internet zone before their final name | `A_copy_out_of_the_vault_carries...` (2 cases), `FileTransferTests` assertion | — | `d7591e6` |
-| CHECK2-007 | Medium | **Open** | `ThreeWay` treats a package-supplied base as proof that the local value is unchanged | Not changed: a correct fix needs a local ledger of exported values to validate base claims (schema 14 + upgrade tests). Dropping the package base would turn legitimate round trips into conflicts and, in other flows, concurrent edits into overwrites. Proposal recorded as ADR-159 (Proposed). Mitigations unchanged: deletions opt-in, paired-device packages authenticated, review step before apply | — | — | — |
-| CHECK2-008 | Medium | Fixed, locally verified | Offer sizes bounded per file only; checked sum overflowed later | Each size and the total capped at 16 TiB in the parser (protocol error otherwise) | `TransferOfferLimitTests` (audit case at the old bound, over/at limit) | — | `0f48f9b` |
-| CHECK2-009 | Medium | Fixed, locally verified | Gate checked before waiting for a host slot | Registry re-read and gate re-checked after the session is registered; handle uses the fresh grants | `A_plugin_disabled_while_its_call_waits...` red→green ✓ | — | `cb7c514` |
-| CHECK2-010 | Medium | Fixed, locally verified | Update matched by id only | Another publisher: no grants carried over, disabled, approval needed; preview names both publishers (en, tr) | `An_update_from_another_publisher...` | — | `bcc91bb` |
-| CHECK2-011 | Medium | Fixed, locally verified | Breaker-open / start failure threw `NotSupported`, which was cached | Those failures are transient (not cached); real decoding failures still cached | `DecoderUnavailableThumbnailTests` red→green ✓ | — | `ea5cc89` |
-| CHECK2-012 | Medium | **Open (documented)** | Low integrity falls back silently | Not changed. Needs a design decision (refuse to decode vs. degrade) and installed-MSIX testing | — | — | — |
-| CHECK2-013 | Medium | Fixed, locally verified (live in part) | `ConfirmAsync` defaulted to the primary button | Every confirmation starts on Cancel / Enter = Cancel; focus put back when closing leaves none; Tags/Collections move focus after a delete | `DialogSafetyTests` (shared default, allow-list of Save/Move form dialogs, all plugin dialogs consequential) | ✓ dialog opens with focus on Cancel; Cancel keeps the tag; Delete removes it. Focus after the last tag's deletion **not verifiable** in this session (desktop in use, §5) | `1cedf82` |
-| CHECK2-014 | Medium | Fixed, locally verified | Turkish used "Geri al" for both | Roll back = "Geri sar" everywhere (button, title, confirm, status, outcome, count, activity); Undo keeps "Geri al"; English roll-back tooltip no longer says "Undo" | `Check2WordingTests` (en, tr) | ✓ tr Operations | `aefabf8` |
-| CHECK2-015 | Medium | **Open** | English internal error texts in Turkish flows | Not changed in this pass | — | — | — |
-| CHECK2-016 | Medium | Fixed for Duplicates; **text scaling unverified** | Toolbar in a non-wrapping horizontal panel | Wrapping grid; switch on its own row with wrapping texts; one Turkish term ("Analiz et") | Static XAML/localization suites | ✓ en 1320/1000 px, tr 1320/1000/820 px (captures) | `d6d9b8e` |
-| CHECK2-017 | Medium | Fixed, locally verified | Preview rows showed raw names | `FileOperationRowView` neutralises bidi/control characters (never shortens); destination in titles too; duplicate rows too | `Check2WordingTests` | — | `0ca084d`, `d6d9b8e` |
-| CHECK2-018 | Medium | **Open (owner decision)** | Version still `0.1.0.0` | Not changed: the version number and distribution channel are a release decision | — | — | — |
-| CHECK2-019 | Medium/Low | Open | — | Not changed in this pass | — | — | — |
-| CHECK2-020 | Medium/Low | Open (hardware) | — | Needs real removable media | — | — | — |
-| CHECK2-021 | Low | Fixed, locally verified | Device prefix checked before separator normalisation | Prefixes recognised in any separator mix and again after `\\?\UNC\` | `Check2PathPolicyTests` (audit probe + 2 variants + valid controls) | — | `de88baf` |
-| CHECK2-022 | Low | Fixed, locally verified | `string.Trim()` removed U+00A0 | Only ASCII white space trimmed (PathPolicy and PathKey). Side effect: a catalogued name ending in a Unicode space gets a new key; the next scan sees it as moved/new | `Check2PathPolicyTests` | — | `de88baf` |
-| CHECK2-023 | Low | Fixed, locally verified | No rule on the resulting extension | Rename refuses a new program/script/shortcut type the file did not have (new issue `ExecutableExtension`, en/tr) | Rename regression (2 cases) | — | `de88baf` |
-| CHECK2-024 | Medium (unverified) | Open (environment) | — | Needs real Recycle Bin edge cases (system settings) | — | — | — |
-| CHECK2-025 | Low (unverified) | Open (hardware) | — | FAT/exFAT media | — | — | — |
-| CHECK2-026 | Low | Open | — | — | — | — | — |
-| CHECK2-027 | Low | Fixed, locally verified | Row buttons named by resource only | Row buttons on Background Tasks, Recovery and Operations name their row (display-safe, bounded) | `Check2WordingTests` | ✓ "Resume: …", "Roll back: …", "Geri sar: …" | `aefabf8` |
-| CHECK2-028 | Low | Open | — | — | — | — | — |
-| CHECK2-029 | Low | Open | — | — | — | — | — |
-| CHECK2-030 | Low | Open | — | — | — | — | — |
-| CHECK2-031 | Info | Open (docs) | — | Doc wording to be corrected with the release docs | — | — | — |
-| **CHECK2-033** | Medium | Fixed, locally verified | Restore brought approved file-operation jobs back as Pending | Restored copy: such jobs become Interrupted (user decides Resume/Roll back) before verification | `RestoreHoldsFileOperationsTests` | — | `43294d2` |
-| CHECK2-034 | Low/Medium | Open | — | — | — | — | — |
-| CHECK2-035 | Low | Open | — | — | — | — | — |
-| CHECK2-036 | Low | Open | — | — | — | — | — |
-| **CHECK2-037** | Medium | Fixed, locally verified | Copy paths end-trimmed to one line | Full path always visible (wraps), kind/availability below; clean-up preview names the copy that stays | `DuplicateIdentificationTests` (en, tr, real analysis + preview) | ✓ en 1000 px capture: both full paths visible and distinguishable | `d6d9b8e` |
+| **001** | High | Code ✓ · locally verified | Trash write-only; re-adding a folder did not restore → Trash page with reason/restore; re-adding the folder restores exactly the items its removal trashed | MultiStorageTests (+5), TrashViewModelTests | ✓ en/tr | F (Narrator) | `7814dc9` |
+| **002** | High | Code ✓ · locally verified | Exporter could write any type → data-type allow-list in manifest **and** export service; MotW; real extension in picker | Plugins Check2RegressionTests | — | — | `0b67057` |
+| **003** | High | Code ✓ · **clean machine pending** | Framework-dependent exes in MSIX → self-contained package builds; package check fails without runtime | Package verifier in every pipeline run; worker started from bundled runtime | — | **A** | `b56c5e9` |
+| **032** | High | Code ✓ · locally verified | Roll-back deleted the copy without probing the original → delete only when original present and unchanged; move with changed original reports SourceKept | Check2RegressionTests, **R→G** | — | — | `0b74036`, `e1f3327` |
+| 004 | Med | Code ✓ · locally verified | Scan catalogued in-flight files → scan leaves paths of started, unfinished rows to Resume/Roll back | audit probe (4) | — | — | `0b74036` |
+| 005 | Med | Code ✓ · locally verified | Zone written after write time → zone first | audit probe (2) | — | — | `0b74036` |
+| 006 | Med | Code ✓ · locally verified | No MotW on vault copy-out / LAN receive → recorded zone written; Internet zone on received files | vault + transfer tests | — | D | `d7591e6` |
+| 007 | Med | Code ✓ · locally verified (**review UI part open**) | Package base vouched for local value → export ledger, schema 14; base trusted for the local side only for the value this catalog last exported | ExportLedgerTests (**R→G**), Schema14MigrationTests | — | D | `b33fe7b`, `3822992` |
+| 008 | Med | Code ✓ · locally verified | Offer sum overflow → sizes and total bounded in parser | TransferOfferLimitTests | — | D | `0f48f9b` |
+| 009 | Med | Code ✓ · locally verified | Gate checked before host slot → re-check after registration | **R→G** | — | — | `cb7c514` |
+| 010 | Med | Code ✓ · locally verified | Update by id only → other publisher inherits nothing, disabled, named in preview | Plugins Check2RegressionTests | — | — | `bcc91bb` |
+| 011 | Med | Code ✓ · locally verified | Breaker/start failure cached as unsupported → transient | **R→G** | — | — | `ea5cc89` |
+| 012 | Med | Code ✓ · locally verified (installed MSIX pending) | Low integrity fell back silently → worker not started without it (fail closed, ADR-160). Residual: low IL still allows network/low-readable files | WorkerContainmentTests (+2) | — | E | `14f1457` |
+| 013 | Med | Code ✓ · locally verified, live in part | Confirm defaulted to action → Cancel default; focus restored; Tags/Collections focus after delete | DialogSafetyTests | ✓ focus on Cancel, return after Cancel (in ArchiveX's process); after-delete focus **blocked** (desktop in use) | F | `1cedf82` |
+| 014 | Med | Code ✓ · locally verified | "Geri al" for both → Roll back = "Geri sar" | Check2WordingTests | ✓ tr | — | `aefabf8` |
+| 015 | Med | Code ✓ · locally verified | English domain messages shown raw → DomainText map (38 messages, en/tr) + localized frame for unmapped | DomainTextTests (incl. drift guard) | — | — | `0593ba5` |
+| 016 | Med | Code ✓ · locally verified; text scaling pending | Non-wrapping toolbar → wrapping grid; one Turkish term | static suites | ✓ captures en 1320/1000, tr 1320/1000/820 | F (200 % text) | `d6d9b8e` |
+| 017 | Med | Code ✓ · locally verified | Raw names in previews → neutralised, never shortened | Check2WordingTests | — | — | `0ca084d` |
+| 018 | Med | Code ✓ (development bump) · **public version = owner decision** | Version 0.1.0.0 after schema 4→14 → 0.2.0-preview / 0.2.0.0 | ReleaseScriptTests, ReleaseConfigurationTests | — | — | `421b977`, `536dc71` |
+| 019 | Med/Low | Code ✓ · locally verified | Peer-named item id trusted → content must match | ReceivedFileAttachmentTests **R→G** | — | D | `cfbe3cf` |
+| 020 | Med/Low | Code ✓ · **hardware pending** | Plans from stored state → touched folders probed at plan time; changed medium skips rows | MultiStorageTests (scripted device) **R→G** | — | **B** | `06865c7` |
+| 021 | Low | Code ✓ · locally verified | Device prefix before normalisation → any separator mix, after UNC prefix too | Check2PathPolicyTests | — | — | `de88baf` |
+| 022 | Low | Code ✓ · locally verified | Trim removed U+00A0 → ASCII-only trim | Check2PathPolicyTests | — | — | `de88baf` |
+| 023 | Low | Code ✓ · locally verified | Rename could add `.cmd` → ExecutableExtension issue | rename tests | — | — | `de88baf` |
+| 024 | Med (unverified) | Code ✓ (mitigation) · **environment pending** | Relied on the shell prompt → NoRecycleFiles / NukeOnDelete / MaxCapacity read first; row skipped, shell not asked | RecycleBinPolicyTests (fake registry; real fixed drive with refusing policy) | — | **C** | `5819457` |
+| 025 | Low (unverified) | Code ✓ (mitigation) · **hardware pending** | FAT ids unstable → no ids reported on FAT family; copy recognized by verified SHA-256 instead | RecycleBinPolicyTests, NoFileIds tests **R→G** | — | **B** | `5819457`, `6f7c640` |
+| 026 | Low | Code ✓ · partly tested | Racy cap; repeated FileDone; revoke vs outgoing; inbox size → counter at accept; protocol error; outgoing peer recorded; 4 GiB inbox cap | LanResourceLimitTests (cap + socket release); other three by review only | — | D | `876c657`, `501dd5b` |
+| 027 | Low | Code ✓ · locally verified | Generic row names → row-specific names | Check2WordingTests | ✓ en/tr | F (Narrator) | `aefabf8` |
+| 028 | Low | Code ✓ · locally verified | Fail-open hardening; device-name ids; profile quota; orphan worker → fail closed; ids refused; profile counted; lock-guarded start/dispose | WorkerContainmentTests, Plugins tests | — | E | `14f1457` |
+| 029 | Low | Code ✓ · locally verified (CI not run) | AUD-024 items; floating Actions; cancel-in-progress → -Force refuses before deleting; test summary validated; quoting; clean tree enforced; SHAs pinned; no cancel | ReleaseScriptTests | — | CI run (owner) | `f8851fa`, `334b3d7`, `54eee38` |
+| 030 | Low | Code ✓ · locally verified | Absolute paths only; probe in Release → relative paths/quoted names redacted; probe only with isolated data folder | RedactionTests (+8) | — | — | `1c61543` |
+| 031 | Info | Docs ✓ · About link pending repository publication | "No network code" wording; PRIVACY Phase 13 → corrected; About link a release gate | — | — | owner | `a7b782b` |
+| 033 | Med | Code ✓ · locally verified | Restored approvals ran → held as Interrupted | RestoreHoldsFileOperationsTests | — | — | `43294d2` |
+| 034 | Low/Med | Code ✓ · locally verified | Three transactions → resume enqueues missing job; discard when nothing started | Check2RegressionTests | — | — | `1cae0dc` |
+| 035 | Low | Code ✓ · locally verified | Missing DB → new library; version ≤ 0; no FK check; backup per start; no WAL limit → all five fixed | Check2DatabaseTests (10; 6 R→G; FK and fingerprint tests pass on old code too — guards, not discriminators) | — | — | `1605a73`, `54eee38` |
+| 036 | Low | Code ✓ · locally verified | Cancel lost on failure while stopping → user's stop wins | JobSchedulerTests **R→G** | — | — | `341aee5` |
+| **037** | Med | Code ✓ · locally verified | Truncated paths → full paths wrap; preview names copy that stays | DuplicateIdentificationTests | ✓ en 1000 px | F | `d6d9b8e` |
 
-Totals: 37 findings in the report (CHECK2-001 … 037). **Fixed in code: 21** — all four High (001, 002, 003, 032), 13 Medium
-(004, 005, 006, 008, 009, 010, 011, 013, 014, 016, 017, 033, 037) and 4 Low (021, 022, 023, 027).
-**Open: 16** — Medium: 007, 012, 015, 018, 024 (unverified); Medium/Low: 019, 020, 034; Low: 025, 026, 028, 029, 030, 035, 036;
-Informational: 031. CHECK2-020, 024 and 025 need hardware or system-setting changes; 018 needs an owner decision. None of the open
-ones is High.
+**Summary.** All 37 findings were investigated. Code or documentation changes exist for all 37. **No finding is independently re-verified.**
+Remaining before any of them can be called closed locally:
+- **Environment-dependent (cannot be done on this PC without hardware or authorization):** 003 (clean VM), 020 and 025 (removable/FAT
+  media), 024 (Recycle Bin settings), 012/028 in an installed MSIX, and the Narrator/high-contrast/200 % parts of 013, 016, 027 and the
+  Trash page; real two-PC runs of 006/007/008/019/026.
+- **Owner decisions:** public version (018), About documentation link / repository publication (031), CI run of the pinned workflow (029).
+- **Engineering left open:** the import review shows non-conflicting changes as counts only (second half of 007); three of the four
+  026 items have no automated test (they need a scripted hostile peer).
 
-## 4. Changes in behaviour worth knowing
-- An item restored from ArchiveX Trash appears in the library again; restoring **never** touches files. Items of a removed folder
-  are restored by adding the folder again (the dialog's promise is now true).
-- Every yes/no confirmation now starts on Cancel. Save/Move form dialogs (tag/automation edit, collection move, edit details)
-  keep Enter on Save, by design.
-- The MSIX now carries the .NET runtime: 457 → 643 files, 65.0 MB → 101.3 MB.
-- Renames that would add a program/script extension are skipped with a reason.
-- An exporter plugin whose manifest names any type outside the data allow-list no longer installs (it is invalid).
-- Received LAN files and vault copy-outs now carry Mark-of-the-Web.
+## 4. Behaviour changes worth knowing
+- Trash restore never touches files; items of a removed folder come back by adding the folder again.
+- Every confirmation starts on Cancel; Save/Move form dialogs keep Enter on Save.
+- The MSIX carries .NET (643 files, ~101 MB). Version 0.2.0-preview.
+- Library schema 14 (additive). A 0.1.0 build refuses it untouched.
+- A missing database file of an existing library is no longer replaced by an empty one (Recovery decides).
+- Decoder worker and plugin host do not run unrestricted: without their hardening they do not run at all.
+- Renames never add an executable extension; plugin exports are data files with MotW; LAN-received files and vault copy-outs have MotW.
+- When Windows would delete instead of recycle, ArchiveX skips the row.
+- Sync: a package can no longer overwrite an unexported local value silently; a received file joins an existing item only with matching
+  content.
 
-## 5. Real-app walk
-`scripts/walk/Invoke-Check2RemediationWalk.ps1`, Debug build at `ea5cc89`, isolated `ARCHIVEX_DATA_DIR` under
-`%TEMP%\ArchiveX.Tests\Check2Remediation`, synthetic files only. Driven by UI Automation patterns and `PrintWindow` captures;
-**no keyboard or mouse input was sent** and no Windows setting was changed. Result: 24 PASS, 2 FAIL
-(`check2-remediation/walk-results-redacted.txt`).
+## 5. Real-app checks
+Driven by `scripts\walk\Invoke-Check2RemediationWalk.ps1` (UI Automation patterns and window captures, **no keyboard or mouse input**,
+no Windows setting changed, synthetic data under `%TEMP%\ArchiveX.Tests`).
+- Round 1 (`ea5cc89`): 24 PASS, 2 FAIL — both FAILs were focus readings from other processes (script defect, fixed in round 2).
+- Round 2 (`da8be68`, current code): **24 PASS, 0 FAIL, 2 BLOCKED**. Verified in ArchiveX's own process: delete dialog opens on Cancel,
+  focus returns after Cancel. BLOCKED: focus after deleting the last tag and after Restore — another application had the focus (the owner
+  was using the desktop) and no input was sent to take it.
+- Axe.Windows (`scripts\accessibility\Invoke-ArchiveXAccessibilityScan.ps1`, fixed to run without explicit paths): **all 20 pages, Turkish
+  and English: 0 errors**. One English run reported a null bounding rectangle on the Windows App SDK title-bar pane on Diagnostics; a
+  re-run showed 0 errors (transient, not page content). Plus 10 scans of dialog states in the walk: 0 errors.
+- Not verified: Narrator speech, high contrast, 200 % text and display scaling, light theme, rename/plugin/pairing/transfer/conflict
+  dialogs live, folder re-add through the system picker (tests cover it).
 
-The two FAIL lines are measurement failures, not product failures: the system focus read at those moments belonged to other
-processes (a browser window and another app — the desktop was in use), so ArchiveX was not the foreground window and its
-keyboard focus could not be observed. An earlier run of the same script, with ArchiveX in front, read focus on "Cancel" when the
-delete dialog opened. **Focus after deleting the last tag remains unverified live.** Captures were inspected (Duplicates en
-1320/1000, tr 1320/1000/820 px; Trash en/tr; Operations tr) and are kept outside the repository because they show the account
-name. Axe.Windows: 0 errors in 10 scans (Recovery, Operations, Tags delete dialog, Duplicates en/tr, Trash empty/listed/tr,
-Operations tr).
+## 6. Tests, performance, pipeline
+- Full suite: **2451 total, 2402 passed, 0 failed, 49 skipped** (Release pipeline at `536dc71`; round-1 end 2392; baseline 2301).
+- New regression tests in round 2 include: JobSchedulerTests (2), Check2RegressionTests (+6), Check2DatabaseTests (10),
+  RedactionTests (+8), WorkerContainmentTests (+2), Plugins (+5), ReceivedFileAttachmentTests (2), LanResourceLimitTests (1),
+  DomainTextTests (5), RecycleBinPolicyTests (10), MultiStorageTests (+1), ReleaseScriptTests (+1), ExportLedgerTests (3),
+  Schema14MigrationTests (3).
+- LAN suite stability (WSAENOBUFS investigation): 3 of 3 consecutive runs green (78 tests each); the recorded WSAENOBUFS was the test
+  relay's own bind under load; no product socket leak found; harness leak fixed; session socket release now asserted per port.
+- Benchmarks (Release, same PC, desktop in use — treat small differences as noise), recorded → now:
+  export 10k 0.52 → 0.70 s, 100k 4.1 → 4.5 s (a per-row staging command first made it 1.59 / 5.9 s; fixed with one prepared statement);
+  import analysis 100k 6.7 → 4.9 s; import apply 100k 72 → 64 s; re-import apply 9.5 → 4.6 s; conflict analysis 100k 5.9 → 3.0 s;
+  validation 100k 0.37 → 0.35 s. Scan benchmark ran at its 20k-file default, not the recorded 100k, so it is not compared.
+  FileOperationBenchmarks passed (36 s total); per-workload figures were not captured. 1M-item stress runs were not repeated.
+- Local Release pipeline, round 1: **passed** at `2e0f857` (184 s; 2392 total, 0 failed; `ArchiveX_0.1.0.0_x64_unsigned.msix`,
+  101,324,435 bytes, 643 files, SHA-256 `bac3fbba751e33c4d5069151c3bf7af2a56074a0e639e71d5fa1a0726e9e3f2e`). An earlier run at
+  `023a694` failed two tests (persisted-enum pin, two orphaned x:Uid); fixed in `e1f3327`.
+- Local Release pipeline, round 2, first run at `d40f063`: **failed, 6 tests**.
+  - 4 × `ReleaseConfigurationTests`: real omissions of the version bump `421b977` (test still expected 0.1.0-preview; RELEASE,
+    INSTALLATION and RELEASE_CHECKLIST named only 0.1.0). The Integration suite had last been run before that commit. Fixed in
+    `536dc71`.
+  - `WorkerContainmentTests.A_decoder_crash_during_analysis_…`: recorded TimedOut instead of Damaged after 44 s. The test host crashes
+    with `Environment.FailFast`, which hands the process to Windows Error Reporting; the worker's pipe closes only when WER lets the
+    process go, and under the pipeline's parallel load that took longer than the analysis deadline. Passed 3 of 3 runs alone (~8 s).
+    Round 2 did not change crash detection (only start-up hardening). **Intermittent under load; not changed.**
+  - `PluginsViewModelTests.Install_enable_run_disable_and_remove_…(en-US)`: removal reported *Incomplete* (a plugin folder could not
+    be deleted at that moment; the product records the removal and retries it — the designed path, no data loss). Passed 3 of 3 runs
+    alone. Round 2 changed only how the plugin quota is measured, not removal. **Root cause not established (most likely the exiting
+    host or a scanner still holding a file under load); not changed.**
+- Local Release pipeline, round 2, second run at `536dc71`: **passed** (4.5 min): clean Release build with `-warnaserror`; tests total=2451, failed=0, succeeded=2402, skipped=49;
+  unsigned MSIX `ArchiveX_0.2.0.0_x64_unsigned.msix`, 101,346,922 bytes, 643 files, package verification passed (unpack, manifest
+  0.2.0.0 x64, capabilities, bundled runtime, no forbidden content), SHA-256
+  `63d382c81e783c8023f5a46e6191f0981bbcae07a636e370a6fb7f85fe1c0c4e`. Output kept outside the repository. Not installed, not signed.
 
-Not verified (unchanged from the audit): Narrator speech, high contrast, 200 % text, 200 % display scaling, light theme, the
-rename/plugin/pairing/transfer/conflict dialogs live, re-adding a folder through the system folder picker (covered by tests),
-clean-VM install, two-PC LAN, removable media, the real Recycle Bin.
+## 7. Independent review of round 2
+A separate reviewer (read-only, not anchored on the author's reasoning) traced the round-2 diff for data-loss paths and found none in
+`src`; it reported four issues, all fixed in `6f7c640`/`54eee38`: release `-Force` deleted before refusing; moves to FAT/exFAT always
+Blocked after the id change; a resumed copy to FAT could accept a foreign file into the catalog; pre-migration backup reuse keyed on
+time only.
 
-## 6. Test totals and pipeline
-- `dotnet test --solution ArchiveX.sln`: 2392 total, 2343 passed, 0 failed, 49 skipped (baseline 2301).
-- Local release pipeline: **passed** at `2e0f857` (184 s): clean Release build with `-warnaserror`; tests total=2392, failed=0, succeeded=2343, skipped=49; unsigned MSIX `ArchiveX_0.1.0.0_x64_unsigned.msix`, 101,324,435 bytes, 643 files, package verification passed (incl. the new runtime check), SHA-256 `bac3fbba751e33c4d5069151c3bf7af2a56074a0e639e71d5fa1a0726e9e3f2e`. Not installed, not signed. An earlier run at `023a694` failed two tests (persisted-enum pin, two orphaned x:Uid) that the targeted runs had not covered; fixed in `e1f3327`.
-- Performance benchmarks were not re-run; the only added cost on a hot path is one small query per scan start (CHECK2-004).
+## 8. Version decision (CHECK2-018)
+Done: development bump to **0.2.0-preview / 0.2.0.0** — higher than the distributed 0.1.0.0 so Windows upgrades it; release notes say it
+is not distributed. **Owner decision still open:** the public V1 identity. Recommendation: `1.0.0` / package `1.0.0.0` for the first
+public release, built only after the re-audit, production signing and the §10 checks of the handoff; alternative: `0.9.0-rc.1` /
+`0.9.0.0` for a signed release candidate to testers first (keeps 1.0.0 for the stable build). The MSIX fourth field stays 0 unless a
+same-version rebuild ships. No update channel exists (ADR-059); either choice requires manual install.
 
-## 7. Re-audit readiness
-**Partially ready.** All four High findings and the live-confirmed findings are fixed and locally verified; CHECK2-003 still
-needs the clean-machine install the audit asked for. Sixteen findings remain open (§3), none High, several of them needing
-hardware, OS-setting changes or owner decisions. The NO-GO decision is the auditor's and stands.
+## 9. Corrections to earlier statements
+- The round-1 report said 22 commits; round 1 had **21** commits after `d0f9c50`. Round 2 added 23 (`341aee5` … `536dc71`).
+- The round-1 ledger listed 16 findings as open; all 16 now have changes (§3), several only as mitigations that still need the
+  environments named there.
+
+## 10. Re-audit readiness
+**PARTIALLY READY — EXTERNAL VERIFICATION REQUIRED.** Every finding has a code or documentation change and local tests, and the four
+High findings are fixed and locally verified. What remains requires environments or decisions the author does not have: a clean
+Windows VM (003), removable/FAT media (020, 025), Recycle Bin settings (024), an installed MSIX (012, 028), two PCs (sync), Narrator,
+high contrast and 200 % scaling, plus the owner's public-version and publication decisions. The NO-GO decision is the auditor's.
