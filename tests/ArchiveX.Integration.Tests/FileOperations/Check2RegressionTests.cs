@@ -1,4 +1,5 @@
 using ArchiveX.Application.FileOperations;
+using ArchiveX.Application.Jobs;
 using ArchiveX.Application.Security;
 using ArchiveX.Application.Storage;
 using ArchiveX.Domain.FileOperations;
@@ -318,5 +319,36 @@ public class Check2RegressionTests
         Assert.True(File.Exists(source));
         Assert.True(File.Exists(dest) && FileOperationSetup.Hash(dest) == hash, "The only copy of the earlier content was deleted.");
         Assert.Equal(OperationItemOutcome.SourceKept, row.Outcome);
+    }
+    // CHECK2-034: an operation approved without a recorded job (failure between the three transactions) can be resumed, or discarded
+    // while nothing of it has started; with a queued job it cannot be discarded.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task An_approved_operation_without_a_job_can_be_resumed_or_discarded(bool resume)
+    {
+        using var s = await FileOperationSetup.CreateAsync();
+        var source = FileOperationSetup.Write(Path.Combine(s.A, "yarım.pdf"), 50_000, 41);
+        await s.ScanAsync(s.SourceA);
+        var plan = await s.Service.PlanAsync(new FileOperationRequest(FileOperationKind.Copy, await s.TargetsAsync(source)) { Destination = s.B }, Ct);
+        Assert.True(await s.Store.ApproveAsync(plan.Id, Ct)); // approved, then the process "fails" before the job is enqueued
+        Assert.Null((await s.Store.GetAsync(plan.Id, Ct))!.JobId);
+
+        if (resume)
+        {
+            Assert.True(await s.Service.ResumeAsync(plan.Id, Ct));
+            var jobId = (await s.Store.GetAsync(plan.Id, Ct))!.JobId;
+            Assert.NotNull(jobId);
+            Assert.False(await s.Service.DiscardAsync(plan.Id, Ct)); // a queued job exists: not discardable
+            await s.Service.ResumeAsync(plan.Id, Ct); // asking again does not queue a second job (dedup)
+            Assert.Single(await s.Library.Get<IJobStore>().ListAsync(new JobListQuery { Kind = ArchiveX.Domain.Jobs.JobKind.FileOperation }, Ct));
+        }
+        else
+        {
+            Assert.True(await s.Service.DiscardAsync(plan.Id, Ct));
+            Assert.Equal(FileOperationState.Discarded, (await s.Store.GetAsync(plan.Id, Ct))!.State);
+        }
+
+        Assert.True(File.Exists(source));
     }
 }

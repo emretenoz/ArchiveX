@@ -308,7 +308,14 @@ public sealed class SqliteFileOperationStore : IFileOperationStore
         _db.WriteAsync(
             (c, tx) =>
             {
-                if (c.Execute(tx, "UPDATE FileOperations SET state = 3, finished_utc = $t WHERE id = $id AND state = 0", ("$t", _clock.UtcNow.ToDb()), ("$id", id.ToDb())) != 1)
+                // A preview, or (CHECK2-034) an approved operation that never started: no row has a step or an outcome, and no job is
+                // waiting or running for it (approval, enqueue and recording the job are separate transactions).
+                if (c.Execute(tx, """
+                        UPDATE FileOperations SET state = 3, finished_utc = $t
+                        WHERE id = $id AND (state = 0 OR (state = 1
+                          AND NOT EXISTS (SELECT 1 FROM FileOperationItems WHERE operation_id = $id AND (step > 0 OR outcome <> 0))
+                          AND NOT EXISTS (SELECT 1 FROM BackgroundJobs WHERE dedup_key = $dedup AND state IN (0, 1, 2, 6))))
+                        """, ("$t", _clock.UtcNow.ToDb()), ("$id", id.ToDb()), ("$dedup", Application.FileOperations.FileOperationJobs.DedupKey(id))) != 1)
                 {
                     return false;
                 }
