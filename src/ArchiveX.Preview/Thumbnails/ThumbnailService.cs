@@ -211,7 +211,10 @@ public sealed class ThumbnailService : IThumbnailService, IDisposable
         catch (PreviewException ex)
         {
             _logger.LogInformation("Thumbnail not created ({Reason}) for item {ItemId}", ex.Reason, source.ItemId);
-            if (ex.Reason is PreviewFailure.Unreadable or PreviewFailure.ChangedDuringRead or PreviewFailure.TimedOut)
+            // Check #2 (CHECK2-011): "the decoder is paused (breaker open) or could not be started" says nothing about the file; caching it
+            // as "not supported" left every thumbnail requested meanwhile blank for good. It is transient like an unreadable file.
+            if (ex.Reason is PreviewFailure.Unreadable or PreviewFailure.ChangedDuringRead or PreviewFailure.TimedOut
+                || ex.InnerException is Isolation.MediaDecoderUnavailableException or System.ComponentModel.Win32Exception)
             {
                 // Transient: do not remember the failure.
                 return new ThumbnailResult(ThumbnailStatus.Failed) { Failure = ex.Reason };

@@ -32,7 +32,7 @@ internal sealed class PreviewHost : IDisposable
 
     public string FilesRoot => Library.Directory.Combine("files");
 
-    public static async Task<PreviewHost> CreateAsync(PreviewLimits? limits = null, TestDirectory? directory = null)
+    public static async Task<PreviewHost> CreateAsync(PreviewLimits? limits = null, TestDirectory? directory = null, Action<IServiceCollection>? configure = null)
     {
         void Configure(IServiceCollection services)
         {
@@ -41,6 +41,8 @@ internal sealed class PreviewHost : IDisposable
             {
                 services.Replace(ServiceDescriptor.Singleton(limits));
             }
+
+            configure?.Invoke(services);
         }
 
         var library = directory is null
