@@ -171,6 +171,24 @@ public sealed class ReleaseScriptTests : IDisposable
         Assert.Equal("user file", File.ReadAllText(Path.Combine(output, "keep.txt")));
     }
 
+    /// <summary>Check #2 (CHECK2-029, AUD-024): -Force removes only earlier release artifacts; any other file stops the build untouched.</summary>
+    [Fact]
+    public void Force_removes_old_artifacts_but_refuses_and_keeps_unrelated_files()
+    {
+        var output = _dir.Combine("forced out");
+        Directory.CreateDirectory(output);
+        File.WriteAllText(Path.Combine(output, "release-manifest.json"), "{}");
+        File.WriteAllText(Path.Combine(output, "ArchiveX_0.0.1.0_x64_unsigned.msix"), "old");
+        File.WriteAllText(Path.Combine(output, "keep.txt"), "user file");
+
+        var result = PowerShellRunner.RunScript("Build-ArchiveXRelease.ps1", "-OutputDirectory", output, "-SkipTests", "-Force");
+
+        Assert.Equal(1, result.ExitCode);
+        Assert.Contains("not release artifacts: keep.txt", result.Output, StringComparison.Ordinal);
+        Assert.Equal("user file", File.ReadAllText(Path.Combine(output, "keep.txt")));
+        Assert.False(File.Exists(Path.Combine(output, "release-manifest.json"))); // stale artifacts never reach the next manifest
+    }
+
     [Fact]
     public void Version_policy_is_read_from_directory_build_props()
     {

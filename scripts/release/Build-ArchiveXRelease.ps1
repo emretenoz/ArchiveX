@@ -74,8 +74,6 @@ try {
     $dirty = [bool](& git status --porcelain)
     $short = $commit.Substring(0, 8)
     Write-Ok ("commit {0}{1}" -f $short, $(if ($dirty) { ' (working tree has uncommitted changes)' } else { '' }))
-    # Check #2 (CHECK2-029, AUD-024): the manifest names a commit, so the build must be that commit unless explicitly allowed.
-    if ($dirty -and -not $AllowDirty) { throw 'The working tree has uncommitted changes; commit them or pass -AllowDirty (development builds only).' }
 
     if (-not $OutputDirectory) { $OutputDirectory = Join-Path $repo ("artifacts\" + $version.Semantic) }
     $OutputDirectory = [System.IO.Path]::GetFullPath($OutputDirectory)
@@ -89,6 +87,8 @@ try {
         $other = @(Get-ChildItem -LiteralPath $OutputDirectory -Force)
         if ($other.Count -gt 0) { throw "Output directory holds files that are not release artifacts: $(($other | ForEach-Object Name) -join ', ')" }
     }
+    # Check #2 (CHECK2-029, AUD-024): the manifest names a commit, so the build must be that commit unless explicitly allowed.
+    if ($dirty -and -not $AllowDirty) { throw 'The working tree has uncommitted changes; commit them or pass -AllowDirty (development builds only).' }
     New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 
     $msbuildVersion = @(
