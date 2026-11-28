@@ -92,6 +92,12 @@ public sealed partial class DiagnosticRedactor
         result = DrivePath().Replace(result, "<path>");
         result = ForwardDrivePath().Replace(result, "<path>");
         result = UncPath().Replace(result, "<path>");
+
+        // Check #2 (CHECK2-030): absolute paths were the only form removed. Relative paths ("Belgeler\rapor.pdf") and file names in
+        // quotes (exception texts such as "Could not find file 'tatil.jpg'") carry the same personal names; ArchiveX's own layout
+        // names stay, so reports remain useful.
+        result = RelativePath().Replace(result, m => IsLayoutName(m.Value) ? m.Value : "<path>");
+        result = QuotedFileName().Replace(result, m => IsLayoutName(m.Groups["name"].Value) ? m.Value : m.Groups["q"].Value + "<file>" + m.Groups["q"].Value);
         if (_userName is not null)
         {
             result = Regex.Replace(result, @"\b" + Regex.Escape(_userName) + @"\b", "<user>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
@@ -192,6 +198,20 @@ public sealed partial class DiagnosticRedactor
 
     [GeneratedRegex(@"\\\\[^\\\s""'<>|]+\\" + Tail, RegexOptions.CultureInvariant, 1000)]
     private static partial Regex UncPath();
+
+    /// <summary>Two or more path components joined by '\' or '/', the last with an extension; not continuing a placeholder or path.</summary>
+    [GeneratedRegex(@"(?<![\w<>%\\/.:-])(?:[^\s\\/:*?""<>|']+[\\/])+[^\s\\/:*?""<>|']*\.[A-Za-z][A-Za-z0-9]{0,7}\b", RegexOptions.CultureInvariant, 1000)]
+    private static partial Regex RelativePath();
+
+    /// <summary>A file name with an extension inside single or double quotes.</summary>
+    [GeneratedRegex(@"(?<q>['""])(?<name>[^'""\\/\r\n<>]{1,255}\.[A-Za-z][A-Za-z0-9]{0,7})\k<q>", RegexOptions.CultureInvariant, 1000)]
+    private static partial Regex QuotedFileName();
+
+    private static bool IsLayoutName(string text)
+    {
+        var name = text.Replace('/', '\\').Split('\\')[^1];
+        return LayoutNames.Contains(name) || GeneratedName().IsMatch(name);
+    }
 
     [GeneratedRegex(@"(?<![0-9A-Fa-f])[0-9A-Fa-f]{64}(?![0-9A-Fa-f])", RegexOptions.CultureInvariant, 1000)]
     private static partial Regex Sha256();

@@ -108,4 +108,29 @@ public class RedactionTests
         Assert.True(redacted.Length < 1000 || redacted == DiagnosticRedactor.Withheld);
         Assert.DoesNotContain(@"C:\a", redacted, StringComparison.Ordinal);
     }
+
+    // Check #2 (CHECK2-030): relative paths and quoted file names are personal too; ArchiveX's own names stay.
+    [Theory]
+    [InlineData(@"Could not find file 'tatil fotoğrafı.jpg'.", "tatil")]
+    [InlineData("Could not open \"Maaş bordrosu 2026.pdf\"", "Maaş")]
+    [InlineData(@"Skipped Belgeler\Vergi\beyanname.pdf after 3 attempts", "beyanname")]
+    [InlineData("Skipped Belgeler/Vergi/beyanname.pdf", "Vergi")]
+    public void Relative_paths_and_quoted_file_names_are_removed(string text, string personal)
+    {
+        var redacted = Redactor().Redact(text);
+        Assert.DoesNotContain(personal, redacted, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Opened 'settings.json' and archivex-20261128.log")]
+    [InlineData("Version 1.2.3 of the decoder")]
+    [InlineData("The worker exited with code 5.")]
+    public void Own_names_and_ordinary_sentences_are_kept(string text) => Assert.Equal(text, Redactor().Redact(text));
+
+    [Fact]
+    public void Relative_paths_are_kept_when_the_user_opted_in_to_paths()
+    {
+        const string text = @"Skipped Belgeler\beyanname.pdf";
+        Assert.Equal(text, Redactor(absolute: true).Redact(text));
+    }
 }

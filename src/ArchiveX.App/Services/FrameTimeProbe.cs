@@ -18,7 +18,18 @@ internal static class FrameTimeProbe
 {
     private static bool _started;
 
-    public static string? OutputPath { get; } = Environment.GetEnvironmentVariable("ARCHIVEX_FRAME_PROBE") is { Length: > 0 } p ? p : null;
+    /// <summary>
+    /// Check #2 (CHECK2-030): honoured only together with an isolated data folder (<c>ARCHIVEX_DATA_DIR</c>), as every measurement setup
+    /// uses, and only for a fully qualified <c>.md</c> file. A normal installation ignores the variable, so another program cannot make
+    /// ArchiveX scroll on its own or append to a file of its choosing (docs/PRIVACY.md, docs/PERFORMANCE.md §14.3).
+    /// </summary>
+    public static string? OutputPath { get; } = Resolve(Environment.GetEnvironmentVariable("ARCHIVEX_FRAME_PROBE"), Environment.GetEnvironmentVariable("ARCHIVEX_DATA_DIR"));
+
+    internal static string? Resolve(string? probe, string? dataDir) =>
+        probe is { Length: > 0 } p && dataDir is { Length: > 0 } && Path.IsPathFullyQualified(p)
+            && string.Equals(Path.GetExtension(p), ".md", StringComparison.OrdinalIgnoreCase)
+            ? p
+            : null;
 
     public static bool IsEnabled => OutputPath is not null;
 

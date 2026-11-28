@@ -188,3 +188,11 @@ counts only. Diagnostics exports apply the existing redaction to these paths. No
   diagnostics reports or portable sync packages.
 - Rename and undo journals are the Phase 19 tables (paths, file ids, sizes, times); nothing new is collected. Naming tokens read only
   catalog facts already stored (file name, folder name, modification time, capture date and pixel size from media analysis).
+
+## Check #2 remediation (2026-11-28)
+- Diagnostic redaction now also removes relative paths (`Belgelereyanname.pdf`) and file names in quotes (`'tatil.jpg'`), not only
+  absolute paths; ArchiveX's own file names (settings.json, archivex-*.log …) stay (CHECK2-030).
+- The frame-time probe (`ARCHIVEX_FRAME_PROBE`, a measurement tool) is honoured only when `ARCHIVEX_DATA_DIR` is also set and the probe
+  names a fully qualified `.md` file; a normal installation ignores it (CHECK2-030).
+- Mark-of-the-Web is added to plugin exports, vault copy-outs and files received over LAN (CHECK2-002, CHECK2-006).
+See [CHECK_2_REMEDIATION.md](audits/CHECK_2_REMEDIATION.md).
