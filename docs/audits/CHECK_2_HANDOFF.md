@@ -1,6 +1,6 @@
 # Check #2 — handoff for the independent reviewer
 
-Prepared 2026-11-28 at the end of Phase 20 (branch `phase-20-power-tools`, not merged). This is a map for an external reviewer, not an
+Prepared 2026-11-28 at the end of Phase 20 (branch `phase-20-power-tools`, fast-forwarded into `main` at `40deaba`). This is a map for an external reviewer, not an
 audit: nothing here closes a finding. The milestone for the check itself is "Check #2" in [MILESTONES.md](../MILESTONES.md); a V1 UI
 redesign is planned before it, so screenshots and layout will change while the code paths below should not.
 

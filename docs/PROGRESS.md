@@ -2112,8 +2112,8 @@ time-of-check/time-of-use windows (FILE_OPERATIONS §8) end in the Recycle Bin a
 ## Phase 20 — Power tools and advanced workflows (2026-11-28)
 
 Status: **implemented, partially complete** — all five acceptance criteria met; scope items *customizable workspaces* and
-*cross-collection operations* not implemented; workflows are single-step presets. Branch `phase-20-power-tools`, local only (not pushed,
-not merged, no CI run). Nothing installed, signed or published.
+*cross-collection operations* not implemented; workflows are single-step presets. Branch `phase-20-power-tools`, pushed and
+fast-forwarded into `main` (see Push and integration). Nothing installed, signed or published.
 
 ### Baseline (verified)
 - `main` = `origin/main` = `e783460` (Phase 19 fast-forward, docs record); working tree clean; one worktree; branch created from it.
@@ -2214,3 +2214,16 @@ Two Turkish strings changed while that run was building, so the pipeline was run
 - `6b34fbc` Turkish undo states distinguishable from roll back
 - `f9b5e1e` documentation (this record, MILESTONES, FILE_OPERATIONS §16–§19, cross-cutting docs, README, Check #2 handoff)
 - this commit: release-pipeline record
+
+### Push and integration
+- Before integrating: working tree clean; `git fetch` showed `origin/main` still at `e783460` (an ancestor of the branch); the only
+  commit after the pipeline-validated `f9b5e1e` was documentation (`40deaba`); the local release pipeline run 3 at `f9b5e1e` passed.
+- Pushed `phase-20-power-tools` (new remote branch); `main` fast-forwarded `e783460..40deaba` and pushed (no force, no merge commit,
+  8 commits). This record is one more documentation commit, fast-forwarded the same way.
+- Remote CI: none ran and none was started. `build.yml` runs only on pull requests (not for docs-only changes) and on demand
+  (ADR-142); branch protection is not available on this private-repository plan (API 403), so no rule requires a pull request. The
+  local release pipeline is the gate for this integration.
+- Phase 20 stays partially complete: customizable workspaces and cross-collection operations, the unverified real-app interactions
+  listed above, and the load-sensitive Phase 16 LAN test remain open.
+- Nothing installed, signed or published; no GitHub release.
+

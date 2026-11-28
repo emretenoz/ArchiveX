@@ -5,7 +5,7 @@ whether you copy them into its verified vault or leave them where they are — a
 
 Windows 10 (2004) / Windows 11 · x64 · C# / .NET 10 · WinUI 3 · SQLite
 
-> **Development status: preview.** ArchiveX is under active development (roadmap Phases 0–19 implemented and merged into `main`; Phase 20 implemented on its branch; Check #2 and Phase 21 planned). There is no
+> **Development status: preview.** ArchiveX is under active development (roadmap Phases 0–20 implemented and merged into `main`; Check #2 and Phase 21 planned). There is no
 > stable release, no download and no update channel yet; the package version is still `0.1.0-preview`. Build it from source
 > as described below, and keep copies of anything important elsewhere.
 
@@ -192,7 +192,7 @@ in [docs/PROGRESS.md](docs/PROGRESS.md).
 | 17 | Plugins: versioned SDK, manifest and package validation, AppContainer plugin host, permissions, lifecycle, two extension points, two example plugins | done (merged into `main`, CI passed) |
 | 18 | Accessibility and localization: keyboard and focus, screen-reader names and announcements, high contrast, text and display scaling, reduced motion, en/tr review, pseudo-localization, upgrade-safe language preference | partially complete (merged into `main`, CI passed): 200 % display scaling verified only at 175 % (test display limit) |
 | 19 | Advanced file operations: planned and previewed copy, move (rename or copy → SHA-256 verify → Recycle Bin) and duplicate clean-up, per-file journal with resume and roll-back, comparison, background hashing | partially complete (merged into `main`, no CI run for the merge): manual check with removable storage outstanding |
-| 20 | Power tools: bulk rename with templates and related files, undo/redo command model, validated presets with import/export, off-by-default switch | implemented on branch `phase-20-power-tools` (not merged, no CI run); see the acceptance matrix in [docs/MILESTONES.md](docs/MILESTONES.md) |
+| 20 | Power tools: bulk rename with templates and related files, undo/redo command model, validated presets with import/export, off-by-default switch | partially complete (merged into `main`, no CI run for the merge): workspaces and cross-collection operations outstanding; see [docs/MILESTONES.md](docs/MILESTONES.md) |
 | Check #2 | Independent final audit and release readiness | planned |
 | 21 | Local AI features | planned, after Check #2 only |
 

@@ -879,9 +879,11 @@ Optional: file-move rule actions for Phase 14 automation through the planner.
 ---
 
 ## Phase 20 — Power tools and advanced workflows
-Status: `[~]` implemented, **partially complete** (2026-11-28, branch `phase-20-power-tools` from `main` `e783460`; not pushed, not merged,
-no CI run). All five acceptance criteria are met with automated and real-app evidence; two scope items are not implemented —
-**customizable workspaces** and **cross-collection operations** — and workflows are single-step presets (no multi-step workflow).
+Status: `[~]` implemented, **partially complete** (2026-11-28, branch `phase-20-power-tools` from `main` `e783460`; pushed and fast-forwarded into `main` at
+`40deaba`; local release pipeline at `f9b5e1e` passed, 2,293 tests, 0 failed; no CI run). All five acceptance criteria are met with automated and real-app evidence; two scope items are not implemented —
+**customizable workspaces** and **cross-collection operations** — and workflows are single-step presets (no multi-step workflow). Also open: real-app checks of the
+irreversibility check box on a copy, real key presses (Shift+F2, Ctrl+Z/Y), Narrator, high contrast and 200 % scaling of the new dialog;
+the Phase 16 LAN test that failed once on a loopback socket bind under full-suite load.
 Schema 13, ADR-151 … ADR-154, `docs/FILE_OPERATIONS.md` §16–§19, ARCHITECTURE §20, SECURITY §22, PRIVACY §2j, PERFORMANCE §25. Evidence:
 PROGRESS.md, Phase 20 entry. Scope as built: bulk rename with naming templates (closed token set incl. capture date and counters),
 find/replace and letter case, related files (RAW + JPEG, sidecars) kept together, collisions/chains/cycles found before execution;
