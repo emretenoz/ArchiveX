@@ -845,7 +845,22 @@ public sealed class FileOperationExecutor
             return;
         }
 
-        // ArchiveX's own verified copy, with the original still in place: removing it restores the state before the operation.
+        // Check #2 (CHECK2-032): the copy is deleted only when the original is provably still in place and unchanged. If the original
+        // is gone, its drive is not reachable, or it no longer matches what was recorded, the verified copy may be the only one left (or
+        // the only one holding that content): it is kept and recorded as a completed copy instead.
+        var original = _fs.Probe(row.SourcePath!);
+        if (!original.IsRegularFile || SourceChanged(row, original))
+        {
+            var why = !original.Exists
+                ? RootReachable(row.SourcePath!)
+                    ? "The original was no longer at its old place, so the verified copy was kept instead of rolled back."
+                    : "The original's drive is not connected, so the verified copy was kept instead of rolled back."
+                : "The original changed after it was copied, so the verified copy was kept instead of rolled back.";
+            await FinishAsync(op, row, step, OperationItemOutcome.Succeeded, OperationIssue.None, why, AddCopy(op, row)).ConfigureAwait(false);
+            return;
+        }
+
+        // ArchiveX's own verified copy, with the original still in place and unchanged: removing it restores the state before the operation.
         _fs.DeleteOwnFile(dest, row.DestinationFileId);
         await FinishAsync(op, row, step, OperationItemOutcome.RolledBack, OperationIssue.None).ConfigureAwait(false);
     }
@@ -992,12 +1007,14 @@ public sealed class FileOperationExecutor
         }
 
         // Metadata policy (ADR-145): the write time and the Mark-of-the-Web zone travel with the content; nothing else does.
-        File.SetLastWriteTimeUtc(staging, sourceWrite);
+        // The zone stream is written first: writing an alternate data stream updates the file's write time (CHECK2-005), so the
+        // write time is set last. (No exact read-back check: FAT32 stores write times in 2-second steps.)
         if (ZoneIdentifier.Read(row.SourcePath!) is int zone and >= ZoneIdentifier.Internet)
         {
             ZoneIdentifier.Write(staging, zone);
         }
 
+        File.SetLastWriteTimeUtc(staging, sourceWrite);
         return hash;
     }
 

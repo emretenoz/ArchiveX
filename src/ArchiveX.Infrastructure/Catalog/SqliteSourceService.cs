@@ -259,6 +259,7 @@ public sealed partial class SqliteSourceService : ISourceService, ISourceCatalog
                     RelocatingFrom = source.RelocatingFrom,
                     Resumed = resumed,
                     State = source.State,
+                    ReservedPathKeys = ReadReservedPathKeys(c, tx),
                 };
             },
             cancellationToken);
@@ -482,6 +483,29 @@ public sealed partial class SqliteSourceService : ISourceService, ISourceCatalog
         CandidatePath = r.GetNullableString(20),
         RelocatingFrom = r.GetNullableString(21),
     };
+
+    /// <summary>CHECK2-004: source and destination path keys of started, unfinished rows of approved file operations.</summary>
+    private static HashSet<string> ReadReservedPathKeys(SqliteConnection c, SqliteTransaction? tx)
+    {
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        using var command = c.Command(tx, """
+            SELECT i.source_path, i.destination_path FROM FileOperationItems i JOIN FileOperations o ON o.id = i.operation_id
+            WHERE o.state = 1 AND i.outcome = 0 AND i.step > 0
+            """);
+        using var r = command.ExecuteReader();
+        while (r.Read())
+        {
+            for (var column = 0; column < 2; column++)
+            {
+                if (!r.IsDBNull(column))
+                {
+                    keys.Add(PathKey.From(r.GetString(column)));
+                }
+            }
+        }
+
+        return keys;
+    }
 
     private static List<string> ReadExclusions(SqliteConnection c, SqliteTransaction? tx, Guid sourceId)
     {
