@@ -45,6 +45,13 @@ public sealed record PluginInstallPreview(
     bool IsDowngradeOrSame,
     IReadOnlyList<string> AddedPermissions)
 {
+    /// <summary>Check #2 (CHECK2-010): the publisher named by the installed version (null for a new install).</summary>
+    public string? InstalledPublisher { get; init; }
+
+    /// <summary>An update whose publisher differs from the installed one: grants are not carried over and it starts disabled.</summary>
+    public bool PublisherChanged => IsUpdate && Manifest is not null && InstalledPublisher is not null
+        && !string.Equals(InstalledPublisher, Manifest.Publisher, StringComparison.Ordinal);
+
     public bool CanInstall => Manifest is not null && PackageError is null && ManifestProblems.Count == 0 && Compatibility is { IsCompatible: true } && !IsDowngradeOrSame;
 }
 
@@ -220,7 +227,10 @@ public sealed class PluginService : IDisposable
                 : [];
             _previews[token] = new PendingPackage(copy, contents, parsed.Manifest);
             return new PluginInstallPreview(token, parsed.Manifest, parsed.Problems, packageError, parsed.Manifest is { } c ? PluginCompatibility.Check(c.Contract) : null,
-                contents.PackageSha256, contents.Files.Count, contents.TotalBytes, installed is not null, installed?.Version, downgrade, installed is null ? [] : added);
+                contents.PackageSha256, contents.Files.Count, contents.TotalBytes, installed is not null, installed?.Version, downgrade, installed is null ? [] : added)
+            {
+                InstalledPublisher = installedManifest?.Publisher,
+            };
         }
         catch (PluginPackageException ex)
         {
@@ -308,8 +318,14 @@ public sealed class PluginService : IDisposable
             if (installed is not null)
             {
                 await StopSessionsAsync(manifest.Id).ConfigureAwait(false);
-                var granted = installed.Granted.Where(manifest.Declares).ToArray();
-                var needsApproval = manifest.RequiredPermissions.Any(r => !granted.Contains(r));
+
+                // Check #2 (CHECK2-010): publishers are not signed, so the id alone does not prove the update comes from the same author.
+                // A package naming another publisher inherits nothing the user decided: no grants, not enabled, approval needed (its data
+                // folder is kept, as for any update, and the preview said that the publisher changed).
+                var installedPublisher = PluginManifestParser.Parse(Encoding.UTF8.GetBytes(installed.ManifestJson)).Manifest?.Publisher;
+                var samePublisher = string.Equals(installedPublisher, manifest.Publisher, StringComparison.Ordinal);
+                var granted = samePublisher ? installed.Granted.Where(manifest.Declares).ToArray() : [];
+                var needsApproval = !samePublisher || manifest.RequiredPermissions.Any(r => !granted.Contains(r));
                 record = installed with
                 {
                     Version = manifest.Version.ToString(),

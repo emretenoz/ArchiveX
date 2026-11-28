@@ -393,6 +393,12 @@ public sealed partial class PluginsViewModel : ObservableObject, IDisposable
                 if (preview.IsUpdate)
                 {
                     PreviewLines.Add(_l.Format(preview.IsDowngradeOrSame ? "Plugins_PreviewNotNewer" : "Plugins_PreviewUpdateFrom", preview.InstalledVersion ?? "—"));
+                    if (preview.PublisherChanged)
+                    {
+                        PreviewLines.Add(_l.Format("Plugins_PreviewPublisherChanged", Domain.Search.UntrustedText.ForDisplay(preview.InstalledPublisher),
+                            Domain.Search.UntrustedText.ForDisplay(m.Publisher)));
+                    }
+
                     foreach (var added in preview.AddedPermissions)
                     {
                         PreviewLines.Add(_l.Format("Plugins_PreviewNewPermission", PermissionTitle(added)));

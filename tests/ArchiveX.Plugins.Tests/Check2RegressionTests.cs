@@ -130,4 +130,33 @@ public sealed class Check2RegressionTests
         await using var again = await lab.Plugins.OpenSessionAsync(PluginLab.ClassifierId, PluginExtensionTypes.MetadataClassifier,
             [PluginPermissions.ReadItems, PluginPermissions.WriteLabels], ct);
     }
+    /// <summary>CHECK2-010: an update naming another publisher inherits no grants, starts disabled, and the preview says so.</summary>
+    [Fact]
+    public async Task An_update_from_another_publisher_inherits_nothing_and_is_shown_as_such()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var lab = await PluginLab.CreateAsync();
+        await lab.InstallAndEnableClassifierAsync();
+        static string Version(string m, string v) => m.Replace("\"version\": \"1.0.0\"", $"\"version\": \"{v}\"", StringComparison.Ordinal);
+
+        // Same publisher: grants and enablement carry over (behaviour kept).
+        var same = await lab.Plugins.PreviewPackageAsync(lab.Repack(PluginLab.ClassifierPackage, m => Version(m, "1.1.0")), ct);
+        Assert.False(same.PublisherChanged);
+        var kept = await lab.Plugins.InstallAsync(same.Token, ct);
+        Assert.True(kept.Enabled);
+        Assert.NotEmpty(kept.Granted);
+
+        // Another publisher, same id: the preview names both publishers and the update inherits nothing.
+        var other = await lab.Plugins.PreviewPackageAsync(lab.Repack(PluginLab.ClassifierPackage, m => Version(m, "1.2.0")
+            .Replace("\"publisher\": \"ArchiveX SDK samples\"", "\"publisher\": \"Someone Else\"", StringComparison.Ordinal)), ct);
+        Assert.True(other.CanInstall, string.Join(",", other.ManifestProblems));
+        Assert.True(other.PublisherChanged);
+        Assert.Equal("ArchiveX SDK samples", other.InstalledPublisher);
+        var replaced = await lab.Plugins.InstallAsync(other.Token, ct);
+        Assert.False(replaced.Enabled);
+        Assert.True(replaced.NeedsApproval);
+        Assert.Empty(replaced.Granted);
+        await Assert.ThrowsAsync<PluginPermissionException>(() => lab.Plugins.OpenSessionAsync(PluginLab.ClassifierId, PluginExtensionTypes.MetadataClassifier,
+            [PluginPermissions.ReadItems, PluginPermissions.WriteLabels], ct));
+    }
 }
