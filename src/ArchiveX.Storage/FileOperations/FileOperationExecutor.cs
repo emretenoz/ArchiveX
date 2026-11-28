@@ -40,16 +40,21 @@ public sealed class FileOperationExecutor
     private readonly IContentHasher _hasher;
     private readonly FileOperationOptions _options;
     private readonly ILogger<FileOperationExecutor> _logger;
+
+    /// <summary>CHECK2-006: the Mark-of-the-Web zone recorded at import, for vault copies (whose stored blob carries no zone stream).</summary>
+    private readonly Application.Preview.IItemMetadataStore? _metadata;
     private readonly FileOperationHooks _hooks;
 
-    public FileOperationExecutor(IFileOperationStore store, IFileOperationFileSystem fs, IContentHasher hasher, FileOperationOptions options, ILogger<FileOperationExecutor> logger)
-        : this(store, fs, hasher, options, logger, new FileOperationHooks())
+    public FileOperationExecutor(IFileOperationStore store, IFileOperationFileSystem fs, IContentHasher hasher, FileOperationOptions options, ILogger<FileOperationExecutor> logger,
+        Application.Preview.IItemMetadataStore? metadata = null)
+        : this(store, fs, hasher, options, logger, new FileOperationHooks(), metadata)
     {
     }
 
     internal FileOperationExecutor(IFileOperationStore store, IFileOperationFileSystem fs, IContentHasher hasher, FileOperationOptions options,
-        ILogger<FileOperationExecutor> logger, FileOperationHooks hooks)
+        ILogger<FileOperationExecutor> logger, FileOperationHooks hooks, Application.Preview.IItemMetadataStore? metadata = null)
     {
+        _metadata = metadata;
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _fs = fs ?? throw new ArgumentNullException(nameof(fs));
         _hasher = hasher ?? throw new ArgumentNullException(nameof(hasher));
@@ -1009,9 +1014,17 @@ public sealed class FileOperationExecutor
         // Metadata policy (ADR-145): the write time and the Mark-of-the-Web zone travel with the content; nothing else does.
         // The zone stream is written first: writing an alternate data stream updates the file's write time (CHECK2-005), so the
         // write time is set last. (No exact read-back check: FAT32 stores write times in 2-second steps.)
-        if (ZoneIdentifier.Read(row.SourcePath!) is int zone and >= ZoneIdentifier.Internet)
+        var zone = ZoneIdentifier.Read(row.SourcePath!);
+        if (zone is null && _metadata is not null && row.ItemId is { } item)
         {
-            ZoneIdentifier.Write(staging, zone);
+            // CHECK2-006: a vault blob has no zone stream (the zone is recorded as item metadata at import); a copy taken out of the vault
+            // carries the recorded zone again, so Windows still warns before it runs or opens with elevated trust.
+            zone = await _metadata.GetOriginZoneAsync(item, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (zone is >= ZoneIdentifier.Internet)
+        {
+            ZoneIdentifier.Write(staging, zone.Value);
         }
 
         File.SetLastWriteTimeUtc(staging, sourceWrite);

@@ -417,6 +417,11 @@ public sealed partial class LanSyncService
     private async Task<string> FinalizeAsync(Guid transferId, TransferFileRow row, OwnedDirectory target, OwnedDirectory staging)
     {
         var name = UniqueName(target, row.Name);
+
+        // Check #2 (CHECK2-006): a file received from another device is marked like a download (Internet zone) before it gets its final
+        // name, so Windows warns before running or opening it with trust. The stream moves with the file; writing it again on resume is
+        // harmless. Best effort on file systems without streams (FAT, some shares).
+        ZoneIdentifier.Write(staging.PathOf(PartName(row.Index)), ZoneIdentifier.Internet);
         staging.MoveFile(PartName(row.Index), target, name, replace: false);
         var finalPath = target.PathOf(name);
         await _transfers.SetFileAsync(transferId, row.Index, TransferFileState.Finalized, null, finalPath, null, CancellationToken.None);

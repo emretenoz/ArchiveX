@@ -1,5 +1,6 @@
 using ArchiveX.Application.FileOperations;
 using ArchiveX.Application.Security;
+using ArchiveX.Application.Storage;
 using ArchiveX.Domain.FileOperations;
 using ArchiveX.Tests.Support;
 
@@ -266,5 +267,26 @@ public class Check2RegressionTests
         Assert.True(File.Exists(risky));
         Assert.DoesNotContain(Directory.GetFiles(s.A, "yeni *" + Path.GetExtension(template)), f => !f.Contains("kur", StringComparison.Ordinal));
         Assert.Contains(rows, r => r.Outcome == OperationItemOutcome.Succeeded); // kur.cmd was renamed
+    }
+    // CHECK2-006: a downloaded file imported into the vault keeps its Internet zone as metadata (the blob has no stream); a copy taken out
+    // of the vault is marked again. A vault item imported without a zone gets none.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_copy_out_of_the_vault_carries_the_recorded_mark_of_the_web(bool downloaded)
+    {
+        using var s = await FileOperationSetup.CreateAsync();
+        var original = FileOperationSetup.Write(s.Library.Directory.Combine("import", "fatura.pdf"), 30_000, 12);
+        if (downloaded)
+        {
+            Assert.True(ZoneIdentifier.Write(original, ZoneIdentifier.Internet));
+        }
+
+        var imported = await s.Library.Get<IManagedImporter>().ImportAsync(new ImportRequest(original), null, Ct);
+        var (_, rows, counts) = await s.RunAsync(new FileOperationRequest(FileOperationKind.Copy, [new OperationTarget(imported.Item.Id)]) { Destination = s.Outside });
+
+        Assert.True(counts.IsCompleteSuccess, rows[0].Detail);
+        var exported = Path.Combine(s.Outside, "fatura.pdf");
+        Assert.Equal(downloaded ? ZoneIdentifier.Internet : null, ZoneIdentifier.Read(exported));
     }
 }

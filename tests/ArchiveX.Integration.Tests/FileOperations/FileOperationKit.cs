@@ -298,7 +298,7 @@ internal sealed class FileOperationSetup : IDisposable
                         st.Hook?.Invoke(op, seq, point);
                     }
                 },
-            })));
+            }, sp.GetService<Application.Preview.IItemMetadataStore>())));
     }
 
     /// <summary>Closes and reopens the library on the same folder (an application restart). Hooks stay attached.</summary>
