@@ -2227,7 +2227,7 @@ Two Turkish strings changed while that run was building, so the pipeline was run
   listed above, and the load-sensitive Phase 16 LAN test remain open.
 - Nothing installed, signed or published; no GitHub release.
 
-## 2026-11-28 — Milestone: V1 UI Redesign — implemented and verified locally (branch `v1-ui-redesign`, not merged, not pushed)
+## 2026-11-28 — Milestone: V1 UI Redesign — implemented and verified locally (fast-forwarded into `main`, local release pipeline passed)
 
 Owner decision (2026-11-28): a standalone milestone after Phase 20 and before Check #2, so that Check #2 audits the interface that ships
 in V1; not Phase 21 (local AI). Refinement of the Phase 11/18 interface, not a reset. Design record:
@@ -2271,6 +2271,20 @@ before/after: `docs/images/v1-ui-redesign-before-after.png`.
 
 ### Commits (branch `v1-ui-redesign`)
 - `8f2745c` design-system layer and refined shell, Library and Dashboard (with design record, ADR-155, UI_UX, ACCESSIBILITY, MILESTONES)
-- this commit: release-pipeline result, Check #2 handoff update, this record
+- `bd222ee` release-pipeline result, Check #2 handoff update, this record
+- this commit: integration record
 
-Nothing pushed, merged, installed, signed or published; no CI run started (ADR-142).
+### Push and integration
+- Before integrating: working tree clean; branch = `8f2745c` + `bd222ee` on top of `a10e51e`; `bd222ee` changes documentation only
+  (`docs/PROGRESS.md`, `docs/audits/CHECK_2_HANDOFF.md`); the release manifest of the passing local pipeline run records commit
+  `8f2745c`; `git fetch` showed `origin/main` still at `a10e51e` (an ancestor of the branch).
+- Pushed `v1-ui-redesign` (new remote branch); `main` fast-forwarded `a10e51e..bd222ee` and pushed (no force, no merge commit, no pull
+  request). After the push `main`, `origin/main` and `origin/v1-ui-redesign` were all `bd222ee`. This record is one more documentation
+  commit, fast-forwarded the same way.
+- Remote CI: none ran and none was started (`build.yml` runs only on pull requests and on demand, ADR-142). The local release pipeline
+  is the gate for this integration.
+- **Open for Check #2** (not closed by this milestone): Narrator speech, keyboard-only walkthrough with real key presses, high
+  contrast, 200 % text size of the redesigned pages; visual verification of the Turkish UI (no tr-TR screenshots were taken; longer
+  Turkish labels in the overview strip, column header and toolbar are the places to look).
+
+Nothing installed, signed or published; no GitHub release.

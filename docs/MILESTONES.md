@@ -949,7 +949,7 @@ templates.
 ---
 
 ## V1 UI Redesign — refinement of the shipped interface
-Status: `[x]` implemented on branch `v1-ui-redesign` (2026-11-28), not merged. Added by the owner on 2026-11-28 between Phase 20 and
+Status: `[x]` implemented on branch `v1-ui-redesign` and fast-forwarded into `main` (2026-11-28, `bd222ee`). Added by the owner on 2026-11-28 between Phase 20 and
 Check #2 so that Check #2 audits the interface that ships in V1. Not Phase 21 (reserved for local AI) and not a numbered phase.
 
 **Scope.** A small design system (typography, spacing, colour, radii, component states, motion) in `Styles/Tokens.xaml` and
@@ -964,7 +964,7 @@ Phase 11/18 interface, not a reset: navigation, controls, texts, shortcuts, conf
 - [x] No functional, view-model, shortcut, confirmation or wording change; en-US and tr-TR complete
 - [x] Full test suite 0 failed; Axe.Windows 0 errors on all 19 pages; real-app screenshots (dark, light, narrow, grid) with synthetic data
 - [x] Local release pipeline passes
-- [ ] Narrator, keyboard-only walk, high contrast and 200 % text size of the redesigned pages — moved to the Check #2 accessibility verification
+- [ ] Narrator, keyboard-only walk, high contrast and 200 % text size of the redesigned pages, and visual verification of the Turkish UI — moved to the Check #2 accessibility verification
 
 **Deliverables.** Design record `docs/superpowers/specs/2026-11-28-v1-ui-redesign-design.md`, ADR-155, `docs/UI_UX.md` §2/§2a,
 `docs/ACCESSIBILITY.md` §12, `docs/images/v1-ui-redesign-before-after.png`, `docs/PROGRESS.md` entry.

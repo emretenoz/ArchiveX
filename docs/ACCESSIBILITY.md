@@ -250,4 +250,4 @@ fully succeed), resume/roll back/pause/cancel. Progress updates are not announce
   sidebar, details hidden) and in grid view.
 - Not verified in this milestone: Narrator speech, a keyboard-only walk with real key presses, high contrast and 200 % text size
   (both need a change of Windows settings on the development PC). The changes are within shared styles and standard controls; these
-  belong to the Check #2 accessibility verification.
+  belong to the Check #2 accessibility verification, together with a visual check of the Turkish UI (no tr-TR screenshots were taken).

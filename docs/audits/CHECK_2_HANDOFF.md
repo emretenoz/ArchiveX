@@ -2,7 +2,7 @@
 
 Prepared 2026-11-28 at the end of Phase 20 (branch `phase-20-power-tools`, fast-forwarded into `main` at `40deaba`). This is a map for an external reviewer, not an
 audit: nothing here closes a finding. The milestone for the check itself is "Check #2" in [MILESTONES.md](../MILESTONES.md). The V1 UI
-Redesign (branch `v1-ui-redesign`, ADR-155, [UI_UX.md](../UI_UX.md) §2/§2a) came after this handoff was written: it changed XAML styles and
+Redesign (fast-forwarded into `main` at `bd222ee`, ADR-155, [UI_UX.md](../UI_UX.md) §2/§2a) came after this handoff was written: it changed XAML styles and
 layout only, so the code paths below are unchanged and screenshots should be taken from it.
 
 ## 1. Architecture in one page
@@ -55,6 +55,7 @@ that may be in use. CI runs only on pull requests or on demand (ADR-142); Phases
 - Plugin host and decoder worker inside an installed MSIX; plugin publisher provenance (Phase 17).
 - 200 % display scaling; Narrator and keyboard-only walk of the Phase 20 dialogs (Phase 18, Phase 20).
 - Narrator, keyboard-only walk, high contrast and 200 % text size of the redesigned pages (V1 UI Redesign, ACCESSIBILITY.md §12).
+- Visual verification of the Turkish UI after the V1 UI Redesign (no tr-TR screenshots were taken; check the Dashboard overview strip, the Library column header and toolbar).
 - Clean Windows 10 and 11 installation, upgrade from every distributed version, uninstall.
 - Real Recycle Bin "too large" prompt path (`FOF_WANTNUKEWARNING`) on a real drive.
 
