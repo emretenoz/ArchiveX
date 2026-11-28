@@ -60,7 +60,9 @@ public sealed class MigrationRunner
         string? backup = null;
         if (applied.Count > 0)
         {
-            backup = Backup(connection, current, latest);
+            // CHECK2-035: after a failed migration the database is unchanged, so the backup taken before the attempt still describes it;
+            // a new full copy on every start would fill the drive. It is reused while it is newer than the database file.
+            backup = ExistingBackup(current, latest) ?? Backup(connection, current, latest);
         }
 
         EnableWal(connection);
@@ -120,6 +122,12 @@ public sealed class MigrationRunner
     {
         foreach (var (version, (name, checksum)) in applied.OrderBy(a => a.Key))
         {
+            if (version < 1)
+            {
+                // CHECK2-035: a history row with version 0 or less used to index known[-1] and end in an unexplained crash.
+                throw new DatabaseSchemaException($"The migration history has an invalid version ({version}). The database was not modified.");
+            }
+
             if (version > latest)
             {
                 throw new DatabaseSchemaException(
@@ -172,6 +180,17 @@ public sealed class MigrationRunner
                 ("$v", migration.Version), ("$n", migration.Name), ("$c", migration.Checksum), ("$t", _clock.UtcNow.ToDb()));
             connection.Execute(transaction,
                 "PRAGMA user_version = " + migration.Version.ToString(CultureInfo.InvariantCulture));
+
+            // CHECK2-035: a migration that leaves a dangling reference is rolled back like one that fails (table rebuilds can do that).
+            using (var check = connection.Command(transaction, "PRAGMA foreign_key_check"))
+            using (var reader = check.ExecuteReader())
+            {
+                if (reader.Read())
+                {
+                    throw new SqliteException($"foreign key violation in table {reader.GetString(0)} after the migration", 787);
+                }
+            }
+
             transaction.Commit();
             _logger.LogInformation("Applied migration {Version} {Name}", migration.Version, migration.Name);
         }
@@ -180,6 +199,32 @@ public sealed class MigrationRunner
             transaction.Rollback();
             throw new DatabaseSchemaException(
                 $"Migration {migration.Version} ({migration.Name}) failed and was rolled back: {ex.Message}", ex);
+        }
+    }
+
+    private string? ExistingBackup(int fromVersion, int toVersion)
+    {
+        try
+        {
+            var database = new FileInfo(_factory.DatabasePath);
+            var wal = new FileInfo(_factory.DatabasePath + "-wal");
+            var changed = wal.Exists && wal.LastWriteTimeUtc > database.LastWriteTimeUtc ? wal.LastWriteTimeUtc : database.LastWriteTimeUtc;
+            var existing = Directory.Exists(_paths.DatabaseBackupsDirectory)
+                ? new DirectoryInfo(_paths.DatabaseBackupsDirectory).EnumerateFiles($"archivex-v{fromVersion}-before-v{toVersion}-*.db")
+                    .Where(f => f.Length > 0 && f.LastWriteTimeUtc >= changed && (f.Attributes & FileAttributes.ReparsePoint) == 0)
+                    .OrderByDescending(f => f.LastWriteTimeUtc)
+                    .FirstOrDefault()
+                : null;
+            if (existing is not null)
+            {
+                _logger.LogInformation("Reusing the pre-migration backup {Backup}: the database has not changed since it was taken", existing.Name);
+            }
+
+            return existing?.FullName;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
         }
     }
 
