@@ -80,15 +80,17 @@ try {
     if ((Test-Path -LiteralPath $OutputDirectory) -and (Get-ChildItem -LiteralPath $OutputDirectory -Force | Select-Object -First 1) -and -not $Force) {
         throw "Output directory is not empty: $OutputDirectory (use -Force to replace artifacts)."
     }
-    if ($Force -and (Test-Path -LiteralPath $OutputDirectory)) {
-        # CHECK2-029 (AUD-024): stale artifacts of an earlier run never end up in this run's manifest and checksums.
-        Get-ChildItem -LiteralPath $OutputDirectory -File -Force | Where-Object { $_.Name -like 'ArchiveX_*.msix' -or $_.Name -in @('RELEASE_NOTES.md', 'SHA256SUMS.txt', 'release-manifest.json') } |
-            Remove-Item -Force
-        $other = @(Get-ChildItem -LiteralPath $OutputDirectory -Force)
-        if ($other.Count -gt 0) { throw "Output directory holds files that are not release artifacts: $(($other | ForEach-Object Name) -join ', ')" }
-    }
     # Check #2 (CHECK2-029, AUD-024): the manifest names a commit, so the build must be that commit unless explicitly allowed.
     if ($dirty -and -not $AllowDirty) { throw 'The working tree has uncommitted changes; commit them or pass -AllowDirty (development builds only).' }
+    if ($Force -and (Test-Path -LiteralPath $OutputDirectory)) {
+        # CHECK2-029 (AUD-024): stale artifacts of an earlier run never end up in this run's manifest and checksums. Every check comes
+        # first: a folder that holds anything else (a mistyped path, Downloads…) is refused before a single file is removed.
+        $isArtifact = { param($f) -not $f.PSIsContainer -and ($f.Name -like 'ArchiveX_*.msix' -or $f.Name -in @('RELEASE_NOTES.md', 'SHA256SUMS.txt', 'release-manifest.json')) }
+        $entries = @(Get-ChildItem -LiteralPath $OutputDirectory -Force)
+        $other = @($entries | Where-Object { -not (& $isArtifact $_) })
+        if ($other.Count -gt 0) { throw "Output directory holds files that are not release artifacts: $(($other | ForEach-Object Name) -join ', ')" }
+        $entries | Where-Object { & $isArtifact $_ } | Remove-Item -Force
+    }
     New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 
     $msbuildVersion = @(

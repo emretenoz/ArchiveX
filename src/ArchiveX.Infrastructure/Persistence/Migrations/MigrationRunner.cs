@@ -202,6 +202,24 @@ public sealed class MigrationRunner
         }
     }
 
+    private const string SourceSuffix = ".source";
+
+    /// <summary>Size and SHA-256 of the first 64 KiB (SQLite header, schema, first pages) of the database file as it is now.</summary>
+    private string SourceFingerprint()
+    {
+        try
+        {
+            using var stream = new FileStream(_factory.DatabasePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            var head = new byte[Math.Min(stream.Length, 64 * 1024)];
+            stream.ReadExactly(head);
+            return stream.Length.ToString(CultureInfo.InvariantCulture) + ":" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(head));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return "unreadable:" + Guid.NewGuid().ToString("N"); // never matches: no reuse
+        }
+    }
+
     private string? ExistingBackup(int fromVersion, int toVersion)
     {
         try
@@ -211,7 +229,10 @@ public sealed class MigrationRunner
             var changed = wal.Exists && wal.LastWriteTimeUtc > database.LastWriteTimeUtc ? wal.LastWriteTimeUtc : database.LastWriteTimeUtc;
             var existing = Directory.Exists(_paths.DatabaseBackupsDirectory)
                 ? new DirectoryInfo(_paths.DatabaseBackupsDirectory).EnumerateFiles($"archivex-v{fromVersion}-before-v{toVersion}-*.db")
-                    .Where(f => f.Length > 0 && f.LastWriteTimeUtc >= changed && (f.Attributes & FileAttributes.ReparsePoint) == 0)
+                    .Where(f => f.Length > 0 && f.LastWriteTimeUtc >= changed && (f.Attributes & FileAttributes.ReparsePoint) == 0
+                        // Round 2 (independent review): a different database copied in with an older modified time must not reuse the
+                        // backup of the previous one; the fingerprint taken with the backup has to match the database as it is now.
+                        && File.Exists(f.FullName + SourceSuffix) && File.ReadAllText(f.FullName + SourceSuffix) == SourceFingerprint())
                     .OrderByDescending(f => f.LastWriteTimeUtc)
                     .FirstOrDefault()
                 : null;
@@ -233,8 +254,18 @@ public sealed class MigrationRunner
         Directory.CreateDirectory(_paths.DatabaseBackupsDirectory);
         var stamp = _clock.UtcNow.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
         var path = UniquePath(Path.Combine(_paths.DatabaseBackupsDirectory, $"archivex-v{fromVersion}-before-v{toVersion}-{stamp}.db"));
+        var fingerprint = SourceFingerprint();
         DatabaseBackup.Write(connection, path, _paths.Root);
         _logger.LogInformation("Database backed up to {Path} before migration", path);
+        try
+        {
+            File.WriteAllText(path + SourceSuffix, fingerprint);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(ex, "The pre-migration backup's source fingerprint could not be written; it will not be reused");
+        }
+
         try
         {
             // Phase 10: described (not validated: a migration should not wait for a full integrity check) so the inventory can

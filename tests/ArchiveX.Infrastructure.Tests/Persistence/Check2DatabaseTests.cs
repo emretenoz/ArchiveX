@@ -161,4 +161,22 @@ public sealed class Check2DatabaseTests : IDisposable
         Assert.Equal(DatabaseState.Ready, second.State);
         Assert.Null(LibraryMarkers.ReadDamage(_paths)); // the new library is checked normally from now on
     }
+    /// <summary>Round 2 (independent review): another database copied in with an older modified time gets its own backup.</summary>
+    [Fact]
+    public void A_different_database_with_an_older_time_does_not_reuse_the_backup()
+    {
+        Runner().Run([V1]);
+        var failing = new Migration(2, "fails", "SELECT * FROM missing_table;");
+        Assert.Throws<DatabaseSchemaException>(() => Runner().Run([V1, failing]));
+        Exec("INSERT INTO a (id) VALUES (42)"); // now a different database…
+        SqliteConnection.ClearAllPools();
+        File.SetLastWriteTimeUtc(_paths.DatabaseFile, DateTime.UtcNow.AddDays(-30)); // …that looks older than the backup
+        if (File.Exists(_paths.DatabaseFile + "-wal"))
+        {
+            File.SetLastWriteTimeUtc(_paths.DatabaseFile + "-wal", DateTime.UtcNow.AddDays(-30));
+        }
+
+        Assert.Throws<DatabaseSchemaException>(() => Runner().Run([V1, failing]));
+        Assert.Equal(2, Directory.GetFiles(_paths.DatabaseBackupsDirectory, "archivex-v1-before-v2-*.db").Length);
+    }
 }

@@ -181,12 +181,14 @@ public sealed class ReleaseScriptTests : IDisposable
         File.WriteAllText(Path.Combine(output, "ArchiveX_0.0.1.0_x64_unsigned.msix"), "old");
         File.WriteAllText(Path.Combine(output, "keep.txt"), "user file");
 
-        var result = PowerShellRunner.RunScript("Build-ArchiveXRelease.ps1", "-OutputDirectory", output, "-SkipTests", "-Force");
+        var result = PowerShellRunner.RunScript("Build-ArchiveXRelease.ps1", "-OutputDirectory", output, "-SkipTests", "-Force", "-AllowDirty");
 
         Assert.Equal(1, result.ExitCode);
         Assert.Contains("not release artifacts: keep.txt", result.Output, StringComparison.Ordinal);
         Assert.Equal("user file", File.ReadAllText(Path.Combine(output, "keep.txt")));
-        Assert.False(File.Exists(Path.Combine(output, "release-manifest.json"))); // stale artifacts never reach the next manifest
+        // Refused before anything was removed (independent review, round 2): the earlier artifacts are still there too.
+        Assert.True(File.Exists(Path.Combine(output, "release-manifest.json")));
+        Assert.True(File.Exists(Path.Combine(output, "ArchiveX_0.0.1.0_x64_unsigned.msix")));
     }
 
     [Fact]
