@@ -49,6 +49,10 @@ public sealed class JobScheduler : IJobScheduler, IAsyncDisposable, IDisposable
     private readonly ILogger<JobScheduler> _logger;
     private readonly JobSchedulerOptions _options;
     private readonly ConcurrentDictionary<Guid, RunningJob> _running = new();
+
+    // Jobs that have left _running but whose final JobChanged event is not raised yet (the job's record is read in between): a
+    // WaitForSettledAsync that starts in that gap must wait for the event, or an observer sees it after the waiter has returned.
+    private readonly ConcurrentDictionary<Guid, byte> _publishingFinal = new();
     private readonly Lock _sync = new();
     private readonly HashSet<string> _heldLocks = new(StringComparer.Ordinal);
     private readonly int[] _usedSlots = new int[2];
@@ -346,7 +350,7 @@ public sealed class JobScheduler : IJobScheduler, IAsyncDisposable, IDisposable
         {
             var current = await _store.GetAsync(id, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException($"Job {id} does not exist.");
-            if (IsSettled(current.State) && !_running.ContainsKey(id))
+            if (IsSettled(current.State) && !_running.ContainsKey(id) && !_publishingFinal.ContainsKey(id))
             {
                 return current;
             }
@@ -590,13 +594,26 @@ public sealed class JobScheduler : IJobScheduler, IAsyncDisposable, IDisposable
         }
         finally
         {
-            Release(running);
-            if (!running.Abandoned)
+            var publish = !running.Abandoned;
+            if (publish)
             {
-                Wake();
-                if (await TryGetAsync(job.Id).ConfigureAwait(false) is { } final)
+                _publishingFinal[job.Id] = 0;
+            }
+
+            Release(running);
+            if (publish)
+            {
+                try
                 {
-                    Raise(final, null);
+                    Wake();
+                    if (await TryGetAsync(job.Id).ConfigureAwait(false) is { } final)
+                    {
+                        Raise(final, null);
+                    }
+                }
+                finally
+                {
+                    _publishingFinal.TryRemove(job.Id, out _);
                 }
             }
         }
