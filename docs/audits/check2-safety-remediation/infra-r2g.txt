@@ -34,3 +34,20 @@ RED (unfixed src, new/extended tests only):
 GREEN:
   MediaAnalysisJobTests + WorkerContainmentTests + DecoderUnavailableThumbnailTests: toplam: 41  basarili: 41
   ArchiveX.Application.Tests (whole project, scheduler change): toplam: 298  basarisiz: 0  atlandi: 1 (pre-existing symlink-privilege skip)
+
+== 033 jobs after a database restore (vault restore, folder removal) ==
+Root cause: DatabaseRestorer.HoldRestoredFileOperations held FileOperation, ManagedImport, AutomationRun/Revert and
+PluginClassification jobs only; BlobRestore (vault restore) and SourceRemoval (folder removal) stayed Pending and started at once.
+A held removal resumed after the user added the folder again failed ("The folder is not being removed").
+
+RED (unfixed src, new tests only):
+  basarisiz RestoreHoldsFileOperationsTests.A_pending_vault_restore_and_folder_removal_in_a_restored_backup_wait_for_the_user
+    Assert.Equal() Failure: Expected: Interrupted  Actual: Pending
+  basarisiz RestoreHoldsFileOperationsTests.A_held_folder_removal_is_harmless_once_the_folder_was_added_again
+    Assert.True() Failure (the removal was not held, so it could not be resumed)
+  toplam: 4  basarili: 2
+RED (restorer fixed, removal handler not yet):
+  basarisiz RestoreHoldsFileOperationsTests.A_held_folder_removal_is_harmless_once_the_folder_was_added_again
+    Assert.Equal() Failure: Expected: Completed  Actual: Failed
+GREEN:
+  RestoreHoldsFileOperationsTests + BackupRestoreTests + MultiStorageTests: toplam: 61  basarili: 61

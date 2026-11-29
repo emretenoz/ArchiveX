@@ -131,11 +131,13 @@ public sealed class SourceRemovalJobHandler : IJobHandler
     private const int Batch = 1_000;
 
     private readonly ISourceStateStore _states;
+    private readonly ISourceService _sources;
     private readonly IActivityLog _activity;
 
-    public SourceRemovalJobHandler(ISourceStateStore states, IActivityLog activity)
+    public SourceRemovalJobHandler(ISourceStateStore states, ISourceService sources, IActivityLog activity)
     {
         _states = states ?? throw new ArgumentNullException(nameof(states));
+        _sources = sources ?? throw new ArgumentNullException(nameof(sources));
         _activity = activity ?? throw new ArgumentNullException(nameof(activity));
     }
 
@@ -153,6 +155,14 @@ public sealed class SourceRemovalJobHandler : IJobHandler
     {
         ArgumentNullException.ThrowIfNull(context);
         var payload = context.ReadPayload<SourceRemovalPayload>();
+        // Check #2 safety re-audit (round 4, 033): a removal held after a database restore lets the user keep the folder by adding it
+        // again. A removal resumed after that has nothing to do; it used to fail ("The folder is not being removed").
+        if (await _sources.GetAsync(payload.SourceId, context.CancellationToken).ConfigureAwait(false) is not { IsRemoved: true })
+        {
+            const string kept = "The folder is no longer being removed (it was added again); nothing was moved to Trash. Files untouched.";
+            return new JobOutcome(JobJson.Serialize(new { trashed = 0, kept = 0, notRemoved = true }), kept);
+        }
+
         var preview = await _states.PreviewRemovalAsync(payload.SourceId, context.CancellationToken).ConfigureAwait(false);
         long trashed = 0;
         while (true)

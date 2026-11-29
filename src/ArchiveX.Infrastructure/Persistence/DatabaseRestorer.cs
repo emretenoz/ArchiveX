@@ -169,9 +169,28 @@ public static partial class DatabaseRestorer
                 error = 'Restored from a backup: started before, not run again by itself.'
             WHERE job_type = 'PluginClassification' AND state IN (0, 1, 6)
             """);
-        if (paused + cancelled > 0)
+        // Check #2 safety re-audit (round 4, 033 residual): a pending vault restore and a pending folder removal also started by
+        // themselves. A folder removal is paused like the jobs above; until the user decides, the catalog stays as the backup left it
+        // (the folder marked removed, its remaining items not yet in Trash): Resume finishes the removal; adding the folder again keeps
+        // it (the removal then has nothing left to do). A vault restore cannot pause; it waits on the Recovery page (Interrupted, the
+        // policy it already has after an interruption: the folder with the copies may be gone).
+        var removals = connection.Execute(null, """
+            UPDATE BackgroundJobs SET state = 2,
+                state_reason = 'Restored from a backup: the folder removal is paused. Resume it to finish, or add the folder again to keep it.',
+                error = 'Restored from a backup: started before, waits for your decision.'
+            WHERE job_type = 'SourceRemoval' AND state IN (0, 1, 6)
+            """);
+        var restores = connection.Execute(null, """
+            UPDATE BackgroundJobs SET state = 6, state_reason = 'Restored from a backup: waits for your decision.',
+                error = 'Restored from a backup: requested before, waits for your decision.'
+            WHERE job_type = 'BlobRestore' AND state IN (0, 1)
+            """);
+        paused += removals;
+        held += restores;
+        if (paused + cancelled > 0 || restores > 0)
         {
-            logger.LogWarning("Restored backup: {Paused} job(s) paused and {Cancelled} cancelled instead of resuming by themselves", paused, cancelled);
+            logger.LogWarning("Restored backup: {Paused} job(s) paused, {Cancelled} cancelled and {Restores} vault restore(s) held instead of resuming by themselves",
+                paused, cancelled, restores);
         }
 
         return held + paused + cancelled;
