@@ -2349,3 +2349,19 @@ Clean-VM install/upgrade/uninstall (003), removable/FAT media (020, 025), Recycl
 host (012, 028), two PCs (006/007/008/019/026), Narrator, high contrast, 200 % text and scaling, CI run of the pinned workflow (029).
 The import review still shows non-conflicting changes as counts (second half of 007); three of the four 026 items have no automated
 test.
+
+## 2026-11-29 — Check #2 remediation round 3 — last engineering items closed; awaiting external verification and independent re-audit (branch `check-2-remediation`, not pushed)
+
+Decision of `docs/audits/CHECK_2_FABLE_5_2.md` (**NO-GO**) unchanged; the report was not edited. Ledger §3 and §6 "Round 3", ADR-161 and
+ADR-162. Nothing was pushed, merged, installed, signed or published; no CI run was started; no Windows setting was changed.
+
+- CHECK2-007: field-by-field import review (record, field, value here, value after the import), apply makes only reviewed changes,
+  stale reviews refused; schema 15 (additive).
+- CHECK2-026: hostile-peer tests for repeated FileDone, revoke during an outgoing transfer and the inbox total.
+- Intermittent failures: product root causes fixed (WER hold of a crashed worker; plugin host not waited for; backup fingerprint read
+  before a WAL checkpoint); a pairing test race fixed in the test; one LanSecurityTests failure seen once, cause not established.
+- Found on the way: migration scripts could skip a failing statement after `ALTER TABLE`; now run statement by statement.
+- Verification: full suite 2471 total, 2422 passed, 0 failed, 49 skipped; local Release pipeline passed at `b3c2d4b`
+  (`ArchiveX_0.2.0.0_x64_unsigned.msix`, SHA-256 `51f9fab0…a6bb7`); sync benchmarks without regression.
+- Not verified: everything in the handoff §10 (clean VM, removable media, Recycle Bin settings, installed MSIX, two PCs, Narrator, high
+  contrast, scaling); the new review list in the running app.

@@ -1,7 +1,7 @@
 # Check #2 — Remediation ledger
 
-Branch `check-2-remediation`, from `main` = `origin/main` = `d0f9c50` (verified: clean tree, one worktree). Round 1 and round 2 both
-2026-11-28. Local commits only: nothing was pushed, merged, installed, signed or published, and no CI run was started.
+Branch `check-2-remediation`, from `main` = `origin/main` = `d0f9c50` (verified: clean tree, one worktree). Round 1 and round 2
+2026-11-28, round 3 2026-11-29. Local commits only: nothing was pushed, merged, installed, signed or published, and no CI run was started.
 
 This ledger tracks what was changed in answer to the independent audit [CHECK_2_FABLE_5_2.md](CHECK_2_FABLE_5_2.md). It does **not**
 amend that report. **The audit's NO-GO decision stands** until an independent re-audit says otherwise. "Locally verified" means verified
@@ -29,7 +29,7 @@ by the author of the fix on this PC; it never means independently re-verified. T
 | 004 | Med | Code ✓ · locally verified | Scan catalogued in-flight files → scan leaves paths of started, unfinished rows to Resume/Roll back | audit probe (4) | — | — | `0b74036` |
 | 005 | Med | Code ✓ · locally verified | Zone written after write time → zone first | audit probe (2) | — | — | `0b74036` |
 | 006 | Med | Code ✓ · locally verified | No MotW on vault copy-out / LAN receive → recorded zone written; Internet zone on received files | vault + transfer tests | — | D | `d7591e6` |
-| 007 | Med | Code ✓ · locally verified (**review UI part open**) | Package base vouched for local value → export ledger, schema 14; base trusted for the local side only for the value this catalog last exported | ExportLedgerTests (**R→G**), Schema14MigrationTests | — | D | `b33fe7b`, `3822992` |
+| 007 | Med | Code ✓ · locally verified | Package base vouched for local value → export ledger, schema 14; base trusted for the local side only for the value this catalog last exported. Round 3: review lists every change with both values; apply makes only reviewed changes; stale review refused (schema 15, ADR-161) | ExportLedgerTests (**R→G**), ImportReviewTests (gate tests red with gate off), Schema14/15MigrationTests, DeviceSyncViewModelTests (en/tr) | review list not seen live | D | `b33fe7b`, `3822992`, `74651fc`, `dbb44d5` |
 | 008 | Med | Code ✓ · locally verified | Offer sum overflow → sizes and total bounded in parser | TransferOfferLimitTests | — | D | `0f48f9b` |
 | 009 | Med | Code ✓ · locally verified | Gate checked before host slot → re-check after registration | **R→G** | — | — | `cb7c514` |
 | 010 | Med | Code ✓ · locally verified | Update by id only → other publisher inherits nothing, disabled, named in preview | Plugins Check2RegressionTests | — | — | `bcc91bb` |
@@ -48,7 +48,7 @@ by the author of the fix on this PC; it never means independently re-verified. T
 | 023 | Low | Code ✓ · locally verified | Rename could add `.cmd` → ExecutableExtension issue | rename tests | — | — | `de88baf` |
 | 024 | Med (unverified) | Code ✓ (mitigation) · **environment pending** | Relied on the shell prompt → NoRecycleFiles / NukeOnDelete / MaxCapacity read first; row skipped, shell not asked | RecycleBinPolicyTests (fake registry; real fixed drive with refusing policy) | — | **C** | `5819457` |
 | 025 | Low (unverified) | Code ✓ (mitigation) · **hardware pending** | FAT ids unstable → no ids reported on FAT family; copy recognized by verified SHA-256 instead | RecycleBinPolicyTests, NoFileIds tests **R→G** | — | **B** | `5819457`, `6f7c640` |
-| 026 | Low | Code ✓ · partly tested | Racy cap; repeated FileDone; revoke vs outgoing; inbox size → counter at accept; protocol error; outgoing peer recorded; 4 GiB inbox cap | LanResourceLimitTests (cap + socket release); other three by review only | — | D | `876c657`, `501dd5b` |
+| 026 | Low | Code ✓ · locally verified | Racy cap; repeated FileDone; revoke vs outgoing; inbox size → counter at accept; protocol error; outgoing peer recorded; 4 GiB inbox cap | LanResourceLimitTests (cap + socket release); LanAdversarialTests (repeated FileDone, revoke during an outgoing transfer, inbox total; each red with its fix reverted) | — | D | `876c657`, `501dd5b`, `fb4c61b` |
 | 027 | Low | Code ✓ · locally verified | Generic row names → row-specific names | Check2WordingTests | ✓ en/tr | F (Narrator) | `aefabf8` |
 | 028 | Low | Code ✓ · locally verified | Fail-open hardening; device-name ids; profile quota; orphan worker → fail closed; ids refused; profile counted; lock-guarded start/dispose | WorkerContainmentTests, Plugins tests | — | E | `14f1457` |
 | 029 | Low | Code ✓ · locally verified (CI not run) | AUD-024 items; floating Actions; cancel-in-progress → -Force refuses before deleting; test summary validated; quoting; clean tree enforced; SHAs pinned; no cancel | ReleaseScriptTests | — | CI run (owner) | `f8851fa`, `334b3d7`, `54eee38` |
@@ -66,14 +66,19 @@ Remaining before any of them can be called closed locally:
   media), 024 (Recycle Bin settings), 012/028 in an installed MSIX, and the Narrator/high-contrast/200 % parts of 013, 016, 027 and the
   Trash page; real two-PC runs of 006/007/008/019/026.
 - **Owner decisions:** public version (018), About documentation link / repository publication (031), CI run of the pinned workflow (029).
-- **Engineering left open:** the import review shows non-conflicting changes as counts only (second half of 007); three of the four
-  026 items have no automated test (they need a scripted hostile peer).
+- **Engineering left open:** none known. Round 3 closed the two items left in round 2 (field-by-field review for 007; hostile-peer
+  tests for 026). The new review list has not been seen in the running app (tests only).
 
 ## 4. Behaviour changes worth knowing
 - Trash restore never touches files; items of a removed folder come back by adding the folder again.
 - Every confirmation starts on Cancel; Save/Move form dialogs keep Enter on Save.
 - The MSIX carries .NET (643 files, ~101 MB). Version 0.2.0-preview.
-- Library schema 14 (additive). A 0.1.0 build refuses it untouched.
+- Library schema 15 (14 and 15 additive). A 0.1.0 build refuses it untouched; a schema-14 build refuses a schema-15 library untouched.
+- The import review lists each change without a conflict; applying makes only those changes and refuses a review that was analysed
+  again behind the screen.
+- Migration scripts run statement by statement (a failing statement after `ALTER TABLE` was skipped before; ADR-162).
+- A crashed decoder worker ends in under a second (queued Windows Error Reporting, no heap in the dump); plugin removal waits for the
+  host to end and retries a held file for up to 1.5 s.
 - A missing database file of an existing library is no longer replaced by an empty one (Recovery decides).
 - Decoder worker and plugin host do not run unrestricted: without their hardening they do not run at all.
 - Renames never add an executable extension; plugin exports are data files with MotW; LAN-received files and vault copy-outs have MotW.
@@ -127,6 +132,40 @@ no Windows setting changed, synthetic data under `%TEMP%\ArchiveX.Tests`).
   0.2.0.0 x64, capabilities, bundled runtime, no forbidden content), SHA-256
   `63d382c81e783c8023f5a46e6191f0981bbcae07a636e370a6fb7f85fe1c0c4e`. Output kept outside the repository. Not installed, not signed.
 
+### Round 3 (2026-11-29)
+- **Found on the way, not an audit finding:** `MigrationRunner` ran a script as one command; once an `ALTER TABLE` had run, a later
+  failing statement (missing table, CHECK violation) was skipped silently and the migration recorded as applied (probe: 2 of 3 variants
+  "applied"). Fixed in `1265bd4` (per-statement execution; checksums unchanged); regression tests red→green.
+- **Intermittent failures, root causes:**
+  - `WorkerContainmentTests.A_decoder_crash_during_analysis_…` — Windows Error Reporting held the crashed worker: the Application
+    event log shows 2.6–8.5 s per crash and **41.1 s at 21:48:58 on 2026-11-28, inside the failed pipeline run** (deadline 40 s).
+    Fixed in the product (`e71597e`, queued reports without heap): crash → WER release 0.7–0.8 s, test alone 4.5–5.7 s (was 8.0–8.6 s).
+  - `PluginsViewModelTests.Install_enable_run_disable_and_remove_…` — the host was ended with `TerminateProcess` and not waited for; its
+    loaded DLLs were still in use when removal deleted the folder. Fixed (`e71597e`: bounded wait for exit, bounded deletion retry);
+    test with a file held for 300 ms when removal starts (red without the retry).
+  - `Check2DatabaseTests.A_failing_migration_does_not_write_a_new_full_backup_on_every_start` (seen once in round 3, under load) — the
+    reuse fingerprint read the main file while committed pages could be in the WAL; another test's `ClearAllPools` checkpointed it
+    between starts. Fixed (`1265bd4`: checkpoint before the decision); deterministic test red 3/3 without the fix.
+  - `DeviceSyncViewModelTests.LAN_pairing_…` (seen once in a full-suite run) — test race: the responder stores the pairing after reading
+    the initiator's confirmation, a moment after the initiator returns. Test waits for it (`571f622`); assertion unchanged.
+  - `LanSecurityTests.An_unpaired_device_cannot_open_a_session_or_deliver_anything` — failed **once** in a run of the sync namespace;
+    the failure detail was not captured; not reproduced in 6 isolated runs, 5 namespace runs, 3 full-suite runs and the pipeline.
+    **Cause not established.**
+- **A11y defect found by the full suite:** the new change filter shared the accessible name "Show" with the conflict filter; renamed
+  (`dbb44d5`).
+- **Full suite** (`dotnet test --solution ArchiveX.sln`, Debug, at `571f622`): **2471 total, 2422 passed, 0 failed, 49 skipped**. Two
+  earlier full runs this round failed one test each (the a11y name and the pairing race above), both fixed.
+- **Benchmarks** (Release, PC idle this time), round 2 → round 3, 100k items: import analysis on an empty catalog (now also writes ~99k
+  reviewed-change rows) 4.9 → 3.3 s; apply 64 → 51 s; re-import analysis 2.6 s, apply 4.6 → 4.2 s; conflict analysis 3.0 → 2.8 s; export
+  4.5 → 4.2 s; 10k: analysis 0.80 s, apply 3.4 s. No regression measured from the reviewed-change table.
+- **Local Release pipeline at `b3c2d4b`:** **passed** (3.0 min): clean Release build with `-warnaserror`;
+  tests total=2471, failed=0, succeeded=2422, skipped=49; unsigned MSIX `ArchiveX_0.2.0.0_x64_unsigned.msix`, 101,358,823 bytes, 643
+  files; package verification passed (unpack and block map, manifest 0.2.0.0 x64, capabilities, bundled runtime, no forbidden content);
+  SHA-256 `51f9fab0adfd694c698160d78647bf0170aeb4ea250989acd9c6e8d810ea6bb7` (recomputed independently: same). Output kept outside the
+  repository. Not installed, not signed.
+- Not run this round: the real-app walk and the Axe scan (the new review list was not exercised live), the 1M stress runs, the scan and
+  file-operation benchmarks.
+
 ## 7. Independent review of round 2
 A separate reviewer (read-only, not anchored on the author's reasoning) traced the round-2 diff for data-loss paths and found none in
 `src`; it reported four issues, all fixed in `6f7c640`/`54eee38`: release `-Force` deleted before refusing; moves to FAT/exFAT always
@@ -144,9 +183,12 @@ same-version rebuild ships. No update channel exists (ADR-059); either choice re
 - The round-1 report said 22 commits; round 1 had **21** commits after `d0f9c50`. Round 2 added 23 (`341aee5` … `536dc71`).
 - The round-1 ledger listed 16 findings as open; all 16 now have changes (§3), several only as mitigations that still need the
   environments named there.
+- Round 2's final report described the two load-dependent failures as environmental; round 3 found product root causes for both
+  (WER hold of a crashed worker; plugin host not waited for) and fixed them.
 
 ## 10. Re-audit readiness
 **PARTIALLY READY — EXTERNAL VERIFICATION REQUIRED.** Every finding has a code or documentation change and local tests, and the four
-High findings are fixed and locally verified. What remains requires environments or decisions the author does not have: a clean
+High findings are fixed and locally verified; round 3 closed the last engineering items (CHECK2-007 review, CHECK2-026 tests). What
+remains requires environments or decisions the author does not have: a clean
 Windows VM (003), removable/FAT media (020, 025), Recycle Bin settings (024), an installed MSIX (012, 028), two PCs (sync), Narrator,
 high contrast and 200 % scaling, plus the owner's public-version and publication decisions. The NO-GO decision is the auditor's.
