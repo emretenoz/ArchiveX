@@ -2456,7 +2456,7 @@
   <data name="Operations_UndoHint.Text" xml:space="preserve"><value>Ctrl+Z seçili işlemi geri alır, Ctrl+Y yineler; her seferinde önce bir önizleme görürsünüz.</value></data>
   <data name="Preset_FileType" xml:space="preserve"><value>ArchiveX hazır ayarları</value></data>
   <data name="Sync_ChangesHeader.Text" xml:space="preserve"><value>Çakışmasız değişiklikler</value></data>
-  <data name="Sync_ChangesHelp.Text" xml:space="preserve"><value>Uygulamak tam olarak bu değişiklikleri ve çakışma kararlarınızı yapar. Bu incelemeden sonra burada değişen bir kayda dokunulmaz.</value></data>
+  <data name="Sync_ChangesHelp.Text" xml:space="preserve"><value>Uygulamak yalnızca bu listede gösterilen değişiklikleri (geri kalanı için "Daha fazla değişiklik göster") ve çakışma kararlarınızı yapar. Bu incelemeden sonra burada değişen bir kayda, içe aktarma uygulanırken de dokunulmaz.</value></data>
   <data name="Sync_ChangeFieldBox.Header" xml:space="preserve"><value>Değişiklikleri gösterilecek alan</value></data>
   <data name="Sync_ChangeList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Çakışmasız değişiklikler</value></data>
   <data name="Sync_MoreChangesButton.Content" xml:space="preserve"><value>Daha fazla değişiklik göster</value></data>
@@ -2469,6 +2469,25 @@
   <data name="Sync_ChangeDelete" xml:space="preserve"><value>Silinir (öğeler Çöp Kutusu'na gider)</value></data>
   <data name="Sync_ChangeFieldRecord" xml:space="preserve"><value>Kayıt</value></data>
   <data name="Sync_ValueNone" xml:space="preserve"><value>(burada yok)</value></data>
+  <data name="Sync_ChangeSummaryNotShown" xml:space="preserve"><value>Çakışmasız {0} değişiklik; {1} tanesi henüz gösterilmedi. Uygula yalnızca burada gösterilen değişiklikleri yapar.</value></data>
+  <data name="Sync_ImportDoneNotShown" xml:space="preserve"><value>İçe aktarma uygulandı: {0} yeni, {1} güncellendi, {2} çakışma kararı uygulandı, {3} kayıt incelemeden sonra değiştiği için olduğu gibi bırakıldı, {4} değişiklik incelemede gösterilmediği için yapılmadı (bir sonraki içe aktarmada yeniden listelenir).</value></data>
+  <data name="Sync_FieldDetails" xml:space="preserve"><value>Ayrıntılar (konumlar, medya bilgileri, çıkarılan metin)</value></data>
+  <data name="Sync_FullValues.Header" xml:space="preserve"><value>Değerlerin tamamı</value></data>
+  <data name="Sync_FullLocalValue.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Bu cihazdaki değerin tamamı</value></data>
+  <data name="Sync_FullIncomingValue.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Paketteki değerin tamamı</value></data>
+  <data name="Sync_DetailName" xml:space="preserve"><value>Ad</value></data>
+  <data name="Sync_DetailColor" xml:space="preserve"><value>Renk</value></data>
+  <data name="Sync_DetailParent" xml:space="preserve"><value>Üst koleksiyon</value></data>
+  <data name="Sync_DetailDescription" xml:space="preserve"><value>Açıklama</value></data>
+  <data name="Sync_DetailFilter" xml:space="preserve"><value>Akıllı filtre</value></data>
+  <data name="Sync_DetailFavorite" xml:space="preserve"><value>Favori</value></data>
+  <data name="Sync_DetailTags" xml:space="preserve"><value>Etiketler</value></data>
+  <data name="Sync_DetailCollections" xml:space="preserve"><value>Koleksiyonlar</value></data>
+  <data name="Sync_DetailSize" xml:space="preserve"><value>Boyut</value></data>
+  <data name="Sync_DetailAdded" xml:space="preserve"><value>Eklenme</value></data>
+  <data name="Sync_DetailLocation" xml:space="preserve"><value>Konum</value></data>
+  <data name="Sync_DetailMedia" xml:space="preserve"><value>Medya bilgileri</value></data>
+  <data name="Sync_DetailText" xml:space="preserve"><value>Çıkarılan metin</value></data>
   <data name="Sync_ChangeAccessible" xml:space="preserve"><value>{0}, {1}, {2}: bu cihazda {3}, içe aktarmadan sonra {4}</value></data>
   <data name="Sync_ReviewStale" xml:space="preserve"><value>Bu inceleme eski: paket yeniden çözümlendi. Hiçbir şey uygulanmadı. Değişiklikleri yeniden kontrol edip uygulayın.</value></data>
   <data name="Sync_ChangeLocalLabel.Text" xml:space="preserve"><value>Şu an bu cihazda</value></data>

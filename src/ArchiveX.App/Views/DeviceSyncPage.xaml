@@ -157,19 +157,28 @@
                   <DataTemplate x:DataType="vm:SyncChangeRow">
                     <Grid Padding="0,8" RowSpacing="2" ColumnSpacing="16" AutomationProperties.Name="{x:Bind AccessibleName}">
                       <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                      <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                      <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                       <TextBlock Grid.ColumnSpan="2" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap">
                         <Run Text="{x:Bind Title}" /><Run Text=" · " /><Run Text="{x:Bind FieldText}" />
                       </TextBlock>
                       <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{x:Bind KindText}" Style="{StaticResource CardLabelStyle}" TextWrapping="Wrap" />
                       <StackPanel Grid.Row="2">
                         <TextBlock x:Uid="Sync_ChangeLocalLabel" Style="{StaticResource CardLabelStyle}" />
-                        <TextBlock Text="{x:Bind LocalText}" TextWrapping="Wrap" />
+                        <TextBlock Text="{x:Bind LocalText}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
                       </StackPanel>
                       <StackPanel Grid.Row="2" Grid.Column="1">
                         <TextBlock x:Uid="Sync_ChangeIncomingLabel" Style="{StaticResource CardLabelStyle}" />
-                        <TextBlock Text="{x:Bind IncomingText}" TextWrapping="Wrap" />
+                        <TextBlock Text="{x:Bind IncomingText}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
                       </StackPanel>
+                      <!-- RA-03: a value longer than the row shows is reachable in full (neutralised), never silently cut. -->
+                      <Expander x:Uid="Sync_FullValues" Grid.Row="3" Grid.ColumnSpan="2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                Visibility="{x:Bind IsShortened}">
+                        <Grid ColumnSpacing="16">
+                          <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                          <TextBox x:Uid="Sync_FullLocalValue" Text="{x:Bind FullLocalText}" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" MaxHeight="400" ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                          <TextBox x:Uid="Sync_FullIncomingValue" Grid.Column="1" Text="{x:Bind FullIncomingText}" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" MaxHeight="400" ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                        </Grid>
+                      </Expander>
                     </Grid>
                   </DataTemplate>
                 </ListView.ItemTemplate>
@@ -191,7 +200,7 @@
                   <DataTemplate x:DataType="vm:SyncConflictRow">
                     <Grid Padding="0,8" RowSpacing="2" ColumnSpacing="16" AutomationProperties.Name="{x:Bind AccessibleName}">
                       <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                      <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                      <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                       <TextBlock Grid.ColumnSpan="2" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap">
                         <Run Text="{x:Bind Title}" /><Run Text=" · " /><Run Text="{x:Bind FieldText}" />
                       </TextBlock>
@@ -200,12 +209,21 @@
                       </TextBlock>
                       <StackPanel Grid.Row="2">
                         <TextBlock x:Uid="Sync_LocalValueLabel" Style="{StaticResource CardLabelStyle}" />
-                        <TextBlock Text="{x:Bind LocalText}" TextWrapping="Wrap" />
+                        <TextBlock Text="{x:Bind LocalText}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
                       </StackPanel>
                       <StackPanel Grid.Row="2" Grid.Column="1">
                         <TextBlock x:Uid="Sync_IncomingValueLabel" Style="{StaticResource CardLabelStyle}" />
-                        <TextBlock Text="{x:Bind IncomingText}" TextWrapping="Wrap" />
+                        <TextBlock Text="{x:Bind IncomingText}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
                       </StackPanel>
+                      <!-- RA-03: a value longer than the row shows is reachable in full (neutralised), never silently cut. -->
+                      <Expander x:Uid="Sync_FullValues" Grid.Row="3" Grid.ColumnSpan="2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                Visibility="{x:Bind IsShortened}">
+                        <Grid ColumnSpacing="16">
+                          <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                          <TextBox x:Uid="Sync_FullLocalValue" Text="{x:Bind FullLocalText}" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" MaxHeight="400" ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                          <TextBox x:Uid="Sync_FullIncomingValue" Grid.Column="1" Text="{x:Bind FullIncomingText}" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" MaxHeight="400" ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                        </Grid>
+                      </Expander>
                     </Grid>
                   </DataTemplate>
                 </ListView.ItemTemplate>

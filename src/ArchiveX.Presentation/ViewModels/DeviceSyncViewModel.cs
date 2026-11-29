@@ -5,6 +5,7 @@ using ArchiveX.Application.Catalog;
 using ArchiveX.Application.Organization;
 using ArchiveX.Application.Sync;
 using ArchiveX.Domain.Library;
+using ArchiveX.Domain.Search;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
 
@@ -14,6 +15,13 @@ public sealed record SyncScopeOption(string Key, string Label, Guid? CollectionI
 
 public sealed record SyncConflictRow(long Seq, string Title, string FieldText, string KindText, string LocalText, string IncomingText, bool CanMerge, string ResolutionText)
 {
+    /// <summary>RA-03: a value is longer than the row shows; the full (neutralised) values are in <see cref="FullLocalText"/> / <see cref="FullIncomingText"/>.</summary>
+    public bool IsShortened { get; init; }
+
+    public string FullLocalText { get; init; } = LocalText;
+
+    public string FullIncomingText { get; init; } = IncomingText;
+
     /// <summary>
     /// Phase 18: what a screen reader says for the row — which value is on this device, which is in the package, and the decision.
     /// It was "{title}, {field}: {local} / {incoming}", which did not say which side was which (a sighted user sees the labels).
@@ -24,6 +32,13 @@ public sealed record SyncConflictRow(long Seq, string Title, string FieldText, s
 /// <summary>CHECK2-007: one change an import makes without a conflict — record, field, what it does, current and incoming value.</summary>
 public sealed record SyncChangeRow(long Seq, string Title, string FieldText, string KindText, string LocalText, string IncomingText)
 {
+    /// <summary>RA-03: a value is longer than the row shows; the full (neutralised) values are in <see cref="FullLocalText"/> / <see cref="FullIncomingText"/>.</summary>
+    public bool IsShortened { get; init; }
+
+    public string FullLocalText { get; init; } = LocalText;
+
+    public string FullIncomingText { get; init; } = IncomingText;
+
     public string AccessibleName { get; init; } = Title + ", " + FieldText;
 }
 
@@ -65,6 +80,12 @@ public sealed partial class SyncSourceMapRow : ObservableObject
 public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
 {
     public const int ConflictPageSize = 100;
+
+    /// <summary>
+    /// RA-03: characters of a value shown in a row (every user field fits: names, descriptions and tags are at most 10,000); a longer
+    /// value (extracted text of a new item) is marked as shortened and shown whole under "Full values".
+    /// </summary>
+    public const int RowValueLength = 12_000;
     public const int MaxTransferItems = 10_000;
 
     private readonly IDeviceIdentityStore _identity;
@@ -393,6 +414,9 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
     private bool _canApplyReview;
     private long _reviewRevision;
     private long _changeAfter;
+    private long _totalChanges;
+    private readonly HashSet<long> _shown = [];
+    private long _shownBefore;
     private bool _showingReview;
 
     // ================================================================== loading
@@ -683,10 +707,22 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
             _showingReview = false;
         }
 
-        ChangeSummary = review.TotalChanges == 0 ? _l.GetString("Sync_NoChanges") : _l.Format("Sync_ChangeSummaryTotal", N(review.TotalChanges));
+        _totalChanges = review.TotalChanges;
+        _shown.Clear();
+        _shownBefore = review.ShownChanges;
+        UpdateChangeSummary();
         await ReloadConflictsAsync();
         await ReloadChangesAsync();
         UpdateCommands();
+    }
+
+    /// <summary>RA-03: says how many listed changes are not on screen yet (Apply leaves those alone).</summary>
+    private void UpdateChangeSummary()
+    {
+        var shown = Math.Max(_shown.Count, _shownBefore);
+        ChangeSummary = _totalChanges == 0 ? _l.GetString("Sync_NoChanges")
+            : shown >= _totalChanges ? _l.Format("Sync_ChangeSummaryTotal", N(_totalChanges))
+            : _l.Format("Sync_ChangeSummaryNotShown", N(_totalChanges), N(_totalChanges - shown));
     }
 
     private ConflictField? SelectedField => SelectedChangeField?.Id is { } id ? (ConflictField)id.ToByteArray()[0] : null;
@@ -713,6 +749,15 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
                 Changes.Add(ToRow(c));
             }
 
+            // RA-03: these rows are on screen now; a reviewed apply makes only changes that were.
+            await _import.MarkChangesShownAsync(id, _reviewRevision, page.Select(c => c.Seq).ToList());
+            foreach (var c in page)
+            {
+                _shown.Add(c.Seq);
+            }
+
+            UpdateChangeSummary();
+
             if (page.Count > 0)
             {
                 _changeAfter = page[^1].Seq;
@@ -734,16 +779,47 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
     {
         string Value(string? text) => c.Field == ConflictField.Favorite
             ? _l.GetString(text == "1" ? "Sync_FavoriteYes" : "Sync_FavoriteNo")
-            : text is null ? _l.GetString(c.Field == ConflictField.Existence ? "Sync_ValueNone" : "Sync_ValueEmpty") : text.Length == 0 ? _l.GetString("Sync_ValueEmpty") : text;
-        var title = c.Label ?? c.RecordKey;
+            : text is null ? _l.GetString(c.Field is ConflictField.Existence or ConflictField.Details ? "Sync_ValueNone" : "Sync_ValueEmpty")
+            : text.Length == 0 ? _l.GetString("Sync_ValueEmpty") : FieldLines(c.Field, text);
+        var title = UntrustedText.ForDisplay(c.Label ?? c.RecordKey, 400);
         var field = ChangeFieldText(c.Field);
         var kind = _l.GetString("Sync_Change" + c.Kind);
-        var local = c.Kind == SyncChangeKind.Create ? _l.GetString("Sync_ValueNone") : Value(c.LocalText);
-        var incoming = c.Kind == SyncChangeKind.Delete ? _l.GetString("Sync_ValueDeleted") : Value(c.IncomingText);
-        return new SyncChangeRow(c.Seq, title, field, kind, local, incoming)
+        var local = Neutral(c.Kind == SyncChangeKind.Create ? _l.GetString("Sync_ValueNone") : Value(c.LocalText));
+        var incoming = Neutral(c.Kind == SyncChangeKind.Delete ? _l.GetString("Sync_ValueDeleted") : Value(c.IncomingText));
+        var (shortLocal, shortIncoming, shortened) = (Shorten(local), Shorten(incoming), local.Length > RowValueLength || incoming.Length > RowValueLength);
+        return new SyncChangeRow(c.Seq, title, field, kind, shortLocal, shortIncoming)
         {
-            AccessibleName = _l.Format("Sync_ChangeAccessible", title, field, kind, local, incoming),
+            AccessibleName = _l.Format("Sync_ChangeAccessible", title, field, kind, shortLocal, shortIncoming),
+            IsShortened = shortened,
+            FullLocalText = local,
+            FullIncomingText = incoming,
         };
+    }
+
+    /// <summary>
+    /// RA-03: package text with control, bidi-control and malformed characters made visible (never shortened here). Line breaks
+    /// between lines are kept; every other control character, a lone CR included, becomes U+FFFD.
+    /// </summary>
+    private static string Neutral(string text) =>
+        string.Join('\n', text.Split('\n').Select(line => UntrustedText.ForDisplay(line, Math.Max(1, line.Length))));
+
+    private static string Shorten(string text) => text.Length <= RowValueLength ? text : text[..(RowValueLength - 1)] + "…";
+
+    /// <summary>
+    /// RA-03: a whole-record value ("Name: …" lines, <see cref="ReviewText"/>) with its field names in the UI language; other values
+    /// unchanged. Line breaks inside a value stay (they are followed by an indent, so they cannot look like another field).
+    /// </summary>
+    private string FieldLines(ConflictField field, string text)
+    {
+        if (field is not (ConflictField.Existence or ConflictField.Details or ConflictField.TagDefinition or ConflictField.CollectionDefinition))
+        {
+            return text;
+        }
+
+        return string.Join('\n', ReviewText.Parse(text).Select(line => line.Key is null ? line.Value
+            : _l.GetString("Sync_Detail" + line.Key) + ": " + (line.Key == ReviewText.Favorite
+                ? _l.GetString(line.Value == "1" ? "Sync_FavoriteYes" : "Sync_FavoriteNo")
+                : line.Value)));
     }
 
     private ConflictKind? SelectedKind => SelectedConflictKind?.Id is { } id ? (ConflictKind)id.ToByteArray()[0] : null;
@@ -788,13 +864,20 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
     {
         string Value(string? text) => c.Field == ConflictField.Favorite
             ? _l.GetString(text == "1" ? "Sync_FavoriteYes" : "Sync_FavoriteNo")
-            : text is null ? _l.GetString(c.Field == ConflictField.Existence ? "Sync_ValueDeleted" : "Sync_ValueEmpty") : text.Length == 0 ? _l.GetString("Sync_ValueEmpty") : text;
-        var title = c.Label ?? c.RecordKey;
+            : text is null ? _l.GetString(c.Field == ConflictField.Existence ? "Sync_ValueDeleted" : "Sync_ValueEmpty")
+            : text.Length == 0 ? _l.GetString("Sync_ValueEmpty") : FieldLines(c.Field, text);
+        var title = UntrustedText.ForDisplay(c.Label ?? c.RecordKey, 400);
         var field = _l.GetString("Sync_Field" + c.Field);
         var resolution = _l.GetString("Sync_Resolution" + c.Resolution);
-        return new SyncConflictRow(c.Seq, title, field, KindText(c.Kind), Value(c.LocalText), Value(c.IncomingText), c.CanMerge, resolution)
+        var local = Neutral(Value(c.LocalText));
+        var incoming = Neutral(Value(c.IncomingText));
+        var (shortLocal, shortIncoming) = (Shorten(local), Shorten(incoming));
+        return new SyncConflictRow(c.Seq, title, field, KindText(c.Kind), shortLocal, shortIncoming, c.CanMerge, resolution)
         {
-            AccessibleName = _l.Format("Sync_ConflictAccessible", title, field, Value(c.LocalText), Value(c.IncomingText), resolution),
+            AccessibleName = _l.Format("Sync_ConflictAccessible", title, field, shortLocal, shortIncoming, resolution),
+            IsShortened = local.Length > RowValueLength || incoming.Length > RowValueLength,
+            FullLocalText = local,
+            FullIncomingText = incoming,
         };
     }
 
@@ -855,8 +938,10 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
                 return;
             }
 
-            Show(counters.ChangedSinceReview > 0 ? NoticeSeverity.Warning : NoticeSeverity.Success,
-                _l.Format("Sync_ImportDone", N(counters.ItemsCreated), N(counters.ItemsUpdated), N(counters.ConflictsApplied), N(counters.ChangedSinceReview)));
+            Show(counters.ChangedSinceReview > 0 || counters.NotShown > 0 ? NoticeSeverity.Warning : NoticeSeverity.Success,
+                counters.NotShown > 0
+                    ? _l.Format("Sync_ImportDoneNotShown", N(counters.ItemsCreated), N(counters.ItemsUpdated), N(counters.ConflictsApplied), N(counters.ChangedSinceReview), N(counters.NotShown))
+                    : _l.Format("Sync_ImportDone", N(counters.ItemsCreated), N(counters.ItemsUpdated), N(counters.ConflictsApplied), N(counters.ChangedSinceReview)));
             CloseReview();
             await LoadImportsAsync();
         });
@@ -892,6 +977,9 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
         HasSourceMappings = false;
         _canApplyReview = false;
         _reviewRevision = 0;
+        _totalChanges = 0;
+        _shownBefore = 0;
+        _shown.Clear();
         UpdateCommands();
     }
 
@@ -1044,6 +1132,10 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
         await RunAsync(async ct =>
         {
             await _lan.SendMetadataAsync(peer.DeviceId, endpoint, packagePath, new Progress<long>(b => ProgressText = _l.Format("Sync_SentBytes", Bytes(b))), ct);
+
+            // RA-03: the paired device now holds this export: a reply from it (and only from it) may take values without a conflict
+            // where this library still holds what was sent.
+            await _export.RecordDeliveredAsync(packagePath, peer.DeviceId, ct);
             Show(NoticeSeverity.Success, _l.Format("Sync_MetadataSent", peer.Label));
         });
     }

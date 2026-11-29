@@ -91,6 +91,11 @@ public class DeviceSyncViewModelTests
 
         // B has the same items already (an earlier import) and different local edits: conflicts to review, page by page.
         await vmB.OpenPackageAsync(path);
+        while (vmB.HasMoreChanges)
+        {
+            await vmB.LoadMoreChangesAsync(); // RA-03: Apply makes only the changes the page has shown (130 new items: two pages)
+        }
+
         await vmB.ApplyImportAsync();
         foreach (var id in ids)
         {
@@ -200,6 +205,90 @@ public class DeviceSyncViewModelTests
         }
 
         Assert.False(vm.HasReview);
+    }
+
+    /// <summary>
+    /// RA-03: Apply makes only the changes the page has shown. With more changes than one page, the ones behind "more" were never
+    /// on screen and are left alone (and reported); after showing them, a second import applies them.
+    /// </summary>
+    [Fact]
+    public async Task Apply_makes_only_the_changes_the_page_has_shown()
+    {
+        var (a, vmA) = await CreateAsync();
+        var (b, vmB) = await CreateAsync();
+        using var _ = a;
+        using var __ = b;
+        using var ___ = vmA;
+        using var ____ = vmB;
+        var ids = await SeedAsync(a.Library, DeviceSyncViewModel.ConflictPageSize + 20);
+        var path = a.Library.Directory.Combine("paket" + PortableFormat.FileExtension);
+        await vmA.ExportAsync(path);
+        await vmB.OpenPackageAsync(path);
+        while (vmB.HasMoreChanges)
+        {
+            await vmB.LoadMoreChangesAsync();
+        }
+
+        await vmB.ApplyImportAsync();
+        foreach (var id in ids)
+        {
+            await a.Library.Catalog.SetDescriptionAsync(id, "yeni " + id.ToString("N")[..6], Ct);
+        }
+
+        await vmA.ExportAsync(path);
+        await vmB.OpenPackageAsync(path);
+        Assert.Equal(DeviceSyncViewModel.ConflictPageSize, vmB.Changes.Count);
+        Assert.True(vmB.HasMoreChanges);
+        var shown = vmB.Changes.Select(r => r.Title).ToHashSet(StringComparer.Ordinal);
+
+        await vmB.ApplyImportAsync();
+
+        Assert.False(vmB.HasReview);
+        var unchanged = 0;
+        foreach (var id in ids)
+        {
+            var item = (await b.Library.Catalog.GetItemAsync(id, Ct))!;
+            if (shown.Contains(item.DisplayName))
+            {
+                Assert.StartsWith("yeni ", item.Description, StringComparison.Ordinal);
+            }
+            else
+            {
+                Assert.StartsWith("açıklama ", item.Description, StringComparison.Ordinal);
+                unchanged++;
+            }
+        }
+
+        Assert.Equal(20, unchanged);
+    }
+
+    /// <summary>RA-03: names and values from a package are shown with bidi and control characters neutralised.</summary>
+    [Fact]
+    public async Task Package_text_is_shown_with_bidi_and_control_characters_neutralised()
+    {
+        var (a, vmA) = await CreateAsync();
+        var (b, vmB) = await CreateAsync();
+        using var _ = a;
+        using var __ = b;
+        using var ___ = vmA;
+        using var ____ = vmB;
+        await SeedAsync(a.Library, 1);
+        var root = a.Library.Directory.Combine("Klasör");
+        var file = Path.Combine(root, "fatura.txt");
+        await File.WriteAllTextAsync(file, "x", Ct);
+        await a.Library.Catalog.AddItemAsync(new NewLibraryItem("fatura‮txt.exe", 1) { Description = "satır‮bir\u0007" },
+            new NewReferencedLocation(file, 1) { LastWriteUtc = File.GetLastWriteTimeUtc(file) }, Ct);
+        var path = a.Library.Directory.Combine("paket" + PortableFormat.FileExtension);
+        await vmA.ExportAsync(path);
+
+        await vmB.OpenPackageAsync(path);
+
+        var row = Assert.Single(vmB.Changes, r => r.Title.StartsWith("fatura", StringComparison.Ordinal));
+        foreach (var text in new[] { row.Title, row.LocalText, row.IncomingText, row.AccessibleName })
+        {
+            Assert.DoesNotContain('‮', text);
+            Assert.DoesNotContain('\u0007', text);
+        }
     }
 
     [Fact]

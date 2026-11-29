@@ -80,6 +80,7 @@ public class ImportReviewTests
             Assert.Single(await AllChangesAsync(a, review.Import.Id, ConflictField.Tags));
             Assert.Equal(1, review.ChangeCounts[ConflictField.Description]);
 
+            await ShowAllChangesAsync(a, review.Import.Id); // RA-03: the page has shown every listed change
             var applied = await a.Importer().ApplyReviewedAsync(review.Import.Id, review.Revision, null, Ct);
 
             Assert.Equal(0, applied.ChangedSinceReview);
@@ -106,6 +107,7 @@ public class ImportReviewTests
             // After the review, A removes Kırmızı. Applying would now merge to {İş} without a conflict — a value nobody reviewed.
             await a.Tags.UnassignAsync(seed.Red, [seed.Items[2]], Ct);
 
+            await ShowAllChangesAsync(a, review.Import.Id); // RA-03: the page has shown every listed change
             var applied = await a.Importer().ApplyReviewedAsync(review.Import.Id, review.Revision, null, Ct);
 
             Assert.Equal(1, applied.ChangedSinceReview);
@@ -137,6 +139,7 @@ public class ImportReviewTests
                     ("$i", review.Import.Id.ToString("D")), ("$k", "i:" + seed.Items[1].ToString("D")));
             }
 
+            await ShowAllChangesAsync(a, review.Import.Id); // RA-03: the page has shown every listed change
             var applied = await a.Importer().ApplyReviewedAsync(review.Import.Id, review.Revision, null, Ct);
 
             Assert.Equal(1, applied.ChangedSinceReview);
@@ -164,6 +167,7 @@ public class ImportReviewTests
 
             Assert.Equal(untouched, Dump(a, Everything));
             Assert.Equal(ImportState.Review, (await a.Importer().GetReviewAsync(shown.Import.Id, Ct)).Import.State);
+            await ShowAllChangesAsync(a, shown.Import.Id); // RA-03: the page shows the newer analysis
             await a.Importer().ApplyReviewedAsync(shown.Import.Id, newer.Revision, null, Ct);
             Assert.Equal("B", (await a.Catalog.GetItemAsync(seed.Items[1], Ct))!.Description);
         }

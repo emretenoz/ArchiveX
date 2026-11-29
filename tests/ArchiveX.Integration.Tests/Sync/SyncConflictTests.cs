@@ -17,7 +17,7 @@ public class SyncConflictTests
         var a = await TestLibrary.CreateAsync();
         var b = await TestLibrary.CreateAsync();
         var seed = await SeedAsync(a, items: 12);
-        await ImportAsync(b, await ExportAsync(a));
+        await ImportAsync(b, await ExportForAsync(a, b)); // RA-03: made for B, so a reply from B may take values where A is unchanged
         return (a, b, seed);
     }
 
@@ -52,7 +52,7 @@ public class SyncConflictTests
         {
             await a.Catalog.SetDescriptionAsync(seed.Items[2], "A sürümü", Ct);
             await b.Catalog.SetDescriptionAsync(seed.Items[2], "B sürümü", Ct);
-            var package = await ExportAsync(a);
+            var package = await ExportForAsync(a, b); // RA-03: delivered to B, so B's reply below is an agreement A can trust
             var review = await b.Importer().OpenAsync(package, null, Ct);
 
             var conflicts = await AllConflictsAsync(b, review.Import.Id);
@@ -150,6 +150,7 @@ public class SyncConflictTests
         using (var c = b.Connections.Open())
         {
             Exec(c, "DELETE FROM SyncItemState");
+            Exec(c, "DELETE FROM SyncPeerItemState"); // RA-03: the bases used for comparison are kept per peer
         }
 
         var other = await b.Tags.CreateAsync("Diğer", null, Ct);
@@ -217,6 +218,11 @@ public class SyncConflictTests
         using var y = await TestLibrary.CreateAsync();
         await ImportAsync(x, basePackage);
         await ImportAsync(y, basePackage);
+
+        // RA-03: a base is an agreement with one device. Both receivers first agree with x and y (their unchanged state), so a later
+        // edit from either is one-sided; without that agreement it is a conflict, whatever another device agreed on.
+        var x0 = await ExportAsync(x);
+        var y0 = await ExportAsync(y);
         await x.Catalog.SetDescriptionAsync(seed.Items[0], "x", Ct);
         await y.Catalog.SetFavoriteAsync([seed.Items[1]], true, Ct);
         var fromX = await ExportAsync(x);
@@ -226,6 +232,13 @@ public class SyncConflictTests
         using var second = await TestLibrary.CreateAsync();
         await ImportAsync(first, basePackage);
         await ImportAsync(second, basePackage);
+        foreach (var lib in new[] { first, second })
+        {
+            var (fromX0, _) = await ImportAsync(lib, x0);
+            var (fromY0, _) = await ImportAsync(lib, y0);
+            Assert.Equal(0, fromX0.Counters.Conflicts + fromY0.Counters.Conflicts);
+        }
+
         await ImportAsync(first, fromX);
         await ImportAsync(first, fromY);
         await ImportAsync(second, fromY);

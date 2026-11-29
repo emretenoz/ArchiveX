@@ -74,6 +74,32 @@ internal static class SyncKit
         return path;
     }
 
+    /// <summary>
+    /// RA-03: an export made for <paramref name="recipient"/> (ExportRequest.Recipient): its values become an agreement with that device
+    /// only, so a reply from it may take values without a conflict. A plain <see cref="ExportAsync"/> may reach any device, and a reply
+    /// to it asks.
+    /// </summary>
+    public static Task<string> ExportForAsync(TestLibrary lib, TestLibrary recipient) =>
+        ExportAsync(lib, new ExportRequest { Categories = All, Recipient = recipient.Identity().DeviceId });
+
+    /// <summary>RA-03: what the review page does: every listed change of the current analysis has been shown.</summary>
+    public static async Task ShowAllChangesAsync(TestLibrary lib, Guid importId)
+    {
+        var review = await lib.Importer().GetReviewAsync(importId, Ct);
+        long after = 0;
+        while (true)
+        {
+            var page = await lib.Importer().GetChangesAsync(importId, null, after, 200, Ct);
+            await lib.Importer().MarkChangesShownAsync(importId, review.Revision, page.Select(c => c.Seq).ToList(), Ct);
+            if (page.Count < 200)
+            {
+                return;
+            }
+
+            after = page[^1].Seq;
+        }
+    }
+
     /// <summary>Open, resolve every conflict with <paramref name="resolution"/> (when given) and apply.</summary>
     public static async Task<(ImportReview Review, ImportCounters Applied)> ImportAsync(TestLibrary lib, string package, ConflictResolution? resolution = null, ImportOptions? options = null)
     {

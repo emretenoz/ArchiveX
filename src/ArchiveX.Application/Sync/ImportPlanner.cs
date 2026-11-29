@@ -57,6 +57,9 @@ public sealed class ImportCounters
 
     public long ChangedSinceReview { get; set; }
 
+    /// <summary>RA-03: listed changes a reviewed apply left alone because the review page never showed them.</summary>
+    public long NotShown { get; set; }
+
     public long Placeholders { get; set; }
 
     private static readonly JsonSerializerOptions Options = new() { DefaultIgnoreCondition = JsonIgnoreCondition.Never };
@@ -97,8 +100,6 @@ public enum PlanMode
 /// </summary>
 public sealed class ImportPlanner
 {
-    private const int MaxDisplay = 500;
-
     private readonly PortableManifest _manifest;
     private readonly Guid _thisDevice;
     private readonly ImportOptions _options;
@@ -140,6 +141,12 @@ public sealed class ImportPlanner
 
     /// <summary>CHECK2-007: apply mode — the reviewed change of a record field, or null when the review did not show one.</summary>
     public Func<string, ConflictField, SyncChange?> ReviewedChange { get; set; } = (_, _) => null;
+
+    /// <summary>
+    /// RA-03: apply mode — a listed change is made only when the review page has shown it (<see cref="SyncChange.Shown"/>). A reviewed
+    /// apply (the page) sets this; the internal programmatic apply used by tests and benchmarks does not.
+    /// </summary>
+    public bool RequireShown { get; set; }
 
     private bool Has(PortableCategories category) => _manifest.Categories.HasFlag(category);
 
@@ -183,7 +190,7 @@ public sealed class ImportPlanner
                     var resolution = Decide(new SyncConflict
                     {
                         RecordKey = key, Field = ConflictField.Existence, Kind = ConflictKind.DeletedHereChangedThere, Label = p.Name,
-                        LocalText = null, IncomingText = Display(p.Name + (p.Color is null ? string.Empty : " " + p.Color)), LocalHash = SyncHash.Null,
+                        LocalText = null, IncomingText = TagText(p.Name, p.Color), LocalHash = SyncHash.Null,
                     });
                     if (resolution != ConflictResolution.AcceptIncoming)
                     {
@@ -202,7 +209,7 @@ public sealed class ImportPlanner
                 if (!decidedInConflict && !Propose(new SyncChange
                     {
                         RecordKey = key, Field = ConflictField.Existence, Kind = SyncChangeKind.Create, Label = p.Name,
-                        IncomingText = Display(p.Name + (p.Color is null ? string.Empty : " " + p.Color)), LocalHash = SyncHash.Null, IncomingHash = p.Hash,
+                        IncomingText = TagText(p.Name, p.Color), LocalHash = SyncHash.Null, IncomingHash = p.Hash,
                     }))
                 {
                     continue;
@@ -240,14 +247,15 @@ public sealed class ImportPlanner
                     if (!Propose(new SyncChange
                         {
                             RecordKey = objectKey, Field = ConflictField.TagDefinition, Kind = SyncChangeKind.Update, Label = local.Name,
-                            LocalText = Display(local.Name + (local.Color is null ? string.Empty : " " + local.Color)),
-                            IncomingText = Display(p.Name + (p.Color is null ? string.Empty : " " + p.Color)), LocalHash = local.Hash, IncomingHash = p.Hash,
+                            LocalText = TagText(local.Name, local.Color),
+                            IncomingText = TagText(p.Name, p.Color), LocalHash = local.Hash, IncomingHash = p.Hash,
                         }))
                     {
                         break;
                     }
 
                     batch.Tags.Add(new TagChange(local.Id, p.Name, p.Color, Create: false));
+                    batch.Expected[objectKey] = local.Hash;
                     batch.ObjectBases.Add((objectKey, p.Hash));
                     Counters.TagsUpdated++;
                     Counters.FieldsTakenIncoming++;
@@ -258,13 +266,18 @@ public sealed class ImportPlanner
                     {
                         RecordKey = objectKey, Field = ConflictField.TagDefinition,
                         Kind = localBase is null && p.BaseHash is null ? ConflictKind.NoCommonBase : ConflictKind.BothChanged,
-                        Label = local.Name, LocalText = Display(local.Name + (local.Color is null ? string.Empty : " " + local.Color)),
-                        IncomingText = Display(p.Name + (p.Color is null ? string.Empty : " " + p.Color)), LocalHash = local.Hash,
+                        Label = local.Name, LocalText = TagText(local.Name, local.Color),
+                        IncomingText = TagText(p.Name, p.Color), LocalHash = local.Hash,
                     });
                     if (resolution == ConflictResolution.AcceptIncoming && !NameTakenByOtherTag(p.Name, local.Id))
                     {
                         batch.Tags.Add(new TagChange(local.Id, p.Name, p.Color, Create: false));
                         Counters.TagsUpdated++;
+                    }
+
+                    if (resolution is ConflictResolution.AcceptIncoming or ConflictResolution.KeepLocal)
+                    {
+                        batch.Expected[objectKey] = local.Hash; // the base moves only while the tag is still as reviewed
                     }
 
                     if (resolution is ConflictResolution.AcceptIncoming or ConflictResolution.KeepLocal)
@@ -340,7 +353,7 @@ public sealed class ImportPlanner
                     var resolution = Decide(new SyncConflict
                     {
                         RecordKey = key, Field = ConflictField.Existence, Kind = ConflictKind.DeletedHereChangedThere, Label = p.Name,
-                        IncomingText = Display(p.Name), LocalHash = SyncHash.Null,
+                        IncomingText = CollectionText(p.Name, p.ParentId, p.Description, p.IsSmart, filter), LocalHash = SyncHash.Null,
                     });
                     if (resolution != ConflictResolution.AcceptIncoming)
                     {
@@ -353,7 +366,7 @@ public sealed class ImportPlanner
                 if (!decidedInConflict && !Propose(new SyncChange
                     {
                         RecordKey = key, Field = ConflictField.Existence, Kind = SyncChangeKind.Create, Label = p.Name,
-                        IncomingText = Display(DescribeCollection(p.Name, p.ParentId, p.Description)), LocalHash = SyncHash.Null, IncomingHash = incomingHash,
+                        IncomingText = CollectionText(p.Name, p.ParentId, p.Description, p.IsSmart, filter), LocalHash = SyncHash.Null, IncomingHash = incomingHash,
                     }))
                 {
                     continue;
@@ -398,11 +411,12 @@ public sealed class ImportPlanner
                     else if (Propose(new SyncChange
                         {
                             RecordKey = key, Field = ConflictField.CollectionDefinition, Kind = SyncChangeKind.Update, Label = local.Name,
-                            LocalText = Display(DescribeCollection(local.Name, local.ParentId, local.Description)),
-                            IncomingText = Display(DescribeCollection(p.Name, p.ParentId, p.Description)), LocalHash = local.Hash, IncomingHash = incomingHash,
+                            LocalText = CollectionText(local.Name, local.ParentId, local.Description, local.IsSmart, local.Filter),
+                            IncomingText = CollectionText(p.Name, p.ParentId, p.Description, p.IsSmart, filter), LocalHash = local.Hash, IncomingHash = incomingHash,
                         }))
                     {
                         batch.Collections.Add(change);
+                        batch.Expected[key] = local.Hash;
                         batch.ObjectBases.Add((key, incomingHash));
                         _parents[p.Id] = p.ParentId;
                         Counters.CollectionsUpdated++;
@@ -416,8 +430,8 @@ public sealed class ImportPlanner
                     {
                         RecordKey = key, Field = ConflictField.CollectionDefinition,
                         Kind = localBase is null && p.BaseHash is null ? ConflictKind.NoCommonBase : ConflictKind.BothChanged,
-                        Label = local.Name, LocalText = Display(DescribeCollection(local.Name, local.ParentId, local.Description)),
-                        IncomingText = Display(DescribeCollection(p.Name, p.ParentId, p.Description)), LocalHash = local.Hash,
+                        Label = local.Name, LocalText = CollectionText(local.Name, local.ParentId, local.Description, local.IsSmart, local.Filter),
+                        IncomingText = CollectionText(p.Name, p.ParentId, p.Description, p.IsSmart, filter), LocalHash = local.Hash,
                     });
                     if (resolution == ConflictResolution.AcceptIncoming)
                     {
@@ -435,6 +449,7 @@ public sealed class ImportPlanner
 
                     if (resolution is ConflictResolution.AcceptIncoming or ConflictResolution.KeepLocal)
                     {
+                        batch.Expected[key] = local.Hash;
                         batch.ObjectBases.Add((key, incomingHash));
                     }
 
@@ -444,9 +459,17 @@ public sealed class ImportPlanner
         }
     }
 
-    private string DescribeCollection(string name, Guid? parent, string? description) =>
-        (parent is { } p && _collectionNames.TryGetValue(p, out var parentName) ? parentName + " › " : string.Empty) + name
-        + (string.IsNullOrEmpty(description) ? string.Empty : " — " + description);
+    /// <summary>RA-03: every field of a collection definition Apply writes: name, parent, description and (smart) the filter.</summary>
+    private string CollectionText(string name, Guid? parent, string? description, bool isSmart, string? filter) => ReviewText.Join(
+    [
+        ReviewText.Line(ReviewText.Name, name),
+        ReviewText.Line(ReviewText.Parent, parent is { } p ? _collectionNames.TryGetValue(p, out var parentName) ? parentName : p.ToString("D") : null),
+        ReviewText.Line(ReviewText.Description, string.IsNullOrEmpty(description) ? null : description),
+        ReviewText.Line(ReviewText.Filter, isSmart ? filter ?? string.Empty : null),
+    ]);
+
+    private static string TagText(string name, string? color) =>
+        ReviewText.Join([ReviewText.Line(ReviewText.Name, name), ReviewText.Line(ReviewText.Color, color)]);
 
     /// <summary>Kind changes (manual ↔ smart with members) and parent cycles are refused.</summary>
     private bool CanUpdate(LocalCollection local, CollectionChange change)
@@ -516,7 +539,9 @@ public sealed class ImportPlanner
             var resolution = Decide(new SyncConflict
             {
                 RecordKey = "i:" + p.Id.ToString("D"), Field = ConflictField.Existence, Kind = ConflictKind.DeletedHereChangedThere,
-                Label = p.Name, IncomingText = Display(p.Name), LocalHash = SyncHash.Null,
+                Label = p.Name, IncomingText = NewItemText(p, Has(PortableCategories.Tags) ? MapTags(p.Tags) : new HashSet<Guid>(),
+                    Has(PortableCategories.Collections) ? InCollectionUniverse(p.Collections) : new HashSet<Guid>(), DetailsText(p)),
+                LocalHash = SyncHash.Null,
             });
             if (resolution != ConflictResolution.AcceptIncoming)
             {
@@ -528,17 +553,23 @@ public sealed class ImportPlanner
             Counters.ItemsUnmatchedSkipped++;
             return;
         }
-        else if (!Propose(new SyncChange
-                 {
-                     RecordKey = "i:" + p.Id.ToString("D"), Field = ConflictField.Existence, Kind = SyncChangeKind.Create, Label = p.Name,
-                     IncomingText = Display(p.Name), LocalHash = SyncHash.Null, IncomingHash = SyncHash.Text(p.Name),
-                 }))
-        {
-            return;
-        }
-
         var tags = Has(PortableCategories.Tags) ? MapTags(p.Tags) : new HashSet<Guid>();
         var collections = Has(PortableCategories.Collections) ? InCollectionUniverse(p.Collections) : new HashSet<Guid>();
+        var details = DetailsText(p);
+        if (!match.DeletedHere)
+        {
+            // RA-03: the review shows every field the new record gets, and the hash covers all of it.
+            var text = NewItemText(p, tags, collections, details);
+            if (!Propose(new SyncChange
+                {
+                    RecordKey = "i:" + p.Id.ToString("D"), Field = ConflictField.Existence, Kind = SyncChangeKind.Create, Label = p.Name,
+                    IncomingText = text, LocalHash = SyncHash.Null, IncomingHash = SyncHash.Text(text),
+                }))
+            {
+                return;
+            }
+        }
+
         batch.Items.Add(new ItemChange
         {
             LocalId = p.Id,
@@ -552,7 +583,11 @@ public sealed class ImportPlanner
                 Has(PortableCategories.Descriptions) ? SyncHash.Text(p.Description) : null,
                 Has(PortableCategories.Favorites) ? p.Favorite : null,
                 Has(PortableCategories.Tags) ? tags : null,
-                Has(PortableCategories.Collections) ? collections : null) { Seen = MergeSeen(null, p.Base?.Seen) },
+                Has(PortableCategories.Collections) ? collections : null)
+            {
+                Seen = MergeSeen(null, p.Base?.Seen),
+                DetailsHash = details is null ? null : SyncHash.Text(details),
+            },
         });
         Counters.ItemsCreated++;
         Counters.Placeholders++;
@@ -564,6 +599,10 @@ public sealed class ImportPlanner
         var conflictsBefore = Counters.Conflicts;
         var lb = local.Base;
         var ib = p.Base;
+
+        // RA-03: the export ledger read for this item is the one delivered to the package's device; it vouches for the local value only
+        // when the package's base also says it came from this device.
+        var exported = ib is not null && ib.Origin == _thisDevice ? local.Exported : null;
         var hints = new AgreementHints(
             IncomingBaseCameFromUs: ib is not null && ib.Origin == _thisDevice,
             LocalBaseCameFromExporter: lb is not null && lb.Origin == _manifest.OriginDeviceId,
@@ -588,7 +627,7 @@ public sealed class ImportPlanner
         {
             var l = SyncHash.Text(local.Name);
             var i = SyncHash.Text(p.Name);
-            var (take, setBase) = Resolve(ThreeWay.Scalar(l, i, lb?.NameHash, ib?.NameHash, hints, local.Exported?.NameHash), key, ConflictField.Name, lb?.NameHash is null && ib?.NameHash is null,
+            var (take, setBase) = Resolve(ThreeWay.Scalar(l, i, lb?.NameHash, ib?.NameHash, hints, exported?.NameHash), key, ConflictField.Name, lb?.NameHash is null && ib?.NameHash is null,
                 local.Name, local.Name, p.Name, l, i, canMerge: false, out _);
             if (take)
             {
@@ -607,7 +646,7 @@ public sealed class ImportPlanner
         {
             var l = SyncHash.Text(local.Description);
             var i = SyncHash.Text(p.Description);
-            var (take, setBase) = Resolve(ThreeWay.Scalar(l, i, lb?.DescriptionHash, ib?.DescriptionHash, hints, local.Exported?.DescriptionHash), key, ConflictField.Description,
+            var (take, setBase) = Resolve(ThreeWay.Scalar(l, i, lb?.DescriptionHash, ib?.DescriptionHash, hints, exported?.DescriptionHash), key, ConflictField.Description,
                 lb?.DescriptionHash is null && ib?.DescriptionHash is null, local.Name, local.Description, p.Description, l, i, canMerge: false, out _);
             if (take)
             {
@@ -627,7 +666,7 @@ public sealed class ImportPlanner
         {
             var l = local.Favorite ? "1" : "0";
             var i = p.Favorite ? "1" : "0";
-            var (take, setBase) = Resolve(ThreeWay.Scalar(l, i, Fav(lb?.Favorite), Fav(ib?.Favorite), hints, Fav(local.Exported?.Favorite)), key, ConflictField.Favorite,
+            var (take, setBase) = Resolve(ThreeWay.Scalar(l, i, Fav(lb?.Favorite), Fav(ib?.Favorite), hints, Fav(exported?.Favorite)), key, ConflictField.Favorite,
                 lb?.Favorite is null && ib?.Favorite is null, local.Name, l, i, l, i, canMerge: false, out _);
             if (take)
             {
@@ -645,7 +684,7 @@ public sealed class ImportPlanner
         if (Has(PortableCategories.Tags))
         {
             var result = PlanSet(key, ConflictField.Tags, local.Name, local.Tags, MapTags(p.Tags), lb?.Tags, ib?.Tags is null ? null : MapTags(ib.Tags),
-                lb is not null && lb.Origin == _manifest.OriginDeviceId, ib is not null && ib.Origin == _thisDevice, _tagUniverse, TagNameLocal, hints, local.Exported?.Tags);
+                lb is not null && lb.Origin == _manifest.OriginDeviceId, ib is not null && ib.Origin == _thisDevice, _tagUniverse, TagNameLocal, hints, exported?.Tags);
             if (result.NewValue is not null)
             {
                 tags = result.NewValue;
@@ -664,7 +703,7 @@ public sealed class ImportPlanner
             var incoming = InCollectionUniverse(p.Collections);
             var result = PlanSet(key, ConflictField.Collections, local.Name, local.Collections, incoming, lb?.Collections,
                 ib?.Collections is null ? null : InCollectionUniverse(ib.Collections),
-                lb is not null && lb.Origin == _manifest.OriginDeviceId, ib is not null && ib.Origin == _thisDevice, _collectionUniverse, CollectionName, hints, local.Exported?.Collections);
+                lb is not null && lb.Origin == _manifest.OriginDeviceId, ib is not null && ib.Origin == _thisDevice, _collectionUniverse, CollectionName, hints, exported?.Collections);
             if (result.NewValue is not null)
             {
                 collections = result.NewValue;
@@ -677,7 +716,25 @@ public sealed class ImportPlanner
             }
         }
 
+        // ---- details of an item without a copy here (RA-03: listed like every other change; an unchanged repeat is not listed again)
         var placeholder = !local.HasLocations;
+        var detailsBase = lb?.DetailsHash;
+        var writeDetails = false;
+        if (placeholder && DetailsText(p) is { } details)
+        {
+            var detailsHash = SyncHash.Text(details);
+            if (!string.Equals(detailsHash, lb?.DetailsHash, StringComparison.Ordinal) && Propose(new SyncChange
+                {
+                    RecordKey = key, Field = ConflictField.Details, Kind = SyncChangeKind.Update, Label = local.Name, LocalText = null, IncomingText = details,
+                    LocalHash = lb?.DetailsHash ?? SyncHash.Null, IncomingHash = detailsHash,
+                }))
+            {
+                writeDetails = true;
+                detailsBase = detailsHash;
+                changed = true;
+            }
+        }
+
         if (changed)
         {
             Counters.ItemsUpdated++;
@@ -696,10 +753,15 @@ public sealed class ImportPlanner
             Favorite = favorite,
             Tags = tags,
             Collections = collections,
-            ForeignLocations = placeholder && Has(PortableCategories.Locations) ? p.Locations : null,
-            Media = placeholder ? p.Media : null,
-            ContentText = placeholder ? p.ContentText : null,
-            NewBase = new LocalItemBase(_manifest.OriginDeviceId, _manifest.Sequence, nameBase, descBase, favBase, tagBase, colBase) { Seen = MergeSeen(lb?.Seen, ib?.Seen) },
+            ForeignLocations = writeDetails && Has(PortableCategories.Locations) ? p.Locations : null,
+            Media = writeDetails ? p.Media : null,
+            ContentText = writeDetails ? p.ContentText : null,
+            NewBase = new LocalItemBase(_manifest.OriginDeviceId, _manifest.Sequence, nameBase, descBase, favBase, tagBase, colBase)
+            {
+                Seen = MergeSeen(lb?.Seen, ib?.Seen),
+                DetailsHash = detailsBase,
+            },
+            Expected = local,
         });
     }
 
@@ -930,6 +992,12 @@ public sealed class ImportPlanner
             && string.Equals(reviewed.LocalHash, change.LocalHash, StringComparison.Ordinal)
             && string.Equals(reviewed.IncomingHash, change.IncomingHash, StringComparison.Ordinal))
         {
+            if (RequireShown && !reviewed.Shown)
+            {
+                Counters.NotShown++; // RA-03: listed, but the review page never showed it
+                return false;
+            }
+
             return true;
         }
 
@@ -985,7 +1053,7 @@ public sealed class ImportPlanner
 
                     var key = "t:" + id.ToString("D");
                     PlanDeletion(key, local.Name, local.Hash, t.ValueHash, _defs.ObjectBases.GetValueOrDefault(key)?.Hash,
-                        () => batch.TagsToDelete.Add(id), local.Name);
+                        () => { batch.TagsToDelete.Add(id); batch.Expected[key] = local.Hash; }, TagText(local.Name, local.Color));
                     break;
                 }
 
@@ -1004,7 +1072,8 @@ public sealed class ImportPlanner
                     }
 
                     PlanDeletion(key, local.Name, local.Hash, t.ValueHash, _defs.ObjectBases.GetValueOrDefault(key)?.Hash,
-                        () => batch.CollectionsToDelete.Add(t.Id), local.Name);
+                        () => { batch.CollectionsToDelete.Add(t.Id); batch.Expected[key] = local.Hash; },
+                        CollectionText(local.Name, local.ParentId, local.Description, local.IsSmart, local.Filter));
                     break;
                 }
 
@@ -1019,6 +1088,7 @@ public sealed class ImportPlanner
                             }))
                         {
                             batch.ItemsToTrash.Add(item.Id); // reversible: the Trash, never a permanent deletion
+                            batch.Expected["i:" + item.Id.ToString("D")] = SyncHash.Text(item.Name);
                             Counters.DeletionsApplied++;
                         }
                     }
@@ -1086,8 +1156,81 @@ public sealed class ImportPlanner
         }
     }
 
-    private static string? Display(string? text) =>
-        text is null ? null : text.Length <= MaxDisplay ? text : text[..MaxDisplay] + "…";
+    /// <summary>RA-03: values are stored whole (at most the package's own limits); the review page neutralises and lays them out.</summary>
+    private static string? Display(string? text) => text;
+
+    /// <summary>
+    /// RA-03: what an item without a copy here takes from the package besides its user metadata: folder-relative locations, media
+    /// facts and extracted text; null when there is none.
+    /// </summary>
+    internal string? DetailsText(PortableItem p)
+    {
+        var lines = new List<string?>();
+        if (Has(PortableCategories.Locations))
+        {
+            foreach (var l in p.Locations)
+            {
+                lines.Add(ReviewText.Line(ReviewText.Location, l.RelativePath + " (" + ReviewText.Bytes(l.SizeBytes) + ")"));
+            }
+        }
+
+        if (p.Media is { } m)
+        {
+            var facts = new List<string>();
+            void Add(string label, object? value)
+            {
+                if (value is not null && (value is not string s || s.Length > 0))
+                {
+                    facts.Add(label + " " + Convert.ToString(value, CultureInfo.InvariantCulture));
+                }
+            }
+
+            Add("category", m.Category);
+            Add("format", m.Format);
+            if (m.Width is not null || m.Height is not null)
+            {
+                facts.Add(Convert.ToString(m.Width, CultureInfo.InvariantCulture) + "×" + Convert.ToString(m.Height, CultureInfo.InvariantCulture));
+            }
+
+            Add("duration ms", m.DurationMs);
+            Add("taken", m.TakenLocalMs is { } t ? DateTimeOffset.FromUnixTimeMilliseconds(t).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) : null);
+            Add("offset min", m.TakenOffsetMinutes);
+            Add("camera", string.Join(' ', new[] { m.CameraMake, m.CameraModel }.Where(x => !string.IsNullOrEmpty(x))));
+            Add("lens", m.Lens);
+            Add("title", m.Title);
+            Add("artist", m.Artist);
+            Add("album", m.Album);
+            Add("genre", m.Genre);
+            Add("year", m.Year);
+            if (m.Latitude is not null || m.Longitude is not null)
+            {
+                facts.Add("GPS " + Convert.ToString(m.Latitude, CultureInfo.InvariantCulture) + ", " + Convert.ToString(m.Longitude, CultureInfo.InvariantCulture)
+                    + (m.AltitudeM is { } alt ? ", " + alt.ToString(CultureInfo.InvariantCulture) + " m" : string.Empty));
+            }
+
+            lines.Add(ReviewText.Line(ReviewText.Media, string.Join("; ", facts)));
+        }
+
+        if (p.ContentText is { Length: > 0 } text)
+        {
+            lines.Add(ReviewText.Line(ReviewText.Text, text));
+        }
+
+        return lines.Count == 0 ? null : ReviewText.Join(lines);
+    }
+
+    /// <summary>RA-03: every field a new item gets.</summary>
+    private string NewItemText(PortableItem p, HashSet<Guid> tags, HashSet<Guid> collections, string? details) => ReviewText.Join(
+    [
+        ReviewText.Line(ReviewText.Name, p.Name),
+        ReviewText.Line(ReviewText.Description, Has(PortableCategories.Descriptions) && !string.IsNullOrEmpty(p.Description) ? p.Description : null),
+        ReviewText.Line(ReviewText.Favorite, p.Favorite ? "1" : "0"),
+        ReviewText.Line(ReviewText.Tags, tags.Count == 0 ? null : Names(tags, TagNameLocal)),
+        ReviewText.Line(ReviewText.Collections, collections.Count == 0 ? null : Names(collections, CollectionName)),
+        ReviewText.Line(ReviewText.Size, ReviewText.Bytes(p.SizeBytes)),
+        ReviewText.Line(ReviewText.Added, DateTimeOffset.FromUnixTimeMilliseconds(Math.Clamp(p.AddedUtcMs, 0, 253_402_300_799_999)).ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture)),
+        details,
+    ]);
 
     internal static string Invariant(long value) => value.ToString(CultureInfo.InvariantCulture);
 }

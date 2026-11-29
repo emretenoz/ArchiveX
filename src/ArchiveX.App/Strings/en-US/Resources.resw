@@ -2456,7 +2456,7 @@
   <data name="Operations_UndoHint.Text" xml:space="preserve"><value>Ctrl+Z undoes the selected operation and Ctrl+Y redoes it; each time you see a preview first.</value></data>
   <data name="Preset_FileType" xml:space="preserve"><value>ArchiveX presets</value></data>
   <data name="Sync_ChangesHeader.Text" xml:space="preserve"><value>Changes without a conflict</value></data>
-  <data name="Sync_ChangesHelp.Text" xml:space="preserve"><value>Applying makes exactly these changes and your conflict decisions. A record that changes here after this review is left alone.</value></data>
+  <data name="Sync_ChangesHelp.Text" xml:space="preserve"><value>Applying makes only the changes shown in this list (use "Show more changes" to see the rest) and your conflict decisions. A record that changes here after this review is left alone, also while the import is being applied.</value></data>
   <data name="Sync_ChangeFieldBox.Header" xml:space="preserve"><value>Show changes of</value></data>
   <data name="Sync_ChangeList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Changes without a conflict</value></data>
   <data name="Sync_MoreChangesButton.Content" xml:space="preserve"><value>Show more changes</value></data>
@@ -2469,6 +2469,25 @@
   <data name="Sync_ChangeDelete" xml:space="preserve"><value>Deleted (items go to the Trash)</value></data>
   <data name="Sync_ChangeFieldRecord" xml:space="preserve"><value>Record</value></data>
   <data name="Sync_ValueNone" xml:space="preserve"><value>(not here)</value></data>
+  <data name="Sync_ChangeSummaryNotShown" xml:space="preserve"><value>{0} change(s) without a conflict; {1} not shown yet. Apply makes only the changes shown here.</value></data>
+  <data name="Sync_ImportDoneNotShown" xml:space="preserve"><value>Import applied: {0} new, {1} updated, {2} conflict decision(s) applied, {3} record(s) changed after the review and were left alone, {4} change(s) were not shown in the review and were not made (they are listed again by the next import).</value></data>
+  <data name="Sync_FieldDetails" xml:space="preserve"><value>Details (locations, media facts, extracted text)</value></data>
+  <data name="Sync_FullValues.Header" xml:space="preserve"><value>Full values</value></data>
+  <data name="Sync_FullLocalValue.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Full value on this device</value></data>
+  <data name="Sync_FullIncomingValue.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Full value in the package</value></data>
+  <data name="Sync_DetailName" xml:space="preserve"><value>Name</value></data>
+  <data name="Sync_DetailColor" xml:space="preserve"><value>Color</value></data>
+  <data name="Sync_DetailParent" xml:space="preserve"><value>Parent</value></data>
+  <data name="Sync_DetailDescription" xml:space="preserve"><value>Description</value></data>
+  <data name="Sync_DetailFilter" xml:space="preserve"><value>Smart filter</value></data>
+  <data name="Sync_DetailFavorite" xml:space="preserve"><value>Favorite</value></data>
+  <data name="Sync_DetailTags" xml:space="preserve"><value>Tags</value></data>
+  <data name="Sync_DetailCollections" xml:space="preserve"><value>Collections</value></data>
+  <data name="Sync_DetailSize" xml:space="preserve"><value>Size</value></data>
+  <data name="Sync_DetailAdded" xml:space="preserve"><value>Added</value></data>
+  <data name="Sync_DetailLocation" xml:space="preserve"><value>Location</value></data>
+  <data name="Sync_DetailMedia" xml:space="preserve"><value>Media facts</value></data>
+  <data name="Sync_DetailText" xml:space="preserve"><value>Extracted text</value></data>
   <data name="Sync_ChangeAccessible" xml:space="preserve"><value>{0}, {1}, {2}: on this device {3}, after the import {4}</value></data>
   <data name="Sync_ReviewStale" xml:space="preserve"><value>This review is out of date: the package was analysed again. Nothing was applied. Check the changes again, then apply.</value></data>
   <data name="Sync_ChangeLocalLabel.Text" xml:space="preserve"><value>On this device now</value></data>

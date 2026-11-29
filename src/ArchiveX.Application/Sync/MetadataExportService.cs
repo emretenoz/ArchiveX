@@ -191,6 +191,37 @@ public sealed class MetadataExportService
         return new Selection(items, new SortedSet<Guid>(tagDefinitions.Select(t => t.Id)), kept, sources, smartReferences, ancestors);
     }
 
+    /// <summary>
+    /// RA-03: a package this device exported was delivered to the paired device <paramref name="peer"/> (sent over the LAN): what the
+    /// export recorded becomes an agreement with that device only. A package of another device, or an unreadable one, binds nothing.
+    /// Returns the number of items bound.
+    /// </summary>
+    public async Task<long> RecordDeliveredAsync(string packagePath, Guid peer, CancellationToken cancellationToken = default)
+    {
+        var path = PathPolicy.Require(packagePath, "package file");
+        var identity = _identity.GetIdentity();
+        PortableManifest manifest;
+        try
+        {
+            using var reader = PortablePackageReader.Open(path);
+            manifest = reader.Manifest;
+        }
+        catch (Exception ex) when (ex is PortablePackageException or IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(ex, "A sent package could not be read to record its delivery");
+            return 0;
+        }
+
+        if (!identity.IsUsable || manifest.OriginDeviceId != identity.DeviceId || peer == identity.DeviceId)
+        {
+            return 0;
+        }
+
+        var bound = await _catalog.BindExportToPeerAsync(manifest.PackageId, peer, manifest.Categories, cancellationToken);
+        _logger.LogInformation("Package {PackageId} delivered to {Peer}: {Items} exported values bound to that device", manifest.PackageId, peer, bound);
+        return bound;
+    }
+
     /// <exception cref="InvalidOperationException">The device identity cannot be used (copied data folder) or the catalog is not open.</exception>
     /// <exception cref="UnsafePathException">The destination is not an acceptable path.</exception>
     public async Task<ExportResult> ExportAsync(ExportRequest request, string destinationPath, bool overwrite, IProgress<SyncProgress>? progress = null, CancellationToken cancellationToken = default)
@@ -260,7 +291,7 @@ public sealed class MetadataExportService
         // still succeeded; a later import of a reply to it then asks instead of taking values silently (the safe direction).
         try
         {
-            await _catalog.CommitExportedAsync(exportId, manifest.PackageId, CancellationToken.None);
+            await _catalog.CommitExportedAsync(exportId, manifest.PackageId, request.Recipient == identity.DeviceId ? null : request.Recipient, CancellationToken.None);
         }
         catch (Exception ex) when (ex is System.Data.Common.DbException or IOException or InvalidOperationException)
         {

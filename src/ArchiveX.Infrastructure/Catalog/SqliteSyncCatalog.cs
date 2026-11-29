@@ -440,7 +440,7 @@ public sealed partial class SqliteSyncCatalog : ISyncCatalog
                     }
                 }
 
-                var bases = ReadBases(c, json);
+                var bases = ReadBases(c, json, null);
                 var result = new List<PortableItem>(ids.Count);
                 using (var command = c.Command(null, """
                     SELECT id, display_name, description, is_favorite, size_bytes, content_hash, added_utc
@@ -523,13 +523,20 @@ public sealed partial class SqliteSyncCatalog : ISyncCatalog
         return map;
     }
 
-    private static Dictionary<Guid, LocalItemBase> ReadBases(SqliteConnection c, string json)
+    /// <summary>RA-03: the bases agreed with <paramref name="peer"/> only (SyncPeerItemState).</summary>
+    /// <remarks>Without a peer (an export): the newest agreement with any device (SyncItemState), which a package reports as its base.</remarks>
+    private static Dictionary<Guid, LocalItemBase> ReadBases(SqliteConnection c, string json, Guid? peer)
     {
         var map = new Dictionary<Guid, LocalItemBase>();
-        using var command = c.Command(null, """
-            SELECT item_id, origin, origin_seq, name_hash, desc_hash, favorite, tags, collections, seen
-            FROM SyncItemState WHERE item_id IN (SELECT value FROM json_each($ids))
-            """, ("$ids", json));
+        using var command = peer is { } p
+            ? c.Command(null, """
+                SELECT item_id, peer, origin_seq, name_hash, desc_hash, favorite, tags, collections, seen, details_hash
+                FROM SyncPeerItemState WHERE peer = $peer AND item_id IN (SELECT value FROM json_each($ids))
+                """, ("$ids", json), ("$peer", p.ToDb()))
+            : c.Command(null, """
+                SELECT item_id, origin, origin_seq, name_hash, desc_hash, favorite, tags, collections, seen, NULL
+                FROM SyncItemState WHERE item_id IN (SELECT value FROM json_each($ids))
+                """, ("$ids", json));
         using var r = command.ExecuteReader();
         while (r.Read())
         {
@@ -539,6 +546,7 @@ public sealed partial class SqliteSyncCatalog : ISyncCatalog
                 r.IsDBNull(7) ? null : SyncHash.ParseSet(r.GetString(7)))
             {
                 Seen = ParseSeen(r.GetNullableString(8)),
+                DetailsHash = r.GetNullableString(9),
             };
         }
 
@@ -628,7 +636,8 @@ public sealed partial class SqliteSyncCatalog : ISyncCatalog
                 }
 
                 var bases = new Dictionary<string, LocalObjectBase>(StringComparer.Ordinal);
-                using (var command = c.Command(null, "SELECT record_key, hash, origin, origin_seq FROM SyncObjectState"))
+                // RA-03: the definition bases agreed with this origin only.
+                using (var command = c.Command(null, "SELECT record_key, hash, peer, origin_seq FROM SyncPeerObjectState WHERE peer = $o", ("$o", origin.ToDb())))
                 using (var r = command.ExecuteReader())
                 {
                     while (r.Read())
@@ -768,7 +777,7 @@ public sealed partial class SqliteSyncCatalog : ISyncCatalog
         return new ItemMatch(q.IncomingId, null, ItemMatchKind.None, deleted);
     }
 
-    public Task<IReadOnlyDictionary<Guid, LocalItem>> ReadLocalItemsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
+    public Task<IReadOnlyDictionary<Guid, LocalItem>> ReadLocalItemsAsync(IReadOnlyCollection<Guid> ids, Guid peer, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(ids);
         if (ids.Count == 0)
@@ -776,10 +785,10 @@ public sealed partial class SqliteSyncCatalog : ISyncCatalog
             return Task.FromResult<IReadOnlyDictionary<Guid, LocalItem>>(new Dictionary<Guid, LocalItem>());
         }
 
-        return _db.ReadAsync<IReadOnlyDictionary<Guid, LocalItem>>(c => ReadLocalItems(c, null, ids), cancellationToken);
+        return _db.ReadAsync<IReadOnlyDictionary<Guid, LocalItem>>(c => ReadLocalItems(c, null, ids, peer), cancellationToken);
     }
 
-    private static Dictionary<Guid, LocalItem> ReadLocalItems(SqliteConnection c, SqliteTransaction? tx, IReadOnlyCollection<Guid> ids)
+    private static Dictionary<Guid, LocalItem> ReadLocalItems(SqliteConnection c, SqliteTransaction? tx, IReadOnlyCollection<Guid> ids, Guid peer)
     {
         var json = Json(ids);
         var tags = GroupTx(c, tx, "SELECT item_id, tag_id FROM ItemTags WHERE item_id IN (SELECT value FROM json_each($ids))", json);
@@ -787,8 +796,8 @@ public sealed partial class SqliteSyncCatalog : ISyncCatalog
             SELECT ci.item_id, ci.collection_id FROM CollectionItems ci JOIN Collections col ON col.id = ci.collection_id AND col.is_smart = 0
             WHERE ci.item_id IN (SELECT value FROM json_each($ids))
             """, json);
-        var bases = tx is null ? ReadBases(c, json) : [];
-        var exported = tx is null ? ReadExported(c, json) : [];
+        var bases = tx is null ? ReadBases(c, json, peer) : [];
+        var exported = tx is null ? ReadExported(c, json, peer) : [];
         var map = new Dictionary<Guid, LocalItem>();
         using var command = c.Command(tx, """
             SELECT i.id, i.display_name, i.description, i.is_favorite, i.trashed_utc, i.size_bytes,
@@ -812,14 +821,14 @@ public sealed partial class SqliteSyncCatalog : ISyncCatalog
         return map;
     }
 
-    /// <summary>CHECK2-007: the last completed export's values per item (SyncExportLedger).</summary>
-    private static Dictionary<Guid, ExportedValues> ReadExported(SqliteConnection c, string json)
+    /// <summary>CHECK2-007 / RA-03: the exported values delivered to <paramref name="peer"/> (SyncPeerExportLedger), per item.</summary>
+    private static Dictionary<Guid, ExportedValues> ReadExported(SqliteConnection c, string json, Guid peer)
     {
         var map = new Dictionary<Guid, ExportedValues>();
         using var command = c.Command(null, """
             SELECT item_id, name_hash, desc_hash, favorite, tags, collections
-            FROM SyncExportLedger WHERE item_id IN (SELECT value FROM json_each($ids))
-            """, ("$ids", json));
+            FROM SyncPeerExportLedger WHERE peer = $peer AND item_id IN (SELECT value FROM json_each($ids))
+            """, ("$ids", json), ("$peer", peer.ToDb()));
         using var r = command.ExecuteReader();
         while (r.Read())
         {
@@ -857,10 +866,23 @@ public sealed partial class SqliteSyncCatalog : ISyncCatalog
             cancellationToken);
     }
 
-    public Task CommitExportedAsync(Guid exportId, Guid packageId, CancellationToken cancellationToken) =>
+    public Task CommitExportedAsync(Guid exportId, Guid packageId, Guid? recipient, CancellationToken cancellationToken) =>
         _db.WriteAsync(
             (c, tx) =>
             {
+                if (recipient is { } peer)
+                {
+                    // RA-03: an export made for one device is an agreement with that device only; fields not in it keep their value.
+                    c.Execute(tx, """
+                        INSERT INTO SyncPeerExportLedger (item_id, peer, name_hash, desc_hash, favorite, tags, collections, package_id, bound_utc)
+                        SELECT item_id, $r, name_hash, desc_hash, favorite, tags, collections, $p, $now FROM SyncExportStaging WHERE export_id = $e AND true
+                        ON CONFLICT (item_id, peer) DO UPDATE SET
+                            name_hash = coalesce(excluded.name_hash, name_hash), desc_hash = coalesce(excluded.desc_hash, desc_hash),
+                            favorite = coalesce(excluded.favorite, favorite), tags = coalesce(excluded.tags, tags),
+                            collections = coalesce(excluded.collections, collections), package_id = excluded.package_id, bound_utc = excluded.bound_utc
+                        """, ("$e", exportId.ToDb()), ("$r", peer.ToDb()), ("$p", packageId.ToDb()), ("$now", _clock.UtcNow.ToDb()));
+                }
+
                 // A field that was not part of this export keeps the value of the export that last carried it.
                 c.Execute(tx, """
                     INSERT INTO SyncExportLedger (item_id, name_hash, desc_hash, favorite, tags, collections, package_id, exported_utc)
@@ -871,6 +893,26 @@ public sealed partial class SqliteSyncCatalog : ISyncCatalog
                         collections = coalesce(excluded.collections, collections), package_id = excluded.package_id, exported_utc = excluded.exported_utc
                     """, ("$e", exportId.ToDb()), ("$p", packageId.ToDb()), ("$now", _clock.UtcNow.ToDb()));
                 c.Execute(tx, "DELETE FROM SyncExportStaging WHERE export_id = $e", ("$e", exportId.ToDb()));
+            },
+            cancellationToken);
+
+    public Task<long> BindExportToPeerAsync(Guid packageId, Guid peer, PortableCategories categories, CancellationToken cancellationToken) =>
+        _db.WriteAsync(
+            (c, tx) =>
+            {
+                // RA-03: only items whose last export is still this package, and only the fields this package carried (a field the
+                // ledger kept from an earlier export never reached this device with this package).
+                bool Has(PortableCategories x) => categories.HasFlag(x);
+                return (long)c.Execute(tx, $"""
+                    INSERT INTO SyncPeerExportLedger (item_id, peer, name_hash, desc_hash, favorite, tags, collections, package_id, bound_utc)
+                    SELECT item_id, $r, name_hash, {(Has(PortableCategories.Descriptions) ? "desc_hash" : "NULL")}, {(Has(PortableCategories.Favorites) ? "favorite" : "NULL")},
+                           {(Has(PortableCategories.Tags) ? "tags" : "NULL")}, {(Has(PortableCategories.Collections) ? "collections" : "NULL")}, $p, $now
+                    FROM SyncExportLedger WHERE package_id = $p AND true
+                    ON CONFLICT (item_id, peer) DO UPDATE SET
+                        name_hash = coalesce(excluded.name_hash, name_hash), desc_hash = coalesce(excluded.desc_hash, desc_hash),
+                        favorite = coalesce(excluded.favorite, favorite), tags = coalesce(excluded.tags, tags),
+                        collections = coalesce(excluded.collections, collections), package_id = excluded.package_id, bound_utc = excluded.bound_utc
+                    """, ("$r", peer.ToDb()), ("$p", packageId.ToDb()), ("$now", _clock.UtcNow.ToDb()));
             },
             cancellationToken);
 
@@ -1054,13 +1096,26 @@ public sealed partial class SqliteSyncCatalog : ISyncCatalog
             cancellationToken);
     }
 
-    private const string ChangeColumns = "seq, record_key, field, kind, label, local_text, incoming_text, local_hash, incoming_hash";
+    private const string ChangeColumns = "seq, record_key, field, kind, label, local_text, incoming_text, local_hash, incoming_hash, shown";
 
     private static SyncChange ReadChange(SqliteDataReader r) => new()
     {
         Seq = r.GetInt64(0), RecordKey = r.GetString(1), Field = (ConflictField)r.GetInt32(2), Kind = (SyncChangeKind)r.GetInt32(3), Label = r.GetNullableString(4),
         LocalText = r.GetNullableString(5), IncomingText = r.GetNullableString(6), LocalHash = r.GetString(7), IncomingHash = r.GetString(8),
+        Shown = r.GetInt64(9) == 1,
     };
+
+    public Task MarkChangesShownAsync(Guid importId, IReadOnlyCollection<long> seqs, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(seqs);
+        return _db.WriteAsync(
+            (c, tx) => c.Execute(tx, "UPDATE SyncImportChanges SET shown = 1 WHERE import_id = $id AND shown = 0 AND seq IN (SELECT value FROM json_each($seqs))",
+                ("$id", importId.ToDb()), ("$seqs", JsonSerializer.Serialize(seqs))),
+            cancellationToken);
+    }
+
+    public Task<long> CountShownChangesAsync(Guid importId, CancellationToken cancellationToken) =>
+        _db.ReadAsync(c => c.Scalar<long>(null, "SELECT count(*) FROM SyncImportChanges WHERE import_id = $id AND shown = 1", ("$id", importId.ToDb())), cancellationToken);
 
     public Task<IReadOnlyList<SyncChange>> ReadChangesAsync(Guid importId, ConflictField? field, long afterSeq, int limit, CancellationToken cancellationToken) =>
         _db.ReadAsync<IReadOnlyList<SyncChange>>(
@@ -1288,7 +1343,7 @@ public sealed partial class SqliteSyncCatalog : ISyncCatalog
         """;
 
     // ================================================================== import: apply
-    public Task ApplyBatchAsync(Guid importId, ImportBatch batch, long cursor, CancellationToken cancellationToken)
+    public Task<long> ApplyBatchAsync(Guid importId, ImportBatch batch, long cursor, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(batch);
         return _db.WriteAsync(
@@ -1296,33 +1351,62 @@ public sealed partial class SqliteSyncCatalog : ISyncCatalog
             {
                 var now = _clock.UtcNow.ToDb();
                 var reindex = new HashSet<Guid>();
+                var leftAlone = new HashSet<string>(StringComparer.Ordinal); // RA-03: records changed here since the plan
                 foreach (var (kind, foreign, local) in batch.IdMaps)
                 {
                     c.Execute(tx, "INSERT OR REPLACE INTO SyncIdMap (kind, foreign_id, local_id, origin, mapped_utc) VALUES ($k, $f, $l, $o, $now)",
                         ("$k", (int)kind), ("$f", foreign.ToDb()), ("$l", local.ToDb()), ("$o", batch.Origin.ToDb()), ("$now", now));
                 }
 
-                ApplyTags(c, tx, batch, reindex);
-                ApplyCollections(c, tx, batch, now, reindex);
+                foreach (var (key, expected) in batch.Expected)
+                {
+                    if (!string.Equals(CurrentHash(c, tx, key), expected, StringComparison.Ordinal))
+                    {
+                        leftAlone.Add(key);
+                    }
+                }
+
+                ApplyTags(c, tx, batch, reindex, leftAlone);
+                ApplyCollections(c, tx, batch, now, reindex, leftAlone);
                 foreach (var (key, hash) in batch.ObjectBases)
                 {
+                    if (leftAlone.Contains(key))
+                    {
+                        continue; // RA-03: not written, so the base does not move either
+                    }
+
                     c.Execute(tx, "INSERT OR REPLACE INTO SyncObjectState (record_key, hash, origin, origin_seq, synced_utc) VALUES ($k, $h, $o, $s, $now)",
+                        ("$k", key), ("$h", hash), ("$o", batch.Origin.ToDb()), ("$s", batch.Sequence), ("$now", now));
+                    c.Execute(tx, "INSERT OR REPLACE INTO SyncPeerObjectState (record_key, peer, hash, origin_seq, synced_utc) VALUES ($k, $o, $h, $s, $now)",
                         ("$k", key), ("$h", hash), ("$o", batch.Origin.ToDb()), ("$s", batch.Sequence), ("$now", now));
                 }
 
                 foreach (var change in batch.Items)
                 {
-                    ApplyItem(c, tx, batch, change, now, reindex);
+                    if (!ApplyItem(c, tx, batch, change, now, reindex))
+                    {
+                        leftAlone.Add("i:" + change.LocalId.ToDb());
+                    }
                 }
 
                 foreach (var tag in batch.TagsToDelete)
                 {
+                    if (leftAlone.Contains("t:" + tag.ToDb()))
+                    {
+                        continue;
+                    }
+
                     reindex.UnionWith(SearchIndexWriter.ItemIds(c, tx, "SELECT item_id FROM ItemTags WHERE tag_id = $t", ("$t", tag.ToDb())));
                     c.Execute(tx, "DELETE FROM Tags WHERE id = $id", ("$id", tag.ToDb()));
                 }
 
                 foreach (var collection in batch.CollectionsToDelete)
                 {
+                    if (leftAlone.Contains("c:" + collection.ToDb()))
+                    {
+                        continue;
+                    }
+
                     if (c.Scalar<long>(tx, "SELECT count(*) FROM Collections WHERE parent_id = $id", ("$id", collection.ToDb())) > 0)
                     {
                         continue;
@@ -1334,20 +1418,105 @@ public sealed partial class SqliteSyncCatalog : ISyncCatalog
 
                 foreach (var item in batch.ItemsToTrash)
                 {
+                    if (leftAlone.Contains("i:" + item.ToDb()))
+                    {
+                        continue;
+                    }
+
                     c.Execute(tx, "UPDATE LibraryItems SET trashed_utc = $now, modified_utc = $now WHERE id = $id AND trashed_utc IS NULL", ("$now", now), ("$id", item.ToDb()));
                 }
 
                 reindex.RemoveWhere(id => !ItemRows.ItemExists(c, tx, id));
                 SearchIndexWriter.ReindexMany(c, tx, reindex.Order(), _clock);
                 c.Execute(tx, "UPDATE SyncImports SET cursor = max(cursor, $c) WHERE id = $id", ("$c", cursor), ("$id", importId.ToDb()));
+                return (long)leftAlone.Count;
             },
             cancellationToken);
     }
 
-    private static void ApplyTags(SqliteConnection c, SqliteTransaction tx, ImportBatch batch, HashSet<Guid> reindex)
+    /// <summary>RA-03: the hash of a record's current value, as the planner computes it (tag/collection definition, item name).</summary>
+    private static string? CurrentHash(SqliteConnection c, SqliteTransaction tx, string key)
+    {
+        if (key.Length < 3 || !Guid.TryParseExact(key[2..], "D", out var id))
+        {
+            return null;
+        }
+
+        switch (key[0])
+        {
+            case 't':
+            {
+                using var command = c.Command(tx, "SELECT name, color FROM Tags WHERE id = $id", ("$id", id.ToDb()));
+                using var r = command.ExecuteReader();
+                return r.Read() ? SyncHash.Tag(r.GetString(0), r.GetNullableString(1)) : null;
+            }
+
+            case 'c':
+            {
+                using var command = c.Command(tx, "SELECT parent_id, name, description, is_smart, smart_query_json FROM Collections WHERE id = $id", ("$id", id.ToDb()));
+                using var r = command.ExecuteReader();
+                if (!r.Read())
+                {
+                    return null;
+                }
+
+                var smart = r.GetInt64(3) == 1;
+                return SyncHash.Collection(r.GetNullableString(0)?.ToGuid(), r.GetString(1), r.GetNullableString(2), smart, smart ? r.GetNullableString(4) : null);
+            }
+
+            default:
+                return c.Scalar<string>(tx, "SELECT display_name FROM LibraryItems WHERE id = $id", ("$id", id.ToDb())) is { } name ? SyncHash.Text(name) : null;
+        }
+    }
+
+    /// <summary>
+    /// RA-03: true when every field <paramref name="change"/> writes still has the value it was planned from. A field it does not
+    /// write is not compared (its base may move to an agreed value; a later local edit then differs from that base and is never lost).
+    /// </summary>
+    private static bool StillAsPlanned(SqliteConnection c, SqliteTransaction tx, ItemChange change)
+    {
+        if (change.Expected is not { } expected)
+        {
+            return true;
+        }
+
+        var id = change.LocalId.ToDb();
+        using (var command = c.Command(tx, "SELECT display_name, description, is_favorite FROM LibraryItems WHERE id = $id", ("$id", id)))
+        using (var r = command.ExecuteReader())
+        {
+            if (!r.Read())
+            {
+                return false;
+            }
+
+            if ((change.Name is not null && !string.Equals(r.GetString(0), expected.Name, StringComparison.Ordinal))
+                || (change.DescriptionChanged && !string.Equals(r.GetNullableString(1), expected.Description, StringComparison.Ordinal))
+                || (change.Favorite is not null && (r.GetInt64(2) == 1) != expected.Favorite))
+            {
+                return false;
+            }
+        }
+
+        if (change.Tags is not null
+            && !SearchIndexWriter.ItemIds(c, tx, "SELECT tag_id FROM ItemTags WHERE item_id = $i", ("$i", id)).ToHashSet().SetEquals(expected.Tags))
+        {
+            return false;
+        }
+
+        return change.Collections is null || SearchIndexWriter.ItemIds(c, tx,
+            "SELECT ci.collection_id FROM CollectionItems ci JOIN Collections col ON col.id = ci.collection_id AND col.is_smart = 0 WHERE ci.item_id = $i", ("$i", id))
+            .ToHashSet().SetEquals(expected.Collections);
+    }
+
+    private static void ApplyTags(SqliteConnection c, SqliteTransaction tx, ImportBatch batch, HashSet<Guid> reindex, HashSet<string> leftAlone)
     {
         foreach (var t in batch.Tags)
         {
+            if (!t.Create && leftAlone.Contains("t:" + t.LocalId.ToDb()))
+            {
+                continue; // RA-03: changed here since the plan
+            }
+
             var key = SqliteTagService.NameKey(t.Name);
             if (c.Scalar<string>(tx, "SELECT id FROM Tags WHERE name_key = $k", ("$k", key)) is { } holder && holder.ToGuid() != t.LocalId)
             {
@@ -1367,10 +1536,15 @@ public sealed partial class SqliteSyncCatalog : ISyncCatalog
         }
     }
 
-    private static void ApplyCollections(SqliteConnection c, SqliteTransaction tx, ImportBatch batch, long now, HashSet<Guid> reindex)
+    private static void ApplyCollections(SqliteConnection c, SqliteTransaction tx, ImportBatch batch, long now, HashSet<Guid> reindex, HashSet<string> leftAlone)
     {
         foreach (var col in batch.Collections)
         {
+            if (!col.Create && leftAlone.Contains("c:" + col.LocalId.ToDb()))
+            {
+                continue; // RA-03: changed here since the plan
+            }
+
             if (col.ParentId is { } parent)
             {
                 if (c.Scalar<long>(tx, "SELECT count(*) FROM Collections WHERE id = $p", ("$p", parent.ToDb())) == 0 || WouldCycle(c, tx, col.LocalId, parent))
@@ -1426,14 +1600,15 @@ public sealed partial class SqliteSyncCatalog : ISyncCatalog
         return false;
     }
 
-    private static void ApplyItem(SqliteConnection c, SqliteTransaction tx, ImportBatch batch, ItemChange change, long now, HashSet<Guid> reindex)
+    /// <summary>Writes one item change; false when the item changed here since the plan (RA-03) and nothing was written.</summary>
+    private static bool ApplyItem(SqliteConnection c, SqliteTransaction tx, ImportBatch batch, ItemChange change, long now, HashSet<Guid> reindex)
     {
         var id = change.LocalId.ToDb();
         if (change.CreateFrom is { } p)
         {
             if (ItemRows.ItemExists(c, tx, change.LocalId))
             {
-                return;
+                return true;
             }
 
             var name = CatalogWriter.NormalizeDisplayName(p.Name);
@@ -1448,7 +1623,11 @@ public sealed partial class SqliteSyncCatalog : ISyncCatalog
         }
         else if (!ItemRows.ItemExists(c, tx, change.LocalId))
         {
-            return; // deleted since the batch was planned
+            return true; // deleted since the batch was planned
+        }
+        else if (!StillAsPlanned(c, tx, change))
+        {
+            return false; // RA-03: compare-on-old-value; the local edit stays, the base does not move
         }
 
         if (change.Name is { } newName)
@@ -1539,7 +1718,16 @@ public sealed partial class SqliteSyncCatalog : ISyncCatalog
                 ("$id", id), ("$n", b.NameHash), ("$d", b.DescriptionHash), ("$f", b.Favorite is null ? null : b.Favorite.Value ? 1 : 0),
                 ("$t", b.Tags is null ? null : SyncHash.SetText(b.Tags)), ("$c", b.Collections is null ? null : SyncHash.SetText(b.Collections)),
                 ("$o", b.Origin.ToDb()), ("$s", b.OriginSequence), ("$seen", SeenText(b.Seen)), ("$now", now));
+            c.Execute(tx, """
+                INSERT OR REPLACE INTO SyncPeerItemState (item_id, peer, name_hash, desc_hash, favorite, tags, collections, details_hash, origin_seq, seen, synced_utc)
+                VALUES ($id, $o, $n, $d, $f, $t, $c, $dh, $s, $seen, $now)
+                """,
+                ("$id", id), ("$n", b.NameHash), ("$d", b.DescriptionHash), ("$f", b.Favorite is null ? null : b.Favorite.Value ? 1 : 0),
+                ("$t", b.Tags is null ? null : SyncHash.SetText(b.Tags)), ("$c", b.Collections is null ? null : SyncHash.SetText(b.Collections)),
+                ("$dh", b.DetailsHash), ("$o", b.Origin.ToDb()), ("$s", b.OriginSequence), ("$seen", SeenText(b.Seen)), ("$now", now));
         }
+
+        return true;
     }
 
     private static void WriteMedia(SqliteConnection c, SqliteTransaction tx, Guid itemId, PortableMedia m, Guid origin, long now)

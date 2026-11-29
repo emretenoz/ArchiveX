@@ -27,6 +27,9 @@ public sealed record ImportReview(
 
     public long TotalChanges => ChangeCounts.Values.Sum();
 
+    /// <summary>RA-03: how many of the listed changes the review page has shown (a reviewed apply makes only those).</summary>
+    public long ShownChanges { get; init; }
+
     /// <summary>CHECK2-007: the analysis this review shows; <see cref="MetadataImportService.ApplyReviewedAsync"/> applies only this one.</summary>
     public long Revision => Import.ReviewRevision;
 
@@ -199,6 +202,7 @@ public sealed class MetadataImportService
             await _catalog.CountConflictsAsync(importId, cancellationToken), rows, await _catalog.ListLocalSourcesAsync(cancellationToken), summary.ItemsWithoutLocation)
         {
             ChangeCounts = await _catalog.CountChangesAsync(importId, cancellationToken),
+            ShownChanges = await _catalog.CountShownChangesAsync(importId, cancellationToken),
         };
     }
 
@@ -208,6 +212,26 @@ public sealed class MetadataImportService
     /// </summary>
     public Task<IReadOnlyList<SyncChange>> GetChangesAsync(Guid importId, ConflictField? field, long afterSeq, int limit, CancellationToken cancellationToken = default) =>
         _catalog.ReadChangesAsync(importId, field, afterSeq, Math.Clamp(limit, 1, 200), cancellationToken);
+
+    /// <summary>
+    /// RA-03: the review page has put these changes (by sequence number) on screen. A reviewed apply makes only changes marked so; the
+    /// marks belong to <paramref name="reviewedRevision"/> and are refused for any other analysis.
+    /// </summary>
+    /// <exception cref="StaleReviewException">The import was analysed again after the shown review; nothing was marked.</exception>
+    public async Task MarkChangesShownAsync(Guid importId, long reviewedRevision, IReadOnlyCollection<long> seqs, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(seqs);
+        var import = await RequireImportAsync(importId, cancellationToken);
+        if (import.ReviewRevision != reviewedRevision)
+        {
+            throw new StaleReviewException();
+        }
+
+        if (seqs.Count > 0)
+        {
+            await _catalog.MarkChangesShownAsync(importId, seqs, cancellationToken);
+        }
+    }
 
     /// <summary>Folders and per-folder counts (a full read; the package is the private, verified copy).</summary>
     private static PackageSummary ReadSources(PortablePackageReader reader, CancellationToken ct) => PortablePackageValidator.Validate(reader, ct);
@@ -229,7 +253,9 @@ public sealed class MetadataImportService
 
     /// <summary>
     /// CHECK2-007: applies the import only if <paramref name="reviewedRevision"/> is still its current analysis — a review screen that
-    /// shows an older analysis (the options were changed and the package analysed again elsewhere) cannot apply the newer one.
+    /// shows an older analysis (the options were changed and the package analysed again elsewhere) cannot apply the newer one. RA-03:
+    /// only the listed changes the page has shown (<see cref="MarkChangesShownAsync"/>) are made; the others are left alone, their
+    /// bases do not move, and they are counted (<see cref="ImportCounters.NotShown"/>).
     /// </summary>
     /// <exception cref="StaleReviewException">The import was analysed again after the shown review; nothing was applied.</exception>
     public async Task<ImportCounters> ApplyReviewedAsync(Guid importId, long reviewedRevision, IProgress<SyncProgress>? progress = null, CancellationToken cancellationToken = default)
@@ -240,14 +266,19 @@ public sealed class MetadataImportService
             throw new StaleReviewException();
         }
 
-        return await ApplyAsync(importId, progress, cancellationToken);
+        return await ApplyCoreAsync(importId, requireShown: true, progress, cancellationToken);
     }
 
     /// <summary>
-    /// Applies a reviewed import. Every conflict must have a resolution. Only the changes the review listed are made (CHECK2-007); a
-    /// record whose value changed since the analysis is left alone and counted as changed since the review.
+    /// Applies an import with every listed change, shown or not (tests and benchmarks that check the listed changes themselves). Every
+    /// conflict must have a resolution. Only the changes the review listed are made (CHECK2-007); a record whose value changed since the
+    /// analysis is left alone and counted as changed since the review. RA-03: internal — the page applies with
+    /// <see cref="ApplyReviewedAsync"/>, which makes only the changes it has shown.
     /// </summary>
-    public async Task<ImportCounters> ApplyAsync(Guid importId, IProgress<SyncProgress>? progress = null, CancellationToken cancellationToken = default)
+    internal Task<ImportCounters> ApplyAsync(Guid importId, IProgress<SyncProgress>? progress = null, CancellationToken cancellationToken = default) =>
+        ApplyCoreAsync(importId, requireShown: false, progress, cancellationToken);
+
+    private async Task<ImportCounters> ApplyCoreAsync(Guid importId, bool requireShown, IProgress<SyncProgress>? progress, CancellationToken cancellationToken)
     {
         RequireIdentity();
         var import = await RequireImportAsync(importId, cancellationToken);
@@ -274,7 +305,7 @@ public sealed class MetadataImportService
         await _catalog.UpdateImportAsync(importId, ImportState.Applying, null, null, null, null, null, CancellationToken.None);
         try
         {
-            var counters = await RunAsync(importId, PlanMode.Apply, progress, cancellationToken);
+            var counters = await RunAsync(importId, PlanMode.Apply, progress, cancellationToken, requireShown);
             await _catalog.RecordPeerAsync(import.Origin, import.OriginLabel, import.Sequence, import.PackageId, CancellationToken.None);
             await _catalog.UpdateImportAsync(importId, ImportState.Completed, counters.ToJson(), null, null, null, null, CancellationToken.None);
             TryDelete(import.PackagePath);
@@ -331,7 +362,7 @@ public sealed class MetadataImportService
     }
 
     // ------------------------------------------------------------------ the one code path of analysis and apply
-    private async Task<ImportCounters> RunAsync(Guid importId, PlanMode mode, IProgress<SyncProgress>? progress, CancellationToken ct)
+    private async Task<ImportCounters> RunAsync(Guid importId, PlanMode mode, IProgress<SyncProgress>? progress, CancellationToken ct, bool requireShown = false)
     {
         var import = await RequireImportAsync(importId, ct);
         var options = ParseOptions(import.OptionsJson);
@@ -346,7 +377,7 @@ public sealed class MetadataImportService
 
         using var reader = PortablePackageReader.Open(import.PackagePath);
         var manifest = reader.Manifest;
-        var planner = new ImportPlanner(manifest, identity.DeviceId, options, defs, mode);
+        var planner = new ImportPlanner(manifest, identity.DeviceId, options, defs, mode) { RequireShown = requireShown };
         var tags = new List<PortableTag>();
         var collections = new List<PortableCollection>();
         var itemBatch = new List<PortablePackageRecord>();
@@ -394,11 +425,13 @@ public sealed class MetadataImportService
                 return;
             }
 
-            await _catalog.ApplyBatchAsync(importId, batch, Math.Max(resumeFrom, lastDefinitionPosition), ct);
+            var leftAlone = await _catalog.ApplyBatchAsync(importId, batch, Math.Max(resumeFrom, lastDefinitionPosition), ct);
             if (counters is not null)
             {
                 planner.ResetCounters();
             }
+
+            planner.Counters.ChangedSinceReview += leftAlone; // RA-03: changed here between planning and writing
         }
 
         foreach (var record in reader.ReadRecords(ct))
@@ -511,7 +544,7 @@ public sealed class MetadataImportService
             r.Item.ContentSha256)).ToList();
         var matches = (await _catalog.MatchItemsAsync(queries, options.MatchByContent, ct)).ToDictionary(m => m.IncomingId);
         var localIds = matches.Values.Where(m => m.LocalId is not null).Select(m => m.LocalId!.Value).Distinct().ToList();
-        var locals = await _catalog.ReadLocalItemsAsync(localIds, ct);
+        var locals = await _catalog.ReadLocalItemsAsync(localIds, manifest.OriginDeviceId, ct);
         var batch = NewBatch(manifest);
         if (mode == PlanMode.Apply)
         {
@@ -530,7 +563,7 @@ public sealed class MetadataImportService
         }
 
         var cursor = records[^1].Position;
-        await _catalog.ApplyBatchAsync(importId, batch, cursor, ct);
+        planner.Counters.ChangedSinceReview += await _catalog.ApplyBatchAsync(importId, batch, cursor, ct); // RA-03: compare-on-old-value
         await _catalog.UpdateImportAsync(importId, ImportState.Applying, (before is null ? planner.Counters : Add(before, planner.Counters)).ToJson(), null, null, null, null, CancellationToken.None);
         AfterBatchHook?.Invoke(cursor);
     }
@@ -538,7 +571,7 @@ public sealed class MetadataImportService
     private async Task FlushTombstonesAsync(Guid importId, ImportPlanner planner, PlanMode mode, PortableManifest manifest, List<PortableTombstone> tombstones, long position, ImportCounters? before, CancellationToken ct)
     {
         var itemIds = tombstones.Where(t => t.Kind == TombstoneKind.Item).Select(t => t.Id).ToList();
-        var locals = await _catalog.ReadLocalItemsAsync(itemIds, ct);
+        var locals = await _catalog.ReadLocalItemsAsync(itemIds, manifest.OriginDeviceId, ct);
         var batch = NewBatch(manifest);
         if (mode == PlanMode.Apply)
         {
@@ -556,7 +589,7 @@ public sealed class MetadataImportService
             return;
         }
 
-        await _catalog.ApplyBatchAsync(importId, batch, position, ct);
+        planner.Counters.ChangedSinceReview += await _catalog.ApplyBatchAsync(importId, batch, position, ct);
         AfterBatchHook?.Invoke(position);
     }
 

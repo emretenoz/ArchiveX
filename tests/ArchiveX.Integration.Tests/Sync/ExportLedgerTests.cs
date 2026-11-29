@@ -68,7 +68,8 @@ public class ExportLedgerTests
         using (b)
         {
             await a.Catalog.SetDescriptionAsync(seed.Items[0], "A dışa aktardı", Ct);
-            await ImportAsync(b, await ExportAsync(a)); // A exports the value (ledger), B takes it and records it as its base
+            // A exports the value for B (RA-03: the ledger entry is bound to B), B takes it and records it as its base.
+            await ImportAsync(b, await ExportForAsync(a, b));
             await b.Catalog.SetDescriptionAsync(seed.Items[0], "B düzeltti", Ct);
 
             var (review, _) = await ImportAsync(a, await ExportAsync(b));
