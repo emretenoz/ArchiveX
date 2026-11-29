@@ -171,6 +171,13 @@ public enum OperationIssue
 
     /// <summary>Check #2 (CHECK2-023): rename would give this file a program or script type it did not have (for example README → README.cmd).</summary>
     ExecutableExtension = 33,
+
+    /// <summary>
+    /// Check #2 safety re-audit (RA-06): Windows reported a file of this drive as recycled, but it was not in the Recycle Bin (it may have
+    /// been deleted permanently by a setting ArchiveX could not see). On the row it happened to, the content is safe elsewhere (the verified
+    /// copy, or the duplicate kept); every later row of the operation on that drive keeps its file and is not sent to the Recycle Bin.
+    /// </summary>
+    NotInRecycleBin = 34,
 }
 
 /// <summary>Allowed journal steps. Anything else is a programming error or a lost race, and the store refuses it.</summary>
@@ -275,8 +282,14 @@ public sealed record OperationCounts(int Total, int Succeeded, int Skipped, int 
 {
     public static OperationCounts Empty { get; } = new(0, 0, 0, 0, 0, 0, 0, 0, 0);
 
-    /// <summary>True only when every row succeeded. A partly completed batch is never reported as a success.</summary>
-    public bool IsCompleteSuccess => Total > 0 && Succeeded == Total;
+    /// <summary>
+    /// Check #2 safety re-audit (RA-06): succeeded rows that carry an issue (for example the original was not found in the Recycle Bin
+    /// afterwards). Included in <see cref="Succeeded"/>; such an operation is not a complete success.
+    /// </summary>
+    public int Warnings { get; init; }
 
-    public bool HasProblems => Failed + Blocked + SourceKept > 0;
+    /// <summary>True only when every row succeeded without a warning. A partly completed batch is never reported as a success.</summary>
+    public bool IsCompleteSuccess => Total > 0 && Succeeded == Total && Warnings == 0;
+
+    public bool HasProblems => Failed + Blocked + SourceKept + Warnings > 0;
 }

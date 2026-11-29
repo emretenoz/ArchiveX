@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using ArchiveX.Application.FileOperations;
 using ArchiveX.Application.Integrity;
@@ -566,11 +567,21 @@ public sealed class FileOperationExecutor
                     return;
                 }
 
+                var volume = BinVolumeOf(row.SourcePath!);
+                if (await BinLatchedAsync(op, volume).ConfigureAwait(false))
+                {
+                    // RA-06: an earlier file of this drive did not arrive in the Recycle Bin; no further file of the drive is sent there.
+                    await FinishAsync(op, row, step, OperationItemOutcome.SourceKept, OperationIssue.NotInRecycleBin, BinLatchedMoveDetail, AddCopy(op, row)).ConfigureAwait(false);
+                    return;
+                }
+
                 var result = _fs.CanRecycle(row.SourcePath!) ? _fs.Recycle(row.SourcePath!) : RecycleResult.Unavailable;
                 if (result == RecycleResult.NotFoundInRecycleBin && !_fs.Probe(row.SourcePath!).Exists)
                 {
-                    // RA-06: gone, but not into the Recycle Bin. The verified copy is the content now; say so instead of "recycled".
-                    notInRecycleBin = "Windows reported the original as recycled, but it is not in the Recycle Bin: it may have been deleted permanently by a Windows setting. The verified copy at the destination holds its content.";
+                    // RA-06: gone, but not into the Recycle Bin. The verified copy is the content now; say so instead of "recycled", and
+                    // stop sending this drive's files to the Recycle Bin for the rest of the operation.
+                    LatchBin(op, volume);
+                    notInRecycleBin = NotInBinMoveDetail;
                 }
                 else if (result != RecycleResult.Recycled)
                 {
@@ -595,7 +606,7 @@ public sealed class FileOperationExecutor
 
         if (step == OperationItemStep.SourceRemoved)
         {
-            await FinishMovedAsync(op, row, step, notInRecycleBin).ConfigureAwait(false);
+            await FinishMovedAsync(op, row, step, notInRecycleBin, notInRecycleBin is null ? OperationIssue.None : OperationIssue.NotInRecycleBin).ConfigureAwait(false);
         }
     }
 
@@ -734,6 +745,15 @@ public sealed class FileOperationExecutor
     private async Task RecycleAsync(FileOperationRecord op, OperationItemRecord row, CancellationToken cancellationToken)
     {
         var step = row.Step;
+        var volume = BinVolumeOf(row.SourcePath!);
+        if ((step == OperationItemStep.Pending || (step == OperationItemStep.Prepared && _fs.Probe(row.SourcePath!).Exists))
+            && await BinLatchedAsync(op, volume).ConfigureAwait(false))
+        {
+            // RA-06: an earlier file of this drive did not arrive in the Recycle Bin; this one is not sent there (nothing is touched).
+            await FinishAsync(op, row, step, OperationItemOutcome.Skipped, OperationIssue.NotInRecycleBin, BinLatchedDuplicateDetail).ConfigureAwait(false);
+            return;
+        }
+
         if (step == OperationItemStep.Pending)
         {
             if (RevalidateSource(row) is var problem and not OperationIssue.None)
@@ -773,8 +793,10 @@ public sealed class FileOperationExecutor
                 var result = _fs.CanRecycle(row.SourcePath!) ? _fs.Recycle(row.SourcePath!) : RecycleResult.Unavailable;
                 if (result == RecycleResult.NotFoundInRecycleBin && !_fs.Probe(row.SourcePath!).Exists)
                 {
-                    // RA-06: gone, but not into the Recycle Bin. Its duplicate was verified just before, so the content is kept there.
-                    duplicateNotInBin = "Windows reported the duplicate as recycled, but it is not in the Recycle Bin: it may have been deleted permanently by a Windows setting. The copy that was kept holds the same verified content.";
+                    // RA-06: gone, but not into the Recycle Bin. Its duplicate was verified just before, so the content is kept there. No
+                    // further file of this drive is sent to the Recycle Bin in this operation.
+                    LatchBin(op, volume);
+                    duplicateNotInBin = NotInBinDuplicateDetail;
                 }
                 else if (result != RecycleResult.Recycled)
                 {
@@ -802,7 +824,7 @@ public sealed class FileOperationExecutor
 
         if (step == OperationItemStep.SourceRemoved)
         {
-            await FinishAsync(op, row, step, OperationItemOutcome.Succeeded, OperationIssue.None, duplicateNotInBin,
+            await FinishAsync(op, row, step, OperationItemOutcome.Succeeded, duplicateNotInBin is null ? OperationIssue.None : OperationIssue.NotInRecycleBin, duplicateNotInBin,
                 row.LocationId is { } loc ? new RecycledLocation(loc) : null).ConfigureAwait(false);
         }
     }
@@ -1567,6 +1589,98 @@ public sealed class FileOperationExecutor
 
     private static OperationItemOutcome Skipped(OperationIssue issue) => issue == OperationIssue.SourceOffline ? OperationItemOutcome.Failed : OperationItemOutcome.Skipped;
 
+    // ================================================================== RA-06: Recycle Bin latch
+
+    internal const string NotInBinMoveDetail =
+        "Windows reported the original as recycled, but it is not in the Recycle Bin: it may have been deleted permanently by a Windows setting. The verified copy at the destination holds its content.";
+
+    internal const string NotInBinDuplicateDetail =
+        "Windows reported the duplicate as recycled, but it is not in the Recycle Bin: it may have been deleted permanently by a Windows setting. The copy that was kept holds the same verified content.";
+
+    internal const string BinLatchedMoveDetail =
+        "An earlier file from this drive was not found in the Recycle Bin after Windows reported it recycled, so ArchiveX sent no further files from this drive to the Recycle Bin. The original was kept; the verified copy is at the destination.";
+
+    internal const string BinLatchedDuplicateDetail =
+        "An earlier file from this drive was not found in the Recycle Bin after Windows reported it recycled, so ArchiveX sent no further files from this drive to the Recycle Bin. This copy was not touched.";
+
+    /// <summary>Drives (volume paths) of one run of an operation on which a "recycled" file was not found in the Recycle Bin.</summary>
+    private sealed class BinLatch
+    {
+        public HashSet<string> Volumes { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public bool Loaded { get; set; }
+    }
+
+    /// <summary>Per run: keyed by the operation record the run loaded (a new record each run), released with it.</summary>
+    private readonly ConditionalWeakTable<FileOperationRecord, BinLatch> _binLatches = new();
+
+    /// <summary>The volume a file is on (a mount point folder is its own volume), as the latch key.</summary>
+    private string BinVolumeOf(string path)
+    {
+        try
+        {
+            if (_fs.GetVolume(path)?.VolumePath is { Length: > 0 } volume)
+            {
+                return volume;
+            }
+        }
+        catch (Exception ex) when (IsItemError(ex))
+        {
+            _logger.LogDebug(ex, "Volume of {Path} could not be read; its root is used", path);
+        }
+
+        return Path.GetPathRoot(Path.GetFullPath(path)) ?? path;
+    }
+
+    private void LatchBin(FileOperationRecord op, string volume)
+    {
+        _logger.LogWarning("File operation {Operation}: a file of {Volume} was not found in the Recycle Bin; no further file of that drive is sent there", op.Id, volume);
+        var latch = _binLatches.GetValue(op, static _ => new BinLatch());
+        lock (latch)
+        {
+            latch.Volumes.Add(volume);
+        }
+    }
+
+    /// <summary>
+    /// RA-06: true when a file of <paramref name="volume"/> was not found in the Recycle Bin earlier in this operation: in this run, or
+    /// (read once from the journal) in an earlier run before an interruption.
+    /// </summary>
+    private async Task<bool> BinLatchedAsync(FileOperationRecord op, string volume)
+    {
+        var latch = _binLatches.GetValue(op, static _ => new BinLatch());
+        if (!latch.Loaded)
+        {
+            var earlier = new List<string>();
+            if (op.Counts.Total - op.Counts.Unfinished > 0)
+            {
+                var after = -1;
+                while (true)
+                {
+                    var rows = await _store.GetItemsAsync(op.Id, after, 1000, unfinishedOnly: false, CancellationToken.None).ConfigureAwait(false);
+                    if (rows.Count == 0)
+                    {
+                        break;
+                    }
+
+                    earlier.AddRange(rows.Where(r => r.OutcomeIssue == OperationIssue.NotInRecycleBin && r.SourcePath is not null).Select(r => BinVolumeOf(r.SourcePath!)));
+                    after = rows[^1].Seq;
+                }
+            }
+
+            lock (latch)
+            {
+                latch.Volumes.UnionWith(earlier);
+                latch.Loaded = true;
+            }
+        }
+
+        lock (latch)
+        {
+            return latch.Volumes.Contains(volume);
+        }
+    }
+
     // ================================================================== journal helpers
 
     private static AddLocation? AddCopy(FileOperationRecord op, OperationItemRecord row) =>
@@ -1574,8 +1688,8 @@ public sealed class FileOperationExecutor
             ? new AddLocation(item, row.DestinationPath!, ds, new NewFileFacts(row.SourceSize ?? 0, row.SourceWriteUtc ?? default, hash, row.DestinationFileId, null))
             : null;
 
-    private async Task FinishMovedAsync(FileOperationRecord op, OperationItemRecord row, OperationItemStep from, string? detail = null) =>
-        await FinishAsync(op, row, from, OperationItemOutcome.Succeeded, OperationIssue.None, detail, MovedCatalog(op, row)).ConfigureAwait(false);
+    private async Task FinishMovedAsync(FileOperationRecord op, OperationItemRecord row, OperationItemStep from, string? detail = null, OperationIssue issue = OperationIssue.None) =>
+        await FinishAsync(op, row, from, OperationItemOutcome.Succeeded, issue, detail, MovedCatalog(op, row)).ConfigureAwait(false);
 
     /// <summary>The catalog change of a completed move: the location keeps its id and gets the facts of the file now at the destination.</summary>
     private MoveLocation? MovedCatalog(FileOperationRecord op, OperationItemRecord row)

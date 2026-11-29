@@ -692,6 +692,10 @@
   <data name="DomainError_OriginalOfflineCopyKept" xml:space="preserve"><value>The original's drive is not connected, so the verified copy was kept instead of rolled back.</value></data>
   <data name="DomainError_VaultCopyMismatch" xml:space="preserve"><value>The vault copy does not match its recorded SHA-256; run vault verification.</value></data>
   <data name="DomainError_CopyVanished" xml:space="preserve"><value>The verified copy disappeared before it was committed and another file now has the destination name.</value></data>
+  <data name="DomainError_NotInBinMoved" xml:space="preserve"><value>Windows reported the original as recycled, but it is not in the Recycle Bin: it may have been deleted permanently by a Windows setting. The verified copy at the destination holds its content.</value></data>
+  <data name="DomainError_NotInBinDuplicate" xml:space="preserve"><value>Windows reported the duplicate as recycled, but it is not in the Recycle Bin: it may have been deleted permanently by a Windows setting. The copy that was kept holds the same verified content.</value></data>
+  <data name="DomainError_BinLatchedMove" xml:space="preserve"><value>An earlier file from this drive was not found in the Recycle Bin after Windows reported it recycled, so ArchiveX sent no further files from this drive to the Recycle Bin. The original was kept; the verified copy is at the destination.</value></data>
+  <data name="DomainError_BinLatchedDuplicate" xml:space="preserve"><value>An earlier file from this drive was not found in the Recycle Bin after Windows reported it recycled, so ArchiveX sent no further files from this drive to the Recycle Bin. This copy was not touched.</value></data>
   <data name="DomainError_RecycledStillThere" xml:space="preserve"><value>Windows reported the file as recycled, but it is still there.</value></data>
   <data name="DomainError_OriginalRecycledStillThere" xml:space="preserve"><value>Windows reported the original as recycled, but it is still there.</value></data>
   <data name="DomainError_CataloguedPathChanged" xml:space="preserve"><value>The catalogued path changed since the plan was made.</value></data>
@@ -2206,6 +2210,7 @@
   <data name="FileOp_Issue_CatalogConflict" xml:space="preserve"><value>The library already lists another entry at the new path; the catalog was not changed.</value></data>
   <data name="FileOp_Issue_RecycleDeclined" xml:space="preserve"><value>Windows offered to delete it permanently and the answer was no; the original is kept.</value></data>
   <data name="FileOp_Issue_ItemTrashed" xml:space="preserve"><value>The item is in ArchiveX Trash.</value></data>
+  <data name="FileOp_Issue_NotInRecycleBin" xml:space="preserve"><value>Not in the Recycle Bin: Windows reported a file from this drive as recycled, but it was not there (it may have been deleted permanently). ArchiveX sent no further files from this drive to the Recycle Bin in this operation.</value></data>
   <data name="FileOp_Problem_None" xml:space="preserve"><value>The operation could not be planned.</value></data>
   <data name="FileOp_Problem_NoTargets" xml:space="preserve"><value>Nothing is selected.</value></data>
   <data name="FileOp_Problem_TooManyTargets" xml:space="preserve"><value>Too many files for one operation; select fewer.</value></data>
@@ -2223,6 +2228,7 @@
   <data name="FileOp_Count_Failed" xml:space="preserve"><value>{0} failed</value></data>
   <data name="FileOp_Count_SourceKept" xml:space="preserve"><value>{0} copied with the original kept</value></data>
   <data name="FileOp_Count_Blocked" xml:space="preserve"><value>{0} need review</value></data>
+  <data name="FileOp_Count_Warnings" xml:space="preserve"><value>{0} done with a warning</value></data>
   <data name="FileOp_Count_RolledBack" xml:space="preserve"><value>{0} rolled back</value></data>
   <data name="FileOp_Count_NotStarted" xml:space="preserve"><value>{0} not started</value></data>
   <data name="FileOp_Count_Remaining" xml:space="preserve"><value>{0} remaining</value></data>

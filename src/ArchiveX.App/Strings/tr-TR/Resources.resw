@@ -692,6 +692,10 @@
   <data name="DomainError_OriginalOfflineCopyKept" xml:space="preserve"><value>Asıl dosyanın sürücüsü bağlı değil, bu yüzden doğrulanmış kopya geri sarılmadı, korundu.</value></data>
   <data name="DomainError_VaultCopyMismatch" xml:space="preserve"><value>Kasadaki kopya kayıtlı SHA-256 değeriyle eşleşmiyor; kasa doğrulamasını çalıştırın.</value></data>
   <data name="DomainError_CopyVanished" xml:space="preserve"><value>Doğrulanmış kopya kaydedilmeden önce kayboldu ve hedef adı artık başka bir dosyada.</value></data>
+  <data name="DomainError_NotInBinMoved" xml:space="preserve"><value>Windows aslının geri dönüşüme gönderildiğini bildirdi, ancak dosya Geri Dönüşüm Kutusu'nda değil: bir Windows ayarı nedeniyle kalıcı olarak silinmiş olabilir. İçeriği hedefteki doğrulanmış kopyada duruyor.</value></data>
+  <data name="DomainError_NotInBinDuplicate" xml:space="preserve"><value>Windows yinelenen kopyanın geri dönüşüme gönderildiğini bildirdi, ancak dosya Geri Dönüşüm Kutusu'nda değil: bir Windows ayarı nedeniyle kalıcı olarak silinmiş olabilir. Korunan kopya aynı doğrulanmış içeriğe sahip.</value></data>
+  <data name="DomainError_BinLatchedMove" xml:space="preserve"><value>Bu sürücüdeki önceki bir dosya, Windows geri dönüşüme gönderildiğini bildirdikten sonra Geri Dönüşüm Kutusu'nda bulunamadı; bu yüzden ArchiveX bu sürücüden Geri Dönüşüm Kutusu'na başka dosya göndermedi. Aslı korundu; doğrulanmış kopya hedefte.</value></data>
+  <data name="DomainError_BinLatchedDuplicate" xml:space="preserve"><value>Bu sürücüdeki önceki bir dosya, Windows geri dönüşüme gönderildiğini bildirdikten sonra Geri Dönüşüm Kutusu'nda bulunamadı; bu yüzden ArchiveX bu sürücüden Geri Dönüşüm Kutusu'na başka dosya göndermedi. Bu kopyaya dokunulmadı.</value></data>
   <data name="DomainError_RecycledStillThere" xml:space="preserve"><value>Windows dosyanın Geri Dönüşüm Kutusu'na gönderildiğini bildirdi, ama dosya hâlâ yerinde.</value></data>
   <data name="DomainError_OriginalRecycledStillThere" xml:space="preserve"><value>Windows asıl dosyanın Geri Dönüşüm Kutusu'na gönderildiğini bildirdi, ama dosya hâlâ yerinde.</value></data>
   <data name="DomainError_CataloguedPathChanged" xml:space="preserve"><value>Plan yapıldığından beri katalogdaki yol değişti.</value></data>
@@ -2206,6 +2210,7 @@
   <data name="FileOp_Issue_CatalogConflict" xml:space="preserve"><value>Kitaplıkta yeni yolda başka bir kayıt zaten var; katalog değiştirilmedi.</value></data>
   <data name="FileOp_Issue_RecycleDeclined" xml:space="preserve"><value>Windows kalıcı olarak silmeyi önerdi ve yanıt hayır oldu; aslı korundu.</value></data>
   <data name="FileOp_Issue_ItemTrashed" xml:space="preserve"><value>Öğe ArchiveX çöp kutusunda.</value></data>
+  <data name="FileOp_Issue_NotInRecycleBin" xml:space="preserve"><value>Geri Dönüşüm Kutusu'nda değil: Windows bu sürücüdeki bir dosyanın geri dönüşüme gönderildiğini bildirdi, ancak dosya orada değildi (kalıcı olarak silinmiş olabilir). ArchiveX bu işlemde bu sürücüden Geri Dönüşüm Kutusu'na başka dosya göndermedi.</value></data>
   <data name="FileOp_Problem_None" xml:space="preserve"><value>İşlem planlanamadı.</value></data>
   <data name="FileOp_Problem_NoTargets" xml:space="preserve"><value>Hiçbir şey seçilmedi.</value></data>
   <data name="FileOp_Problem_TooManyTargets" xml:space="preserve"><value>Tek bir işlem için çok fazla dosya; daha azını seçin.</value></data>
@@ -2223,6 +2228,7 @@
   <data name="FileOp_Count_Failed" xml:space="preserve"><value>{0} başarısız</value></data>
   <data name="FileOp_Count_SourceKept" xml:space="preserve"><value>{0} kopyalandı, aslı korundu</value></data>
   <data name="FileOp_Count_Blocked" xml:space="preserve"><value>{0} inceleme gerektiriyor</value></data>
+  <data name="FileOp_Count_Warnings" xml:space="preserve"><value>{0} uyarıyla tamamlandı</value></data>
   <data name="FileOp_Count_RolledBack" xml:space="preserve"><value>{0} geri sarıldı</value></data>
   <data name="FileOp_Count_NotStarted" xml:space="preserve"><value>{0} başlamadı</value></data>
   <data name="FileOp_Count_Remaining" xml:space="preserve"><value>{0} kaldı</value></data>

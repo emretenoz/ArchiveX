@@ -55,7 +55,8 @@ public static class FileOperationText
             }
         }
 
-        Add(c.Succeeded, "FileOp_Count_Succeeded");
+        Add(c.Succeeded - c.Warnings, "FileOp_Count_Succeeded");
+        Add(c.Warnings, "FileOp_Count_Warnings"); // RA-06: done, but with an issue (for example not found in the Recycle Bin)
         Add(c.Skipped, "FileOp_Count_Skipped");
         Add(c.Failed, "FileOp_Count_Failed");
         Add(c.SourceKept, "FileOp_Count_SourceKept");
@@ -634,13 +635,14 @@ public sealed partial class FileOperationsViewModel : ObservableObject
         var items = await _service.GetItemsAsync(row.Id, -1, DetailRows);
         foreach (var i in items.OrderBy(i => i.Outcome is OperationItemOutcome.Succeeded or OperationItemOutcome.None ? 1 : 0).ThenBy(i => i.Seq))
         {
-            var issue = i.Outcome is OperationItemOutcome.Skipped or OperationItemOutcome.Failed or OperationItemOutcome.Blocked or OperationItemOutcome.SourceKept
+            var warning = i.Outcome == OperationItemOutcome.Succeeded && i.OutcomeIssue != OperationIssue.None; // RA-06
+            var issue = i.Outcome is OperationItemOutcome.Skipped or OperationItemOutcome.Failed or OperationItemOutcome.Blocked or OperationItemOutcome.SourceKept || warning
                 ? i.OutcomeIssue : i.Outcome == OperationItemOutcome.None && i.Action == OperationItemAction.Skip ? i.Issue : OperationIssue.None;
             var detail = issue != OperationIssue.None ? FileOperationText.Issue(issue, _l) + (i.Detail is { Length: > 0 } d ? " — " + DomainText.Localize(d, _l) : string.Empty)
                 : (i.DestinationPath ?? i.SourcePath ?? string.Empty) + (i.Detail is { Length: > 0 } note ? " — " + DomainText.Localize(note, _l) : string.Empty);
             Details.Add(new FileOperationRowView(i.DisplayName,
                 i.Outcome == OperationItemOutcome.None ? FileOperationText.Action(i.Action, _l, row.Kind) : FileOperationText.Outcome(i.Outcome, _l), detail,
-                i.Outcome is OperationItemOutcome.Failed or OperationItemOutcome.Blocked or OperationItemOutcome.SourceKept));
+                i.Outcome is OperationItemOutcome.Failed or OperationItemOutcome.Blocked or OperationItemOutcome.SourceKept || warning));
         }
     }
 
@@ -690,7 +692,7 @@ public sealed partial class FileOperationsViewModel : ObservableObject
         row.CanCancel = job is not null && JobTransitions.CanCancel(job.State) && !job.CancelRequested;
         row.CanResume = unfinished && !op.RollbackRequested && job?.State is JobState.Paused or JobState.Interrupted or JobState.Failed or JobState.Cancelled;
         row.CanRollBack = unfinished && job?.State is not (JobState.Running or JobState.Pending);
-        row.NeedsAttention = op.Counts.Failed + op.Counts.Blocked + op.Counts.SourceKept > 0 || job?.State is JobState.Interrupted or JobState.Failed;
+        row.NeedsAttention = op.Counts.HasProblems || job?.State is JobState.Interrupted or JobState.Failed;
         row.Progress = op.ItemCount == 0 ? 0 : 100.0 * (op.Counts.Total - op.Counts.Unfinished) / op.ItemCount;
         FillUndo(row, op, job);
         row.StatusText = op.State switch
