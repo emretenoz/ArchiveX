@@ -248,6 +248,15 @@ public class DeviceSyncViewModelTests
         Assert.NotNull(codeA);
         Assert.Equal(codeA, codeB);
         Assert.Single(vmA.PairedDevices);
+
+        // B stores the pairing on its own session thread once it has read A's confirmation, which can be a moment after A's call
+        // returns (the page then refreshes from StateChanged). Wait for B's service, then check B's page (Check #2: seen once in a
+        // full-suite run as an empty list).
+        for (var i = 0; i < 200 && b.Get<ILanSyncService>().PairedDevices.Count == 0; i++)
+        {
+            await Task.Delay(25, Ct);
+        }
+
         await vmB.LoadAsync();
         Assert.Single(vmB.PairedDevices);
 
