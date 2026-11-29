@@ -2001,6 +2001,7 @@
   <data name="Plugins_PreviewRequests" xml:space="preserve"><value>The plugin asks for:</value></data>
   <data name="Plugins_PreviewUpdateNote" xml:space="preserve"><value>Permissions you granted before stay granted only where the new version still declares them. If it needs a new required permission, it stays disabled until you approve it.</value></data>
   <data name="Plugins_PreviewPublisherChanged" xml:space="preserve"><value>The publisher changed from "{0}" to "{1}". Publishers are not verified, so this may not come from the same author: nothing you granted is carried over and the plugin stays disabled until you review it.</value></data>
+  <data name="Plugins_PreviewKeptDataOtherPublisher" xml:space="preserve"><value>A removed plugin with this id kept its data, and it named the publisher "{0}"; this package names "{1}". Publishers are not verified, so the kept data is not given to this package: delete the kept data first (on the Plugins page) to install it.</value></data>
   <data name="Plugins_PreviewInstallNote" xml:space="preserve"><value>Installing copies the package into ArchiveX's plugin folder. The plugin stays disabled; nothing of it runs until you enable it and choose its permissions.</value></data>
   <data name="Plugins_Installing" xml:space="preserve"><value>Installing and verifying…</value></data>
   <data name="Plugins_UpdatedNeedsApproval" xml:space="preserve"><value>{0} was updated to {1}. It needs a new permission and stays disabled until you review its permissions.</value></data>

@@ -52,7 +52,21 @@ public sealed record PluginInstallPreview(
     public bool PublisherChanged => IsUpdate && Manifest is not null && InstalledPublisher is not null
         && !string.Equals(InstalledPublisher, Manifest.Publisher, StringComparison.Ordinal);
 
-    public bool CanInstall => Manifest is not null && PackageError is null && ManifestProblems.Count == 0 && Compatibility is { IsCompatible: true } && !IsDowngradeOrSame;
+    /// <summary>
+    /// Check #2 safety re-audit (round 4, 010): the publisher named by a plugin with this id that was removed with its data kept (empty
+    /// when its manifest cannot be read; null when there is no such plugin).
+    /// </summary>
+    public string? KeptDataPublisher { get; init; }
+
+    /// <summary>
+    /// The package names another publisher than the plugin whose data was kept. Publishers are not signed, so the kept data is not
+    /// handed to it: the install is refused until the kept data is deleted.
+    /// </summary>
+    public bool KeptDataPublisherChanged => Manifest is not null && KeptDataPublisher is not null
+        && !string.Equals(KeptDataPublisher, Manifest.Publisher, StringComparison.Ordinal);
+
+    public bool CanInstall => Manifest is not null && PackageError is null && ManifestProblems.Count == 0 && Compatibility is { IsCompatible: true } && !IsDowngradeOrSame
+        && !KeptDataPublisherChanged;
 }
 
 public enum PluginRemovalResult
@@ -230,6 +244,7 @@ public sealed class PluginService : IDisposable
                 contents.PackageSha256, contents.Files.Count, contents.TotalBytes, installed is not null, installed?.Version, downgrade, installed is null ? [] : added)
             {
                 InstalledPublisher = installedManifest?.Publisher,
+                KeptDataPublisher = KeptDataPublisherOf(existing),
             };
         }
         catch (PluginPackageException ex)
@@ -245,6 +260,11 @@ public sealed class PluginService : IDisposable
             return new PluginInstallPreview(token, null, [], PackageError.NotFound, null, null, 0, 0, false, null, false, []);
         }
     }
+
+    private static string? KeptDataPublisherOf(PluginRecord? record) =>
+        record is { State: PluginInstallState.RemovedDataKept }
+            ? PluginManifestParser.Parse(Encoding.UTF8.GetBytes(record.ManifestJson)).Manifest?.Publisher ?? string.Empty
+            : null;
 
     /// <summary>Forgets a preview the user did not approve (deletes the private copy).</summary>
     public void DiscardPreview(Guid token)
@@ -292,6 +312,13 @@ public sealed class PluginService : IDisposable
             if (existing is { State: PluginInstallState.RemovalIncomplete })
             {
                 throw new InvalidOperationException("A previous removal of this plugin has not finished.");
+            }
+
+            // Round 4 (010): the kept data of a removed plugin is never handed to a package naming another publisher (unsigned).
+            if (KeptDataPublisherOf(existing) is { } keptPublisher && !string.Equals(keptPublisher, manifest.Publisher, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    "The kept data of the removed plugin with this id belongs to another publisher. Delete that data first to install this package.");
             }
 
             // Stage: unpack into a fresh folder under staging, verify every byte against the inspected contents.
@@ -740,6 +767,7 @@ public sealed class PluginService : IDisposable
             catch
             {
                 // Check #2 final re-audit (RA-07): the session is registered and holds a host slot; a failing re-read must give both back.
+                handle.StartFinished();
                 await CloseAsync(handle).ConfigureAwait(false);
                 throw;
             }
@@ -747,6 +775,7 @@ public sealed class PluginService : IDisposable
             var refusal = PluginGate.Check(current, currentManifest, extensionType, permissions);
             if (refusal is not null || current is null || !string.Equals(current.ManifestJson, record.ManifestJson, StringComparison.Ordinal))
             {
+                handle.StartFinished();
                 await CloseAsync(handle).ConfigureAwait(false);
                 _logger.LogWarning("Plugin call refused after waiting for a host: {Reason} ({Extension})", refusal?.ToString() ?? "updated", extensionType);
                 throw new PluginPermissionException(record.Id, extensionType, refusal ?? PluginRefusal.Busy);
@@ -757,12 +786,15 @@ public sealed class PluginService : IDisposable
         }
 
         SetTransient(record.Id, PluginStatus.Loading);
+        // Round 4 (RA-07 residual): a disable, revoke, update or removal while the host is starting cancels the start (Revoke), and
+        // StopSessionsAsync waits until this has settled (StartFinished, called before anything below that could wait for the gate).
+        using var starting = CancellationTokenSource.CreateLinkedTokenSource(ct, handle.StartCancellation);
         try
         {
             var folder = Layout.PackageFolder(record.Id, record.Folder);
             try
             {
-                await Task.Run(() => PluginPackage.VerifyTree(folder, record.Files), ct).ConfigureAwait(false);
+                await Task.Run(() => PluginPackage.VerifyTree(folder, record.Files), starting.Token).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is PluginPackageException or IOException or UnauthorizedAccessException)
             {
@@ -770,22 +802,39 @@ public sealed class PluginService : IDisposable
             }
 
             Directory.CreateDirectory(Layout.DataFolder(record.Id));
-            await _sandbox.PrepareAsync(record.Id, folder, Layout.DataFolder(record.Id), ct).ConfigureAwait(false);
+            await _sandbox.PrepareAsync(record.Id, folder, Layout.DataFolder(record.Id), starting.Token).ConfigureAwait(false);
             var launch = new PluginLaunch(record.Id, record.Version, folder, Layout.DataFolder(record.Id), manifest.EntryAssembly, manifest.EntryType, record.Granted,
                 [.. manifest.Extensions.Select(e => e.Type)]);
-            var session = await _launcher.StartAsync(launch, Deadlines, ct).ConfigureAwait(false);
-            handle.Attach(session);
+            var session = await _launcher.StartAsync(launch, Deadlines, starting.Token).ConfigureAwait(false);
+            if (!handle.Attach(session))
+            {
+                // Revoked while the host started: that host never serves a call.
+                session.Kill();
+                await session.DisposeAsync().ConfigureAwait(false);
+                throw new OperationCanceledException(handle.StartCancellation);
+            }
+
+            handle.StartFinished();
             SetTransient(record.Id, PluginStatus.Active);
             return handle;
         }
+        catch (Exception ex) when (handle.IsRevoked && !ct.IsCancellationRequested)
+        {
+            handle.StartFinished();
+            await CloseAsync(handle).ConfigureAwait(false);
+            _logger.LogWarning("Plugin call refused: the plugin was disabled or removed while its host was starting ({Type})", ex.GetType().Name);
+            throw new PluginPermissionException(record.Id, extensionType ?? "enable", PluginRefusal.NotEnabled);
+        }
         catch (PluginHostException ex)
         {
+            handle.StartFinished();
             await CloseAsync(handle).ConfigureAwait(false);
             await RecordFailureAsync(record.Id, ex.Kind, ex.Detail, CancellationToken.None).ConfigureAwait(false);
             throw;
         }
         catch
         {
+            handle.StartFinished();
             await CloseAsync(handle).ConfigureAwait(false);
             throw;
         }
@@ -814,6 +863,18 @@ public sealed class PluginService : IDisposable
         {
             SetTransient(id, PluginStatus.Unloading);
             handle.Revoke();
+            // Round 4 (RA-07 residual): a host that is still starting is not ended by Revoke (there is none to end yet); its start is
+            // cancelled instead. Wait for that (bounded) before the session is dropped, so a removal never deletes the files of a
+            // plugin whose host is still coming up, and that host never attaches.
+            try
+            {
+                await handle.StartSettled.WaitAsync(Deadlines.Start + Deadlines.Initialize + Deadlines.CancelGrace + TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+            }
+            catch (TimeoutException)
+            {
+                _logger.LogWarning("A plugin host start did not settle in time after the plugin was stopped");
+            }
+
             await CloseAsync(handle).ConfigureAwait(false);
         }
     }
@@ -948,6 +1009,8 @@ public sealed class PluginSessionHandle : IAsyncDisposable
     private readonly PluginService _owner;
     private PluginRecord _record;
     private readonly string? _extension;
+    private readonly CancellationTokenSource _starting = new();
+    private readonly TaskCompletionSource _settled = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private IPluginHostSession? _session;
     private int _revoked;
     private long _exportChars;
@@ -972,7 +1035,25 @@ public sealed class PluginSessionHandle : IAsyncDisposable
 
     public int? ProcessId => _session?.ProcessId;
 
-    internal void Attach(IPluginHostSession session) => _session = session;
+    /// <summary>
+    /// Round 4 (RA-07): attaches the started host. False when the session was revoked while the host was starting (the caller ends that
+    /// host; a revoke that came first found no host to end).
+    /// </summary>
+    internal bool Attach(IPluginHostSession session)
+    {
+        Interlocked.Exchange(ref _session, session);
+        return Volatile.Read(ref _revoked) == 0;
+    }
+
+    /// <summary>Cancels a host start in progress when the session is revoked (disable, revoke, update, removal).</summary>
+    internal CancellationToken StartCancellation => _starting.Token;
+
+    /// <summary>Completes once opening this session has ended either way (attached, refused or failed): no host of it is starting.</summary>
+    internal Task StartSettled => _settled.Task;
+
+    internal void StartFinished() => _settled.TrySetResult();
+
+    internal bool IsRevoked => Volatile.Read(ref _revoked) != 0;
 
     /// <summary>CHECK2-009: the record (grants) read again after the session was registered; set before the host starts.</summary>
     internal void UseRecord(PluginRecord record) => _record = record;
@@ -981,7 +1062,15 @@ public sealed class PluginSessionHandle : IAsyncDisposable
     {
         if (Interlocked.Exchange(ref _revoked, 1) == 0)
         {
-            _session?.Kill();
+            Volatile.Read(ref _session)?.Kill();
+            try
+            {
+                _starting.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+                // The session has already been disposed: nothing is starting.
+            }
         }
     }
 
@@ -1078,5 +1167,7 @@ public sealed class PluginSessionHandle : IAsyncDisposable
         }
 
         await _owner.CloseAsync(this).ConfigureAwait(false);
+        _settled.TrySetResult();
+        _starting.Dispose();
     }
 }

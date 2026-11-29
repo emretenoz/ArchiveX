@@ -2001,6 +2001,7 @@
   <data name="Plugins_PreviewRequests" xml:space="preserve"><value>Eklentinin istedikleri:</value></data>
   <data name="Plugins_PreviewUpdateNote" xml:space="preserve"><value>Daha önce verdiğiniz izinler, yalnızca yeni sürüm onları hâlâ bildiriyorsa verili kalır. Yeni bir zorunlu izne ihtiyaç duyarsa, siz onaylayana kadar devre dışı kalır.</value></data>
   <data name="Plugins_PreviewPublisherChanged" xml:space="preserve"><value>Yayımcı "{0}" yerine "{1}" oldu. Yayımcılar doğrulanmadığı için bu sürüm aynı yazardan gelmiyor olabilir: verdiğiniz izinlerin hiçbiri aktarılmaz ve eklenti siz inceleyene kadar devre dışı kalır.</value></data>
+  <data name="Plugins_PreviewKeptDataOtherPublisher" xml:space="preserve"><value>Bu kimlikle kaldırılmış bir eklentinin verileri saklandı ve o eklenti yayımcı olarak "{0}" adını taşıyordu; bu paket ise "{1}" adını taşıyor. Yayımcılar doğrulanmadığı için saklanan veriler bu pakete verilmez: kurmak için önce saklanan verileri (Eklentiler sayfasında) silin.</value></data>
   <data name="Plugins_PreviewInstallNote" xml:space="preserve"><value>Kurulum, paketi ArchiveX'in eklenti klasörüne kopyalar. Eklenti devre dışı kalır; siz etkinleştirip izinlerini seçene kadar hiçbir parçası çalışmaz.</value></data>
   <data name="Plugins_Installing" xml:space="preserve"><value>Kuruluyor ve doğrulanıyor…</value></data>
   <data name="Plugins_UpdatedNeedsApproval" xml:space="preserve"><value>{0}, {1} sürümüne güncellendi. Yeni bir izne ihtiyaç duyuyor ve siz izinlerini gözden geçirene kadar devre dışı kalıyor.</value></data>

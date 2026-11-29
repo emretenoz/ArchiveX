@@ -405,6 +405,12 @@ public sealed partial class PluginsViewModel : ObservableObject, IDisposable
                     }
                 }
 
+                if (preview.KeptDataPublisherChanged)
+                {
+                    PreviewLines.Add(_l.Format("Plugins_PreviewKeptDataOtherPublisher", Domain.Search.UntrustedText.ForDisplay(preview.KeptDataPublisher),
+                        Domain.Search.UntrustedText.ForDisplay(m.Publisher)));
+                }
+
                 PreviewLines.Add(_l.GetString("Plugins_PreviewRequests"));
                 foreach (var permission in m.DeclaredPermissions)
                 {

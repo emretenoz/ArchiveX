@@ -51,3 +51,21 @@ RED (restorer fixed, removal handler not yet):
     Assert.Equal() Failure: Expected: Completed  Actual: Failed
 GREEN:
   RestoreHoldsFileOperationsTests + BackupRestoreTests + MultiStorageTests: toplam: 61  basarili: 61
+
+== RA-07 / 010 plugin residuals ==
+(a) 010: InstallAsync treated a "removed, data kept" record like a new install and re-created the data folder over the kept data,
+whatever publisher the package named (unsigned string), with no line in the preview.
+(b) RA-07: StopSessionsAsync revoked a session whose host was still starting (no host to end yet) and dropped it from the broker;
+the removal then deleted the plugin's files while its code was initializing, and the host attached afterwards.
+
+RED (unfixed PluginService):
+  basarisiz Check2RegressionTests.A_package_from_another_publisher_is_not_given_the_kept_data_of_a_removed_plugin
+    a package naming another publisher must not be offered the kept data   (preview.CanInstall was true)
+  basarisiz Check2RegressionTests.A_plugin_removed_while_its_host_is_still_starting_is_stopped_and_removed_completely
+    Assert.Equal() Failure: Expected: Removed  Actual: Incomplete
+GREEN:
+  Check2RegressionTests (plugins): toplam: 37  basarili: 37
+  the host-start race test repeated 3 more times: 3/3 passed
+  ArchiveX.Plugins.Tests (whole project): toplam: 212  basarisiz: 0  basarili: 209  atlandi: 3 (benchmarks, pre-existing skips)
+  LocalizationQualityTests + LocalizationResourceTests: toplam: 25  basarili: 25 (new key in en-US and tr-TR)
+  ArchiveX.Presentation.Tests *Plugin*: toplam: 4  basarili: 4

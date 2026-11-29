@@ -186,6 +186,74 @@ public sealed class Check2RegressionTests
         await Assert.ThrowsAsync<PluginPermissionException>(() => lab.Plugins.OpenSessionAsync(PluginLab.ClassifierId, PluginExtensionTypes.MetadataClassifier,
             [PluginPermissions.ReadItems, PluginPermissions.WriteLabels], ct));
     }
+    /// <summary>
+    /// Check #2 safety re-audit (round 4, 010 residual): a package installed over a plugin "removed, data kept" was given the kept data
+    /// whatever publisher it named, without a word (the publisher is an unsigned string). A package naming another publisher is refused
+    /// until the kept data is deleted; the same publisher still gets its data back.
+    /// </summary>
+    [Fact]
+    public async Task A_package_from_another_publisher_is_not_given_the_kept_data_of_a_removed_plugin()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var lab = await PluginLab.CreateAsync();
+        await lab.InstallAndEnableClassifierAsync();
+        var data = lab.Plugins.Layout.DataFolder(PluginLab.ClassifierId);
+        var marker = Path.Combine(data, "notlar.txt");
+        File.WriteAllText(marker, "kullanıcı verisi");
+        Assert.Equal(PluginRemovalResult.RemovedDataKept, await lab.Plugins.RemoveAsync(PluginLab.ClassifierId, removeData: false, ct));
+
+        var other = await lab.Plugins.PreviewPackageAsync(lab.Repack(PluginLab.ClassifierPackage,
+            m => m.Replace("\"publisher\": \"ArchiveX SDK samples\"", "\"publisher\": \"Someone Else\"", StringComparison.Ordinal)), ct);
+        Assert.Empty(other.ManifestProblems);
+        Assert.False(other.CanInstall, "a package naming another publisher must not be offered the kept data");
+        Assert.True(other.KeptDataPublisherChanged); // the preview says why (both publishers are shown)
+        Assert.Equal("ArchiveX SDK samples", other.KeptDataPublisher);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => lab.Plugins.InstallAsync(other.Token, ct));
+        Assert.Equal("kullanıcı verisi", File.ReadAllText(marker));
+        Assert.Equal(PluginStatus.RemovedDataKept, (await lab.Plugins.GetAsync(PluginLab.ClassifierId, ct))!.Status);
+
+        // The same publisher gets its kept data back (behaviour kept), disabled and without grants like any new install.
+        var same = await lab.Plugins.PreviewPackageAsync(lab.Repack(PluginLab.ClassifierPackage, m => m), ct);
+        Assert.True(same.CanInstall);
+        Assert.False(same.KeptDataPublisherChanged);
+        var reinstalled = await lab.Plugins.InstallAsync(same.Token, ct);
+        Assert.False(reinstalled.Enabled);
+        Assert.Equal("kullanıcı verisi", File.ReadAllText(marker));
+    }
+
+    /// <summary>
+    /// Check #2 safety re-audit (round 4, RA-07 residual): a host that was still starting when a removal landed was not stopped (the
+    /// session had no host to end yet); the session was dropped from the broker, so the removal went on deleting the plugin's files while
+    /// its code was initializing, and the host attached afterwards. The start is now cancelled, the removal waits until it has settled,
+    /// and the call is refused.
+    /// </summary>
+    [Fact]
+    public async Task A_plugin_removed_while_its_host_is_still_starting_is_stopped_and_removed_completely()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var lab = await PluginLab.CreateAsync(PluginLab.ShortDeadlines);
+        await lab.InstallFaultAsync("ok");
+        await lab.SetModeAsync("init-hang"); // the plugin's initialization does not return: the host stays "starting"
+        var opening = lab.Plugins.OpenSessionAsync(PluginLab.FaultId, PluginExtensionTypes.MetadataClassifier,
+            [PluginPermissions.ReadItems, PluginPermissions.WriteLabels], ct);
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while ((await lab.Plugins.GetAsync(PluginLab.FaultId, ct))!.Status != PluginStatus.Loading && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(20, ct);
+        }
+
+        await Task.Delay(1500, ct); // the host process runs the plugin's initialization now (its init deadline is 3 s)
+        Assert.False(opening.IsCompleted, "the host should still be starting");
+
+        var removed = await lab.Plugins.RemoveAsync(PluginLab.FaultId, removeData: true, ct);
+
+        Assert.Equal(PluginRemovalResult.Removed, removed);
+        Assert.False(Directory.Exists(lab.Layout.PluginPackagesFolder(PluginLab.FaultId)));
+        await Assert.ThrowsAsync<PluginPermissionException>(() => opening);
+        Assert.False(lab.Plugins.IsActive(PluginLab.FaultId));
+        Assert.Null(await lab.Plugins.GetAsync(PluginLab.FaultId, ct));
+    }
+
     /// <summary>CHECK2-028: plugin ids name folders, so Windows device names are refused.</summary>
     [Theory]
     [InlineData("nul")]
