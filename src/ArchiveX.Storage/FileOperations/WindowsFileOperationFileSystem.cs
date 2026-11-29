@@ -241,8 +241,10 @@ public sealed class WindowsFileOperationFileSystem : IFileOperationFileSystem
         }
 
         // Check #2 final re-audit (RA-06): "the shell says it worked" is not proof. The file must now be in this drive's Recycle Bin;
-        // otherwise Windows deleted it (a setting ArchiveX could not see), and the caller reports that instead of "recycled".
-        if (result == RecycleResult.Recycled && !File.Exists(full) && !RecycleBinPolicy.InRecycleBin(full, started))
+        // otherwise Windows deleted it (a setting ArchiveX could not see), and the caller reports that instead of "recycled". The bin is
+        // the one of the file's volume: a volume mounted in a folder (C:\Mounts\Arşiv) keeps its own $Recycle.Bin there, not on C:\.
+        if (result == RecycleResult.Recycled && !File.Exists(full)
+            && !RecycleBinPolicy.InRecycleBin(full, started, GetVolume(Path.GetDirectoryName(full)!)?.VolumePath is { Length: > 0 } volume ? RecycleBinPolicy.UserBinFolderOn(volume) : null))
         {
             return RecycleResult.NotFoundInRecycleBin;
         }

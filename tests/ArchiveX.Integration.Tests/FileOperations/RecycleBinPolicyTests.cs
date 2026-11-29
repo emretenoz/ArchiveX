@@ -94,6 +94,53 @@ public class RecycleBinPolicyTests
         Assert.False(RecycleBinPolicy.InRecycleBin(original, since, dir.Combine("no-bin")));
     }
 
+    // Safety re-audit (RA-06, reviewer): the post-check read every $I record of the bin for every recycled file. Each record is now
+    // read once (and again only when the entry changes: same name, other size or write time).
+    [Fact]
+    public void The_post_check_reads_each_record_once_instead_of_the_whole_bin_per_file()
+    {
+        using var dir = new TestDirectory();
+        var bin = dir.Combine("bin");
+        Directory.CreateDirectory(bin);
+        var since = DateTime.UtcNow.AddMinutes(-1);
+        for (var i = 0; i < 200; i++)
+        {
+            WriteInfo(Path.Combine(bin, $"$IOLD{i:000}.jpg"), dir.Combine("Eski", $"foto{i}.jpg"), DateTime.UtcNow.AddDays(-3), 10);
+            File.WriteAllBytes(Path.Combine(bin, $"$ROLD{i:000}.jpg"), new byte[10]);
+        }
+
+        var first = dir.Combine("Belgeler", "bir.pdf");
+        WriteInfo(Path.Combine(bin, "$IZNEW01.pdf"), first, DateTime.UtcNow, 10);
+        File.WriteAllBytes(Path.Combine(bin, "$RZNEW01.pdf"), new byte[10]);
+        Assert.True(RecycleBinPolicy.InRecycleBin(first, since, bin));
+
+        var second = dir.Combine("Belgeler", "iki.pdf");
+        WriteInfo(Path.Combine(bin, "$IZNEW02.pdf"), second, DateTime.UtcNow, 10);
+        File.WriteAllBytes(Path.Combine(bin, "$RZNEW02.pdf"), new byte[10]);
+        var before = RecycleBinPolicy.RecordReads;
+        Assert.True(RecycleBinPolicy.InRecycleBin(second, since, bin));
+        Assert.Equal(1, RecycleBinPolicy.RecordReads - before); // only the new record
+
+        // A name reused for another file (the bin was emptied meanwhile) is read again, not answered from memory.
+        WriteInfo(Path.Combine(bin, "$IZNEW02.pdf"), dir.Combine("Belgeler", "başka bir dosya.pdf"), DateTime.UtcNow, 10);
+        Assert.False(RecycleBinPolicy.InRecycleBin(second, since, bin));
+    }
+
+    // Safety re-audit (RA-06, reviewer): a file under a volume mount point is recycled into that volume's bin, so the post-check looks
+    // there (the volume path of the file), not on the drive root that holds the mount folder. Creating a mount point needs administrator
+    // rights, so the folder choice is checked directly; on an ordinary folder it is the drive root's bin, as before.
+    [Fact]
+    public void The_post_check_uses_the_recycle_bin_of_the_files_volume()
+    {
+        var sid = System.Security.Principal.WindowsIdentity.GetCurrent().User!.Value;
+        Assert.Equal(@"C:\Mounts\Arşiv\$Recycle.Bin\" + sid, RecycleBinPolicy.UserBinFolderOn(@"C:\Mounts\Arşiv\"));
+
+        using var dir = new TestDirectory();
+        var volume = new WindowsFileOperationFileSystem().GetVolume(dir.Path)!.VolumePath;
+        Assert.Equal(Path.GetPathRoot(dir.Path), volume, StringComparer.OrdinalIgnoreCase);
+        Assert.Equal(Path.Combine(Path.GetPathRoot(dir.Path)!, "$Recycle.Bin", sid), RecycleBinPolicy.UserBinFolderOn(volume), StringComparer.OrdinalIgnoreCase);
+    }
+
     [Fact]
     public void CanRecycle_honours_the_policy_on_a_real_fixed_drive_without_recycling_anything()
     {

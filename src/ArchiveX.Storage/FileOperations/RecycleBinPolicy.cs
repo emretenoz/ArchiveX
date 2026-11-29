@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Collections.Concurrent;
 using System.Text;
 using Microsoft.Win32;
 
@@ -29,6 +30,11 @@ public sealed class RecycleBinPolicy
     private const int DefaultCapacityPercent = 5;
 
     private readonly Func<RecycleSettingsScope, string, string, int?> _read;
+
+    private static long _recordReads;
+
+    /// <summary>How many <c>$I</c> records were read from disk so far (tests: the post-check must not re-read the whole bin per file).</summary>
+    internal static long RecordReads => Interlocked.Read(ref _recordReads);
 
     /// <param name="readDword">(key below HKCU, value name) → DWORD or null. Tests pass a fake; the default reads the registry.</param>
     public RecycleBinPolicy(Func<string, string, int?>? readDword = null)
@@ -116,14 +122,17 @@ public sealed class RecycleBinPolicy
     /// <summary>
     /// RA-06 post-check: true when the Recycle Bin of the drive holds <paramref name="originalPath"/>, deleted at or after
     /// <paramref name="sinceUtc"/>. Windows records each recycled file in a <c>$I…</c> file (version 2: header, size, deletion time,
-    /// original path) beside its <c>$R…</c> content; both must be there. <paramref name="binFolder"/> overrides the user's folder
-    /// (<c>X:\$Recycle.Bin\&lt;SID&gt;</c>) for tests.
+    /// original path) beside its <c>$R…</c> content; both must be there. <paramref name="binFolder"/> is the user's folder on the
+    /// file's volume (<see cref="UserBinFolderOn"/>); without it, the folder on the path's drive root is used.
+    /// <para>Safety re-audit (reviewer, RA-06): a record is read from disk once and remembered by its full path, size and write time, so
+    /// a large Recycle Bin is not read in full again for every recycled file; a changed entry (a name reused after the bin was emptied)
+    /// is read again.</para>
     /// </summary>
     public static bool InRecycleBin(string originalPath, DateTime sinceUtc, string? binFolder = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(originalPath);
         var full = Path.GetFullPath(originalPath);
-        binFolder ??= UserBinFolder(full);
+        binFolder ??= Path.GetPathRoot(full) is { Length: > 0 } root ? UserBinFolderOn(root) : null;
         if (binFolder is null || !Directory.Exists(binFolder))
         {
             return false;
@@ -131,12 +140,11 @@ public sealed class RecycleBinPolicy
 
         try
         {
-            foreach (var info in Directory.EnumerateFiles(binFolder, "$I*", new EnumerationOptions { AttributesToSkip = 0, IgnoreInaccessible = true }))
+            foreach (var info in new DirectoryInfo(binFolder).EnumerateFiles("$I*", new EnumerationOptions { AttributesToSkip = 0, IgnoreInaccessible = true }))
             {
-                var record = ReadInfo(info);
-                if (record is { } r && r.DeletedUtc >= sinceUtc.AddSeconds(-2)
+                if (RecordOf(info) is { } r && r.DeletedUtc >= sinceUtc.AddSeconds(-2)
                     && string.Equals(r.OriginalPath, full, StringComparison.OrdinalIgnoreCase)
-                    && Path.Exists(Path.Combine(binFolder, "$R" + Path.GetFileName(info)[2..])))
+                    && Path.Exists(Path.Combine(binFolder, "$R" + info.Name[2..])))
                 {
                     return true;
                 }
@@ -150,20 +158,54 @@ public sealed class RecycleBinPolicy
         return false;
     }
 
-    private static string? UserBinFolder(string path)
+    /// <summary>
+    /// The user's Recycle Bin folder on the volume mounted at <paramref name="volumeRoot"/>: a drive root, or a mount point folder (a
+    /// volume mounted in a folder has its own <c>$Recycle.Bin</c> there, not on the drive that holds the folder).
+    /// </summary>
+    public static string? UserBinFolderOn(string volumeRoot)
     {
-        if (!OperatingSystem.IsWindows() || Path.GetPathRoot(path) is not { Length: > 0 } root
-            || System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value is not { } sid)
+        ArgumentException.ThrowIfNullOrWhiteSpace(volumeRoot);
+        if (!OperatingSystem.IsWindows() || System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value is not { } sid)
         {
             return null;
         }
 
-        return Path.Combine(root, "$Recycle.Bin", sid);
+        return Path.Combine(volumeRoot, "$Recycle.Bin", sid);
+    }
+
+    private const int MaxRemembered = 100_000;
+
+    private static readonly ConcurrentDictionary<string, (long Length, DateTime WriteUtc, DateTime DeletedUtc, string OriginalPath)> Remembered =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>A <c>$I</c> record: from memory while its entry (size, write time) is unchanged, otherwise read from disk.</summary>
+    private static (DateTime DeletedUtc, string OriginalPath)? RecordOf(FileInfo info)
+    {
+        var length = info.Length;
+        var write = info.LastWriteTimeUtc;
+        if (Remembered.TryGetValue(info.FullName, out var known) && known.Length == length && known.WriteUtc == write)
+        {
+            return (known.DeletedUtc, known.OriginalPath);
+        }
+
+        if (ReadInfo(info.FullName) is not { } record)
+        {
+            return null; // unreadable now: not remembered, read again next time
+        }
+
+        if (Remembered.Count >= MaxRemembered)
+        {
+            Remembered.Clear();
+        }
+
+        Remembered[info.FullName] = (length, write, record.DeletedUtc, record.OriginalPath);
+        return record;
     }
 
     /// <summary>Reads a <c>$I</c> record (version 1: fixed 520-byte path; version 2: length-prefixed path).</summary>
     internal static (DateTime DeletedUtc, string OriginalPath)? ReadInfo(string path)
     {
+        Interlocked.Increment(ref _recordReads);
         byte[] data;
         try
         {
