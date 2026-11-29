@@ -497,7 +497,9 @@ public sealed class PluginService : IDisposable
     /// </summary>
     public async Task<PluginRemovalResult> RemoveAsync(string id, bool removeData, CancellationToken cancellationToken = default)
     {
-        await StopSessionsAsync(id).ConfigureAwait(false);
+        // Check #2 final re-audit (RA-07): the removal intent (disabled, no grants) is persisted BEFORE the sessions are stopped. A call
+        // that opened a session between "stop sessions" and the intent used to keep running while the code and data were deleted; now
+        // a new call is refused by the gate, and a call already waiting for a host slot re-reads the registry and is refused too.
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -508,8 +510,24 @@ public sealed class PluginService : IDisposable
             }
 
             // First persist the intent, so an interruption anywhere below is finished at the next start.
-            var removing = record with { State = PluginInstallState.RemovalIncomplete, Enabled = false, Granted = [], RemoveData = removeData || record.RemoveData };
-            await _store.SaveAsync(registry.With(removing), cancellationToken).ConfigureAwait(false);
+            var intent = record with { State = PluginInstallState.RemovalIncomplete, Enabled = false, Granted = [], RemoveData = removeData || record.RemoveData };
+            await _store.SaveAsync(registry.With(intent), cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        // Outside the gate: ending a session records its data-limit check, which takes the gate.
+        await StopSessionsAsync(id).ConfigureAwait(false);
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if ((await _store.LoadAsync(cancellationToken).ConfigureAwait(false)).Find(id) is not { State: PluginInstallState.RemovalIncomplete } removing)
+            {
+                return PluginRemovalResult.NotFound;
+            }
+
             return await FinishRemovalAsync(removing, cancellationToken).ConfigureAwait(false);
         }
         finally
@@ -524,6 +542,15 @@ public sealed class PluginService : IDisposable
 
     private async Task<PluginRemovalResult> FinishRemovalAsync(PluginRecord removing, CancellationToken ct)
     {
+        if (_sessions.ContainsKey(removing.Id))
+        {
+            // RA-07: never delete the code or data of a plugin that is still running; finished at the next start (or the next attempt).
+            var registry0 = await _store.LoadAsync(ct).ConfigureAwait(false);
+            await _store.SaveAsync(registry0.With(AppendFailure(removing, PluginFailureKind.RemovalFailed, "still-running")), ct).ConfigureAwait(false);
+            _logger.LogWarning("Plugin removal deferred: a session is still running");
+            return PluginRemovalResult.Incomplete;
+        }
+
         var codeGone = await DeleteFolderAsync(Layout.PluginPackagesFolder(removing.Id), ct).ConfigureAwait(false);
         var dataGone = true;
         if (removing.RemoveData)
@@ -703,8 +730,20 @@ public sealed class PluginService : IDisposable
         // disable or revoke stops this session, and anything decided before is applied here. The host starts with the grants read now.
         if (extensionType is not null)
         {
-            var current = (await _store.LoadAsync(ct).ConfigureAwait(false)).Find(record.Id);
-            var currentManifest = current is null ? null : PluginManifestParser.Parse(Encoding.UTF8.GetBytes(current.ManifestJson)).Manifest;
+            PluginRecord? current;
+            PluginManifest? currentManifest;
+            try
+            {
+                current = (await _store.LoadAsync(ct).ConfigureAwait(false)).Find(record.Id);
+                currentManifest = current is null ? null : PluginManifestParser.Parse(Encoding.UTF8.GetBytes(current.ManifestJson)).Manifest;
+            }
+            catch
+            {
+                // Check #2 final re-audit (RA-07): the session is registered and holds a host slot; a failing re-read must give both back.
+                await CloseAsync(handle).ConfigureAwait(false);
+                throw;
+            }
+
             var refusal = PluginGate.Check(current, currentManifest, extensionType, permissions);
             if (refusal is not null || current is null || !string.Equals(current.ManifestJson, record.ManifestJson, StringComparison.Ordinal))
             {

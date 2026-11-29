@@ -191,7 +191,7 @@ public static partial class PluginManifestParser
     /// destination extension. HTML and SVG are left out because they can carry script.
     /// </summary>
     public static readonly IReadOnlySet<string> AllowedExportExtensions =
-        new HashSet<string>(["csv", "tsv", "txt", "json", "jsonl", "ndjson", "xml", "md", "yaml", "yml"], StringComparer.Ordinal);
+        new HashSet<string>(["csv", "tsv", "txt", "json", "jsonl", "ndjson", "md", "yaml", "yml"], StringComparer.Ordinal);
 
     public static bool IsAllowedExportExtension(string extension) =>
         AllowedExportExtensions.Contains(extension.TrimStart('.').ToLowerInvariant());

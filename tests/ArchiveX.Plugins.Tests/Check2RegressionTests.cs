@@ -37,7 +37,6 @@ public sealed class Check2RegressionTests
     [InlineData("csv")]
     [InlineData("json")]
     [InlineData("txt")]
-    [InlineData("xml")]
     public void A_data_exporter_manifest_is_valid(string extension)
     {
         var result = PluginManifestParser.Parse(WithExtension(extension));
@@ -61,6 +60,7 @@ public sealed class Check2RegressionTests
     [InlineData("svg")]
     [InlineData("wsf")]
     [InlineData("jar")]
+    [InlineData("xml")] // final re-audit RA-07: XML opens in browsers and Office, which can run active content (XSLT, external entities)
     public void An_exporter_cannot_declare_an_executable_or_scriptable_file_extension(string extension)
     {
         var result = PluginManifestParser.Parse(WithExtension(extension));
@@ -81,6 +81,33 @@ public sealed class Check2RegressionTests
         var destination = lab.Directory.Combine(name);
         await Assert.ThrowsAsync<ArgumentException>(() =>
             lab.Library.Get<PluginExportService>().ExportAsync(PluginLab.ExporterId, PluginItemScope.All, destination, null, TestContext.Current.CancellationToken));
+        Assert.False(File.Exists(destination));
+    }
+
+    // Check #2 final re-audit (RA-07): the destination check was a bare StartsWith on the plugin folder; ArchiveX's own data folder
+    // (database, backups) and the managed vault were not excluded.
+    [Theory]
+    [InlineData("data")]
+    [InlineData("vault")]
+    [InlineData("plugins")]
+    public async Task The_export_service_refuses_a_destination_inside_ArchiveX_data_or_the_vault(string where)
+    {
+        using var lab = await PluginLab.CreateAsync();
+        await lab.AddItemsAsync(1, "a");
+        await lab.InstallAsync(PluginLab.ExporterPackage);
+        await lab.EnableAsync(PluginLab.ExporterId, PluginPermissions.ReadItems, PluginPermissions.WriteExport);
+        var ct = TestContext.Current.CancellationToken;
+        var root = where switch
+        {
+            "data" => lab.Library.Get<ArchiveX.Application.Abstractions.IAppPaths>().Root,
+            "vault" => await lab.Library.Get<ArchiveX.Application.Storage.IManagedStorageLocation>().GetRootAsync(ct),
+            _ => lab.Library.Get<PluginService>().Layout.Root,
+        };
+        Directory.CreateDirectory(Path.Combine(root, "alt"));
+        var destination = Path.Combine(root, "alt", "export.csv");
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            lab.Library.Get<PluginExportService>().ExportAsync(PluginLab.ExporterId, PluginItemScope.All, destination, null, ct));
         Assert.False(File.Exists(destination));
     }
 

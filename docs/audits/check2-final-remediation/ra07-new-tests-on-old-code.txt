@@ -1,0 +1,29 @@
+Testler çalıştırılıyor: C:\Projeler\ArchiveX\tests\ArchiveX.Plugins.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Plugins.Tests.dll (net10.0|x64)
+başarısız ArchiveX.Plugins.Tests.Check2RegressionTests.An_exporter_cannot_declare_an_executable_or_scriptable_file_extension(extension: "xml") (0ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Plugins.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Plugins.Tests.dll (net10.0|x64)
+  A manifest whose exporter writes '.xml' files labelled 'CSV spreadsheet' was accepted.
+    şu yöntemle: ArchiveX.Plugins.Tests.Check2RegressionTests.An_exporter_cannot_declare_an_executable_or_scriptable_file_extension(String extension) şu dosyada: C:\Projeler\ArchiveX\tests\ArchiveX.Plugins.Tests\Check2RegressionTests.cs:67
+    şu yöntemle: InvokeStub_Check2RegressionTests.An_exporter_cannot_declare_an_executable_or_scriptable_file_extension(Object, Span`1)
+    şu yöntemle: System.Reflection.MethodBaseInvoker.InvokeWithOneArg(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+başarısız ArchiveX.Plugins.Tests.Check2RegressionTests.The_export_service_refuses_a_destination_inside_ArchiveX_data_or_the_vault(where: "data") (433ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Plugins.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Plugins.Tests.dll (net10.0|x64)
+  Assert.Throws() Failure: No exception was thrown
+  Expected: typeof(System.ArgumentException)
+    şu yöntemle: ArchiveX.Plugins.Tests.Check2RegressionTests.The_export_service_refuses_a_destination_inside_ArchiveX_data_or_the_vault(String where) şu dosyada: C:\Projeler\ArchiveX\tests\ArchiveX.Plugins.Tests\Check2RegressionTests.cs:109
+    --- End of stack trace from previous location ---
+başarısız ArchiveX.Plugins.Tests.Check2RegressionTests.The_export_service_refuses_a_destination_inside_ArchiveX_data_or_the_vault(where: "vault") (439ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Plugins.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Plugins.Tests.dll (net10.0|x64)
+  Assert.Throws() Failure: No exception was thrown
+  Expected: typeof(System.ArgumentException)
+    şu yöntemle: ArchiveX.Plugins.Tests.Check2RegressionTests.The_export_service_refuses_a_destination_inside_ArchiveX_data_or_the_vault(String where) şu dosyada: C:\Projeler\ArchiveX\tests\ArchiveX.Plugins.Tests\Check2RegressionTests.cs:109
+    --- End of stack trace from previous location ---
+C:\Projeler\ArchiveX\tests\ArchiveX.Plugins.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Plugins.Tests.dll (net10.0|x64) 3 hatayla başarısız oldu (5s 914ms)
+Çıkış kodu: 2
+
+Test çalıştırması özeti: Başarısız!
+  toplam: 35
+  başarısız oldu: 3
+  başarılı: 32
+  atlandı: 0
+  süre: 6s 236ms
+Test çalıştırması, 2 başarısız çıkış koduyla tamamlandı ( https://aka.ms/testingplatform/exitcodes adresine bakın)
