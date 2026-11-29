@@ -159,7 +159,21 @@ public sealed class MediaWorkerPool : IDisposable
         var slotHeld = true;
         try
         {
-            worker = await AcquireAsync().ConfigureAwait(false);
+            try
+            {
+                worker = await AcquireAsync().ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is WorkerCrashedException or WorkerProtocolException or TimeoutException)
+            {
+                // Check #2 final re-audit (RA-05): a worker that dies, hangs or answers wrongly before its handshake has not seen the
+                // file at all. That says nothing about the file: it is "the decoder is unavailable now", never "this file is damaged"
+                // (which would be cached for good and never tried again).
+                Interlocked.Increment(ref _crashed);
+                Failure("could not start");
+                throw new PreviewException(PreviewFailure.NotSupported, "The decoder process could not be started.",
+                    new MediaDecoderUnavailableException("The decoder worker did not start: " + ex.Message, ex));
+            }
+
             Interlocked.Increment(ref _requests);
             var exchange = worker.SendAsync(operation, encode(worker), timeout + _options.DeadlineGrace, WorkerProtocol.MaxResponseBytes);
             {

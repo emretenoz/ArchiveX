@@ -271,6 +271,26 @@ public class WorkerContainmentTests
         await Assert.ThrowsAsync<MediaDecoderUnavailableException>(() => analyzer.AnalyzeAsync(source, type, Ct));
     }
 
+    // Check #2 final re-audit (RA-05): a worker process that ends before its handshake never saw the file. Analysis must report the
+    // decoder as unavailable (the job defers), never record the file as damaged (cached for good, never tried again).
+    [Fact]
+    public async Task A_worker_that_dies_during_start_up_is_unavailable_not_a_damaged_file()
+    {
+        using var dir = new TestDirectory();
+        var source = TestSources.For(Synthetic.Write(dir.Combine("a.png"), await Synthetic.PngAsync(40, 30)), StorageKind.Referenced);
+        var type = await TestSources.TypeOfAsync(source);
+        // where.exe rejects the worker's command-line switch and exits at once without a handshake: a start-up death.
+        var exits = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "where.exe");
+        Assert.True(File.Exists(exits));
+        using var pool = new MediaWorkerPool(HostOptions with { ExecutablePath = exits, LowIntegrity = false });
+        var analyzer = new IsolatedMediaAnalyzer(pool, PreviewLimits.Default);
+        var provider = new IsolatedImageProvider(pool, PreviewLimits.Default);
+
+        await Assert.ThrowsAsync<MediaDecoderUnavailableException>(() => analyzer.AnalyzeAsync(source, type, Ct));
+        var thumb = await Assert.ThrowsAsync<PreviewException>(() => provider.CreateThumbnailAsync(source, type, 32, Ct));
+        Assert.IsType<MediaDecoderUnavailableException>(thumb.InnerException); // thumbnails treat it as transient too (CHECK2-011)
+    }
+
     [Fact]
     public async Task A_decoder_crash_during_analysis_is_recorded_as_damaged_for_that_file_only()
     {

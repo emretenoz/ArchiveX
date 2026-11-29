@@ -9,6 +9,8 @@ using ArchiveX.Domain.Media;
 using ArchiveX.Domain.Search;
 using ArchiveX.Preview.Tests.Fixtures;
 using ArchiveX.Tests.Support;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using static ArchiveX.Preview.Tests.Fixtures.MediaFixtures;
 
 namespace ArchiveX.Preview.Tests;
@@ -93,6 +95,51 @@ public class MediaAnalysisJobTests
         Assert.Equal(7, status.Counts.Candidates);
         Assert.Equal(7, status.Counts.Recorded);
         Assert.Equal(1, status.Counts.Damaged);
+    }
+
+    /// <summary>The in-process analyzer, or "the decoder is unavailable" (breaker open, worker not startable) while switched off.</summary>
+    private sealed class SwitchableAnalyzer(IMediaAnalyzer inner) : IMediaAnalyzer
+    {
+        public volatile bool Available;
+
+        public int Calls;
+
+        public Task<MediaAnalysis> AnalyzeAsync(PreviewSource source, FileTypeInfo type, CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref Calls);
+            return Available ? inner.AnalyzeAsync(source, type, cancellationToken)
+                : throw new PreviewException(PreviewFailure.NotSupported, "Decoding is paused.", new ArchiveX.Preview.Isolation.MediaDecoderUnavailableException("breaker open"));
+        }
+    }
+
+    // Check #2 final re-audit (RA-05): while the decoder is unavailable the job must not burn through the library recording every file
+    // as "not reachable" and moving its checkpoint past them. It defers (retried later) and records nothing; once the decoder is back,
+    // every file is analysed.
+    [Fact]
+    public async Task Analysis_defers_while_the_decoder_is_unavailable_and_records_nothing()
+    {
+        SwitchableAnalyzer? analyzer = null;
+        using var host = await PreviewHost.CreateAsync(configure: s => s.Replace(ServiceDescriptor.Singleton<IMediaAnalyzer>(sp =>
+            analyzer = new SwitchableAnalyzer(new Media.MediaAnalyzer(sp.GetRequiredService<PreviewLimits>())))));
+        await host.AddReferencedFileAsync("a.jpg", await PhotoFixtures.JpegAsync(3));
+        await host.AddReferencedFileAsync("b.png", await Synthetic.PngAsync(30, 20));
+        await host.AddReferencedFileAsync("c.png", await Synthetic.PngAsync(20, 30));
+        var scheduler = host.Library.Get<JobScheduler>();
+        await scheduler.StartAsync(Ct);
+
+        var job = (await scheduler.EnqueueAsync(MediaAnalysisService.Request(MediaAnalysisMode.Analyze, JobPriority.User) with { MaxAttempts = 1 }, Ct)).Job;
+        var deferred = await scheduler.WaitAsync(job.Id, TimeSpan.FromMinutes(3));
+
+        Assert.NotEqual(JobState.Completed, deferred.State); // not "done, 3 not reachable"
+        Assert.Contains("decoder is not available", deferred.Error ?? string.Empty, StringComparison.Ordinal);
+        Assert.Equal(["a.jpg", "b.png", "c.png"], await Find(host, "media:pending")); // nothing recorded for any file
+        Assert.NotNull(analyzer);
+
+        analyzer!.Available = true;
+        var done = await RunAsync(host);
+        Assert.Equal(JobState.Completed, done.State);
+        Assert.Contains("\"analyzed\":3", done.ResultJson, StringComparison.Ordinal);
+        Assert.Empty(await Find(host, "media:pending"));
     }
 
     [Fact]
