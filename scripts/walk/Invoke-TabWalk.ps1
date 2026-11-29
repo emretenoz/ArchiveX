@@ -1,10 +1,10 @@
 ﻿<#
 .SYNOPSIS
-  Keyboard walk: presses Tab through every ArchiveX page and records each focus stop (Check #2 final re-audit Â§8a, round 4).
+  Keyboard walk: presses Tab through every ArchiveX page and records each focus stop (Check #2 final re-audit §8a, round 4).
 
 .DESCRIPTION
   Starts a development build with an isolated data folder (below %TEMP%\ArchiveX.Tests, synthetic data only), opens each sidebar
-  destination through UI Automation, then sends real Tab key presses â€” ONLY while ArchiveX is the foreground window; if anything else
+  destination through UI Automation, then sends real Tab key presses — ONLY while ArchiveX is the foreground window; if anything else
   comes to the front the walk stops at once and reports BLOCKED. For each page it checks that the Tab cycle closes, every stop has a
   name, and focus never leaves ArchiveX. On ArchiveX Trash it removes the first registered folder with its items first (through the UI), selects a row
   with the arrow keys and checks that the next Tab stop is Restore. No Windows setting is changed.
@@ -15,7 +15,8 @@ param(
     [Parameter(Mandatory = $true)][string]$DataDir,
     [string]$AppExe,
     [string]$Out = (Join-Path $env:TEMP 'ArchiveX.Tests\TabWalk-out'),
-    [int]$MaxStops = 80
+    [int]$MaxStops = 80,
+    [switch]$TrashOnly
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
@@ -47,6 +48,7 @@ function Key([byte]$vk) {
 function Stop() { $f = $AE::FocusedElement; if ($f) { [pscustomobject]@{ Pid = $f.Current.ProcessId; Type = $f.Current.ControlType.ProgrammaticName.Replace('ControlType.', ''); Name = $f.Current.Name; Id = "$($f.Current.ClassName)#$($f.Current.AutomationId)#$($f.Current.Name)"; El = $f } } }
 function Nav($name) {
     $item = @($script:win.FindAll($TS::Descendants, (Cond $AE::ClassNameProperty 'Microsoft.UI.Xaml.Controls.NavigationViewItem')) | Where-Object { $_.Current.Name -eq $name })[0]
+    if ($null -eq $item) { throw "no navigation item '$name'" }
     $p = $null; if ($item.TryGetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern, [ref]$p)) { $p.Select() } else { $item.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
     Start-Sleep -Milliseconds 1800
 }
@@ -59,7 +61,7 @@ Start-Sleep -Seconds 3
 $script:win.GetCurrentPattern([System.Windows.Automation.TransformPattern]::Pattern).Resize(1320, 860); Start-Sleep -Milliseconds 800
 try {
     $pages = @($script:win.FindAll($TS::Descendants, (Cond $AE::ClassNameProperty 'Microsoft.UI.Xaml.Controls.NavigationViewItem')) | ForEach-Object { $_.Current.Name } | Where-Object { $_ })
-    foreach ($page in $pages) {
+    foreach ($page in $(if ($TrashOnly) { @() } else { $pages })) {
         Nav $page
         $stops = [System.Collections.Generic.List[object]]::new(); $closed = $false; $left = $false
         for ($n = 0; $n -lt $MaxStops; $n++) {
@@ -74,19 +76,19 @@ try {
         Check "tab walk: $page" ($closed -and -not $left -and $unnamed -eq 0) "($($stops.Count) stops, unnamed $unnamed, cycle closed $closed, left window $left)"
     }
 
-    # Trash keyboard flow (Â§8a Low, fixed in round 4): select a row with the keyboard, then one Tab reaches Restore.
-    $folders = ($pages | Where-Object { $_ -in 'Referenced Folders', 'BaÅŸvurulan KlasÃ¶rler' })[0]
+    # Trash keyboard flow (§8a Low, fixed in round 4): select a row with the keyboard, then one Tab reaches Restore.
+    $folders = @($pages | Where-Object { $_ -in 'Referenced Folders', 'Başvurulan Klasörler' })[0]
     Nav $folders
-    $rowA = @($script:win.FindAll($TS::Descendants, (Cond $AE::ControlTypeProperty $CT::ListItem))) | Where-Object { $_.Current.ClassName -eq 'ListViewItem' } | Select-Object -First 1
-    if ($rowA) {
-        $rowA.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 600
-        $b = @($script:win.FindAll($TS::Descendants, (Cond $AE::ControlTypeProperty $CT::Button))) | Where-Object { $_.Current.Name -like 'Unregister the selected folder*' -or $_.Current.Name -like 'SeÃ§ili klasÃ¶rÃ¼n kaydÄ±nÄ±*' } | Select-Object -First 1
-        $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 900
-        $d = $script:win.FindFirst($TS::Descendants, (Cond $AE::ClassNameProperty 'ContentDialog'))
-        $go = @($d.FindAll($TS::Descendants, (Cond $AE::ControlTypeProperty $CT::Button))) | Where-Object { $_.Current.Name -like 'Remove and move to Trash*' } | Select-Object -First 1
-        $go.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Seconds 4
-    }
-    Nav (($pages | Where-Object { $_ -like 'ArchiveX Trash' -or $_ -like 'ArchiveX Ã‡Ã¶p Kutusu' })[0])
+    function Wait-Element([scriptblock]$find, [string]$what) { for ($i = 0; $i -lt 30; $i++) { $e = & $find; if ($e) { return $e }; Start-Sleep -Milliseconds 300 }; throw "set-up: $what not found (buttons: $((@($script:win.FindAll($TS::Descendants, (Cond $AE::ControlTypeProperty $CT::Button))) | ForEach-Object { $_.Current.Name }) -join ' | '))" }
+    $rowA = Wait-Element { @($script:win.FindAll($TS::Descendants, (Cond $AE::ControlTypeProperty $CT::ListItem))) | Where-Object { $_.Current.ClassName -eq 'ListViewItem' } | Select-Object -First 1 } 'a registered folder row'
+    Write-Host "    set-up: removing folder '$($rowA.Current.Name)' with its items"
+    $rowA.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 600
+    $b = Wait-Element { @($script:win.FindAll($TS::Descendants, (Cond $AE::ControlTypeProperty $CT::Button))) | Where-Object { $_.Current.IsEnabled -and ($_.Current.Name -like 'Unregister the selected folder*' -or $_.Current.Name -like 'Seçili klasörün kaydını*') } | Select-Object -First 1 } 'the enabled Unregister button'
+    $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 900
+    # The dialog's buttons live in a popup; search the whole window (as the remediation walk does).
+    $go = Wait-Element { @($script:win.FindAll($TS::Descendants, (Cond $AE::ControlTypeProperty $CT::Button))) | Where-Object { $_.Current.Name -like 'Remove and move to Trash*' -or $_.Current.Name -like 'Kaldır ve Çöp Kutusu*' } | Select-Object -First 1 } 'the "Remove and move to Trash" button'
+    $go.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Seconds 4
+    Nav (@($pages | Where-Object { $_ -like 'ArchiveX Trash' -or $_ -like 'ArchiveX Çöp Kutusu' })[0])
     $first = @($script:win.FindAll($TS::Descendants, (Cond $AE::ControlTypeProperty $CT::ListItem))) | Where-Object { $_.Current.ClassName -eq 'ListViewItem' } | Select-Object -First 1
     Check 'Trash has rows for the keyboard check' ($null -ne $first)
     if ($first) {
@@ -103,6 +105,7 @@ try {
     }
 }
 catch [BlockedException] { $results.Add("BLOCKED $($_.Exception.Message)"); Write-Host "BLOCKED $($_.Exception.Message)" }
+catch { $results.Add("FAIL walk error: $($_.Exception.Message) (line $($_.InvocationInfo.ScriptLineNumber))"); Write-Host "FAIL walk error: $($_.Exception.Message) (line $($_.InvocationInfo.ScriptLineNumber))" }
 finally {
     if (-not $script:app.HasExited) { $script:app.CloseMainWindow() | Out-Null; if (-not $script:app.WaitForExit(15000)) { $script:app.Kill() } }
 }

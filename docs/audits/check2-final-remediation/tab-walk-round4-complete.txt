@@ -1,0 +1,245 @@
+﻿Check #2 round 4 - complete keyboard Tab walk (scripts\walk\Invoke-TabWalk.ps1, fixed), 2026-11-29, Debug build of 288500e, isolated synthetic data, real Tab/Space presses only while ArchiveX was in front.
+
+== results
+PASS tab walk: Dashboard (7 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: All Files (12 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Managed Archive (12 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Favorites (12 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Referenced Folders (6 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Collections (7 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Tags (6 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Recent Files (12 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Duplicates (6 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: ArchiveX Trash (5 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Automation (9 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Devices & sync (27 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Plugins (6 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Integrity Center (11 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Background Tasks (6 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Operations (4 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Recovery (10 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Activity (7 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Diagnostics (10 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Settings (20 stops, unnamed 0, cycle closed True, left window False)
+PASS Trash has rows for the keyboard check 
+PASS Trash: from a selected row, the next Tab stop is Restore (Button 'Restore selected items to the library')
+PASS Trash: Restore is enabled for the keyboard selection 
+PASS Trash: the next stop is Locate folder (Button 'Locate the removed folder of the selected items at its new place')
+
+== focus stops per page
+=== Dashboard (7 stops)
+   ListItem "Settings"
+   Hyperlink "Open Background Tasks"
+   Hyperlink "Open Integrity Center"
+   Hyperlink "Open Recovery"
+   Button "Application data"
+   Button "Close Navigation"
+   ListItem "Dashboard"
+=== All Files (12 stops)
+   ListItem "Settings"
+   Edit "Search the library"
+   Button "Show or hide filters"
+   ComboBox "Sort order"
+   Button "Descending order"
+   Button "Grid view"
+   Button "Refresh"
+   Button "Import files into the vault"
+   ListItem "sentetik-1.txt, Referenced, Available"
+   Button "Back"
+   Button "Close Navigation"
+   ListItem "All Files"
+=== Managed Archive (12 stops)
+   ListItem "Settings"
+   Edit "Search the library"
+   Button "Show or hide filters"
+   ComboBox "Sort order"
+   Button "Descending order"
+   Button "Grid view"
+   Button "Refresh"
+   Button "Import files into the vault"
+   Button "Import files"
+   Button "Back"
+   Button "Close Navigation"
+   ListItem "Managed Archive"
+=== Favorites (12 stops)
+   ListItem "Settings"
+   Edit "Search the library"
+   Button "Show or hide filters"
+   ComboBox "Sort order"
+   Button "Descending order"
+   Button "Grid view"
+   Button "Refresh"
+   Button "Import files into the vault"
+   Button "Import files"
+   Button "Back"
+   Button "Close Navigation"
+   ListItem "Favorites"
+=== Referenced Folders (6 stops)
+   ListItem "Settings"
+   Button "Add a folder for referenced indexing"
+   ListItem "files"
+   Button "Back"
+   Button "Close Navigation"
+   ListItem "Referenced Folders"
+=== Collections (7 stops)
+   ListItem "Settings"
+   Button "New collection (Ctrl+N)"
+   Button "Close"
+   TreeItem "Proje"
+   Button "Back"
+   Button "Close Navigation"
+   ListItem "Collections"
+=== Tags (6 stops)
+   ListItem "Settings"
+   Button "New tag (Ctrl+N)"
+   ListItem "Belge"
+   Button "Back"
+   Button "Close Navigation"
+   ListItem "Tags"
+=== Recent Files (12 stops)
+   ListItem "Settings"
+   Edit "Search the library"
+   Button "Show or hide filters"
+   ComboBox "Sort order"
+   Button "Descending order"
+   Button "Grid view"
+   Button "Refresh"
+   Button "Import files into the vault"
+   ListItem "sentetik-2.txt, Referenced, Available"
+   Button "Back"
+   Button "Close Navigation"
+   ListItem "Recent Files"
+=== Duplicates (6 stops)
+   ListItem "Settings"
+   Button "Analyze duplicates"
+   Button "Find duplicates in the background Off: only when you press Analyze"
+   Button "Back"
+   Button "Close Navigation"
+   ListItem "Duplicates"
+=== ArchiveX Trash (5 stops)
+   ListItem "Settings"
+   Button "Refresh"
+   Button "Back"
+   Button "Close Navigation"
+   ListItem "ArchiveX Trash"
+=== Automation (9 stops)
+   ListItem "Settings"
+   Button "New rule (Ctrl+N)"
+   Button "Dry run of all enabled rules"
+   Button "Run all enabled rules now"
+   Button "Watch registered folders for changes"
+   Button "New scheduled scan"
+   Button "Back"
+   Button "Close Navigation"
+   ListItem "Automation"
+=== Devices & sync (27 stops)
+   ListItem "Settings"
+   Edit "Device name shown to other devices"
+   Button "Save name"
+   Button "Create a new device identity…"
+   ComboBox "What to export"
+   CheckBox "Descriptions"
+   CheckBox "Favorites"
+   CheckBox "Tags and their colors"
+   CheckBox "Collections and memberships"
+   CheckBox "Smart collections (saved searches)"
+   CheckBox "Folder-relative file locations"
+   CheckBox "Full folder paths (private)"
+   CheckBox "Deletions (so they can be offered on the other PC)"
+   CheckBox "Media facts (camera, size, duration, tags)"
+   CheckBox "Extracted document text (private)"
+   CheckBox "Leave out items whose files are not available"
+   Edit "Leave out file types"
+   Button "Preview"
+   Button "Export…"
+   Button "Open package…"
+   Button "Continue selected import"
+   Button "Allow LAN transfer"
+   ComboBox "Files to send"
+   Button "Prepare transfer plan"
+   Button "Back"
+   Button "Close Navigation"
+   ListItem "Devices & sync"
+=== Plugins (6 stops)
+   ListItem "Settings"
+   Button "Install from file…"
+   Button "Refresh"
+   Button "Back"
+   Button "Close Navigation"
+   ListItem "Plugins"
+=== Integrity Center (11 stops)
+   ListItem "Settings"
+   Button "Run a quick database check"
+   Button "Run a full database integrity check"
+   Button "Verify managed storage"
+   Button "Rebuild the search index"
+   Hyperlink "Review failures"
+   Hyperlink "Inspect interrupted operations"
+   Hyperlink "Export diagnostic report"
+   Button "Back"
+   Button "Close Navigation"
+   ListItem "Integrity Center"
+=== Background Tasks (6 stops)
+   ListItem "Settings"
+   ComboBox "Show"
+   Button "Refresh"
+   Button "Back"
+   Button "Close Navigation"
+   ListItem "Background Tasks"
+=== Operations (4 stops)
+   ListItem "Settings"
+   Button "Back"
+   Button "Close Navigation"
+   ListItem "Operations"
+=== Recovery (10 stops)
+   ListItem "Settings"
+   Button "Compare the catalog with the files on disk"
+   Button "Restore missing or damaged vault files from a copy"
+   Button "Find abandoned temporary data"
+   Button "Create a verified database backup"
+   ComboBox "Backup retention (applied only when you clean up)"
+   Button "Remove old backups beyond the retention limit"
+   Button "Back"
+   Button "Close Navigation"
+   ListItem "Recovery"
+=== Activity (7 stops)
+   ListItem "Settings"
+   ComboBox "Category"
+   ComboBox "Result"
+   ListItem "Quick database check: Healthy (0 finding(s))."
+   Button "Back"
+   Button "Close Navigation"
+   ListItem "Activity"
+=== Diagnostics (10 stops)
+   ListItem "Settings"
+   Button "Open the log folder"
+   Button "Copy a diagnostic summary"
+   Button "Run a database health check"
+   Button "Clear disposable cache"
+   CheckBox "Include full folder paths and activity messages (may reveal file and folder names)"
+   Button "Export the diagnostic report"
+   Button "Back"
+   Button "Close Navigation"
+   ListItem "Diagnostics"
+=== Settings (20 stops)
+   RadioButton "Use system setting"
+   ComboBox "Display language"
+   Button "Change location…"
+   ComboBox "Thumbnail cache size"
+   Button "Clear thumbnail cache"
+   Button "Index document text Off"
+   Button "Refresh document text index status"
+   Button "Analyse media files On"
+   Button "Store GPS coordinates found in files (off: only "has a location" is recorded) Off"
+   Button "Analyse now"
+   Button "Analyse all again"
+   Button "Refresh media analysis status"
+   Button "Show power tools Off"
+   Button "Open data folder"
+   Button "Open log folder"
+   Hyperlink "Installation, upgrade and uninstall guide"
+   Button "Back"
+   Button "Close Navigation"
+   ListItem "Dashboard"
+   ListItem "Settings"
+

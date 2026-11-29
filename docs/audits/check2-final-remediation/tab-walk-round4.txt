@@ -31,3 +31,5 @@ Not completed live: the Trash keyboard sequence "select a row with Space → Tab
 Covered instead: the UI Automation walk (walk-round4-results-redacted.txt) checks that the list precedes Restore in the tree
 (Tab order follows it) and that Restore and Locate are enabled for a selected row of a removed folder; the Trash page's Tab cycle
 closed with 5 named stops in run 1.
+
+Superseded by tab-walk-round4-complete.txt: after the owner kept the desktop free, the fixed script ran complete - 24 PASS, 0 FAIL, 0 BLOCKED, including the Trash sequence (Space selects a row -> Tab = Restore, enabled -> Tab = Locate folder). The earlier set-up failure was a script defect (a one-element Where-Object result indexed with [0] gave its first letter).
