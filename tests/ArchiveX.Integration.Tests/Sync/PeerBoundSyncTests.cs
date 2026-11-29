@@ -12,6 +12,8 @@ namespace ArchiveX.Integration.Tests.Sync;
 /// package from another device cannot use them to take a value without a conflict, and two packages from different devices cannot
 /// combine to do so. The review lists everything Apply writes, in full, and Apply writes a field only while it still has the value the
 /// plan was made from. Real catalogs (three devices where needed), the production export, analysis and apply path; synthetic data.
+/// SR-04: packages between devices are received over the authenticated LAN session (the only path where agreements count); a copied
+/// file stays a file.
 /// </summary>
 public class PeerBoundSyncTests
 {
@@ -46,18 +48,18 @@ public class PeerBoundSyncTests
         using var c = await TestLibrary.CreateAsync();
         var seed = await SeedAsync(a, items: 4);
         var first = await ExportAsync(a);
-        await ImportAsync(b, first);
-        await ImportAsync(c, first);
+        await ImportReceivedAsync(b, first, a);
+        await ImportReceivedAsync(c, first, a);
 
         // A changes the value and never exports it; B (by coincidence, or on purpose) holds exactly the same value and sends it.
         await a.Catalog.SetDescriptionAsync(seed.Items[0], "A'nın değeri", Ct);
         await b.Catalog.SetDescriptionAsync(seed.Items[0], "A'nın değeri", Ct);
-        var (fromB, _) = await ImportAsync(a, await ExportAsync(b));
+        var (fromB, _) = await ImportReceivedAsync(a, await ExportAsync(b), b);
         Assert.Equal(0, fromB.Counters.Conflicts);
 
         // C, which only ever saw A's first export, sends another value.
         await c.Catalog.SetDescriptionAsync(seed.Items[0], "C'nin değeri", Ct);
-        var review = await a.Importer().OpenAsync(await ExportAsync(c), null, Ct);
+        var review = await OpenReceivedAsync(a, await ExportAsync(c), c);
 
         Assert.Contains(await AllConflictsAsync(a, review.Import.Id), x => x.RecordKey == Key(seed.Items[0]) && x.Field == ConflictField.Description);
         Assert.DoesNotContain(await AllChangesAsync(a, review.Import.Id), x => x.RecordKey == Key(seed.Items[0]) && x.Field == ConflictField.Description);
@@ -77,7 +79,7 @@ public class PeerBoundSyncTests
         await ImportAsync(c, await ExportAsync(a)); // a file anyone can copy; A does not know who reads it
 
         await c.Catalog.SetDescriptionAsync(seed.Items[0], "C'nin değeri", Ct);
-        var review = await a.Importer().OpenAsync(await ExportAsync(c), null, Ct);
+        var review = await OpenReceivedAsync(a, await ExportAsync(c), c);
 
         Assert.Contains(await AllConflictsAsync(a, review.Import.Id), x => x.RecordKey == Key(seed.Items[0]) && x.Field == ConflictField.Description);
         Assert.DoesNotContain(await AllChangesAsync(a, review.Import.Id), x => x.RecordKey == Key(seed.Items[0]) && x.Field == ConflictField.Description);
@@ -90,7 +92,7 @@ public class PeerBoundSyncTests
         using var a = await TestLibrary.CreateAsync();
         using var b = await TestLibrary.CreateAsync();
         var seed = await SeedAsync(a, items: 6);
-        var review = await b.Importer().OpenAsync(await ExportAsync(a), null, Ct);
+        var review = await OpenReceivedAsync(b, await ExportAsync(a), a);
 
         var created = Assert.Single(await AllChangesAsync(b, review.Import.Id), x => x.RecordKey == Key(seed.Items[0]) && x.Field == ConflictField.Existence);
         Assert.Equal(SyncChangeKind.Create, created.Kind);
@@ -113,11 +115,11 @@ public class PeerBoundSyncTests
         using var a = await TestLibrary.CreateAsync();
         using var b = await TestLibrary.CreateAsync();
         var seed = await SeedAsync(a, items: 4);
-        await ImportAsync(b, await ExportAsync(a));
-        await ImportAsync(a, await ExportAsync(b));
+        await ImportReceivedAsync(b, await ExportAsync(a), a);
+        await ImportReceivedAsync(a, await ExportAsync(b), b);
 
         await a.Collections.UpdateSmartFilterAsync(seed.Smart, new ItemQuery { TagId = seed.Work }, Ct);
-        var review = await b.Importer().OpenAsync(await ExportAsync(a), null, Ct);
+        var review = await OpenReceivedAsync(b, await ExportAsync(a), a);
 
         var change = Assert.Single(await AllChangesAsync(b, review.Import.Id), x => x.RecordKey == "c:" + seed.Smart.ToString("D"));
         Assert.Equal(ConflictField.CollectionDefinition, change.Field);
@@ -133,10 +135,10 @@ public class PeerBoundSyncTests
         var seed = await SeedAsync(a, items: 3);
         var prefix = new string('ç', 600);
         await a.Catalog.SetDescriptionAsync(seed.Items[1], prefix + " birinci", Ct);
-        await ImportAsync(b, await ExportAsync(a));
+        await ImportReceivedAsync(b, await ExportAsync(a), a);
         await a.Catalog.SetDescriptionAsync(seed.Items[1], prefix + " ikinci (gizli fark)", Ct);
 
-        var review = await b.Importer().OpenAsync(await ExportAsync(a), null, Ct);
+        var review = await OpenReceivedAsync(b, await ExportAsync(a), a);
 
         var change = Assert.Single(await AllChangesAsync(b, review.Import.Id), x => x.RecordKey == Key(seed.Items[1]) && x.Field == ConflictField.Description);
         Assert.Equal(prefix + " birinci", change.LocalText);
@@ -153,10 +155,10 @@ public class PeerBoundSyncTests
         using var a = await TestLibrary.CreateAsync();
         using var b = await TestLibrary.CreateAsync();
         var seed = await SeedAsync(a, items: 4);
-        await ImportAsync(b, await ExportAsync(a));
-        await ImportAsync(a, await ExportAsync(b));
+        await ImportReceivedAsync(b, await ExportAsync(a), a);
+        await ImportReceivedAsync(a, await ExportAsync(b), b);
         await a.Catalog.SetDescriptionAsync(seed.Items[1], "A'dan gelen", Ct);
-        var review = await b.Importer().OpenAsync(await ExportAsync(a), null, Ct);
+        var review = await OpenReceivedAsync(b, await ExportAsync(a), a);
         Assert.Contains(await AllChangesAsync(b, review.Import.Id), x => x.RecordKey == Key(seed.Items[1]) && x.Field == ConflictField.Description);
 
         var target = seed.Items[1];
@@ -189,16 +191,16 @@ public class PeerBoundSyncTests
         using var c = await TestLibrary.CreateAsync();
         var seed = await SeedAsync(a, items: 4);
         var forB = await ExportForAsync(a, b);
-        await ImportAsync(b, forB);
+        await ImportReceivedAsync(b, forB, a);
         await ImportAsync(c, forB); // the same file, copied
 
         await b.Catalog.SetDescriptionAsync(seed.Items[0], "B'nin değeri", Ct);
-        var (fromB, _) = await ImportAsync(a, await ExportAsync(b));
+        var (fromB, _) = await ImportReceivedAsync(a, await ExportAsync(b), b);
         Assert.Equal(0, fromB.Counters.Conflicts);
         Assert.Equal("B'nin değeri", (await a.Catalog.GetItemAsync(seed.Items[0], Ct))!.Description);
 
         await c.Catalog.SetDescriptionAsync(seed.Items[1], "C'nin değeri", Ct);
-        var review = await a.Importer().OpenAsync(await ExportAsync(c), null, Ct);
+        var review = await OpenReceivedAsync(a, await ExportAsync(c), c);
         Assert.Contains(await AllConflictsAsync(a, review.Import.Id), x => x.RecordKey == Key(seed.Items[1]) && x.Field == ConflictField.Description);
     }
 
@@ -213,10 +215,10 @@ public class PeerBoundSyncTests
         Assert.Equal(3, await a.Exporter().RecordDeliveredAsync(package, b.Identity().DeviceId, Ct));
         Assert.Equal("3|0", Dump(a, "SELECT count(*), count(favorite) FROM SyncPeerExportLedger WHERE peer = '" + b.Identity().DeviceId.ToString("D") + "'"));
         Assert.Equal(0, await b.Exporter().RecordDeliveredAsync(package, a.Identity().DeviceId, Ct)); // not B's own export
-        await ImportAsync(b, package);
+        await ImportReceivedAsync(b, package, a);
 
         await b.Catalog.SetDescriptionAsync(seed.Items[0], "B düzeltti", Ct);
-        var back = await a.Importer().OpenAsync(await ExportAsync(b), null, Ct);
+        var back = await OpenReceivedAsync(a, await ExportAsync(b), b);
 
         // The description was delivered: B's edit is a listed change. Favorites were not in the delivered package: B's value (it never
         // received A's favorite) is a conflict on item 0, which A has as a favorite.
@@ -233,11 +235,11 @@ public class PeerBoundSyncTests
         using var a = await TestLibrary.CreateAsync();
         using var b = await TestLibrary.CreateAsync();
         var seed = await SeedAsync(a, items: 4);
-        await ImportAsync(b, await ExportAsync(a));
-        await ImportAsync(a, await ExportAsync(b));
+        await ImportReceivedAsync(b, await ExportAsync(a), a);
+        await ImportReceivedAsync(a, await ExportAsync(b), b);
         await b.Catalog.SetDescriptionAsync(seed.Items[1], "gösterildi", Ct);
         await b.Catalog.SetDescriptionAsync(seed.Items[2], "gösterilmedi", Ct);
-        var review = await a.Importer().OpenAsync(await ExportAsync(b), null, Ct);
+        var review = await OpenReceivedAsync(a, await ExportAsync(b), b);
         var changes = await AllChangesAsync(a, review.Import.Id);
         var shown = Assert.Single(changes, x => x.RecordKey == Key(seed.Items[1]));
         Assert.All(changes, x => Assert.False(x.Shown));
@@ -250,7 +252,7 @@ public class PeerBoundSyncTests
         Assert.Equal(1, applied.NotShown);
         Assert.Equal("gösterildi", (await a.Catalog.GetItemAsync(seed.Items[1], Ct))!.Description);
         Assert.Equal("Açıklama 2", (await a.Catalog.GetItemAsync(seed.Items[2], Ct))!.Description);
-        var again = await a.Importer().OpenAsync(await ExportAsync(b), null, Ct);
+        var again = await OpenReceivedAsync(a, await ExportAsync(b), b);
         Assert.Single(await AllChangesAsync(a, again.Import.Id), x => x.RecordKey == Key(seed.Items[2]) && x.Field == ConflictField.Description);
     }
 
@@ -264,8 +266,8 @@ public class PeerBoundSyncTests
         using var a = await TestLibrary.CreateAsync();
         using var b = await TestLibrary.CreateAsync();
         var seed = await SeedAsync(a, items: 3);
-        await ImportAsync(b, await ExportAsync(a));
-        var repeat = await b.Importer().OpenAsync(await ExportAsync(a), null, Ct);
+        await ImportReceivedAsync(b, await ExportAsync(a), a);
+        var repeat = await OpenReceivedAsync(b, await ExportAsync(a), a);
         Assert.DoesNotContain(await AllChangesAsync(b, repeat.Import.Id), x => x.Field == ConflictField.Details);
         await b.Importer().DiscardAsync(repeat.Import.Id, Ct);
 
@@ -274,10 +276,11 @@ public class PeerBoundSyncTests
             Exec(conn, "UPDATE Metadata SET value = 'yeni çıkarılan metin' WHERE item_id = $id AND key = 'content.text'", ("$id", seed.Items[1].ToString("D")));
         }
 
-        var review = await b.Importer().OpenAsync(await ExportAsync(a), null, Ct);
+        var review = await OpenReceivedAsync(b, await ExportAsync(a), a);
         var details = Assert.Single(await AllChangesAsync(b, review.Import.Id), x => x.Field == ConflictField.Details);
         Assert.Equal(Key(seed.Items[1]), details.RecordKey);
         Assert.Contains("yeni çıkarılan metin", details.IncomingText, StringComparison.Ordinal);
+        Assert.Contains("gizli içerik metni", details.LocalText, StringComparison.Ordinal); // RA-03 residual: the value it replaces
         await ShowAllChangesAsync(b, review.Import.Id);
         await b.Importer().ApplyReviewedAsync(review.Import.Id, review.Revision, null, Ct);
         Assert.Equal("yeni çıkarılan metin", Dump(b, "SELECT value FROM Metadata WHERE key = 'content.text' AND item_id = '" + seed.Items[1].ToString("D") + "'"));
@@ -291,7 +294,7 @@ public class PeerBoundSyncTests
         using var b = await TestLibrary.CreateAsync();
         var seed = await SeedAsync(a, items: 2);
         await a.Catalog.SetDescriptionAsync(seed.Items[1], "ilk satır\nTags: Sahte\r\nFavorite: 1", Ct);
-        var review = await b.Importer().OpenAsync(await ExportAsync(a), null, Ct);
+        var review = await OpenReceivedAsync(b, await ExportAsync(a), a);
 
         var created = Assert.Single(await AllChangesAsync(b, review.Import.Id), x => x.RecordKey == Key(seed.Items[1]) && x.Field == ConflictField.Existence);
         var keys = ReviewText.Parse(created.IncomingText!).Where(l => l.Key is not null).Select(l => l.Key).ToList();

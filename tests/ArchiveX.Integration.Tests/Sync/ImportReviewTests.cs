@@ -18,8 +18,8 @@ public class ImportReviewTests
         var a = await TestLibrary.CreateAsync();
         var b = await TestLibrary.CreateAsync();
         var seed = await SeedAsync(a, items: 8);
-        await ImportAsync(b, await ExportAsync(a));
-        await ImportAsync(a, await ExportAsync(b)); // a round trip: both sides now hold bases agreed with the other
+        await ImportReceivedAsync(b, await ExportAsync(a), a);
+        await ImportReceivedAsync(a, await ExportAsync(b), b); // a round trip over the LAN (SR-04): both sides now hold bases agreed with the other
         return (a, b, seed);
     }
 
@@ -55,7 +55,7 @@ public class ImportReviewTests
             var package = await ExportAsync(b);
             var untouched = Dump(a, Everything);
 
-            var review = await a.Importer().OpenAsync(package, null, Ct);
+            var review = await OpenReceivedAsync(a, package, b);
 
             Assert.Equal(untouched, Dump(a, Everything)); // the analysis changes nothing
             Assert.Equal(0, review.UnresolvedConflicts);
@@ -101,7 +101,7 @@ public class ImportReviewTests
             // Item 2 has Kırmızı on both sides. B adds İş; the review shows "Kırmızı → İş, Kırmızı".
             await b.Tags.AssignAsync(seed.Work, [seed.Items[2]], Ct);
             await b.Catalog.SetDescriptionAsync(seed.Items[4], "B değiştirdi", Ct);
-            var review = await a.Importer().OpenAsync(await ExportAsync(b), null, Ct);
+            var review = await OpenReceivedAsync(a, await ExportAsync(b), b);
             Assert.Single(await AllChangesAsync(a, review.Import.Id, ConflictField.Tags));
 
             // After the review, A removes Kırmızı. Applying would now merge to {İş} without a conflict — a value nobody reviewed.
@@ -115,7 +115,7 @@ public class ImportReviewTests
             Assert.Equal("B değiştirdi", (await a.Catalog.GetItemAsync(seed.Items[4], Ct))!.Description); // the reviewed change was made
 
             // The field's base did not move: the next import from B compares it again and shows the change.
-            var again = await a.Importer().OpenAsync(await ExportAsync(b), null, Ct);
+            var again = await OpenReceivedAsync(a, await ExportAsync(b), b);
             Assert.True((await AllChangesAsync(a, again.Import.Id, ConflictField.Tags)).Count + again.ConflictCounts.Values.Sum(c => c.Total) > 0);
         }
     }
@@ -129,7 +129,7 @@ public class ImportReviewTests
         {
             await b.Catalog.SetDescriptionAsync(seed.Items[1], "İlk", Ct);
             await b.Catalog.SetDescriptionAsync(seed.Items[5], "İkinci", Ct);
-            var review = await a.Importer().OpenAsync(await ExportAsync(b), null, Ct);
+            var review = await OpenReceivedAsync(a, await ExportAsync(b), b);
             var before = (await a.Catalog.GetItemAsync(seed.Items[1], Ct))!.Description;
 
             // The reviewed row of item 1 no longer matches what applying would write (as if the review had shown another value).
@@ -156,7 +156,7 @@ public class ImportReviewTests
         using (b)
         {
             await b.Catalog.SetDescriptionAsync(seed.Items[1], "B", Ct);
-            var shown = await a.Importer().OpenAsync(await ExportAsync(b), null, Ct);
+            var shown = await OpenReceivedAsync(a, await ExportAsync(b), b);
 
             // Elsewhere the options change and the package is analysed again (now creating nothing, matching nothing by content).
             var newer = await a.Importer().UpdateOptionsAsync(shown.Import.Id, shown.Options with { MatchByContent = false }, null, Ct);
@@ -182,7 +182,7 @@ public class ImportReviewTests
         using (b)
         {
             var seed = await SeedAsync(a, items: 4);
-            await ImportAsync(b, await ExportAsync(a));
+            await ImportReceivedAsync(b, await ExportAsync(a), a);
             await a.Catalog.SetDescriptionAsync(seed.Items[0], "A'nın yerel notu", Ct); // never exported (schema-14 ledger)
             var package = await ExportAsync(b);
             PortableMetadataTests.RewriteRecords(package, lines => lines.Select(line =>
@@ -202,7 +202,7 @@ public class ImportReviewTests
                 return node.ToJsonString();
             }).ToList(), null);
 
-            var review = await a.Importer().OpenAsync(package, null, Ct);
+            var review = await OpenReceivedAsync(a, package, b);
 
             Assert.Contains(await AllConflictsAsync(a, review.Import.Id), c => c.Field == ConflictField.Description && c.RecordKey == "i:" + seed.Items[0].ToString("D"));
             Assert.DoesNotContain(await AllChangesAsync(a, review.Import.Id), c => c.RecordKey == "i:" + seed.Items[0].ToString("D") && c.Field == ConflictField.Description);

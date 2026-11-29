@@ -680,7 +680,10 @@ public sealed partial class SqliteSyncCatalog : ISyncCatalog
                     }
                 }
 
-                return new LocalDefinitions(tags, byName, collections, bases, tombstones, tagMap, sourceMap);
+                return new LocalDefinitions(tags, byName, collections, bases, tombstones, tagMap, sourceMap)
+                {
+                    StoresMediaLocation = LibrarySettings.Get(c, null, "media.location.store") == "1", // as WriteMedia decides
+                };
             },
             cancellationToken);
 
@@ -798,6 +801,46 @@ public sealed partial class SqliteSyncCatalog : ISyncCatalog
             """, json);
         var bases = tx is null ? ReadBases(c, json, peer) : [];
         var exported = tx is null ? ReadExported(c, json, peer) : [];
+        var foreign = new Dictionary<Guid, List<PortableLocation>>();
+        var media = new Dictionary<Guid, PortableMedia>();
+        var content = new Dictionary<Guid, string>();
+        if (tx is null)
+        {
+            // RA-03: the placeholder details a package from this device would replace, shown next to the incoming ones.
+            using (var detailsCommand = c.Command(null, """
+                SELECT f.item_id, f.source_id, f.relative_path, f.size_bytes, f.last_write_utc FROM SyncForeignLocations f
+                WHERE f.origin = $peer AND f.item_id IN (SELECT value FROM json_each($ids))
+                  AND NOT EXISTS (SELECT 1 FROM FileLocations l WHERE l.item_id = f.item_id)
+                """, ("$ids", json), ("$peer", peer.ToDb())))
+            using (var dr = detailsCommand.ExecuteReader())
+            {
+                while (dr.Read())
+                {
+                    var item = dr.GetString(0).ToGuid();
+                    if (!foreign.TryGetValue(item, out var list))
+                    {
+                        foreign[item] = list = [];
+                    }
+
+                    list.Add(new PortableLocation(dr.GetString(1).ToGuid(), dr.GetString(2), dr.GetInt64(3), dr.GetNullableInt64(4)));
+                }
+            }
+
+            var placeholders = Json(SearchIndexWriter.ItemIds(c, null,
+                "SELECT i.id FROM LibraryItems i WHERE i.id IN (SELECT value FROM json_each($ids)) AND NOT EXISTS (SELECT 1 FROM FileLocations l WHERE l.item_id = i.id)",
+                ("$ids", json)).ToList());
+            media = ReadMedia(c, placeholders, withLocation: true);
+            using (var detailsCommand = c.Command(null, $"SELECT item_id, value FROM Metadata WHERE key = '{TextKey}' AND value IS NOT NULL AND item_id IN (SELECT value FROM json_each($ids))",
+                ("$ids", placeholders)))
+            using (var dr = detailsCommand.ExecuteReader())
+            {
+                while (dr.Read())
+                {
+                    content[dr.GetString(0).ToGuid()] = dr.GetString(1);
+                }
+            }
+        }
+
         var map = new Dictionary<Guid, LocalItem>();
         using var command = c.Command(tx, """
             SELECT i.id, i.display_name, i.description, i.is_favorite, i.trashed_utc, i.size_bytes,
@@ -815,6 +858,9 @@ public sealed partial class SqliteSyncCatalog : ISyncCatalog
                 Tags = (tags.GetValueOrDefault(id) ?? []).ToHashSet(), Collections = (cols.GetValueOrDefault(id) ?? []).ToHashSet(),
                 Base = bases.GetValueOrDefault(id),
                 Exported = exported.GetValueOrDefault(id),
+                ForeignLocations = foreign.GetValueOrDefault(id) ?? [],
+                Media = media.GetValueOrDefault(id),
+                ContentText = content.GetValueOrDefault(id),
             };
         }
 
@@ -1375,6 +1421,11 @@ public sealed partial class SqliteSyncCatalog : ISyncCatalog
                         continue; // RA-03: not written, so the base does not move either
                     }
 
+                    if (!batch.PeerAuthenticated)
+                    {
+                        continue; // SR-04: a package opened from a file moves no agreement (the planner proposes none either)
+                    }
+
                     c.Execute(tx, "INSERT OR REPLACE INTO SyncObjectState (record_key, hash, origin, origin_seq, synced_utc) VALUES ($k, $h, $o, $s, $now)",
                         ("$k", key), ("$h", hash), ("$o", batch.Origin.ToDb()), ("$s", batch.Sequence), ("$now", now));
                     c.Execute(tx, "INSERT OR REPLACE INTO SyncPeerObjectState (record_key, peer, hash, origin_seq, synced_utc) VALUES ($k, $o, $h, $s, $now)",
@@ -1709,7 +1760,21 @@ public sealed partial class SqliteSyncCatalog : ISyncCatalog
             reindex.Add(change.LocalId);
         }
 
-        if (change.NewBase is { } b)
+        if (change.NewBase is not { } b)
+        {
+            return true;
+        }
+
+        if (!batch.PeerAuthenticated)
+        {
+            // SR-04: a package opened from a file only marks the items it created as imported (metadata-only); it agrees on nothing.
+            if (change.CreateFrom is not null)
+            {
+                c.Execute(tx, "INSERT OR IGNORE INTO SyncItemState (item_id, origin, origin_seq, synced_utc) VALUES ($id, $o, 0, $now)",
+                    ("$id", id), ("$o", b.Origin.ToDb()), ("$now", now));
+            }
+        }
+        else
         {
             c.Execute(tx, """
                 INSERT OR REPLACE INTO SyncItemState (item_id, name_hash, desc_hash, favorite, tags, collections, origin, origin_seq, seen, synced_utc)

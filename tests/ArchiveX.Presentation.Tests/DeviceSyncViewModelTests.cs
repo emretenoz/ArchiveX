@@ -26,6 +26,16 @@ public class DeviceSyncViewModelTests
         return (host, vm);
     }
 
+    /// <summary>
+    /// SR-04: what the LAN receive path leads to — the package is opened as received from the authenticated paired device
+    /// <paramref name="sender"/> (pairing itself is covered by the LAN tests) and the page shows its review.
+    /// </summary>
+    private static async Task OpenReceivedAsync(DeviceSyncViewModel vm, PresentationHost receiver, PresentationHost sender, string path)
+    {
+        var review = await receiver.Get<MetadataImportService>().OpenReceivedAsync(path, sender.Get<IDeviceIdentityStore>().GetIdentity().DeviceId, null, Ct);
+        await vm.ResumeImportAsync(review.Import.Id);
+    }
+
     private static async Task<List<Guid>> SeedAsync(TestLibrary lib, int count)
     {
         var root = lib.Directory.Combine("Klasör");
@@ -151,12 +161,12 @@ public class DeviceSyncViewModelTests
         await vmA.LoadAsync();
         var path = a.Library.Directory.Combine("paket" + PortableFormat.FileExtension);
         await vmA.ExportAsync(path);
-        await vmB.OpenPackageAsync(path);
+        await OpenReceivedAsync(vmB, b, a, path); // SR-04: paired devices, received over the LAN
         await vmB.ApplyImportAsync();
         await a.Library.Catalog.SetDescriptionAsync(ids[1], "yeni değer", Ct);
         await vmA.ExportAsync(path);
 
-        await vmB.OpenPackageAsync(path);
+        await OpenReceivedAsync(vmB, b, a, path);
 
         var row = Assert.Single(vmB.Changes);
         Assert.Equal("dosya1.txt", row.Title);
@@ -223,7 +233,7 @@ public class DeviceSyncViewModelTests
         var ids = await SeedAsync(a.Library, DeviceSyncViewModel.ConflictPageSize + 20);
         var path = a.Library.Directory.Combine("paket" + PortableFormat.FileExtension);
         await vmA.ExportAsync(path);
-        await vmB.OpenPackageAsync(path);
+        await OpenReceivedAsync(vmB, b, a, path); // SR-04: paired devices, received over the LAN
         while (vmB.HasMoreChanges)
         {
             await vmB.LoadMoreChangesAsync();
@@ -236,7 +246,7 @@ public class DeviceSyncViewModelTests
         }
 
         await vmA.ExportAsync(path);
-        await vmB.OpenPackageAsync(path);
+        await OpenReceivedAsync(vmB, b, a, path);
         Assert.Equal(DeviceSyncViewModel.ConflictPageSize, vmB.Changes.Count);
         Assert.True(vmB.HasMoreChanges);
         var shown = vmB.Changes.Select(r => r.Title).ToHashSet(StringComparer.Ordinal);
@@ -289,6 +299,39 @@ public class DeviceSyncViewModelTests
             Assert.DoesNotContain('‮', text);
             Assert.DoesNotContain('\u0007', text);
         }
+    }
+
+    /// <summary>
+    /// SR-04: a file says on the review that it uses no earlier agreement; an inbox package whose sender is no longer paired is opened
+    /// like a file.
+    /// </summary>
+    [Theory]
+    [InlineData("en-US")]
+    [InlineData("tr-TR")]
+    public async Task A_file_and_an_inbox_package_from_an_unpaired_device_are_reviewed_as_files(string language)
+    {
+        var (a, vmA) = await CreateAsync(language);
+        var (b, vmB) = await CreateAsync(language);
+        using var _ = a;
+        using var __ = b;
+        using var ___ = vmA;
+        using var ____ = vmB;
+        await SeedAsync(a.Library, 2);
+        var path = a.Library.Directory.Combine("paket" + PortableFormat.FileExtension);
+        await vmA.ExportAsync(path);
+
+        await vmB.OpenPackageAsync(path);
+        Assert.Contains(b.Localizer.GetString("Sync_ReviewFromFile"), vmB.ReviewLines);
+        await vmB.DiscardImportAsync();
+
+        var sender = a.Get<IDeviceIdentityStore>().GetIdentity().DeviceId;
+        await vmB.OpenReceivedPackageAsync(new SyncInboxRow(Guid.NewGuid(), path, sender, "paket", string.Empty));
+        Assert.True(vmB.HasReview);
+        Assert.False((await b.Get<MetadataImportService>().GetReviewAsync(vmB.ReviewId!.Value, Ct)).PeerAuthenticated);
+        Assert.Contains(b.Localizer.GetString("Sync_ReviewFromFile"), vmB.ReviewLines);
+
+        await OpenReceivedAsync(vmB, b, a, path);
+        Assert.DoesNotContain(b.Localizer.GetString("Sync_ReviewFromFile"), vmB.ReviewLines);
     }
 
     [Fact]

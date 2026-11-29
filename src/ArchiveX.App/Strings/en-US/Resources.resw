@@ -1799,6 +1799,7 @@
   <data name="Sync_ExportDone" xml:space="preserve"><value>Exported {0} item(s) ({1}) to {2}. The package was read back and verified.</value></data>
   <data name="Sync_ReviewTitle" xml:space="preserve"><value>Package from "{0}", created {1}, {2} item(s)</value></data>
   <data name="Sync_ReviewPartial" xml:space="preserve"><value>This is a partial export: items missing from it are not treated as deleted.</value></data>
+  <data name="Sync_ReviewFromFile" xml:space="preserve"><value>Opened from a file. A file cannot prove which device wrote it, so earlier agreements with that device are not used: every value that differs from this device's value is a conflict for you to decide.</value></data>
   <data name="Sync_ReviewNewerMinor" xml:space="preserve"><value>Written by a newer ArchiveX; information this version does not know is skipped.</value></data>
   <data name="Sync_ReviewMatched" xml:space="preserve"><value>Matched here: {0} item(s) ({1} by folder path, {2} by content hash).</value></data>
   <data name="Sync_ReviewChanges" xml:space="preserve"><value>{0} item(s) change, {1} are already identical, {2} are older than what was imported before (left as they are).</value></data>

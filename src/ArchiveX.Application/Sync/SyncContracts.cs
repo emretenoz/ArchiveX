@@ -81,6 +81,16 @@ public sealed record LocalItem
     /// or null. Never an export delivered to another device.
     /// </summary>
     public ExportedValues? Exported { get; init; }
+
+    /// <summary>
+    /// RA-03: for an item without a copy here, the details a package from that device would replace: the folder-relative locations
+    /// recorded for that device, the media facts and the extracted text (empty / null when there are none, and for items with a copy).
+    /// </summary>
+    public IReadOnlyList<PortableLocation> ForeignLocations { get; init; } = [];
+
+    public PortableMedia? Media { get; init; }
+
+    public string? ContentText { get; init; }
 }
 
 /// <summary>
@@ -133,7 +143,11 @@ public sealed record LocalDefinitions(
     IReadOnlyDictionary<string, LocalObjectBase> ObjectBases,
     IReadOnlyDictionary<string, string?> Tombstones,
     IReadOnlyDictionary<Guid, Guid> TagIdMap,
-    IReadOnlyDictionary<Guid, Guid> SourceMap);
+    IReadOnlyDictionary<Guid, Guid> SourceMap)
+{
+    /// <summary>SR-05: this library stores media coordinates (Phase 13 setting); otherwise Apply drops them and the review does not show them.</summary>
+    public bool StoresMediaLocation { get; init; }
+}
 
 /// <summary>Candidate local ids for incoming items (by id, recorded map, aliases, mapped folder path, content hash).</summary>
 public sealed record ItemMatchQuery(Guid IncomingId, IReadOnlyList<Guid> Aliases, IReadOnlyList<(Guid LocalSourceId, string RelativePath, long Size)> Paths, string? ContentSha256);
@@ -469,6 +483,12 @@ public sealed record ImportBatch
     public Guid Origin { get; init; }
 
     public long Sequence { get; init; }
+
+    /// <summary>
+    /// SR-04: the package was received over an authenticated LAN session from <see cref="Origin"/>. Only then are agreements with that
+    /// device (SyncPeerItemState, SyncPeerObjectState) written; a package opened from a file never moves them.
+    /// </summary>
+    public bool PeerAuthenticated { get; init; }
 
     public List<TagChange> Tags { get; } = [];
 

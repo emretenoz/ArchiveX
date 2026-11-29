@@ -16,7 +16,7 @@ public class ExportLedgerTests
         var a = await TestLibrary.CreateAsync();
         var b = await TestLibrary.CreateAsync();
         var seed = await SeedAsync(a, items: 6);
-        await ImportAsync(b, await ExportAsync(a));
+        await ImportReceivedAsync(b, await ExportAsync(a), a); // SR-04: paired devices, received over the LAN
         return (a, b, seed);
     }
 
@@ -49,10 +49,11 @@ public class ExportLedgerTests
             // A edits locally and never exports that value.
             await a.Catalog.SetDescriptionAsync(seed.Items[0], "A'nın yerel notu", Ct);
 
-            // A package (from B, or any .axmeta file) claims A's current value as its agreed base.
+            // A package received from paired B (SR-04: the one path where bases and the ledger count) claims A's current value as its
+            // agreed base.
             var package = await ExportAsync(b);
             Forge(package, seed.Items[0], "Kötü değer", baseValue: "A'nın yerel notu");
-            var review = await a.Importer().OpenAsync(package, null, Ct);
+            var review = await OpenReceivedAsync(a, package, b);
 
             var conflict = Assert.Single(await AllConflictsAsync(a, review.Import.Id), c => c.Field == ConflictField.Description);
             Assert.NotNull(conflict);
@@ -69,10 +70,10 @@ public class ExportLedgerTests
         {
             await a.Catalog.SetDescriptionAsync(seed.Items[0], "A dışa aktardı", Ct);
             // A exports the value for B (RA-03: the ledger entry is bound to B), B takes it and records it as its base.
-            await ImportAsync(b, await ExportForAsync(a, b));
+            await ImportReceivedAsync(b, await ExportForAsync(a, b), a);
             await b.Catalog.SetDescriptionAsync(seed.Items[0], "B düzeltti", Ct);
 
-            var (review, _) = await ImportAsync(a, await ExportAsync(b));
+            var (review, _) = await ImportReceivedAsync(a, await ExportAsync(b), b); // SR-04: received over the LAN
 
             Assert.Equal(0, review.Counters.Conflicts);
             Assert.Equal("B düzeltti", (await a.Catalog.GetItemAsync(seed.Items[0], Ct))!.Description);

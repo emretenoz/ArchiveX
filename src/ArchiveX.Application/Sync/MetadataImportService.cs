@@ -30,6 +30,12 @@ public sealed record ImportReview(
     /// <summary>RA-03: how many of the listed changes the review page has shown (a reviewed apply makes only those).</summary>
     public long ShownChanges { get; init; }
 
+    /// <summary>
+    /// SR-04: the package was received over an authenticated LAN session from the device it names; agreements with that device apply.
+    /// False for a package opened from a file: every difference is a conflict.
+    /// </summary>
+    public bool PeerAuthenticated { get; init; }
+
     /// <summary>CHECK2-007: the analysis this review shows; <see cref="MetadataImportService.ApplyReviewedAsync"/> applies only this one.</summary>
     public long Revision => Import.ReviewRevision;
 
@@ -69,9 +75,32 @@ public sealed class MetadataImportService
 
     private string ImportsFolder => Path.Combine(_paths.Root, "sync", "imports");
 
-    /// <summary>Validates the package, keeps a private copy, records the import and analyses it with the default options.</summary>
+    /// <summary>
+    /// Validates the package, keeps a private copy, records the import and analyses it with the default options. SR-04: a package
+    /// opened from a file is unauthenticated whatever device id its manifest names: it uses and moves no agreement with that device,
+    /// and every field whose local value differs from the incoming one is a conflict the user decides.
+    /// </summary>
     /// <exception cref="PortablePackageException">The package is refused; nothing was changed.</exception>
-    public async Task<ImportReview> OpenAsync(string packagePath, IProgress<SyncProgress>? progress = null, CancellationToken cancellationToken = default)
+    public Task<ImportReview> OpenAsync(string packagePath, IProgress<SyncProgress>? progress = null, CancellationToken cancellationToken = default) =>
+        OpenCoreAsync(packagePath, null, progress, cancellationToken);
+
+    /// <summary>
+    /// SR-04: opens a package received over an authenticated LAN session. <paramref name="authenticatedPeer"/> is the paired device the
+    /// session authenticated (supplied by the receive path, never read from the package); the package must name that device as its
+    /// writer. Only such a package uses the agreements with that device (ADR-163) and moves them when applied.
+    /// </summary>
+    /// <exception cref="PortablePackageException">The package is refused (also when another device wrote it); nothing was changed.</exception>
+    public Task<ImportReview> OpenReceivedAsync(string packagePath, Guid authenticatedPeer, IProgress<SyncProgress>? progress = null, CancellationToken cancellationToken = default)
+    {
+        if (authenticatedPeer == Guid.Empty)
+        {
+            throw new ArgumentException("The authenticated sender is required.", nameof(authenticatedPeer));
+        }
+
+        return OpenCoreAsync(packagePath, authenticatedPeer, progress, cancellationToken);
+    }
+
+    private async Task<ImportReview> OpenCoreAsync(string packagePath, Guid? authenticatedPeer, IProgress<SyncProgress>? progress, CancellationToken cancellationToken)
     {
         var source = PathPolicy.Require(packagePath, "package file");
         var identity = RequireIdentity();
@@ -120,12 +149,17 @@ public sealed class MetadataImportService
                     "This package was written by a device with this installation's own identity. Either it is this device's own export, or the data folder was copied to another computer: then renew the identity on one of them first.");
             }
 
+            if (authenticatedPeer is { } peer && manifest.OriginDeviceId != peer)
+            {
+                throw new PortablePackageException(PackageProblem.IntegrityMismatch, "The package was not written by the device that sent it.");
+            }
+
             var options = new ImportOptions { SourceMap = await RememberedMappingsAsync(manifest.OriginDeviceId, summary.Sources, cancellationToken) };
             await _catalog.CreateImportAsync(new ImportRecord
             {
                 Id = importId, PackageId = manifest.PackageId, PackagePath = copyPath, PackageSha256 = sha, Origin = manifest.OriginDeviceId,
                 OriginLabel = manifest.OriginLabel, Sequence = manifest.Sequence, State = ImportState.Review,
-                OptionsJson = SerializeOptions(options), CreatedUtc = _clock.UtcNow,
+                OptionsJson = SerializeOptions(options, authenticatedPeer), CreatedUtc = _clock.UtcNow,
             }, cancellationToken);
             _logger.LogInformation("Opened metadata package {PackageId} from device {Origin} (sequence {Sequence}, {Items} items) as import {ImportId}",
                 manifest.PackageId, manifest.OriginDeviceId, manifest.Sequence, manifest.Counts.Items, importId);
@@ -181,7 +215,8 @@ public sealed class MetadataImportService
             await _catalog.SetSourceMapAsync(import.Origin, foreign, null, cancellationToken);
         }
 
-        await _catalog.UpdateImportOptionsAsync(importId, SerializeOptions(options), cancellationToken);
+        // SR-04: how the package arrived is kept from the import record, never taken from the caller's options.
+        await _catalog.UpdateImportOptionsAsync(importId, SerializeOptions(options, ReceivedFrom(import)), cancellationToken);
         await RunAsync(importId, PlanMode.Analyze, progress, cancellationToken);
         return await GetReviewAsync(importId, cancellationToken);
     }
@@ -203,6 +238,7 @@ public sealed class MetadataImportService
         {
             ChangeCounts = await _catalog.CountChangesAsync(importId, cancellationToken),
             ShownChanges = await _catalog.CountShownChangesAsync(importId, cancellationToken),
+            PeerAuthenticated = IsPeerAuthenticated(import),
         };
     }
 
@@ -377,7 +413,8 @@ public sealed class MetadataImportService
 
         using var reader = PortablePackageReader.Open(import.PackagePath);
         var manifest = reader.Manifest;
-        var planner = new ImportPlanner(manifest, identity.DeviceId, options, defs, mode) { RequireShown = requireShown };
+        var authenticated = IsPeerAuthenticated(import) && manifest.OriginDeviceId == import.Origin;
+        var planner = new ImportPlanner(manifest, identity.DeviceId, options, defs, mode) { RequireShown = requireShown, PeerAuthenticated = authenticated };
         var tags = new List<PortableTag>();
         var collections = new List<PortableCollection>();
         var itemBatch = new List<PortablePackageRecord>();
@@ -416,7 +453,7 @@ public sealed class MetadataImportService
                 planner.ReviewedChange = (key, field) => reviewed.GetValueOrDefault((key, field));
             }
 
-            var batch = NewBatch(manifest);
+            var batch = NewBatch(manifest, planner.PeerAuthenticated);
             planner.PlanTags(tags, batch);
             planner.PlanCollections(collections, f => _catalog.NormalizeIncomingFilter(f, planner.TagMap), batch);
             if (mode == PlanMode.Analyze)
@@ -520,7 +557,8 @@ public sealed class MetadataImportService
 
     private sealed record PortablePackageRecord(PortableItem Item, long Position);
 
-    private static ImportBatch NewBatch(PortableManifest manifest) => new() { Origin = manifest.OriginDeviceId, Sequence = manifest.Sequence };
+    private static ImportBatch NewBatch(PortableManifest manifest, bool peerAuthenticated) =>
+        new() { Origin = manifest.OriginDeviceId, Sequence = manifest.Sequence, PeerAuthenticated = peerAuthenticated };
 
     private async Task SaveAnalysisAsync(Guid importId, ImportPlanner planner, CancellationToken ct)
     {
@@ -545,7 +583,7 @@ public sealed class MetadataImportService
         var matches = (await _catalog.MatchItemsAsync(queries, options.MatchByContent, ct)).ToDictionary(m => m.IncomingId);
         var localIds = matches.Values.Where(m => m.LocalId is not null).Select(m => m.LocalId!.Value).Distinct().ToList();
         var locals = await _catalog.ReadLocalItemsAsync(localIds, manifest.OriginDeviceId, ct);
-        var batch = NewBatch(manifest);
+        var batch = NewBatch(manifest, planner.PeerAuthenticated);
         if (mode == PlanMode.Apply)
         {
             var keys = localIds.Select(id => "i:" + id.ToString("D")).Concat(records.Select(r => "i:" + r.Item.Id.ToString("D"))).Distinct().ToList();
@@ -572,7 +610,7 @@ public sealed class MetadataImportService
     {
         var itemIds = tombstones.Where(t => t.Kind == TombstoneKind.Item).Select(t => t.Id).ToList();
         var locals = await _catalog.ReadLocalItemsAsync(itemIds, manifest.OriginDeviceId, ct);
-        var batch = NewBatch(manifest);
+        var batch = NewBatch(manifest, planner.PeerAuthenticated);
         if (mode == PlanMode.Apply)
         {
             var keys = tombstones.Select(t => (t.Kind == TombstoneKind.Tag ? "t:" : t.Kind == TombstoneKind.Collection ? "c:" : "i:") + t.Id.ToString("D")).ToList();
@@ -615,13 +653,33 @@ public sealed class MetadataImportService
     private async Task<ImportRecord> RequireImportAsync(Guid importId, CancellationToken ct) =>
         await _catalog.GetImportAsync(importId, ct) ?? throw new InvalidOperationException($"Import {importId} does not exist.");
 
-    internal static string SerializeOptions(ImportOptions options) => JsonSerializer.Serialize(new OptionsDto
+    /// <param name="receivedFrom">
+    /// SR-04: the device an authenticated LAN session delivered the package from (set by <see cref="OpenReceivedAsync"/> only), or null
+    /// for a file. Kept with the import's options in this catalog (schema unchanged); an import recorded before has none: a file.
+    /// </param>
+    internal static string SerializeOptions(ImportOptions options, Guid? receivedFrom) => JsonSerializer.Serialize(new OptionsDto
     {
         SourceMap = options.SourceMap.ToDictionary(kv => kv.Key.ToString("D"), kv => kv.Value.ToString("D")),
         CreateUnmatched = options.CreateUnmatched,
         MatchByContent = options.MatchByContent,
         ApplyDeletions = options.ApplyDeletions,
+        ReceivedFrom = receivedFrom?.ToString("D"),
     }, JsonOptions);
+
+    /// <summary>SR-04: the authenticated sender recorded when the import was opened, or null (opened from a file).</summary>
+    private static Guid? ReceivedFrom(ImportRecord import)
+    {
+        if (string.IsNullOrEmpty(import.OptionsJson))
+        {
+            return null;
+        }
+
+        var dto = JsonSerializer.Deserialize<OptionsDto>(import.OptionsJson, JsonOptions);
+        return Guid.TryParseExact(dto?.ReceivedFrom, "D", out var peer) ? peer : null;
+    }
+
+    /// <summary>SR-04: the import was opened from a package an authenticated LAN session received from the device it names.</summary>
+    private static bool IsPeerAuthenticated(ImportRecord import) => ReceivedFrom(import) is { } peer && peer == import.Origin;
 
     internal static ImportOptions ParseOptions(string? json)
     {
@@ -652,6 +710,8 @@ public sealed class MetadataImportService
         public bool MatchByContent { get; set; } = true;
 
         public bool ApplyDeletions { get; set; }
+
+        public string? ReceivedFrom { get; set; }
     }
 
     private static string Truncate(string message) => message.Length <= 2000 ? message : message[..2000];

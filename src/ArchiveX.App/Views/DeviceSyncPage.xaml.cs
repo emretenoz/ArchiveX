@@ -182,7 +182,7 @@ public sealed partial class DeviceSyncPage : Page
     {
         if (ViewModel.SelectedInbox is { } row)
         {
-            await ViewModel.OpenPackageAsync(row.Path);
+            await ViewModel.OpenReceivedPackageAsync(row); // SR-04: received over the authenticated LAN session
         }
     }
 

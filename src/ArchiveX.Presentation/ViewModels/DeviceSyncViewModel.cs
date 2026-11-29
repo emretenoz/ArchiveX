@@ -46,7 +46,8 @@ public sealed record SyncImportRow(Guid Id, string Title, string StateText, bool
 
 public sealed record SyncPairedRow(Guid DeviceId, string Label, string Pin, string PairedText);
 
-public sealed record SyncInboxRow(Guid PackageId, string Path, string Title, string Detail);
+/// <summary>A package in the LAN inbox. <see cref="FromDevice"/>: the paired device the authenticated session received it from (SR-04).</summary>
+public sealed record SyncInboxRow(Guid PackageId, string Path, Guid FromDevice, string Title, string Detail);
 
 public sealed record SyncTransferRow(Guid Id, string Title, string StateText, bool CanResume, bool CanDiscard, bool Outgoing);
 
@@ -621,6 +622,26 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
         });
     }
 
+    /// <summary>
+    /// SR-04: opens a package of the LAN inbox. The receive path accepted it only from the authenticated paired device that wrote it;
+    /// while that device is still paired, the package may use the agreements with it. Otherwise (the pairing was revoked) it is opened
+    /// like a file.
+    /// </summary>
+    public async Task OpenReceivedPackageAsync(SyncInboxRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        await RunAsync(async ct =>
+        {
+            var progress = new Progress<SyncProgress>(p => ProgressText = DescribeProgress(p));
+            var paired = await Task.Run(() => _lan.PairedDevices.Any(p => p.DeviceId == row.FromDevice), ct);
+            var review = paired
+                ? await _import.OpenReceivedAsync(row.Path, row.FromDevice, progress, ct)
+                : await _import.OpenAsync(row.Path, progress, ct);
+            await ShowReviewAsync(review);
+            await LoadImportsAsync();
+        });
+    }
+
     public async Task ResumeImportAsync(Guid importId)
     {
         await RunAsync(async ct => await ShowReviewAsync(await _import.GetReviewAsync(importId, ct)));
@@ -630,13 +651,18 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
     {
         ReviewId = review.Import.Id;
         HasReview = true;
-        ReviewTitle = _l.Format("Sync_ReviewTitle", review.Manifest.OriginLabel, review.Manifest.CreatedUtc.ToLocalTime().ToString("g", CultureInfo.CurrentCulture),
+        ReviewTitle = _l.Format("Sync_ReviewTitle", UntrustedText.ForDisplay(review.Manifest.OriginLabel, 400), review.Manifest.CreatedUtc.ToLocalTime().ToString("g", CultureInfo.CurrentCulture),
             N(review.Manifest.Counts.Items));
         CreateUnmatched = review.Options.CreateUnmatched;
         MatchByContent = review.Options.MatchByContent;
         ApplyDeletions = review.Options.ApplyDeletions;
         var c = review.Counters;
         ReviewLines.Clear();
+        if (!review.PeerAuthenticated)
+        {
+            ReviewLines.Add(_l.GetString("Sync_ReviewFromFile")); // SR-04
+        }
+
         if (review.Manifest.Partial)
         {
             ReviewLines.Add(_l.GetString("Sync_ReviewPartial"));
@@ -671,7 +697,7 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
         options.AddRange(review.LocalSources.Select(s => new OptionRow(s.Id, s.Name + " — " + s.RootPath)));
         foreach (var s in review.Sources)
         {
-            var title = s.Source.RootPath is { } root ? $"{s.Source.Name} ({root})" : s.Source.Name;
+            var title = UntrustedText.ForDisplay(s.Source.RootPath is { } root ? $"{s.Source.Name} ({root})" : s.Source.Name, 1000);
             SourceMappings.Add(new SyncSourceMapRow(s.Source.Id, _l.Format("Sync_ForeignFolder", title, N(s.Items)), options, s.MappedTo));
         }
 
@@ -989,7 +1015,7 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
         Imports.Clear();
         foreach (var i in imports)
         {
-            Imports.Add(new SyncImportRow(i.Id, _l.Format("Sync_ImportRow", i.OriginLabel, i.CreatedUtc.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)),
+            Imports.Add(new SyncImportRow(i.Id, _l.Format("Sync_ImportRow", UntrustedText.ForDisplay(i.OriginLabel, 400), i.CreatedUtc.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)),
                 _l.GetString("Sync_ImportState" + i.State), i.State is ImportState.Review or ImportState.Interrupted));
         }
     }
@@ -1043,7 +1069,7 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
         Inbox.Clear();
         foreach (var package in inbox)
         {
-            Inbox.Add(new SyncInboxRow(package.PackageId, package.Path, _l.Format("Sync_InboxRow", package.FromLabel), _l.Format("Sync_InboxDetail",
+            Inbox.Add(new SyncInboxRow(package.PackageId, package.Path, package.FromDevice, _l.Format("Sync_InboxRow", UntrustedText.ForDisplay(package.FromLabel, 400)), _l.Format("Sync_InboxDetail",
                 Bytes(package.SizeBytes), package.ReceivedUtc.ToLocalTime().ToString("g", CultureInfo.CurrentCulture))));
         }
 

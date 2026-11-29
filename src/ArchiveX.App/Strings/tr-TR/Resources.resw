@@ -1799,6 +1799,7 @@
   <data name="Sync_ExportDone" xml:space="preserve"><value>{0} öğe ({1}) {2} dosyasına aktarıldı. Paket geri okunup doğrulandı.</value></data>
   <data name="Sync_ReviewTitle" xml:space="preserve"><value>"{0}" cihazından paket, oluşturulma {1}, {2} öğe</value></data>
   <data name="Sync_ReviewPartial" xml:space="preserve"><value>Bu kısmi bir dışa aktarma: içinde olmayan öğeler silinmiş sayılmaz.</value></data>
+  <data name="Sync_ReviewFromFile" xml:space="preserve"><value>Bir dosyadan açıldı. Bir dosya hangi cihazın yazdığını kanıtlayamaz; bu yüzden o cihazla daha önceki uzlaşmalar kullanılmaz: bu cihazdaki değerden farklı her değer, sizin karar vereceğiniz bir çakışmadır.</value></data>
   <data name="Sync_ReviewNewerMinor" xml:space="preserve"><value>Daha yeni bir ArchiveX ile yazıldı; bu sürümün tanımadığı bilgiler atlanır.</value></data>
   <data name="Sync_ReviewMatched" xml:space="preserve"><value>Burada eşleşen: {0} öğe ({1} klasör yoluyla, {2} içerik özetiyle).</value></data>
   <data name="Sync_ReviewChanges" xml:space="preserve"><value>{0} öğe değişiyor, {1} öğe zaten aynı, {2} öğe daha önce içe aktarılandan eski (olduğu gibi bırakılıyor).</value></data>

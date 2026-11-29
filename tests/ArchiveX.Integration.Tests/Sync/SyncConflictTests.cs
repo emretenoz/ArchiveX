@@ -8,7 +8,9 @@ namespace ArchiveX.Integration.Tests.Sync;
 
 /// <summary>
 /// Phase 16 acceptance criterion 2: conflicts are never resolved silently and no edit is lost without being shown. Two real catalogs act
-/// as two devices; every scenario goes through the production export, analysis, review and apply path.
+/// as two devices; every scenario goes through the production export, analysis, review and apply path. SR-04: the devices are paired
+/// and their packages are received over the authenticated LAN session (a package opened from a file uses no agreement; see
+/// <see cref="PackageTrustTests"/>).
 /// </summary>
 public class SyncConflictTests
 {
@@ -17,7 +19,7 @@ public class SyncConflictTests
         var a = await TestLibrary.CreateAsync();
         var b = await TestLibrary.CreateAsync();
         var seed = await SeedAsync(a, items: 12);
-        await ImportAsync(b, await ExportForAsync(a, b)); // RA-03: made for B, so a reply from B may take values where A is unchanged
+        await ImportReceivedAsync(b, await ExportForAsync(a, b), a); // RA-03/SR-04: made for B and received from A over the LAN
         return (a, b, seed);
     }
 
@@ -29,14 +31,14 @@ public class SyncConflictTests
         using (b)
         {
             await a.Catalog.SetDescriptionAsync(seed.Items[0], "A yazdı", Ct);
-            var (review, applied) = await ImportAsync(b, await ExportAsync(a));
+            var (review, applied) = await ImportReceivedAsync(b, await ExportAsync(a), a);
             Assert.Equal(0, review.Counters.Conflicts);
             Assert.Equal("A yazdı", (await b.Catalog.GetItemAsync(seed.Items[0], Ct))!.Description);
             Assert.True(applied.FieldsTakenIncoming >= 1);
 
             // The way back: B edits, A (unchanged since its export) takes it — A knows the base from B's package.
             await b.Catalog.RenameAsync(seed.Items[1], "B adı.pdf", Ct);
-            var (back, _) = await ImportAsync(a, await ExportAsync(b));
+            var (back, _) = await ImportReceivedAsync(a, await ExportAsync(b), b);
             Assert.Equal(0, back.Counters.Conflicts);
             Assert.Equal("B adı.pdf", (await a.Catalog.GetItemAsync(seed.Items[1], Ct))!.DisplayName);
             Assert.Equal("A yazdı", (await a.Catalog.GetItemAsync(seed.Items[0], Ct))!.Description);
@@ -53,7 +55,7 @@ public class SyncConflictTests
             await a.Catalog.SetDescriptionAsync(seed.Items[2], "A sürümü", Ct);
             await b.Catalog.SetDescriptionAsync(seed.Items[2], "B sürümü", Ct);
             var package = await ExportForAsync(a, b); // RA-03: delivered to B, so B's reply below is an agreement A can trust
-            var review = await b.Importer().OpenAsync(package, null, Ct);
+            var review = await OpenReceivedAsync(b, package, a);
 
             var conflicts = await AllConflictsAsync(b, review.Import.Id);
             var conflict = Assert.Single(conflicts);
@@ -74,10 +76,10 @@ public class SyncConflictTests
             Assert.Equal("B sürümü", (await b.Catalog.GetItemAsync(seed.Items[2], Ct))!.Description);
 
             // The decision is remembered: the same package again shows no conflict, and B's value reaches A without one.
-            var again = await b.Importer().OpenAsync(package, null, Ct);
+            var again = await OpenReceivedAsync(b, package, a);
             Assert.Equal(0, again.Counters.Conflicts);
             await b.Importer().DiscardAsync(again.Import.Id, Ct);
-            var (toA, _) = await ImportAsync(a, await ExportAsync(b));
+            var (toA, _) = await ImportReceivedAsync(a, await ExportAsync(b), b);
             Assert.Equal(0, toA.Counters.Conflicts);
             Assert.Equal("B sürümü", (await a.Catalog.GetItemAsync(seed.Items[2], Ct))!.Description);
         }
@@ -93,7 +95,7 @@ public class SyncConflictTests
             await a.Catalog.SetDescriptionAsync(seed.Items[3], "A", Ct);
             await b.Catalog.SetDescriptionAsync(seed.Items[3], "B", Ct);
             await b.Catalog.SetFavoriteAsync([seed.Items[3]], true, Ct); // B-only change on another field of the same item
-            var (_, applied) = await ImportAsync(b, await ExportAsync(a), ConflictResolution.AcceptIncoming);
+            var (_, applied) = await ImportReceivedAsync(b, await ExportAsync(a), a, ConflictResolution.AcceptIncoming);
             var item = (await b.Catalog.GetItemAsync(seed.Items[3], Ct))!;
             Assert.Equal("A", item.Description);
             Assert.True(item.IsFavorite);
@@ -113,7 +115,7 @@ public class SyncConflictTests
             await a.Tags.AssignAsync(aTag.Id, [item], Ct);
             await b.Tags.AssignAsync(seed.Work, [item], Ct);
 
-            var (review, applied) = await ImportAsync(b, await ExportAsync(a));
+            var (review, applied) = await ImportReceivedAsync(b, await ExportAsync(a), a);
 
             Assert.Equal(0, review.Counters.Conflicts);
             Assert.Equal(1, applied.FieldsMerged);
@@ -133,7 +135,7 @@ public class SyncConflictTests
             await a.Tags.UnassignAsync(seed.Red, [item], Ct);
             var extra = await b.Tags.CreateAsync("B etiketi", null, Ct);
             await b.Tags.AssignAsync(extra.Id, [item], Ct);
-            await ImportAsync(b, await ExportAsync(a));
+            await ImportReceivedAsync(b, await ExportAsync(a), a);
             var names = (await b.Tags.GetTagsForItemAsync(item, Ct)).Select(t => t.Name).Order().ToList();
             Assert.Equal(["B etiketi", "İş"], names);
         }
@@ -145,7 +147,7 @@ public class SyncConflictTests
         using var a = await TestLibrary.CreateAsync();
         using var b = await TestLibrary.CreateAsync();
         var seed = await SeedAsync(a, items: 3);
-        await ImportAsync(b, await ExportAsync(a));
+        await ImportReceivedAsync(b, await ExportAsync(a), a);
         // Forget the base on B (as if B had the item by other means) and give it a different tag set.
         using (var c = b.Connections.Open())
         {
@@ -156,7 +158,7 @@ public class SyncConflictTests
         var other = await b.Tags.CreateAsync("Diğer", null, Ct);
         await b.Tags.AssignAsync(other.Id, [seed.Items[0]], Ct);
         await b.Tags.UnassignAsync(seed.Red, [seed.Items[0]], Ct);
-        var review = await b.Importer().OpenAsync(await ExportAsync(a), null, Ct);
+        var review = await OpenReceivedAsync(b, await ExportAsync(a), a);
         var conflict = Assert.Single(await AllConflictsAsync(b, review.Import.Id), c => c.Field == ConflictField.Tags);
         Assert.Equal(ConflictKind.NoCommonBase, conflict.Kind);
         Assert.True(conflict.CanMerge);
@@ -177,7 +179,7 @@ public class SyncConflictTests
             await a.Catalog.SetFavoriteAsync([seed.Items[1]], true, Ct);
             await a.Collections.AddItemsAsync(seed.Child, [seed.Items[11]], Ct);
             await b.Collections.RemoveItemsAsync(seed.Parent, [seed.Items[0]], Ct);
-            await ImportAsync(b, await ExportAsync(a));
+            await ImportReceivedAsync(b, await ExportAsync(a), a);
             Assert.True((await b.Catalog.GetItemAsync(seed.Items[1], Ct))!.IsFavorite);
             var cols = (await b.Collections.GetCollectionsForItemAsync(seed.Items[11], Ct)).Select(c => c.Id).ToList();
             Assert.Contains(seed.Child, cols);
@@ -196,10 +198,10 @@ public class SyncConflictTests
             var older = await ExportAsync(a);
             await a.Catalog.SetDescriptionAsync(seed.Items[4], "v2", Ct);
             var newer = await ExportAsync(a);
-            await ImportAsync(b, newer);
+            await ImportReceivedAsync(b, newer, a);
             var before = Dump(b, UserMetadata);
 
-            var (review, applied) = await ImportAsync(b, older);
+            var (review, applied) = await ImportReceivedAsync(b, older, a);
 
             Assert.Equal(0, review.Counters.Conflicts);
             Assert.Equal(12, applied.ItemsStale);
@@ -216,8 +218,8 @@ public class SyncConflictTests
         var basePackage = await ExportAsync(origin);
         using var x = await TestLibrary.CreateAsync();
         using var y = await TestLibrary.CreateAsync();
-        await ImportAsync(x, basePackage);
-        await ImportAsync(y, basePackage);
+        await ImportReceivedAsync(x, basePackage, origin);
+        await ImportReceivedAsync(y, basePackage, origin);
 
         // RA-03: a base is an agreement with one device. Both receivers first agree with x and y (their unchanged state), so a later
         // edit from either is one-sided; without that agreement it is a conflict, whatever another device agreed on.
@@ -230,19 +232,19 @@ public class SyncConflictTests
 
         using var first = await TestLibrary.CreateAsync();
         using var second = await TestLibrary.CreateAsync();
-        await ImportAsync(first, basePackage);
-        await ImportAsync(second, basePackage);
+        await ImportReceivedAsync(first, basePackage, origin);
+        await ImportReceivedAsync(second, basePackage, origin);
         foreach (var lib in new[] { first, second })
         {
-            var (fromX0, _) = await ImportAsync(lib, x0);
-            var (fromY0, _) = await ImportAsync(lib, y0);
+            var (fromX0, _) = await ImportReceivedAsync(lib, x0, x);
+            var (fromY0, _) = await ImportReceivedAsync(lib, y0, y);
             Assert.Equal(0, fromX0.Counters.Conflicts + fromY0.Counters.Conflicts);
         }
 
-        await ImportAsync(first, fromX);
-        await ImportAsync(first, fromY);
-        await ImportAsync(second, fromY);
-        await ImportAsync(second, fromX);
+        await ImportReceivedAsync(first, fromX, x);
+        await ImportReceivedAsync(first, fromY, y);
+        await ImportReceivedAsync(second, fromY, y);
+        await ImportReceivedAsync(second, fromX, x);
 
         Assert.Equal(Dump(first, UserMetadata), Dump(second, UserMetadata));
         Assert.Equal("x", (await first.Catalog.GetItemAsync(seed.Items[0], Ct))!.Description);
@@ -260,7 +262,7 @@ public class SyncConflictTests
             await a.Tags.DeleteAsync(seed.Work, Ct);
             await b.Tags.SetColorAsync(seed.Red, "#123456", Ct); // changed here since the last agreement
 
-            var review = await b.Importer().OpenAsync(await ExportAsync(a), null, Ct);
+            var review = await OpenReceivedAsync(b, await ExportAsync(a), a);
             var conflict = Assert.Single(await AllConflictsAsync(b, review.Import.Id), c => c.Field == ConflictField.Existence);
             Assert.Equal(ConflictKind.DeletedThereChangedHere, conflict.Kind);
             Assert.True(review.Counters.DeletionsOffered >= 1); // the unchanged tag "İş": offered, not applied by default
@@ -272,7 +274,7 @@ public class SyncConflictTests
             Assert.Contains("İş", names);
 
             // With deletions switched on, the unchanged tag goes; the one changed here still needs a decision.
-            var next = await b.Importer().OpenAsync(await ExportAsync(a), null, Ct);
+            var next = await OpenReceivedAsync(b, await ExportAsync(a), a);
             next = await b.Importer().UpdateOptionsAsync(next.Import.Id, next.Options with { ApplyDeletions = true }, null, Ct);
             await b.Importer().ResolveAsync(next.Import.Id, ConflictResolution.KeepLocal, null, null, false, Ct);
             await b.Importer().ApplyAsync(next.Import.Id, null, Ct);
@@ -290,7 +292,7 @@ public class SyncConflictTests
         {
             await b.Collections.DeleteAsync(seed.Child, Ct);
             await a.Collections.RenameAsync(seed.Child, "2026 (yeni)", Ct);
-            var review = await b.Importer().OpenAsync(await ExportAsync(a), null, Ct);
+            var review = await OpenReceivedAsync(b, await ExportAsync(a), a);
             var conflict = Assert.Single(await AllConflictsAsync(b, review.Import.Id), c => c.Field == ConflictField.Existence);
             Assert.Equal(ConflictKind.DeletedHereChangedThere, conflict.Kind);
             await b.Importer().ResolveAsync(review.Import.Id, ConflictResolution.AcceptIncoming, null, null, false, Ct);
@@ -312,7 +314,7 @@ public class SyncConflictTests
                 Exec(c, "DELETE FROM LibraryItems WHERE id = $id", ("$id", seed.Items[5].ToString("D")));
             }
 
-            var review = await b.Importer().OpenAsync(await ExportAsync(a), null, Ct);
+            var review = await OpenReceivedAsync(b, await ExportAsync(a), a);
             Assert.Equal(1, review.Counters.DeletionsOffered);
             review = await b.Importer().UpdateOptionsAsync(review.Import.Id, review.Options with { ApplyDeletions = true }, null, Ct);
             await b.Importer().ApplyAsync(review.Import.Id, null, Ct);
@@ -331,7 +333,7 @@ public class SyncConflictTests
         {
             await a.Catalog.SetDescriptionAsync(seed.Items[6], "A", Ct);
             await b.Catalog.SetDescriptionAsync(seed.Items[6], "B", Ct);
-            var review = await b.Importer().OpenAsync(await ExportAsync(a), null, Ct);
+            var review = await OpenReceivedAsync(b, await ExportAsync(a), a);
             await b.Importer().ResolveAsync(review.Import.Id, ConflictResolution.AcceptIncoming, null, null, false, Ct);
             await b.Catalog.SetDescriptionAsync(seed.Items[6], "B, after the review", Ct);
 
@@ -349,7 +351,7 @@ public class SyncConflictTests
         using var b = await TestLibrary.CreateAsync();
         await SeedAsync(a, items: 3);
         await b.Tags.CreateAsync("kırmızı", "#0000FF", Ct); // same name (case-insensitive), other color, other id
-        var review = await b.Importer().OpenAsync(await ExportAsync(a), null, Ct);
+        var review = await OpenReceivedAsync(b, await ExportAsync(a), a);
         Assert.Equal(1, review.Counters.TagsMatchedByName);
         var conflict = Assert.Single(await AllConflictsAsync(b, review.Import.Id), c => c.Field == ConflictField.TagDefinition);
         Assert.Equal(ConflictKind.NoCommonBase, conflict.Kind);
@@ -379,7 +381,7 @@ public class SyncConflictTests
         }
 
         var package = await ExportAsync(a);
-        var review = await b.Importer().OpenAsync(package, null, Ct);
+        var review = await OpenReceivedAsync(b, package, a);
         Assert.Equal(8, review.Counters.ItemsCreated); // without a mapping nothing is assumed: metadata-only entries would be created
         var foreign = Assert.Single(review.Sources);
         review = await b.Importer().UpdateOptionsAsync(review.Import.Id, review.Options with { SourceMap = new Dictionary<Guid, Guid> { [foreign.Source.Id] = bSource.Id } }, null, Ct);
@@ -391,7 +393,7 @@ public class SyncConflictTests
         Assert.Equal("4", Dump(b, $"SELECT count(*) FROM ItemTags WHERE tag_id = '{seed.Red:D}'"));
 
         // The mapping is remembered for the next package of that device; nothing was scanned or registered.
-        var next = await b.Importer().OpenAsync(await ExportAsync(a), null, Ct);
+        var next = await OpenReceivedAsync(b, await ExportAsync(a), a);
         Assert.Equal(bSource.Id, Assert.Single(next.Sources).MappedTo);
         Assert.Equal("1", Dump(b, "SELECT count(*) FROM Sources"));
     }
@@ -408,7 +410,7 @@ public class SyncConflictTests
 
         var dir = new TestDirectory();
         var b = await TestLibrary.CreateAsync(dir);
-        var review = await b.Importer().OpenAsync(package, null, Ct);
+        var review = await OpenReceivedAsync(b, package, a);
         var batches = 0;
         b.Importer().AfterBatchHook = _ =>
         {

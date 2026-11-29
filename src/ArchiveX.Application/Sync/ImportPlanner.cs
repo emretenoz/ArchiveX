@@ -148,7 +148,30 @@ public sealed class ImportPlanner
     /// </summary>
     public bool RequireShown { get; set; }
 
+    /// <summary>
+    /// SR-04: the package was received over an authenticated LAN session from the device it names (set only by the import of a received
+    /// package, never from anything inside the package). Only then are the agreements with that device used and moved: its bases, the
+    /// export delivered to it, and the bases the package itself reports. A package opened from a file is unauthenticated whatever
+    /// device id it names: every difference from a local value is a conflict the user decides, and no agreement moves.
+    /// </summary>
+    public bool PeerAuthenticated { get; set; }
+
     private bool Has(PortableCategories category) => _manifest.Categories.HasFlag(category);
+
+    /// <summary>SR-04: the definition base agreed with the package's device, only for an authenticated package.</summary>
+    private LocalObjectBase? ObjectBase(string key) => PeerAuthenticated ? _defs.ObjectBases.GetValueOrDefault(key) : null;
+
+    /// <summary>SR-04: a base the package reports (its own claim), only for an authenticated package.</summary>
+    private string? Claimed(string? baseHash) => PeerAuthenticated ? baseHash : null;
+
+    /// <summary>SR-04: a definition agreement moves only for an authenticated package.</summary>
+    private void AgreeOn(ImportBatch batch, string key, string hash)
+    {
+        if (PeerAuthenticated)
+        {
+            batch.ObjectBases.Add((key, hash));
+        }
+    }
 
     // ------------------------------------------------------------------ tags
     public void PlanTags(IReadOnlyList<PortableTag> tags, ImportBatch batch)
@@ -181,7 +204,7 @@ public sealed class ImportPlanner
                 var decidedInConflict = false;
                 if (_defs.Tombstones.TryGetValue(key, out var deletedValue))
                 {
-                    if (DeletedHash(deletedValue, TombstoneKind.Tag) == p.Hash || p.BaseHash is not null && DeletedHash(deletedValue, TombstoneKind.Tag) == p.BaseHash)
+                    if (DeletedHash(deletedValue, TombstoneKind.Tag) == p.Hash || Claimed(p.BaseHash) is { } claimedTag && DeletedHash(deletedValue, TombstoneKind.Tag) == claimedTag)
                     {
                         Counters.DeletedHereKept++;
                         continue; // deleted here, unchanged there: stays deleted (not in the universe)
@@ -216,7 +239,7 @@ public sealed class ImportPlanner
                 }
 
                 batch.Tags.Add(new TagChange(p.Id, p.Name, p.Color, Create: true));
-                batch.ObjectBases.Add((key, p.Hash));
+                AgreeOn(batch, key, p.Hash);
                 Counters.TagsNew++;
                 Map(p.Id, p.Id, claimed);
                 continue;
@@ -225,17 +248,17 @@ public sealed class ImportPlanner
             var local = _defs.Tags[localId.Value];
             Map(p.Id, local.Id, claimed);
             var objectKey = "t:" + local.Id.ToString("D");
-            var localBase = _defs.ObjectBases.GetValueOrDefault(objectKey);
-            var outcome = ThreeWay.Scalar(local.Hash, p.Hash, localBase?.Hash, p.BaseHash);
+            var localBase = ObjectBase(objectKey);
+            var outcome = ThreeWay.Scalar(local.Hash, p.Hash, localBase?.Hash, Claimed(p.BaseHash));
             switch (outcome)
             {
                 case FieldOutcome.Same:
                     Counters.TagsSame++;
-                    batch.ObjectBases.Add((objectKey, p.Hash));
+                    AgreeOn(batch, objectKey, p.Hash);
                     break;
                 case FieldOutcome.KeepLocal:
                     Counters.FieldsKeptLocal++;
-                    batch.ObjectBases.Add((objectKey, p.Hash));
+                    AgreeOn(batch, objectKey, p.Hash);
                     break;
                 case FieldOutcome.TakeIncoming:
                     if (NameTakenByOtherTag(p.Name, local.Id))
@@ -256,7 +279,7 @@ public sealed class ImportPlanner
 
                     batch.Tags.Add(new TagChange(local.Id, p.Name, p.Color, Create: false));
                     batch.Expected[objectKey] = local.Hash;
-                    batch.ObjectBases.Add((objectKey, p.Hash));
+                    AgreeOn(batch, objectKey, p.Hash);
                     Counters.TagsUpdated++;
                     Counters.FieldsTakenIncoming++;
                     break;
@@ -265,7 +288,7 @@ public sealed class ImportPlanner
                     var resolution = Decide(new SyncConflict
                     {
                         RecordKey = objectKey, Field = ConflictField.TagDefinition,
-                        Kind = localBase is null && p.BaseHash is null ? ConflictKind.NoCommonBase : ConflictKind.BothChanged,
+                        Kind = localBase is null && Claimed(p.BaseHash) is null ? ConflictKind.NoCommonBase : ConflictKind.BothChanged,
                         Label = local.Name, LocalText = TagText(local.Name, local.Color),
                         IncomingText = TagText(p.Name, p.Color), LocalHash = local.Hash,
                     });
@@ -282,7 +305,7 @@ public sealed class ImportPlanner
 
                     if (resolution is ConflictResolution.AcceptIncoming or ConflictResolution.KeepLocal)
                     {
-                        batch.ObjectBases.Add((objectKey, p.Hash));
+                        AgreeOn(batch, objectKey, p.Hash);
                     }
 
                     break;
@@ -344,7 +367,7 @@ public sealed class ImportPlanner
                 if (_defs.Tombstones.TryGetValue(key, out var deletedValue))
                 {
                     var deletedHash = DeletedHash(deletedValue, TombstoneKind.Collection);
-                    if (deletedHash == incomingHash || deletedHash == p.Hash || (p.BaseHash is not null && deletedHash == p.BaseHash))
+                    if (deletedHash == incomingHash || deletedHash == p.Hash || (Claimed(p.BaseHash) is { } claimedCollection && deletedHash == claimedCollection))
                     {
                         Counters.DeletedHereKept++;
                         continue;
@@ -373,7 +396,7 @@ public sealed class ImportPlanner
                 }
 
                 batch.Collections.Add(new CollectionChange(p.Id, p.ParentId, p.Name, p.Description, p.IsSmart, filter, Create: true));
-                batch.ObjectBases.Add((key, incomingHash));
+                AgreeOn(batch, key, incomingHash);
                 present.Add(p.Id);
                 _parents[p.Id] = p.ParentId;
                 if (!p.IsSmart)
@@ -390,18 +413,18 @@ public sealed class ImportPlanner
                 _collectionUniverse.Add(p.Id);
             }
 
-            var localBase = _defs.ObjectBases.GetValueOrDefault(key);
-            var outcome = ThreeWay.Scalar(local.Hash, incomingHash, localBase?.Hash, p.BaseHash);
+            var localBase = ObjectBase(key);
+            var outcome = ThreeWay.Scalar(local.Hash, incomingHash, localBase?.Hash, Claimed(p.BaseHash));
             var change = new CollectionChange(p.Id, p.ParentId, p.Name, p.Description, p.IsSmart, filter, Create: false);
             switch (outcome)
             {
                 case FieldOutcome.Same:
                     Counters.CollectionsSame++;
-                    batch.ObjectBases.Add((key, incomingHash));
+                    AgreeOn(batch, key, incomingHash);
                     break;
                 case FieldOutcome.KeepLocal:
                     Counters.FieldsKeptLocal++;
-                    batch.ObjectBases.Add((key, incomingHash));
+                    AgreeOn(batch, key, incomingHash);
                     break;
                 case FieldOutcome.TakeIncoming:
                     if (!CanUpdate(local, change))
@@ -417,7 +440,7 @@ public sealed class ImportPlanner
                     {
                         batch.Collections.Add(change);
                         batch.Expected[key] = local.Hash;
-                        batch.ObjectBases.Add((key, incomingHash));
+                        AgreeOn(batch, key, incomingHash);
                         _parents[p.Id] = p.ParentId;
                         Counters.CollectionsUpdated++;
                         Counters.FieldsTakenIncoming++;
@@ -429,7 +452,7 @@ public sealed class ImportPlanner
                     var resolution = Decide(new SyncConflict
                     {
                         RecordKey = key, Field = ConflictField.CollectionDefinition,
-                        Kind = localBase is null && p.BaseHash is null ? ConflictKind.NoCommonBase : ConflictKind.BothChanged,
+                        Kind = localBase is null && Claimed(p.BaseHash) is null ? ConflictKind.NoCommonBase : ConflictKind.BothChanged,
                         Label = local.Name, LocalText = CollectionText(local.Name, local.ParentId, local.Description, local.IsSmart, local.Filter),
                         IncomingText = CollectionText(p.Name, p.ParentId, p.Description, p.IsSmart, filter), LocalHash = local.Hash,
                     });
@@ -450,7 +473,7 @@ public sealed class ImportPlanner
                     if (resolution is ConflictResolution.AcceptIncoming or ConflictResolution.KeepLocal)
                     {
                         batch.Expected[key] = local.Hash;
-                        batch.ObjectBases.Add((key, incomingHash));
+                        AgreeOn(batch, key, incomingHash);
                     }
 
                     break;
@@ -497,8 +520,9 @@ public sealed class ImportPlanner
         ArgumentNullException.ThrowIfNull(matches);
         ArgumentNullException.ThrowIfNull(locals);
         ArgumentNullException.ThrowIfNull(batch);
-        foreach (var p in items)
+        foreach (var record in items)
         {
+            var p = Effective(record); // SR-05: the review and Apply both read only this
             var match = matches.GetValueOrDefault(p.Id) ?? new ItemMatch(p.Id, null, ItemMatchKind.None, false);
             if (match.LocalId is not { } localId || !locals.TryGetValue(localId, out var local))
             {
@@ -522,7 +546,7 @@ public sealed class ImportPlanner
             }
 
             Counters.ItemsMatched++;
-            if (local.Base is { } b && b.Origin == _manifest.OriginDeviceId && b.OriginSequence > _manifest.Sequence)
+            if (PeerAuthenticated && local.Base is { } b && b.Origin == _manifest.OriginDeviceId && b.OriginSequence > _manifest.Sequence)
             {
                 Counters.ItemsStale++; // an older package than one already imported from that device
                 continue;
@@ -530,6 +554,33 @@ public sealed class ImportPlanner
 
             PlanFields(p, local, batch);
         }
+    }
+
+    /// <summary>
+    /// SR-05: the item as Apply may write it — fields of categories the manifest does not declare are dropped (whatever the record
+    /// carries), and media coordinates are dropped where this library does not store them. The review texts and the written values
+    /// are both made from this one value, so the review shows every field Apply writes.
+    /// </summary>
+    internal PortableItem Effective(PortableItem p)
+    {
+        ArgumentNullException.ThrowIfNull(p);
+        var media = Has(PortableCategories.Media) ? p.Media : null;
+        if (media is not null && !(Has(PortableCategories.MediaLocation) && _defs.StoresMediaLocation))
+        {
+            media = media with { Latitude = null, Longitude = null, AltitudeM = null };
+        }
+
+        return p with
+        {
+            Description = Has(PortableCategories.Descriptions) ? p.Description : null,
+            Favorite = Has(PortableCategories.Favorites) && p.Favorite,
+            Tags = Has(PortableCategories.Tags) ? p.Tags : [],
+            Collections = Has(PortableCategories.Collections) ? p.Collections : [],
+            Locations = Has(PortableCategories.Locations) ? p.Locations : [],
+            Media = media,
+            ContentText = Has(PortableCategories.ContentText) ? p.ContentText : null,
+            Base = PeerAuthenticated ? p.Base : null, // SR-04: an unauthenticated package's claimed base is not evidence
+        };
     }
 
     private void PlanUnmatched(PortableItem p, ItemMatch match, ImportBatch batch)
@@ -576,18 +627,21 @@ public sealed class ImportPlanner
             CreateFrom = p,
             Tags = tags,
             Collections = collections,
-            ForeignLocations = Has(PortableCategories.Locations) ? p.Locations : [],
+            ForeignLocations = p.Locations,
             Media = p.Media,
             ContentText = p.ContentText,
-            NewBase = new LocalItemBase(_manifest.OriginDeviceId, _manifest.Sequence, SyncHash.Text(p.Name),
-                Has(PortableCategories.Descriptions) ? SyncHash.Text(p.Description) : null,
-                Has(PortableCategories.Favorites) ? p.Favorite : null,
-                Has(PortableCategories.Tags) ? tags : null,
-                Has(PortableCategories.Collections) ? collections : null)
-            {
-                Seen = MergeSeen(null, p.Base?.Seen),
-                DetailsHash = details is null ? null : SyncHash.Text(details),
-            },
+            NewBase = PeerAuthenticated
+                ? new LocalItemBase(_manifest.OriginDeviceId, _manifest.Sequence, SyncHash.Text(p.Name),
+                    Has(PortableCategories.Descriptions) ? SyncHash.Text(p.Description) : null,
+                    Has(PortableCategories.Favorites) ? p.Favorite : null,
+                    Has(PortableCategories.Tags) ? tags : null,
+                    Has(PortableCategories.Collections) ? collections : null)
+                {
+                    Seen = MergeSeen(null, p.Base?.Seen),
+                    DetailsHash = details is null ? null : SyncHash.Text(details),
+                }
+                // SR-04: an item created from a file is marked as imported (a metadata-only item), with no agreed value and no sequence.
+                : new LocalItemBase(_manifest.OriginDeviceId, 0, null, null, null, null, null),
         });
         Counters.ItemsCreated++;
         Counters.Placeholders++;
@@ -597,8 +651,10 @@ public sealed class ImportPlanner
     {
         var key = "i:" + local.Id.ToString("D");
         var conflictsBefore = Counters.Conflicts;
-        var lb = local.Base;
-        var ib = p.Base;
+        // SR-04: the agreements with the package's device (bases, the export delivered to it, the bases the package reports) count only
+        // for an authenticated package; for a file every field compares local against incoming alone (equal, or a conflict).
+        var lb = PeerAuthenticated ? local.Base : null;
+        var ib = PeerAuthenticated ? p.Base : null;
 
         // RA-03: the export ledger read for this item is the one delivered to the package's device; it vouches for the local value only
         // when the package's base also says it came from this device.
@@ -716,22 +772,31 @@ public sealed class ImportPlanner
             }
         }
 
-        // ---- details of an item without a copy here (RA-03: listed like every other change; an unchanged repeat is not listed again)
+        // ---- details of an item without a copy here (RA-03: decided like every other field, against the details it has now, which the
+        // review shows next to the incoming ones; an unchanged repeat is not listed again)
         var placeholder = !local.HasLocations;
         var detailsBase = lb?.DetailsHash;
         var writeDetails = false;
         if (placeholder && DetailsText(p) is { } details)
         {
+            // Only what this package would replace: this device's locations (when it carries locations), media facts and text (when it
+            // carries them).
+            var localDetails = DetailsText(Has(PortableCategories.Locations) ? local.ForeignLocations : null, p.Media is null ? null : local.Media,
+                p.ContentText is { Length: > 0 } ? local.ContentText : null);
+            var localHash = localDetails is null ? SyncHash.Null : SyncHash.Text(localDetails);
             var detailsHash = SyncHash.Text(details);
-            if (!string.Equals(detailsHash, lb?.DetailsHash, StringComparison.Ordinal) && Propose(new SyncChange
-                {
-                    RecordKey = key, Field = ConflictField.Details, Kind = SyncChangeKind.Update, Label = local.Name, LocalText = null, IncomingText = details,
-                    LocalHash = lb?.DetailsHash ?? SyncHash.Null, IncomingHash = detailsHash,
-                }))
+            var agreed = lb is null ? null : lb.DetailsHash ?? SyncHash.Null;
+            var (take, setBase) = Resolve(ThreeWay.Scalar(localHash, detailsHash, agreed, null), key, ConflictField.Details, agreed is null, local.Name,
+                localDetails, details, localHash, detailsHash, canMerge: false, out _);
+            if (take)
             {
                 writeDetails = true;
-                detailsBase = detailsHash;
                 changed = true;
+            }
+
+            if (setBase)
+            {
+                detailsBase = detailsHash;
             }
         }
 
@@ -756,11 +821,13 @@ public sealed class ImportPlanner
             ForeignLocations = writeDetails && Has(PortableCategories.Locations) ? p.Locations : null,
             Media = writeDetails ? p.Media : null,
             ContentText = writeDetails ? p.ContentText : null,
-            NewBase = new LocalItemBase(_manifest.OriginDeviceId, _manifest.Sequence, nameBase, descBase, favBase, tagBase, colBase)
-            {
-                Seen = MergeSeen(lb?.Seen, ib?.Seen),
-                DetailsHash = detailsBase,
-            },
+            NewBase = PeerAuthenticated
+                ? new LocalItemBase(_manifest.OriginDeviceId, _manifest.Sequence, nameBase, descBase, favBase, tagBase, colBase)
+                {
+                    Seen = MergeSeen(lb?.Seen, ib?.Seen),
+                    DetailsHash = detailsBase,
+                }
+                : null, // SR-04: a file moves no agreement
             Expected = local,
         });
     }
@@ -1052,7 +1119,7 @@ public sealed class ImportPlanner
                     }
 
                     var key = "t:" + id.ToString("D");
-                    PlanDeletion(key, local.Name, local.Hash, t.ValueHash, _defs.ObjectBases.GetValueOrDefault(key)?.Hash,
+                    PlanDeletion(key, local.Name, local.Hash, t.ValueHash, ObjectBase(key)?.Hash,
                         () => { batch.TagsToDelete.Add(id); batch.Expected[key] = local.Hash; }, TagText(local.Name, local.Color));
                     break;
                 }
@@ -1071,7 +1138,7 @@ public sealed class ImportPlanner
                         continue;
                     }
 
-                    PlanDeletion(key, local.Name, local.Hash, t.ValueHash, _defs.ObjectBases.GetValueOrDefault(key)?.Hash,
+                    PlanDeletion(key, local.Name, local.Hash, t.ValueHash, ObjectBase(key)?.Hash,
                         () => { batch.CollectionsToDelete.Add(t.Id); batch.Expected[key] = local.Hash; },
                         CollectionText(local.Name, local.ParentId, local.Description, local.IsSmart, local.Filter));
                     break;
@@ -1163,18 +1230,21 @@ public sealed class ImportPlanner
     /// RA-03: what an item without a copy here takes from the package besides its user metadata: folder-relative locations, media
     /// facts and extracted text; null when there is none.
     /// </summary>
-    internal string? DetailsText(PortableItem p)
+    internal string? DetailsText(PortableItem p) => DetailsText(Has(PortableCategories.Locations) ? p.Locations : null, p.Media, p.ContentText);
+
+    /// <summary>
+    /// RA-03: the review text of placeholder details, the same for the incoming and the local side (locations in a fixed order, so the
+    /// same details always give the same text); null for none. <paramref name="locations"/> null: not part of the comparison.
+    /// </summary>
+    private static string? DetailsText(IReadOnlyList<PortableLocation>? locations, PortableMedia? media, string? contentText)
     {
         var lines = new List<string?>();
-        if (Has(PortableCategories.Locations))
+        foreach (var l in (locations ?? []).OrderBy(l => l.RelativePath, StringComparer.Ordinal).ThenBy(l => l.SizeBytes))
         {
-            foreach (var l in p.Locations)
-            {
-                lines.Add(ReviewText.Line(ReviewText.Location, l.RelativePath + " (" + ReviewText.Bytes(l.SizeBytes) + ")"));
-            }
+            lines.Add(ReviewText.Line(ReviewText.Location, l.RelativePath + " (" + ReviewText.Bytes(l.SizeBytes) + ")"));
         }
 
-        if (p.Media is { } m)
+        if (media is { } m)
         {
             var facts = new List<string>();
             void Add(string label, object? value)
@@ -1211,7 +1281,7 @@ public sealed class ImportPlanner
             lines.Add(ReviewText.Line(ReviewText.Media, string.Join("; ", facts)));
         }
 
-        if (p.ContentText is { Length: > 0 } text)
+        if (contentText is { Length: > 0 } text)
         {
             lines.Add(ReviewText.Line(ReviewText.Text, text));
         }
@@ -1223,7 +1293,7 @@ public sealed class ImportPlanner
     private string NewItemText(PortableItem p, HashSet<Guid> tags, HashSet<Guid> collections, string? details) => ReviewText.Join(
     [
         ReviewText.Line(ReviewText.Name, p.Name),
-        ReviewText.Line(ReviewText.Description, Has(PortableCategories.Descriptions) && !string.IsNullOrEmpty(p.Description) ? p.Description : null),
+        ReviewText.Line(ReviewText.Description, string.IsNullOrEmpty(p.Description) ? null : p.Description), // SR-05: p is the effective item
         ReviewText.Line(ReviewText.Favorite, p.Favorite ? "1" : "0"),
         ReviewText.Line(ReviewText.Tags, tags.Count == 0 ? null : Names(tags, TagNameLocal)),
         ReviewText.Line(ReviewText.Collections, collections.Count == 0 ? null : Names(collections, CollectionName)),

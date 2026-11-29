@@ -118,6 +118,26 @@ internal static class SyncKit
         return (review, applied);
     }
 
+    /// <summary>
+    /// SR-04: what the LAN inbox does for a package that an authenticated session received from <paramref name="sender"/>: open it as
+    /// received from that paired device (only such a package may use the agreements with it), resolve and apply.
+    /// </summary>
+    public static async Task<(ImportReview Review, ImportCounters Applied)> ImportReceivedAsync(TestLibrary lib, string package, TestLibrary sender, ConflictResolution? resolution = null)
+    {
+        var review = await lib.Importer().OpenReceivedAsync(package, sender.Identity().DeviceId, null, Ct);
+        if (resolution is { } r)
+        {
+            await lib.Importer().ResolveAsync(review.Import.Id, r, null, null, false, Ct);
+        }
+
+        var applied = await lib.Importer().ApplyAsync(review.Import.Id, null, Ct);
+        return (review, applied);
+    }
+
+    /// <summary>SR-04: opens a package as received over an authenticated LAN session from <paramref name="sender"/> (not applied).</summary>
+    public static Task<ImportReview> OpenReceivedAsync(TestLibrary lib, string package, TestLibrary sender) =>
+        lib.Importer().OpenReceivedAsync(package, sender.Identity().DeviceId, null, Ct);
+
     public static void Exec(SqliteConnection c, string sql, params (string, object?)[] p)
     {
         using var cmd = c.CreateCommand();
