@@ -250,3 +250,67 @@ Debug build of `b220964`, isolated data below `%TEMP%\ArchiveX.Tests`, synthetic
 - **Axe.Windows, all 20 pages, en and tr: 0 errors.** (`axe-round4-20-pages-en-tr-redacted.txt`)
 - **Keyboard Tab walk** (new `Invoke-TabWalk.ps1`, real Tab/Space presses only while ArchiveX is in front): complete run **24 PASS, 0 FAIL, 0 BLOCKED** — all 20 pages (each cycle closes, 0 unnamed stops, focus never leaves the window) and the Trash keyboard flow fixed in this round: Space selects a row → **Tab reaches Restore (enabled)** → Tab reaches Locate folder. Two earlier attempts were BLOCKED by another window in front (no key sent) and one stopped on a script defect, since fixed. (`tab-walk-round4-complete.txt`, `tab-walk-round4.txt`)
 - Still not live: the system folder picker in Locate folder, the sync review dialog (needs a package), Narrator, high contrast, 200 %.
+
+## 12. Round 5 — answer to the safety re-audit (2026-11-29/30)
+Input: [CHECK_2_SAFETY_REAUDIT.md](CHECK_2_SAFETY_REAUDIT.md) (Fable, **NO-GO**), committed unchanged with its probes in `3fcb02d`
+(SHA-256 of the report `6ce92dd9…5c2ef66c`). No earlier report was edited. **The NO-GO stands until independent verification.**
+Every defect was reproduced first with synthetic data under `%TEMP%\ArchiveX.Tests`; R→G evidence (account name redacted) is in
+`check2-safety-remediation/`. The auditor's three probe files are now regression tests (`Hybrid/MultiStorageTests.SafetyReaudit.cs`,
+`FileOperations/SafetyReauditProbes.cs`, `Sync/SafetyReauditSyncProbes.cs`); only the end of one probe is adapted (see SR-02).
+
+| ID | Sev. | Root cause → correction | Tests (R→G = fails on the previous code) | Commit |
+|---|---|---|---|---|
+| **SR-02** | High | The batch rewrite selected rows by the old root's key range; with the new root inside the old one every rewritten key stayed in range (endless, nesting deeper), with the new root containing the old one `Old\Old\x` was stripped twice. → A relocation whose roots overlap is rewritten at once, in the root change's transaction, from a snapshot (each row exactly once; ordered by key length so a target key is free unless a genuinely different location holds it, which keeps its old path as before). Found on the way: a second relocation while a rewrite was pending stranded the already rewritten rows; the pending rewrite is now completed first. RegisterAsync's adoption uses the same path | Auditor's probe red → green; **its last assertion is adapted** (marked in the file): a single pass correctly maps `Fotoğraflar\tatil.jpg` to `<new>\Fotoğraflar\tatil.jpg`, so it now asserts no runaway nesting and, after the scan, no nested path and every id kept (the scanner re-associates by file id). `MultiStorageTests.SafetyRemediation` (5): **5/5 R→G** — into a new subfolder (Trash Locate), listed folder twice, into the parent, pending chain | `6a73751` |
+| **SR-01** | High (where it applies) | `Compare` says Verified when the serial matches and a folder id is missing; adoption trusted that. → Adoption at another path needs both folder ids (`ProvesSameFolder`); Locate/Relocate without them is unverified: confirmation asked (default Cancel, new reason text en/tr), refused without it | Auditor's probe R→G; `SR01_…` R→G | `6a73751` |
+| SR-03 | Low | Reattach revived before validating → validation and revival in one transaction (`ReattachRemovedAsync`) | Auditor's probe (3 cases) R→G | `6a73751` |
+| **SR-04** | Med | The import took the peer from the manifest for files and LAN alike. → Trust comes only from how a package arrived: `OpenAsync` (file) is always unauthenticated — no bases, ledger, agreements or staleness checks used or moved; every differing field is a conflict. `OpenReceivedAsync(path, authenticatedPeer)` only from the LAN inbox while that device is paired; the receive path already refuses a package not written by the authenticated sender (ADR-164) | Auditor's probe R→G; `PackageTrustTests` R→G; ~30 existing tests that assumed a trusted file round trip now use the LAN receive path (each justified in `f53cd96`) | `f53cd96`, `0e1dcc2` |
+| **SR-05** | Med | The reader parsed a description whatever the manifest declared; the review showed it only for a declared category. → Item records are cut to the declared categories before planning; review and Apply use that one value. Other categories checked: no further gap | Auditor's probe R→G; `PackageTrustTests` R→G | `f53cd96` |
+| RA-03 residuals | Med/Low | "For every conflict shown" decided unloaded conflicts → only loaded ones, Apply waits for the rest; placeholder details replaced values without showing them → current value shown; invisible characters → shown as U+FFFD in review text | `DeviceSyncViewModelTests`, `PackageTrustTests`, `UntrustedTextTests`: each R→G | `f53cd96`, `63ce213` |
+| SR-06 | Low/Med | The copy kept as `name (n).ext` was renamed before the journal write; re-entry did not look for it. → Re-entry finds it by file id (or size) **and** SHA-256; the row ends as without the crash, the detail names it, it is catalogued | Auditor's probe file 2/19 red → 19/19; `KeptCopyRecoveryTests` 4 of 5 R→G (the foreign-file guard passed before and after) | `2c5afc4` |
+| RA-06 | Med | "Not in the Recycle Bin" ended `Succeeded/None` and the drive kept being recycled. → `NotInRecycleBin` issue on the row, per-volume latch (later moves `SourceKept`, later duplicates `Skipped`, rebuilt from the journal after an interruption), warning count. The bin is read once per record (was per file: 202 reads for 2 files); bin folder from the file's volume path (mount points) | `RecycleBinOutcomeTests` 3/3 R→G; re-read count R→G; mount-point folder choice tested directly (a real mount point needs administrator rights: **Env**) | `ed4a057`, `0620734` |
+| RA-02 residual | Med | Destination drive offline after a crash was read as "no staging file". → Drive absent: the job stops transiently, nothing finished or deleted; drive present, folder gone: `Blocked/DestinationUnavailable` with the copy's path | `DestinationOfflineTests` 14/14 R→G (session-only `subst` letter, existing test helper) | `9a27176` |
+| RA-04 | Med | Migration 16's `INSERT … SELECT FROM SyncItemState` failed on the orphan (FK enforcement) before the before/after comparison. → Only when the database already holds a dangling reference, the migration runs with enforcement off and the runner's check decides, by missing parent row (a copied orphan is not new; a new dangling reference still rolls back). Scripts 1–16 and their checksums unchanged | `Schema16MigrationTests` (+2), `Check2DatabaseTests` (+3): 3 R→G | `d833985` |
+| RA-05 | Med | Backoff 2 s/4 s spent all attempts inside the 30 s cool-down. → `JobFailedException.RetryAfter`; the retry waits for the remaining cool-down (capped at 5 min); texts say when it continues, the last attempt says Retry | `MediaAnalysisJobTests` (+1, 1 changed): 2/2 R→G | `96ae0c6` |
+| 033 | Med | A pending vault restore and folder removal in a restored backup started by themselves. → Removal paused (Resume finishes it; re-adding the folder keeps it, the removal then completes with nothing to do); vault restore Interrupted (Recovery decides) | `RestoreHoldsFileOperationsTests` (+2) R→G | `f1af5ad` |
+| 010 / RA-07 | Med/Low | Kept data went to any publisher; a host still starting survived a removal. → Install over kept data of another publisher refused (the preview says why; same publisher unchanged); revoke cancels a start, stop waits (bounded) for it, a late host is ended and never attached | Plugins `Check2RegressionTests` (+2) R→G | `baed19d` |
+| — | — | Found by this round's Release pipeline: `WaitForSettledAsync` could return between a job leaving the running set and its final event (`DialogAndPumpTests` failed once under load). → "settled" includes the final event | `JobSettleTests` R→G (deterministic store decorator) | `5dae395` |
+
+### 12.1 Not changed (with reason)
+- **RA-02 residuals confirmed, not fixed:** unverified staging at Pending is discarded on size/time/id (it was never verified and is
+  pre-allocated, so a partial copy cannot be told apart; the content lost is what the user overwrote in place); a kept staging copy that
+  could not be committed stays as `.axop-*.tmp` with its path in the Blocked row (giving a failed copy a real name could pass damaged
+  content as genuine); roll-back re-hash without cancellation (responsiveness only).
+- **RA-03:** 1 MB review values: 5.7–7.9 s view-model build for 100 such rows (UI stall, no consent or data effect). File packages still
+  record id mappings and folder mappings for the device they claim (not read for trust; mappings are chosen in the review). A process of
+  the same Windows user that writes into the LAN inbox folder could plant a package naming a paired device (outside the LAN threat model).
+- **RA-01:** a removed folder keeps its path reserved (Trash has no permanent delete, so its items can always come back); nested removed
+  folders; conflict messages with raw paths in English (CHECK2-015 class).
+- **033:** cancelling (instead of resuming) a held folder removal leaves the folder removed with untrashed items (as before); re-adding a
+  folder while its removal job runs can fail that job (older race).
+- **RA-07 Lows:** FAT/exFAT exports fail with a generic English message; the slot-release change still has no dedicated test.
+- One `PluginsViewModelTests.Install_enable_run_disable_and_remove_…(en-US)` failure in a non-pipeline Presentation run; detail not
+  captured; **not reproduced** in 6 targeted, 3 full-project and 3 under-parallel-load runs, nor in the pipeline. **Cause not established.**
+
+### 12.2 Behaviour changes
+- A folder pointed at its own subfolder or parent is re-pathed at once (one transaction); for a very large folder that write takes longer.
+- Locate/Relocate on storage that reports no folder id always asks.
+- Syncing by **file** asks for every changed field (conflicts); only LAN-received packages from a paired device use agreements. Imports
+  still in review at upgrade are treated as files. Undeclared categories in a package are not stored. Invisible characters show as U+FFFD
+  in the review. "For every conflict shown" means the loaded rows.
+- A file not found in the Recycle Bin after recycling: the row warns, and the rest of that drive is not recycled in that operation.
+- Reinstalling a plugin over kept data of another publisher is refused until that data is deleted.
+
+### 12.3 Verification (this PC, synthetic data only)
+- Full suite (`dotnet test --solution ArchiveX.sln`, Debug, at `0e1dcc2`): **2627 total, 2578 passed, 0 failed, 49 skipped**.
+- RA-02 closed scenarios re-run on the merged branch: earlier probe file `check2-reaudit-probes/…Check2AuditTests.cs` (copied in
+  temporarily) 30/30, `SafetyReauditProbes` 19/19, `RollbackDataSafetyTests` 27/27.
+- **Official Release pipeline at `5dae395`: passed** (194 s): clean Release build with `-warnaserror`; tests total=2628, failed=0,
+  succeeded=2579, skipped=49; `ArchiveX_0.2.0.0_x64_unsigned.msix`, 101,415,397 bytes, 643 files, package verification passed, SHA-256
+  `c7182c7804df43a34cb80b08723d01310925ef29cbf58c613bd6ee1eac1522af`. Not installed, not signed. The first run at `0e1dcc2` failed one
+  test (`DialogAndPumpTests`); its root cause is fixed in `5dae395` (above).
+- Not run this round: real-app walk, Axe, keyboard walk (no desktop permission), CI, benchmarks, 1M stress.
+
+### 12.4 Re-audit readiness
+**PARTIALLY READY — EXTERNAL VERIFICATION REQUIRED.** The three blocking items of the re-audit's §8 (SR-02, SR-01, SR-04/SR-05) and the
+"should precede release" items (SR-06, SR-03, RA-04, RA-06, RA-05, 033) have code fixes and R→G tests; none is independently verified.
+Still needed: a focused independent re-check of folder relocation/registration and sync import, and the environments of handoff §10–§12.

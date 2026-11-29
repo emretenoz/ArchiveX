@@ -125,3 +125,20 @@ Ledger: [CHECK_2_REMEDIATION.md §11](CHECK_2_REMEDIATION.md). Commits `7656868`
     Refresh) and the sync review's "Full values" Expander.
 - **Not run this round:** the real-app walk and Axe scan (desktop permission not obtained), a clean VM, USB/FAT media, a real Recycle Bin,
   two PCs, an installed MSIX, Narrator / high contrast / 200 %, and CI.
+
+## 12. Round 5 (2026-11-30) — what to re-check after the safety re-audit
+Ledger: [CHECK_2_REMEDIATION.md §12](CHECK_2_REMEDIATION.md). Commits `3fcb02d`…`5dae395` on `check-2-remediation` (local only).
+- **Relocation / registration (SR-01/02/03):** `SqliteSourceService.Storage.cs` — `RelocateCoreAsync`, `PointAt`, `RewriteAllOnce`,
+  `CompleteRewrite`; `StorageIdentities.ProvesSameFolder`; `RelocationCheck.FolderIdMissing`. Tests: `MultiStorageTests.SafetyReaudit`
+  (the auditor's probes; one adapted assertion, marked) and `MultiStorageTests.SafetyRemediation`.
+- **Sync import (SR-04/05, ADR-164):** `MetadataImportService.OpenAsync` vs `OpenReceivedAsync`, `ImportPlanner.PeerAuthenticated` and
+  `Effective`, `DeviceSyncViewModel.OpenReceivedPackageAsync`; the receive-side sender check is `LanSyncService.Session.cs:192`.
+- **File operations:** kept-copy re-entry (SR-06), the `NotInRecycleBin` latch (RA-06), destination-offline handling.
+- **Environment additions:**
+  - **B** (removable/FAT media) now also decides SR-01's prevalence: on an exFAT stick, an SD card and a NAS share, record whether a
+    folder id is reported; Locate a removed folder to another folder there — the confirmation must appear and Cancel must change nothing.
+  - **C** (real Recycle Bin): a file not found in the bin after recycling ends with the warning and stops further recycling on that
+    drive; a folder under a volume mount point (administrator needed to create one).
+  - **D** (two PCs): a LAN-received package uses agreements; the same package opened as a file asks for every changed field.
+  - **F** (desktop): Trash → Locate folder into the folder's own subfolder (one confirmation, no endless scan), the new "no folder id"
+    reason text in en/tr, the sync review's "Opened from a file…" text.
