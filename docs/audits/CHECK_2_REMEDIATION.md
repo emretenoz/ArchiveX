@@ -192,3 +192,54 @@ High findings are fixed and locally verified; round 3 closed the last engineerin
 remains requires environments or decisions the author does not have: a clean
 Windows VM (003), removable/FAT media (020, 025), Recycle Bin settings (024), an installed MSIX (012, 028), two PCs (sync), Narrator,
 high contrast and 200 % scaling, plus the owner's public-version and publication decisions. The NO-GO decision is the auditor's.
+
+## 11. Round 4 — answer to the final re-audit (2026-11-29)
+Input: [CHECK_2_FINAL_REAUDIT.md](CHECK_2_FINAL_REAUDIT.md) (Fable, NO-GO), committed unchanged with its probes in `7656868`
+(SHA-256 of the report `999c8bd4…a9abf`). `CHECK_2_FABLE_5_2.md` and the re-audit were not edited. **The NO-GO stands until an
+independent re-audit.** Evidence for every "R→G" below is in `check2-final-remediation/` (Windows account name redacted).
+
+| ID | Sev. | Root cause → correction | Tests (R→G = fails on the previous code) | Commit |
+|---|---|---|---|---|
+| **RA-02** | High | Roll-back, Resume and group commit deleted the verified staging copy without looking at the original (first statement of `CompensateTransferAsync`; Resume with a foreign file at the destination; a failed commit rename; a damaged staging copy; group conflicts and cancellation). **One rule now governs every deletion of a copy ArchiveX made:** the original is at its place, matches size, write time and file id, **and re-hashes to the verified SHA-256**. Otherwise the verified copy is committed (as `name (n).ext` if the name is taken) and recorded, or left in place with its path in the row detail. A cancelled group journals copies whose original vanished instead of discarding them | `RollbackDataSafetyTests` (27 tests, content checked by hash: crash at prepared/committed/finish × Copy/Move × original intact/gone/rewritten with the same stamp/edited; repeated roll-back and resume; a crash inside the roll-back; the Resume paths; the group paths): **18 R→G**. The other 9 are original-intact or already-fixed cases. Fable's probe file: 30/30, including both RA-02 cases that failed in the re-audit | `f468bc1` |
+| **RA-01** | High | Restore was refused while the source was removed; removed sources could not be re-pointed; the overlap rule matched the removed folder by identity without adopting it. → Adding a folder whose **verified** identity (volume serial + folder file id) is a removed folder's adopts and re-points that folder (the scan rewrites paths; ids, tags and collections are kept). **Restore in Trash brings the folder back** in the state its path is in (available, missing or offline), with the items its removal trashed; Locate folder then points it at its new place. New Trash action **Locate folder…** (an unverified identity needs confirmation, default Cancel). Overlap messages name the way back; catalog-conflict messages are shown instead of the generic sentence; the Trash actions follow the list in Tab order | `MultiStorageTests.RemovedFolderRecovery` (Fable's probe verbatim; adopt after rename or move; restore while renamed, disconnected or untouched, then locate; reattach to a copy elsewhere with and without confirmation; overlap message): the probe and both adopt cases are **R→G** (the restore and reattach tests need the new API). `TrashViewModelTests` (+2, en/tr) | `4c31701` |
+| **007 / RA-03** | Med | Bases and the export ledger were per item, not per device; the review left out fields, cut values at 500 characters and applied rows never shown; nothing compared against the old value before writing. → Per-peer agreements and ledger (**schema 16**, ADR-163, additive; checksums of 1–15 unchanged). The review shows every field Apply writes, in full (neutralised line by line); Apply makes only the changes that were shown; each record is written only if it is unchanged since planning | `PeerBoundSyncTests` (11): **8/8 R→G**. `Schema16MigrationTests` (3), `DeviceSyncViewModelTests` (+2). Existing round-trip tests were changed where they assumed the unsafe behaviour (justified in `ddefeee`) | `ddefeee`, `63842fb` |
+| RA-04 | Med | The whole-database `foreign_key_check` failed every migration on a pre-existing orphan row → only violations that a migration **adds** roll it back; pre-existing ones are logged | `Check2DatabaseTests` (+2): the orphan case is **R→G**; a migration that adds a violation still rolls back | `3170c25` |
+| RA-05 | Med | Analysis recorded every file as "not reachable" and moved its checkpoint while the decoder was unavailable; a worker that died at start-up was cached as "damaged" → the pool reports death before the handshake as "unavailable"; the job cuts the page at the first unavailable file and fails transiently (it is retried from there) | `WorkerContainmentTests` (+1), `MediaAnalysisJobTests` (+1): **2/2 R→G** | `d13ab82` |
+| RA-06 / 024 | Med | HKCU only; unreadable settings meant "proceed"; no check after the shell call → HKLM and HKCU policy (NoRecycleFiles, NukeOnDelete, RecycleBinSize); unreadable settings are a refusal; a bin whose size was never set is measured against the 5 % default; after the shell call the `$I`/`$R` pair must be in `$Recycle.Bin\<SID>`, otherwise the result is `NotFoundInRecycleBin` and is reported as such | `RecycleBinPolicyTests` (+8, including synthetic `$I` v2 records). **Not proven R→G**: the old API could not take a machine-wide reader, so the old failure follows from the code. Real shell: Env C | `85b330c` |
+| RA-07 / 010 | Low/Med | `xml` was allowed; a Mark-of-the-Web failure was ignored; the destination check was a `StartsWith` on the plugin root only; a failing re-read leaked a host slot; removal stopped sessions before saving its intent → all fixed. Removal order is now intent → stop sessions → delete, and a session still running defers the deletion | Plugins `Check2RegressionTests` (+4): xml, data folder and vault are **R→G**. The slot leak and the removal order are **fixed in code only, with no dedicated test** (PluginLab has no store seam) | `0ca001a` |
+| 014 | Med | Three Turkish texts said "geri al" for roll back (and one English text said "undone") | `Check2WordingTests` keys extended: **R→G** in en and tr | `fa25022` |
+| 022 | Low | `DropImportPlanner` trimmed U+00A0 | `DropImportPlannerTests` (+1): **R→G** | `fa25022` |
+| 006 | Med | A failure to write the zone on a copy was ignored → now logged per row (FAT has no streams, so it is not made a failure) | — (log only) | `fa25022` |
+| 033 | Med | Pending or interrupted imports, automation runs and reverts, and plugin classifications resumed after a restore → now paused (a plugin classification is cancelled) | `RestoreHoldsFileOperationsTests` (+1): **R→G** | `2388cc3` |
+| — | — | Found under load: when a reload superseded media settings' `LoadAsync`, it returned stale state → it now awaits the newest load | `MediaPresentationTests` (failed once in a full run; root cause fixed; green in every run since) | `ff7c269` |
+
+Not changed in this round: RA-08 (pairing can end one-sided; Low; fails closed), the RA-09 items, the CHECK2-015/016/017 residuals,
+the CHECK2-026/027/028/030 Low residuals, and the behaviour of 012/003 in an installed package.
+
+### 11.1 Behaviour changes
+- Roll-back may now end a row as **Succeeded** or **copied, original kept** instead of **Rolled back** when the original is gone,
+  offline, changed, or not provably the copied content. This includes an in-place rewrite that kept the size and write time. A kept copy
+  may get the name `name (n).ext`. Nothing ArchiveX copied is deleted unless the original is proven.
+- Restore in Trash brings a removed folder back (listed, possibly missing or offline) instead of refusing; the "add the folder again"
+  text is removed.
+- A sync file round trip now asks (a conflict) unless the package was exported for that device or sent to it. There is no recipient
+  selector yet (ADR-163).
+- A plugin export can no longer be `.xml`, and can no longer be saved inside ArchiveX data, the plugin folders or the vault. An export
+  that cannot be given the Mark of the Web fails.
+- Recycling is refused when the Recycle Bin settings cannot be read, or when a file exceeds 5 % of a drive whose Recycle Bin size was
+  never set.
+- Migrations tolerate pre-existing orphan rows. Media analysis defers while the decoder is unavailable.
+
+### 11.2 Verification (this PC, synthetic data only)
+- Full suite on this branch before the sync merge: 2525 total / 2476 passed / 0 failed / 49 skipped. Sync worktree: 2524 / 2475 / 0 / 49.
+- **Official Release pipeline at `63842fb`: total 2541, failed 0, succeeded 2492, skipped 49.** `ArchiveX_0.2.0.0_x64_unsigned.msix`
+  was built and verified (643 files, capabilities within policy), SHA-256 `81bbbcdd41f668c6c92607d9b8110c0b2aff19685cec835416de02239d690f3c`.
+  The 49 skipped tests are the opt-in benchmarks and environment tests, skipped at baseline too.
+- **Real app: not run in this round.** The owner's permission to use the desktop was not obtained. Not exercised live: the Trash
+  "Locate folder…" flow, the new Trash Tab order, the sync review dialog (Expander, full values) and the §8a items. Of the code behind
+  the §8a results (delete confirmation, focus restoration, contextual names, Turkish roll-back, full duplicate paths, the 20-page Tab
+  walk), only these changed: the Trash page layout, the three Turkish strings and the conflict messages.
+
+### 11.3 Re-audit readiness
+Unchanged in kind: **PARTIALLY READY — EXTERNAL VERIFICATION REQUIRED**. It now also needs an independent re-audit of file-operation
+roll-back, Trash and sources, and sync (schema 16). Environments still needed: handoff §10 A–F and §11.

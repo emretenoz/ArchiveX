@@ -105,3 +105,23 @@ files. "Expected" is what the remediation claims; a different result reopens the
 
 Not in scope of any finding but still release gates (RELEASE_CHECKLIST "Check #2 gates"): production signing and timestamping, the public
 version decision (CHECK2-018 set 0.2.0-preview only), the About documentation link (CHECK2-031), CI run of the pinned workflow (CHECK2-029).
+
+## 11. Round 4 (2026-11-29) — what to re-audit after the final re-audit
+Ledger: [CHECK_2_REMEDIATION.md §11](CHECK_2_REMEDIATION.md). Commits `7656868`…`63842fb` on `check-2-remediation` (local only).
+- **RA-02:** in `FileOperationExecutor`, look at `ProveOriginalAsync`, `KeepVerifiedStagingAsync` and every `DeleteOwnFile` and
+  `TryDeleteStaging` call site. Probes: `RollbackDataSafetyTests`, and Fable's `check2-reaudit-probes/Integration.FileOperations.Check2AuditTests.cs`
+  (copy it into `tests/ArchiveX.Integration.Tests/FileOperations/` to run it). Known edge: a crash between committing a kept copy as
+  `name (n).ext` and the journal write leaves that copy uncatalogued. It is never deleted, and the next scan indexes it.
+- **RA-01:** look at adoption in `SqliteSourceService.RegisterAsync`, `ReviveRemovedAsync`, `SourceStorageService.RestoreFromTrashAsync`
+  and `ReattachRemovedFolderAsync`, and the Trash page. Known edge: if an overlap makes the relocation refuse a reattach, the folder
+  stays listed at its old path as missing. Its items are back, and it can be located from Referenced Folders.
+- **RA-03:** see ADR-163, migration `0016_sync_peer_agreements.sql`, `ImportPlanner` and `SqliteSyncCatalog.ApplyBatchAsync`. File
+  packages are still unauthenticated: the binding is to the device the package claims to come from. Over the LAN the sender is
+  authenticated.
+- **Additions to the environment checks:**
+  - **C** now also covers the HKLM policy and the `$Recycle.Bin` post-check on a real shell.
+  - **D** covers per-peer agreements (a file round trip asks; a LAN round trip does not) and the review dialog on a second PC.
+  - **F** covers the Trash "Locate folder…" flow with the system folder picker, the new Trash Tab order (list → Restore → Locate →
+    Refresh) and the sync review's "Full values" Expander.
+- **Not run this round:** the real-app walk and Axe scan (desktop permission not obtained), a clean VM, USB/FAT media, a real Recycle Bin,
+  two PCs, an installed MSIX, Narrator / high contrast / 200 %, and CI.
