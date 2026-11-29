@@ -216,6 +216,13 @@ public interface ISourceStateStore
     /// </summary>
     Task<int> ReviveRemovedAsync(Guid sourceId, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Safety re-audit SR-03: brings a removed source back <em>at a new root</em> in one transaction — the relocation's checks (ArchiveX
+    /// data, the vault, other folders) run first, and a refusal changes nothing (the folder stays removed, its items in Trash).
+    /// Returns the number of items brought back.
+    /// </summary>
+    Task<int> ReattachRemovedAsync(Guid sourceId, string newRoot, StorageIdentity identity, string? mountPoint, CancellationToken cancellationToken = default);
+
     /// <summary>Moves up to <paramref name="limit"/> items whose only copies are in the removed source to Trash; 0 when finished.</summary>
     Task<int> RemoveBatchAsync(Guid sourceId, int limit, CancellationToken cancellationToken = default);
 

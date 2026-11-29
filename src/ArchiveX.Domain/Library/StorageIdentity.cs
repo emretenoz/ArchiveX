@@ -151,6 +151,14 @@ public static class StorageIdentities
     }
 
     /// <summary>
+    /// Safety re-audit SR-01: true only when both sides carry a volume serial and a folder file id and both match. <see cref="Compare"/>
+    /// also says Verified when the serial matches and a folder id is missing — enough to keep scanning a folder at its own path, never
+    /// enough to take a folder at <em>another</em> path for this one (any folder on that volume would match).
+    /// </summary>
+    public static bool ProvesSameFolder(StorageIdentity recorded, StorageIdentity observed) =>
+        Compare(recorded, observed) == IdentityMatch.Verified && recorded.RootFileId is not null && observed.RootFileId is not null;
+
+    /// <summary>
     /// Serials match when equal, or when one side only has the 32-bit serial (older Windows APIs and some servers) and it equals the
     /// low 32 bits of the other (NTFS reports a 64-bit serial whose low half is the familiar 32-bit one).
     /// </summary>

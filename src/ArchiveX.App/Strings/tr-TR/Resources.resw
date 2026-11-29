@@ -1455,6 +1455,7 @@
   <data name="Sources_Match_Uncertain" xml:space="preserve"><value>aynı sürücüde farklı bir klasör</value></data>
   <data name="Sources_Match_Different" xml:space="preserve"><value>farklı bir sürücüde</value></data>
   <data name="Sources_Match_Unknown" xml:space="preserve"><value>kimliği okunamıyor</value></data>
+  <data name="Sources_Match_NoFolderId" xml:space="preserve"><value>sürücü aynı birimi bildiriyor ancak klasör kimliği bildirmiyor; bu yüzden bu klasör oradaki başka bir klasörden ayırt edilemiyor</value></data>
   <data name="Sources_RelocateConfirmTitle" xml:space="preserve"><value>ArchiveX'in doğrulayamadığı bir klasör kullanılsın mı?</value></data>
   <data name="Sources_RelocateConfirmText" xml:space="preserve"><value>{0}, "{1}" klasörünün depolaması olarak doğrulanamadı ({2}). Devam ederseniz ArchiveX bundan sonra burayı bu klasör olarak kabul eder: orada bulunan dosyalar yollarına göre eşleştirilir, orada olmayan dosyalar eksik olarak işaretlenir (asla silinmez). Diskteki dosyalar değiştirilmez.</value></data>
   <data name="Sources_RelocateConfirmButton" xml:space="preserve"><value>Bu klasörü kullan</value></data>

@@ -113,8 +113,10 @@ public sealed partial class SqliteSourceService : ISourceService, ISourceCatalog
                     // Check #2 final re-audit (RA-01): the removed folder itself under a new path — renamed or moved on its drive, or its
                     // drive under another letter. Same volume serial and same folder file id (Verified, never merely "not recorded"): the
                     // removed registration is adopted and re-pointed, so its items come back with their tags and collections.
+                    // Safety re-audit SR-01: a volume that reports no folder id cannot prove which folder this is, so nothing is adopted
+                    // without both folder ids; the user can still bring the removed folder here with Locate folder (asks, default Cancel).
                     if (row.State == SourceState.Removed && adopted is null
-                        && StorageIdentities.Compare(row.Identity, probe.Identity) == IdentityMatch.Verified)
+                        && StorageIdentities.ProvesSameFolder(row.Identity, probe.Identity))
                     {
                         adopted = row;
                         continue;
@@ -149,15 +151,14 @@ public sealed partial class SqliteSourceService : ISourceService, ISourceCatalog
                 }
                 else if (adopted is not null)
                 {
-                    // RA-01: re-pointed like a relocation (ADR-109). The old root is kept as relocating_from, and the next scan rewrites
-                    // every catalogued path below it before it reconciles, so locations keep their ids and items their metadata.
+                    // RA-01: re-pointed like a relocation (ADR-109): catalogued paths below the old root are rewritten (by the next scan,
+                    // or here at once when the roots overlap, SR-02), so locations keep their ids and items their metadata.
                     id = adopted.Id;
-                    var oldRoot = c.Scalar<string>(tx, "SELECT coalesce(relocating_from, root_path) FROM Sources WHERE id = $id", ("$id", id.ToDb()))!;
-                    c.Execute(tx, """
-                        UPDATE Sources SET root_path = $root, root_key = $key, relocating_from = $from, relocating_from_key = $fromKey,
-                            storage_state = 1, is_enabled = 1, state_detail = NULL, candidate_path = NULL
-                        WHERE id = $id
-                        """, ("$root", full), ("$key", key), ("$from", oldRoot), ("$fromKey", PathKey.From(oldRoot)), ("$id", id.ToDb()));
+                    var adoptedSource = GetSource(c, tx, id)!;
+                    var oldRoot = adoptedSource.RootPath;
+                    PointAt(c, tx, adoptedSource, full, key);
+                    c.Execute(tx, "UPDATE Sources SET storage_state = 1, is_enabled = 1, state_detail = NULL, candidate_path = NULL WHERE id = $id",
+                        ("$id", id.ToDb()));
                     var back = BringBackRemovedItems(c, tx, id, now);
                     _logger.LogInformation("Removed folder added again under a new path (identity verified); {Count} item(s) brought back from Trash", back);
                     ActivityWriter.Insert(c, tx, _clock, new NewActivity(ActivityCategory.Source, ActivityResult.Succeeded, "source.restored",

@@ -83,7 +83,7 @@ public sealed partial class TrashPage : Page
                 Title = _localizer.GetString("Sources_RelocateConfirmTitle"),
                 Content = new TextBlock
                 {
-                    Text = _localizer.Format("Trash_LocateConfirmText", UntrustedText.ForDisplay(folder, 400), removed.Folder, ViewModel.MatchReason(check.Match)),
+                    Text = _localizer.Format("Trash_LocateConfirmText", UntrustedText.ForDisplay(folder, 400), removed.Folder, ViewModel.MatchReason(check)),
                     TextWrapping = TextWrapping.Wrap,
                 },
                 PrimaryButtonText = _localizer.GetString("Sources_RelocateConfirmButton"),

@@ -208,6 +208,10 @@ public sealed partial class TrashViewModel : ObservableObject
     /// <summary>Text explaining why a folder could not be verified (for the confirmation dialog).</summary>
     public string MatchReason(IdentityMatch match) => _l.GetString("Sources_Match_" + match);
 
+    /// <summary>Safety re-audit SR-01: names a missing folder id, which <see cref="IdentityMatch"/> alone reports as verified.</summary>
+    public string MatchReason(RelocationCheck check) =>
+        check.FolderIdMissing ? _l.GetString("Sources_Match_NoFolderId") : MatchReason(check.Match);
+
     /// <summary>RA-01: brings the removed folder back at <paramref name="newRoot"/> with its items (ids, tags, collections kept).</summary>
     public async Task LocateAsync(Guid folderId, string newRoot, bool confirmed)
     {

@@ -20,8 +20,14 @@ public sealed record SourceCheckOutcome(Source Source, SourceCheck Check, Source
 /// <summary>What pointing a source at another folder would mean (shown before the user confirms).</summary>
 public sealed record RelocationCheck(Guid SourceId, string NewRoot, StorageProbe Probe, IdentityMatch Match)
 {
-    /// <summary>ArchiveX may relocate without asking only when the identity is verified.</summary>
-    public bool NeedsConfirmation => Match is not (IdentityMatch.Verified or IdentityMatch.NotRecorded);
+    /// <summary>
+    /// Safety re-audit SR-01: the volume matches but a folder file id is missing on one side, and the new place is not the registered
+    /// path — so the folder cannot be told apart from any other folder on that volume.
+    /// </summary>
+    public bool FolderIdMissing { get; init; }
+
+    /// <summary>ArchiveX may relocate without asking only when the identity is verified (for another path: with both folder ids).</summary>
+    public bool NeedsConfirmation => FolderIdMissing || Match is not (IdentityMatch.Verified or IdentityMatch.NotRecorded);
 }
 
 /// <summary>RA-01: a removed folder that came back through ArchiveX Trash, with the state its path is in now.</summary>
@@ -138,7 +144,11 @@ public sealed class SourceStorageService
             ?? throw new CatalogNotFoundException($"Source {sourceId} does not exist.");
         var probe = await _inspector.ProbeAsync(newRoot, cancellationToken).ConfigureAwait(false);
         var match = probe.IsReachable ? StorageIdentities.Compare(source.Identity, probe.Identity) : IdentityMatch.Unknown;
-        return new RelocationCheck(sourceId, newRoot, probe, match);
+        var otherPath = !string.Equals(PathKey.From(source.RootPath), PathKey.From(newRoot), StringComparison.Ordinal);
+        return new RelocationCheck(sourceId, newRoot, probe, match)
+        {
+            FolderIdMissing = otherPath && match == IdentityMatch.Verified && !StorageIdentities.ProvesSameFolder(source.Identity, probe.Identity),
+        };
     }
 
     /// <summary>
@@ -179,16 +189,34 @@ public sealed class SourceStorageService
             return check;
         }
 
+        await PointElsewhereAsync(source, check, reattachRemoved: false, cancellationToken).ConfigureAwait(false);
+        return check;
+    }
+
+    /// <summary>Relocation to another path; with <paramref name="reattachRemoved"/> the removed folder comes back in the same transaction.</summary>
+    private async Task<int> PointElsewhereAsync(Source source, RelocationCheck check, bool reattachRemoved, CancellationToken cancellationToken)
+    {
         // A confirmed different storage replaces the recorded identity: from now on this storage is the source.
         var identity = check.Match is IdentityMatch.Verified or IdentityMatch.NotRecorded
             ? SourceStateRules.Merge(source.Identity, check.Probe.Identity)
             : check.Probe.Identity;
-        await _store.BeginRelocationAsync(sourceId, newRoot, identity, check.Probe.Facts.MountPoint,
-            automatic: false, cancellationToken).ConfigureAwait(false);
-        var relocated = SourceStateRules.Evaluate(source with { RootPath = newRoot, Identity = identity }, check.Probe);
+        var back = 0;
+        if (reattachRemoved)
+        {
+            back = await _store.ReattachRemovedAsync(source.Id, check.NewRoot, identity, check.Probe.Facts.MountPoint, cancellationToken).ConfigureAwait(false);
+            StateChanged?.Invoke(this, new SourceStateChangedEventArgs(source.Id, SourceState.Removed, SourceState.Unknown));
+            source = (await _sources.GetAsync(source.Id, cancellationToken).ConfigureAwait(false))!;
+        }
+        else
+        {
+            await _store.BeginRelocationAsync(source.Id, check.NewRoot, identity, check.Probe.Facts.MountPoint,
+                automatic: false, cancellationToken).ConfigureAwait(false);
+        }
+
+        var relocated = SourceStateRules.Evaluate(source with { RootPath = check.NewRoot, Identity = identity }, check.Probe);
         await RecordAsync(source, relocated, cancellationToken).ConfigureAwait(false);
         await QueueScanAsync(source, JobPriority.User, cancellationToken).ConfigureAwait(false);
-        return check;
+        return back;
     }
 
     // ------------------------------------------------------------------ RA-01: the way back from Trash for removed folders
@@ -281,12 +309,26 @@ public sealed class SourceStorageService
             throw new InvalidOperationException("The new folder could not be verified as the removed folder; the user must confirm.");
         }
 
-        var back = await _store.ReviveRemovedAsync(sourceId, cancellationToken).ConfigureAwait(false);
-        StateChanged?.Invoke(this, new SourceStateChangedEventArgs(sourceId, SourceState.Removed, SourceState.Unknown));
+        var source = (await _sources.GetAsync(sourceId, cancellationToken).ConfigureAwait(false))!;
+        int back;
+        if (!source.IsRemoved || string.Equals(PathKey.From(source.RootPath), PathKey.From(newRoot), StringComparison.Ordinal))
+        {
+            // Its own path (or no longer removed): Restore checks overlaps before it changes anything, then the identity is confirmed.
+            back = await _store.ReviveRemovedAsync(sourceId, cancellationToken).ConfigureAwait(false);
+            if (back > 0 || source.IsRemoved)
+            {
+                StateChanged?.Invoke(this, new SourceStateChangedEventArgs(sourceId, SourceState.Removed, SourceState.Unknown));
+            }
 
-        // If the new place overlaps another folder, the relocation refuses; the folder then stays listed at its old path (missing),
-        // with its items back, and can be located from Referenced Folders. Nothing is ever stranded in Trash again.
-        await RelocateAsync(sourceId, newRoot, confirmedByUser, cancellationToken).ConfigureAwait(false);
+            await RelocateAsync(sourceId, newRoot, confirmedByUser, cancellationToken).ConfigureAwait(false);
+        }
+        else
+        {
+            // SR-03: a new place that ArchiveX refuses (its own data, the vault, another folder) changes nothing: the store validates
+            // the new place before it brings the folder back, in the same transaction.
+            back = await PointElsewhereAsync(source, check, reattachRemoved: true, cancellationToken).ConfigureAwait(false);
+        }
+
         var current = (await _sources.GetAsync(sourceId, cancellationToken).ConfigureAwait(false))!;
         return new TrashRestoreReport(back, 0, [new RestoredFolder(sourceId, current.RootPath, back, current.State) { RelocatedTo = current.RootPath }]);
     }

@@ -1,0 +1,37 @@
+Safety re-audit remediation — sources (SR-01, SR-02, SR-03). Windows account name replaced with <user>.
+Synthetic data under %TEMP%\ArchiveX.Tests only. Commands: dotnet test --project tests\ArchiveX.Integration.Tests\ArchiveX.Integration.Tests.csproj --filter-method "*Safety_*" / "*SR0*"
+
+== RED: auditor's probes (MultiStorageTests.SafetyReaudit.cs) at 3fcb02d (code before the fix)
+başarısız ArchiveX.Integration.Tests.Hybrid.MultiStorageTests.Safety_an_unrelated_folder_on_a_volume_without_folder_ids_is_not_adopted_as_the_removed_one (122ms)
+    added unrelated folder: same id as removed = True; root = C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\4b6516d3b3ac4c9584878426713bbcb0\Başka klasör
+başarısız ArchiveX.Integration.Tests.Hybrid.MultiStorageTests.Safety_reattaching_a_removed_folder_into_its_own_subfolder_terminates (122ms)
+    reattach into own subfolder: ACCEPTED
+    rewrite rounds: 12, rows rewritten in total: 48
+    --- paths after the rewrite rounds
+başarısız ArchiveX.Integration.Tests.Hybrid.MultiStorageTests.Safety_reattaching_onto_archivex_data_or_another_registered_folder_is_refused(where: "data") (104ms)
+    removed folder still removed: False; root: C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\dee6828501eb4656b3204dedf2072219\Arşiv
+başarısız ArchiveX.Integration.Tests.Hybrid.MultiStorageTests.Safety_reattaching_onto_archivex_data_or_another_registered_folder_is_refused(where: "inside-other-source") (107ms)
+    removed folder still removed: False; root: C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\26d8d096d3ee487b931632c5de2dc33f\Arşiv
+başarısız ArchiveX.Integration.Tests.Hybrid.MultiStorageTests.Safety_reattaching_onto_archivex_data_or_another_registered_folder_is_refused(where: "other-source") (108ms)
+    removed folder still removed: False; root: C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\94a0871137e040d1b641401bccd80280\Arşiv
+  toplam: 8
+  başarısız oldu: 5
+  başarılı: 3
+
+== RED: new regression tests (MultiStorageTests.SafetyRemediation.cs) against the old src (the SR-01 test without its FolderIdMissing line, which does not compile on old code)
+başarısız ArchiveX.Integration.Tests.Hybrid.MultiStorageTests.SR02_locating_a_removed_folder_in_its_own_new_subfolder_rewrites_each_path_once (798ms)
+  The path rewrite did not terminate.
+başarısız ArchiveX.Integration.Tests.Hybrid.MultiStorageTests.SR02_pointing_a_listed_folder_at_its_own_subfolder_terminates_and_maps_once (173ms)
+  The path rewrite did not terminate.
+başarısız ArchiveX.Integration.Tests.Hybrid.MultiStorageTests.SR01_locating_on_a_volume_without_folder_ids_needs_confirmation_and_changes_nothing_without_it (91ms)
+başarısız ArchiveX.Integration.Tests.Hybrid.MultiStorageTests.SR02_relocating_again_while_a_rewrite_is_pending_strands_no_path (125ms)
+başarısız ArchiveX.Integration.Tests.Hybrid.MultiStorageTests.SR02_pointing_a_folder_at_its_parent_strips_the_prefix_once (105ms)
+  toplam: 5
+  başarısız oldu: 5
+  başarılı: 0
+
+== GREEN after the fix: namespace ArchiveX.Integration.Tests.Hybrid (both files included)
+  toplam: 86
+  başarısız oldu: 0
+  başarılı: 85
+  atlandı: 1

@@ -1455,6 +1455,7 @@
   <data name="Sources_Match_Uncertain" xml:space="preserve"><value>it is a different folder on the same drive</value></data>
   <data name="Sources_Match_Different" xml:space="preserve"><value>it is on a different drive</value></data>
   <data name="Sources_Match_Unknown" xml:space="preserve"><value>its identity cannot be read</value></data>
+  <data name="Sources_Match_NoFolderId" xml:space="preserve"><value>the drive reports the same volume but no folder id, so it cannot tell this folder from any other folder there</value></data>
   <data name="Sources_RelocateConfirmTitle" xml:space="preserve"><value>Use a folder ArchiveX cannot verify?</value></data>
   <data name="Sources_RelocateConfirmText" xml:space="preserve"><value>{0} could not be verified as the storage of "{1}" ({2}). If you continue, ArchiveX treats it as this folder from now on: files found there are matched by their path, files that are not there are marked missing (never deleted). Files on disk are not changed.</value></data>
   <data name="Sources_RelocateConfirmButton" xml:space="preserve"><value>Use this folder</value></data>
