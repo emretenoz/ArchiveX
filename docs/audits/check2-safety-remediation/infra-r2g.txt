@@ -19,3 +19,18 @@ RED (unfixed MigrationRunner, new tests only added):
 GREEN (fixed MigrationRunner):
   Check2DatabaseTests + Schema16MigrationTests + MigrationRunnerTests: toplam: 38  basarili: 38
   ArchiveX.Infrastructure.Tests (whole project): toplam: 401  basarili: 401
+
+== RA-05 decoder retry vs cool-down ==
+Root cause: the handler threw a transient JobFailedException and the scheduler retried with its generic backoff (2 s, 4 s); all
+three attempts met the same 30 s breaker cool-down, the job ended Failed while its text said "Analysis continues later".
+
+RED (unfixed src, new/extended tests only):
+  basarisiz MediaAnalysisJobTests.A_deferred_analysis_waits_for_the_decoder_cool_down_before_its_next_attempt
+    next attempt after 2 s; the decoder cool-down is 30 s
+  basarisiz MediaAnalysisJobTests.Analysis_defers_while_the_decoder_is_unavailable_and_records_nothing
+    Assert.DoesNotContain() Failure: Sub-string found  "...ot be started). Analysis continues later from wher..."   (job was Failed)
+  toplam: 2  basarili: 0
+
+GREEN:
+  MediaAnalysisJobTests + WorkerContainmentTests + DecoderUnavailableThumbnailTests: toplam: 41  basarili: 41
+  ArchiveX.Application.Tests (whole project, scheduler change): toplam: 298  basarisiz: 0  atlandi: 1 (pre-existing symlink-privilege skip)

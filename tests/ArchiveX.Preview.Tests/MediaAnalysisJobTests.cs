@@ -132,6 +132,12 @@ public class MediaAnalysisJobTests
 
         Assert.NotEqual(JobState.Completed, deferred.State); // not "done, 3 not reachable"
         Assert.Contains("decoder is not available", deferred.Error ?? string.Empty, StringComparison.Ordinal);
+        // Check #2 safety re-audit (round 4, RA-05): this was the last attempt, so the job is Failed — the text must not promise that it
+        // continues by itself; it says how to continue.
+        Assert.Equal(JobState.Failed, deferred.State);
+        Assert.DoesNotContain("continues later", deferred.Error ?? string.Empty, StringComparison.Ordinal);
+        Assert.DoesNotContain("continues automatically", deferred.Error ?? string.Empty, StringComparison.Ordinal);
+        Assert.Contains("Retry", deferred.Error ?? string.Empty, StringComparison.Ordinal);
         Assert.Equal(["a.jpg", "b.png", "c.png"], await Find(host, "media:pending")); // nothing recorded for any file
         Assert.NotNull(analyzer);
 
@@ -140,6 +146,33 @@ public class MediaAnalysisJobTests
         Assert.Equal(JobState.Completed, done.State);
         Assert.Contains("\"analyzed\":3", done.ResultJson, StringComparison.Ordinal);
         Assert.Empty(await Find(host, "media:pending"));
+    }
+
+    // Check #2 safety re-audit (round 4, RA-05): three attempts in about 6 s (backoff 2 s, 4 s) all met the decoder's 30 s cool-down,
+    // so the job ended Failed although its text said it continues later. A retry now waits at least the cool-down, and the text of a
+    // retried attempt says it continues automatically.
+    [Fact]
+    public async Task A_deferred_analysis_waits_for_the_decoder_cool_down_before_its_next_attempt()
+    {
+        using var host = await PreviewHost.CreateAsync(configure: s => s.Replace(ServiceDescriptor.Singleton<IMediaAnalyzer>(sp =>
+            new SwitchableAnalyzer(new Media.MediaAnalyzer(sp.GetRequiredService<PreviewLimits>())))));
+        await host.AddReferencedFileAsync("a.jpg", await PhotoFixtures.JpegAsync(3));
+        var scheduler = host.Library.Get<JobScheduler>();
+        var store = host.Library.Get<IJobStore>();
+        await scheduler.StartAsync(Ct);
+
+        var job = (await scheduler.EnqueueAsync(MediaAnalysisService.Request(MediaAnalysisMode.Analyze, JobPriority.User), Ct)).Job;
+        Assert.Equal(3, job.MaxAttempts);
+        JobRecord? waiting = null;
+        await JobTestKit.WaitUntilAsync(async () => (waiting = await store.GetAsync(job.Id, Ct)) is { State: JobState.Pending, NextAttemptUtc: not null },
+            TimeSpan.FromMinutes(1));
+
+        // The test clock does not move by itself: the gap is exactly the delay the scheduler chose.
+        var gap = waiting!.NextAttemptUtc!.Value - host.Library.Clock.UtcNow;
+        Assert.True(gap >= TimeSpan.FromSeconds(29), $"next attempt after {gap.TotalSeconds:0.#} s; the decoder cool-down is 30 s");
+        Assert.Equal(1, waiting.Attempt);
+        Assert.Contains("continues automatically", waiting.Error ?? string.Empty, StringComparison.Ordinal);
+        await scheduler.CancelAsync(job.Id, Ct);
     }
 
     [Fact]

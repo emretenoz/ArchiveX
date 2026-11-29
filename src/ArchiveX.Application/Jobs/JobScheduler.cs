@@ -637,6 +637,13 @@ public sealed class JobScheduler : IJobScheduler, IAsyncDisposable, IDisposable
         if (retry)
         {
             var delay = RetryPolicy.Backoff(job.Attempt, _options.RetryBaseDelay, _options.RetryMaxDelay);
+            if (exception is JobFailedException { RetryAfter: { } after } && after > delay)
+            {
+                // Check #2 safety re-audit (round 4, RA-05): three attempts within the backoff (2 s, 4 s) all met the same 30 s decoder
+                // cool-down, so the job failed although its text promised it would continue. The retry now waits until it can help.
+                delay = after < _options.RetryMaxDelay ? after : _options.RetryMaxDelay;
+            }
+
             await _store.TransitionAsync(job.Id, new JobTransition(JobState.Running, JobState.Pending)
             {
                 Reason = $"Attempt {job.Attempt} of {job.MaxAttempts} failed; retrying automatically.",

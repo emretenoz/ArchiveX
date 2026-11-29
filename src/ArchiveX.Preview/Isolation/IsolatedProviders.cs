@@ -217,6 +217,9 @@ public sealed class MediaDecoderUnavailableException : IOException
         : base(message, innerException)
     {
     }
+
+    /// <summary>When the decoder can be tried again at the earliest (the rest of the breaker's cool-down), when known.</summary>
+    public TimeSpan? RetryAfter { get; init; }
 }
 
 /// <summary>
@@ -272,7 +275,10 @@ public sealed class IsolatedMediaAnalyzer : IMediaAnalyzer
         }
         catch (PreviewException ex) when (ex.InnerException is MediaDecoderUnavailableException or System.ComponentModel.Win32Exception)
         {
-            throw new MediaDecoderUnavailableException(ex.Message, ex);
+            throw new MediaDecoderUnavailableException(ex.Message, ex)
+            {
+                RetryAfter = (ex.InnerException as MediaDecoderUnavailableException)?.RetryAfter ?? _pool.RetryDelay,
+            };
         }
         catch (PreviewException ex) when (ex.Reason is not (PreviewFailure.Unreadable or PreviewFailure.ChangedDuringRead))
         {

@@ -202,7 +202,10 @@ public class WorkerContainmentTests
         var paused = await Assert.ThrowsAsync<PreviewException>(() => pool.ExecuteRawAsync(Echo, [], Generous, Ct));
 
         Assert.Equal(PreviewFailure.NotSupported, paused.Reason);
-        Assert.IsType<MediaDecoderUnavailableException>(paused.InnerException);
+        var unavailable = Assert.IsType<MediaDecoderUnavailableException>(paused.InnerException);
+        // Round 4 (RA-05): it says how long the pause lasts, so a job can wait until a retry can help.
+        Assert.NotNull(unavailable.RetryAfter);
+        Assert.InRange(unavailable.RetryAfter.Value, TimeSpan.FromTicks(1), TimeSpan.FromSeconds(1));
         Assert.True(pool.Statistics.BreakerOpen);
         Assert.Equal(started, pool.Statistics.Started); // no worker was started while paused
         await Task.Delay(1200, Ct);

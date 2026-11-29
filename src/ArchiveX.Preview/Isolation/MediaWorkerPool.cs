@@ -83,6 +83,19 @@ public sealed class MediaWorkerPool : IDisposable
         Interlocked.Read(ref _protocol), Interlocked.Read(ref _requests), Volatile.Read(ref _running), DateTime.UtcNow < _breakerUntil, _restrictions,
         PeakWorkerMemory());
 
+    /// <summary>
+    /// How long a caller that found the decoder unavailable should wait before trying again (RA-05): the rest of the breaker's
+    /// cool-down while it is open; otherwise (a worker that could not be started) one cool-down, so a retry does not meet the same state.
+    /// </summary>
+    public TimeSpan RetryDelay
+    {
+        get
+        {
+            var remaining = _breakerUntil - DateTime.UtcNow;
+            return remaining > TimeSpan.Zero ? remaining : _options.BreakerCooldown;
+        }
+    }
+
     /// <summary>Process ids of the workers alive now (tests check them with operating-system APIs).</summary>
     public IReadOnlyList<int> WorkerProcessIds => _idle.Where(w => w.IsAlive).Select(w => w.ProcessId).ToArray();
 
@@ -150,7 +163,7 @@ public sealed class MediaWorkerPool : IDisposable
         if (DateTime.UtcNow < _breakerUntil)
         {
             throw new PreviewException(PreviewFailure.NotSupported, "Decoding is paused for a moment after repeated decoder failures.",
-                new MediaDecoderUnavailableException("The decoder breaker is open."));
+                new MediaDecoderUnavailableException("The decoder breaker is open.") { RetryAfter = RetryDelay });
         }
 
         await _slots.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -171,7 +184,7 @@ public sealed class MediaWorkerPool : IDisposable
                 Interlocked.Increment(ref _crashed);
                 Failure("could not start");
                 throw new PreviewException(PreviewFailure.NotSupported, "The decoder process could not be started.",
-                    new MediaDecoderUnavailableException("The decoder worker did not start: " + ex.Message, ex));
+                    new MediaDecoderUnavailableException("The decoder worker did not start: " + ex.Message, ex) { RetryAfter = RetryDelay });
             }
 
             Interlocked.Increment(ref _requests);
