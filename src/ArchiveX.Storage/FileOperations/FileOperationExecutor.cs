@@ -498,6 +498,13 @@ public sealed class FileOperationExecutor
             }
             else if (!await CommittedCopyIsOursAsync(dest, destFacts, stagingId, hash, row.SourceSize).ConfigureAwait(false))
             {
+                // SR-06: an interrupted run may have kept the verified copy under "name (n).ext" before the journal knew.
+                if (await FinishFoundKeptCopyAsync(op, row with { ContentHash = hash, DestinationFileId = stagingId }, step, rollingBack: false).ConfigureAwait(false))
+                {
+                    return;
+                }
+
+                destFacts = _fs.Probe(dest);
                 if (destFacts.Exists)
                 {
                     // Our staging file is gone and someone else's file has the final name: nothing of ours remains to commit.
@@ -920,6 +927,12 @@ public sealed class FileOperationExecutor
         var ours = destFacts.IsRegularFile && row.DestinationFileId is not null && destFacts.FileId == row.DestinationFileId;
         if (!ours)
         {
+            // SR-06: an interrupted roll-back (or run) may have kept the verified copy under "name (n).ext" before the journal knew.
+            if (await FinishFoundKeptCopyAsync(op, row, step, rollingBack: true).ConfigureAwait(false))
+            {
+                return;
+            }
+
             if (step == OperationItemStep.Committed && destFacts.Exists)
             {
                 await FinishAsync(op, row, step, OperationItemOutcome.Blocked, OperationIssue.DestinationChanged,
@@ -1323,6 +1336,13 @@ public sealed class FileOperationExecutor
 
         _fs.MoveNoReplace(StagingPathOf(op, row), final, stagingId);
         _hooks.At?.Invoke(op.Id, row.Seq, "kept");
+        await FinishKeptCopyAsync(op, row, step, final, hash, stagingId, original, rollingBack).ConfigureAwait(false);
+    }
+
+    /// <summary>Ends the row recording the verified copy kept at <paramref name="final"/> (see <see cref="KeepVerifiedStagingAsync"/>).</summary>
+    private async Task FinishKeptCopyAsync(FileOperationRecord op, OperationItemRecord row, OperationItemStep step, string final, string hash, string? stagingId,
+        OriginalProof original, bool rollingBack)
+    {
         var kept = row with { DestinationPath = final, ContentHash = hash, DestinationFileId = stagingId };
         var instead = rollingBack ? " instead of rolled back" : string.Empty;
         var savedAs = string.Equals(final, row.DestinationPath, StringComparison.OrdinalIgnoreCase)
@@ -1350,6 +1370,104 @@ public sealed class FileOperationExecutor
                     .ConfigureAwait(false);
                 return;
         }
+    }
+
+    /// <summary>
+    /// Check #2 safety re-audit (SR-06): a crash between keeping the verified staging copy under a free name (<see cref="KeepVerifiedStagingAsync"/>)
+    /// and the journal write leaves the row at Prepared with neither a staging file nor its copy at the planned name. On re-entry the kept
+    /// copy is looked for beside the planned name — "name (n).ext", the only names it can have — and recognised by its file id (or, on a
+    /// volume without file ids, its size) <b>and</b> the verified SHA-256. When found, the row ends exactly as the run without the crash
+    /// would have ended it (the copy reported by name and catalogued). Returns false when no kept copy exists (nothing was done).
+    /// </summary>
+    private async Task<bool> FinishFoundKeptCopyAsync(FileOperationRecord op, OperationItemRecord row, OperationItemStep step, bool rollingBack)
+    {
+        if (step != OperationItemStep.Prepared || row.ContentHash is not { } hash
+            || await FindKeptCopyAsync(row, row.DestinationFileId, hash).ConfigureAwait(false) is not { } kept)
+        {
+            return false;
+        }
+
+        var proof = await ProveOriginalAsync(row, hash).ConfigureAwait(false);
+        if (proof == OriginalProof.Proven)
+        {
+            if (row.DestinationFileId is null)
+            {
+                // Without a file id the copy is known by its content only; ArchiveX does not delete it.
+                await FinishAsync(op, row, step, OperationItemOutcome.Blocked, OperationIssue.DestinationExists,
+                    string.Create(CultureInfo.InvariantCulture,
+                        $"An interrupted run kept ArchiveX's verified copy as \"{Path.GetFileName(kept)}\"; the original is in place as well. Nothing was deleted.")).ConfigureAwait(false);
+                return true;
+            }
+
+            // The original is back and verified (for example its drive was reconnected): as with a staging copy, ArchiveX's own copy is
+            // a second copy and is removed (by its file id), then the row ends as it would have without the interruption.
+            _fs.DeleteOwnFile(kept, row.DestinationFileId);
+            if (rollingBack)
+            {
+                await FinishAsync(op, row, step, OperationItemOutcome.RolledBack, OperationIssue.None).ConfigureAwait(false);
+                return true;
+            }
+
+            if (_fs.Probe(row.DestinationPath!).Exists)
+            {
+                await FinishAsync(op, row, step, OperationItemOutcome.Skipped, OperationIssue.DestinationExists).ConfigureAwait(false);
+                return true;
+            }
+
+            return false; // the planned name is free again: the row starts again from the proven original
+        }
+
+        _logger.LogWarning("File operation {Operation} row {Seq}: found ArchiveX's verified copy kept as {Kept} by an interrupted run", op.Id, row.Seq, kept);
+        await FinishKeptCopyAsync(op, row, step, kept, hash, row.DestinationFileId, proof, rollingBack).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <summary>SR-06: ArchiveX's verified copy of the row under a "name (n).ext" next to the planned name, or null.</summary>
+    private async Task<string?> FindKeptCopyAsync(OperationItemRecord row, string? fileId, string hash)
+    {
+        var dest = row.DestinationPath!;
+        var folder = Path.GetDirectoryName(dest)!;
+        var stem = Path.GetFileNameWithoutExtension(dest);
+        var extension = Path.GetExtension(dest);
+        List<string> candidates;
+        try
+        {
+            candidates = Directory.EnumerateFiles(folder, stem + " (*)" + extension, new EnumerationOptions
+            {
+                AttributesToSkip = 0,
+                IgnoreInaccessible = true,
+                MatchType = MatchType.Simple,
+                MatchCasing = MatchCasing.CaseInsensitive,
+            }).ToList();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+
+        foreach (var path in candidates)
+        {
+            var name = Path.GetFileName(path);
+            var number = name.Length > stem.Length + extension.Length + 3 ? name[(stem.Length + 2)..(name.Length - extension.Length - 1)] : string.Empty;
+            if (!int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var n) || n is < 2 or > 9_999)
+            {
+                continue;
+            }
+
+            var facts = _fs.Probe(path);
+            if (!facts.IsRegularFile || facts.IsLink || facts.Size != (row.SourceSize ?? -1)
+                || (fileId is not null ? !string.Equals(facts.FileId, fileId, StringComparison.Ordinal) : facts.FileId is not null))
+            {
+                continue;
+            }
+
+            if (await HashEqualsAsync(path, hash).ConfigureAwait(false))
+            {
+                return path;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>The destination path if free, else the first free "name (n).ext" beside it (the keep-both convention of the planner).</summary>
