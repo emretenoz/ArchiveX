@@ -163,6 +163,62 @@ public class Schema16MigrationTests
         SqliteConnection.ClearAllPools();
     }
 
+    // Check #2 safety re-audit (round 4, RA-04 §5.4): a schema-15 library with one orphan row in SyncItemState (written with foreign
+    // keys off, e.g. by an external tool) stayed at 15: migration 16 copies SyncItemState into SyncPeerItemState, and the copy of the
+    // orphan failed the foreign-key check before the runner could compare anything. A pre-existing orphan must not block the upgrade.
+    private const string Orphan = "99999999-9999-9999-9999-999999999999";
+
+    private static void InsertOrphanBase(SqliteConnectionFactory factory)
+    {
+        using var c = factory.Open();
+        Exec(c, $"""
+            PRAGMA foreign_keys = OFF;
+            INSERT INTO SyncItemState (item_id, name_hash, desc_hash, favorite, tags, collections, origin, origin_seq, seen, synced_utc)
+            VALUES ('{Orphan}', 'o1', NULL, NULL, NULL, NULL, '{Peer}', 3, '{Peer}:3', 4);
+            PRAGMA foreign_keys = ON;
+            """);
+    }
+
+    [Fact]
+    public void A_schema_15_library_with_an_orphan_sync_base_still_upgrades_to_16()
+    {
+        using var dir = new TestDirectory();
+        var (factory, runner) = At15(dir);
+        InsertOrphanBase(factory);
+
+        Assert.Equal(16, runner.Run(EmbeddedMigrations.All.Take(16).ToList()).ToVersion);
+
+        using var db = factory.Open();
+        Assert.Equal(16L, (long)Scalar(db, "PRAGMA user_version")!);
+        Assert.Equal(1L, (long)Scalar(db, "SELECT count(*) FROM LibraryItems")!);
+        Assert.Equal($"{Item}|{Peer}|h1", Row(db, $"SELECT item_id, peer, name_hash FROM SyncPeerItemState WHERE item_id = '{Item}'"));
+        // The orphan is left as it was (and its copy as well) for the repair tools; nothing was deleted.
+        Assert.Equal(1L, (long)Scalar(db, $"SELECT count(*) FROM SyncItemState WHERE item_id = '{Orphan}'")!);
+        Assert.Equal("ok", (string)Scalar(db, "PRAGMA integrity_check")!);
+        SqliteConnection.ClearAllPools();
+    }
+
+    // RA-04, the other side: with the orphan present, a migration 16 that adds a new dangling reference is still rolled back.
+    [Fact]
+    public void A_migration_16_that_adds_a_dangling_reference_is_rolled_back_even_with_an_orphan_present()
+    {
+        using var dir = new TestDirectory();
+        var (factory, runner) = At15(dir);
+        InsertOrphanBase(factory);
+        var broken = EmbeddedMigrations.All.Take(15)
+            .Append(new Migration(16, EmbeddedMigrations.All[15].Name, EmbeddedMigrations.All[15].Sql + $"\nDELETE FROM LibraryItems WHERE id = '{Item}';"))
+            .ToList();
+
+        Assert.Throws<DatabaseSchemaException>(() => runner.Run(broken));
+
+        using var c = factory.Open();
+        Assert.Equal("15:1:0", (string)Scalar(c, """
+            SELECT (SELECT max(version) FROM schema_migrations) || ':' || (SELECT count(*) FROM LibraryItems)
+                || ':' || (SELECT count(*) FROM sqlite_master WHERE name = 'SyncPeerItemState')
+            """)!);
+        SqliteConnection.ClearAllPools();
+    }
+
     [Fact]
     public async Task A_schema_16_library_is_refused_by_a_schema_15_build_without_changes()
     {

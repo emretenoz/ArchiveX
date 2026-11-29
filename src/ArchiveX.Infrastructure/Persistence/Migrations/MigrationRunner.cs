@@ -176,6 +176,33 @@ public sealed class MigrationRunner
 
     private void Apply(SqliteConnection connection, Migration migration)
     {
+        // Check #2 safety re-audit (round 4, RA-04): with an orphan already present, enforcement fails the first statement of a migration
+        // that copies or rebuilds the table holding it (schema 16: INSERT INTO SyncPeerItemState … SELECT … FROM SyncItemState), long
+        // before any comparison — the library stayed at its old schema for good. Only then (a database that already holds a dangling
+        // reference) does the migration run with enforcement off (the pragma cannot change inside a transaction), and the check below
+        // is the rule instead: a dangling reference the migration adds rolls it back. A clean database migrates with enforcement on, as
+        // before. No shipped script relies on a cascade (they would leave dangling references, which the check would refuse).
+        var relaxed = ForeignKeyViolations(connection, null).Count > 0;
+        if (relaxed)
+        {
+            connection.Execute(null, "PRAGMA foreign_keys = OFF");
+        }
+
+        try
+        {
+            ApplyInTransaction(connection, migration);
+        }
+        finally
+        {
+            if (relaxed)
+            {
+                connection.Execute(null, "PRAGMA foreign_keys = ON");
+            }
+        }
+    }
+
+    private void ApplyInTransaction(SqliteConnection connection, Migration migration)
+    {
         using var transaction = connection.BeginTransaction(deferred: false);
         try
         {
@@ -183,6 +210,7 @@ public sealed class MigrationRunner
             // enforced, or written by another tool) must not be locked out of every later migration: only violations the migration
             // itself adds roll it back. Pre-existing ones are counted, logged, and left to the repair tools of the opened library.
             var before = ForeignKeyViolations(connection, transaction);
+            HashSet<string> danglingBefore = before.Count > 0 ? [.. DanglingKeys(connection, transaction, before.Keys).Keys] : [];
 
             // Check #2 (found while adding schema 15): one command with the whole script let a statement fail silently once an ALTER
             // TABLE had run before it (the migration was then recorded as applied without its later statements). Each complete
@@ -199,19 +227,36 @@ public sealed class MigrationRunner
                 "PRAGMA user_version = " + migration.Version.ToString(CultureInfo.InvariantCulture));
 
             // CHECK2-035: a migration that leaves a dangling reference is rolled back like one that fails (table rebuilds can do that).
+            // RA-04 (round 4): a violation is identified by the parent row it misses, not by the table holding it, so a copy or rebuild
+            // of a table that held an orphan (the same missing parent, now in another or renamed table) is not new, while a reference
+            // to a parent row that existed before the migration is.
             var after = ForeignKeyViolations(connection, transaction);
-            foreach (var (key, count) in after)
+            if (after.Count > 0)
             {
-                if (count > before.GetValueOrDefault(key))
+                var danglingAfter = DanglingKeys(connection, transaction, after.Keys);
+                foreach (var (key, table) in danglingAfter)
                 {
-                    throw new SqliteException($"foreign key violation in table {key.Table} (references {key.Parent}) after the migration", 787);
+                    if (!danglingBefore.Contains(key))
+                    {
+                        throw new SqliteException($"foreign key violation in table {table} ({key}) after the migration", 787);
+                    }
+                }
+
+                // A violation the key query could not name (it only approximates SQLite's own comparison) falls back to the count.
+                foreach (var ((table, fk), count) in after)
+                {
+                    if (!danglingAfter.Values.Contains(table, StringComparer.OrdinalIgnoreCase)
+                        && count > before.Where(b => string.Equals(b.Key.Table, table, StringComparison.OrdinalIgnoreCase)).Sum(b => b.Value))
+                    {
+                        throw new SqliteException($"foreign key violation in table {table} (foreign key {fk}) after the migration", 787);
+                    }
                 }
             }
 
             if (before.Count > 0)
             {
                 _logger.LogWarning("Migration {Version}: {Count} foreign-key violation(s) already existed before it and were left as they were ({Tables})",
-                    migration.Version, before.Values.Sum(), string.Join(", ", before.Keys.Select(k => k.Table + "→" + k.Parent)));
+                    migration.Version, before.Values.Sum(), string.Join(", ", before.Keys.Select(k => k.Table).Distinct(StringComparer.Ordinal)));
             }
 
             transaction.Commit();
@@ -225,20 +270,87 @@ public sealed class MigrationRunner
         }
     }
 
-    /// <summary>Foreign-key violations in the whole database, counted per child table and parent table.</summary>
-    private static Dictionary<(string Table, string Parent), long> ForeignKeyViolations(SqliteConnection connection, SqliteTransaction transaction)
+    /// <summary>Foreign-key violations in the whole database, counted per child table and foreign key (its id in that table).</summary>
+    private static Dictionary<(string Table, long ForeignKey), long> ForeignKeyViolations(SqliteConnection connection, SqliteTransaction? transaction)
     {
-        var result = new Dictionary<(string Table, string Parent), long>();
+        var result = new Dictionary<(string Table, long ForeignKey), long>();
         using var check = connection.Command(transaction, "PRAGMA foreign_key_check");
         using var reader = check.ExecuteReader();
         while (reader.Read())
         {
-            var key = (reader.GetString(0), reader.IsDBNull(2) ? string.Empty : reader.GetString(2));
+            var key = (reader.GetString(0), reader.GetInt64(3));
             result[key] = result.GetValueOrDefault(key) + 1;
         }
 
         return result;
     }
+
+    /// <summary>
+    /// The parent rows the given foreign keys miss, each as "parent(columns)=values" (quoted SQL literals), mapped to a child table that
+    /// misses it. It mirrors <c>foreign_key_check</c>: a key with a NULL column is not checked; a missing parent table misses every key.
+    /// </summary>
+    private static Dictionary<string, string> DanglingKeys(SqliteConnection connection, SqliteTransaction? transaction, IEnumerable<(string Table, long ForeignKey)> foreignKeys)
+    {
+        var result = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (table, fk) in foreignKeys)
+        {
+            var from = new List<string>();
+            var to = new List<string?>();
+            var parent = string.Empty;
+            using (var list = connection.Command(transaction, "SELECT \"table\", \"from\", \"to\" FROM pragma_foreign_key_list($t) WHERE id = $id ORDER BY seq",
+                ("$t", table), ("$id", fk)))
+            using (var reader = list.ExecuteReader())
+            {
+                while (reader.Read())
+                {
+                    parent = reader.GetString(0);
+                    from.Add(reader.GetString(1));
+                    to.Add(reader.IsDBNull(2) ? null : reader.GetString(2));
+                }
+            }
+
+            if (from.Count == 0)
+            {
+                continue;
+            }
+
+            var parentExists = connection.Scalar<long>(transaction, "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = $p COLLATE NOCASE",
+                ("$p", parent)) > 0;
+            if (to.Any(t => t is null))
+            {
+                // REFERENCES parent without columns: the parent's primary key.
+                var pk = new List<string>();
+                if (parentExists)
+                {
+                    using var info = connection.Command(transaction, "SELECT name FROM pragma_table_info($p) WHERE pk > 0 ORDER BY pk", ("$p", parent));
+                    using var reader = info.ExecuteReader();
+                    while (reader.Read())
+                    {
+                        pk.Add(reader.GetString(0));
+                    }
+                }
+
+                to = pk.Count == from.Count ? pk.Cast<string?>().ToList() : from.Cast<string?>().ToList();
+            }
+
+            var values = string.Join(" || ',' || ", from.Select(f => $"quote(c.{Quote(f)})"));
+            var notNull = string.Join(" AND ", from.Select(f => $"c.{Quote(f)} IS NOT NULL"));
+            var missing = parentExists
+                ? " AND NOT EXISTS (SELECT 1 FROM " + Quote(parent) + " AS p WHERE " + string.Join(" AND ", from.Select((f, i) => $"p.{Quote(to[i]!)} = c.{Quote(f)}")) + ")"
+                : string.Empty;
+            var label = parent.ToLowerInvariant() + "(" + string.Join(",", to.Select(t => t!.ToLowerInvariant())) + ")=";
+            using var query = connection.Command(transaction, $"SELECT DISTINCT {values} FROM {Quote(table)} AS c WHERE {notNull}{missing}");
+            using var rows = query.ExecuteReader();
+            while (rows.Read())
+            {
+                result.TryAdd(label + rows.GetString(0), table);
+            }
+        }
+
+        return result;
+    }
+
+    private static string Quote(string identifier) => "\"" + identifier.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
 
     /// <summary>
     /// The complete SQL statements of a script, in order, split where SQLite itself says a statement ends (<c>sqlite3_complete</c>:

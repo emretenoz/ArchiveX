@@ -1,0 +1,21 @@
+Check #2 safety re-audit (round 4) - infrastructure residuals: red/green evidence
+Branch check-2-remediation-infra (from check-2-remediation 3fcb02d). Targeted runs only (dotnet test --project ... --filter-class ...).
+Test output language is Turkish (basarisiz = failed, basarili = passed, toplam = total).
+
+== RA-04 schema-16 orphan-row lock-out ==
+Exact failing statement: migration 0016, "INSERT INTO SyncPeerItemState (...) SELECT ... FROM SyncItemState" - the copy of the
+orphan row fails the per-statement foreign-key check (SQLite Error 19 'FOREIGN KEY constraint failed', MigrationRunner.cs:192 = the
+statement loop) before the runner's before/after comparison is reached; the transaction is rolled back, user_version stays 15.
+
+RED (unfixed MigrationRunner, new tests only added):
+  basarisiz Schema16MigrationTests.A_schema_15_library_with_an_orphan_sync_base_still_upgrades_to_16
+    DatabaseSchemaException : Migration 16 (sync_peer_agreements) failed and was rolled back: SQLite Error 19: 'FOREIGN KEY constraint failed'.
+  basarisiz Check2DatabaseTests.A_migration_that_copies_a_table_holding_a_pre_existing_orphan_still_applies
+    DatabaseSchemaException : Migration 3 (copy_child) failed and was rolled back: SQLite Error 19: 'FOREIGN KEY constraint failed'.
+  basarisiz Check2DatabaseTests.A_migration_that_rebuilds_a_table_holding_a_pre_existing_orphan_still_applies
+    DatabaseSchemaException : Migration 3 (rebuild_child) failed and was rolled back: SQLite Error 19: 'FOREIGN KEY constraint failed'.
+  toplam: 21  basarili: 18   (the two "still rolled back" tests passed already, as expected)
+
+GREEN (fixed MigrationRunner):
+  Check2DatabaseTests + Schema16MigrationTests + MigrationRunnerTests: toplam: 38  basarili: 38
+  ArchiveX.Infrastructure.Tests (whole project): toplam: 401  basarili: 401
