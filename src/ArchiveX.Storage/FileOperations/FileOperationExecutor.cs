@@ -436,6 +436,10 @@ public sealed class FileOperationExecutor
         var hash = row.ContentHash;
         var stagingId = row.DestinationFileId;
         var resumed = step != OperationItemStep.Pending;
+        if (step is OperationItemStep.Prepared or OperationItemStep.Committed && !await DestinationReachableAsync(op, row, step).ConfigureAwait(false))
+        {
+            return;
+        }
 
         if (step == OperationItemStep.Pending)
         {
@@ -912,6 +916,10 @@ public sealed class FileOperationExecutor
         var step = row.Step;
         var staging = StagingPathOf(op, row);
         var dest = row.DestinationPath!;
+        if (step is OperationItemStep.Prepared or OperationItemStep.Committed && !await DestinationReachableAsync(op, row, step).ConfigureAwait(false))
+        {
+            return;
+        }
 
         // Check #2 final re-audit (RA-02): an uncommitted staging copy is ArchiveX's alone, but it is not always disposable. At
         // Prepared it is the verified copy of the content; it is deleted only when the original is proven. Otherwise it is committed
@@ -1293,6 +1301,47 @@ public sealed class FileOperationExecutor
             _logger.LogWarning(ex, "The original of a file operation row could not be read back; ArchiveX's copy is kept");
             return OriginalProof.Unproven;
         }
+    }
+
+    /// <summary>
+    /// Check #2 safety re-audit (RA-02 residual): a row at Prepared or Committed has a verified copy at the destination (staging or
+    /// committed). When the destination folder cannot be reached, "no file there" proves nothing, so the row is never finished as if
+    /// nothing of ArchiveX's existed. The destination's drive not connected: the job stops (transient; nothing changed, the row resumes
+    /// or rolls back when the drive is back). The drive there but the folder gone (moved or deleted): the row ends Blocked, naming where
+    /// the copy was. Returns true when the destination is reachable.
+    /// </summary>
+    private async Task<bool> DestinationReachableAsync(FileOperationRecord op, OperationItemRecord row, OperationItemStep step)
+    {
+        var folder = Path.GetDirectoryName(row.DestinationPath!)!;
+        bool present;
+        try
+        {
+            present = _fs.Probe(folder) is { Exists: true, IsDirectory: true };
+        }
+        catch (Exception ex) when (IsItemError(ex))
+        {
+            _logger.LogWarning(ex, "File operation {Operation} row {Seq}: the destination folder could not be read", op.Id, row.Seq);
+            present = false;
+        }
+
+        if (present)
+        {
+            return true;
+        }
+
+        var where = step == OperationItemStep.Prepared ? StagingPathOf(op, row) : row.DestinationPath!;
+        if (!RootReachable(row.DestinationPath!))
+        {
+            throw new JobFailedException("fileop.destinationoffline",
+                string.Create(CultureInfo.InvariantCulture,
+                    $"The destination drive is not connected. ArchiveX's verified copy may be on it (\"{where}\"), so nothing was deleted or recorded. Connect the drive, then resume or roll back again."),
+                transient: true);
+        }
+
+        await FinishAsync(op, row, step, OperationItemOutcome.Blocked, OperationIssue.DestinationUnavailable,
+            string.Create(CultureInfo.InvariantCulture,
+                $"The destination folder is no longer there (moved or deleted). ArchiveX's verified copy was \"{where}\"; nothing was deleted.")).ConfigureAwait(false);
+        return false;
     }
 
     /// <summary>The staging file is the one this row journaled (its file id, size) and still has the verified SHA-256.</summary>
