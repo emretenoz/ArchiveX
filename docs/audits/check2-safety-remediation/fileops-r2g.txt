@@ -1,0 +1,63 @@
+Check #2 safety remediation - file operations (SR-06, RA-06, RA-02 residuals): R->G evidence
+=============================================================================================
+Branch fileops-ra02-ra06, from check-2-remediation 3fcb02d. Synthetic data under %TEMP%\ArchiveX.Tests only; the Recycle Bin
+is simulated (TestFileSystem), the real one is never used. Windows account name replaced with <user>. "R" = the unfixed
+executor (3fcb02d, or the previous commit of this branch for the later fixes), "G" = the fixed one.
+Runner: dotnet test --project tests\ArchiveX.Integration.Tests\ArchiveX.Integration.Tests.csproj --filter-class/--filter-namespace ...
+
+1. SR-06 - crash right after the copy was kept as "belge (2).pdf"              commit c106c73
+------------------------------------------------------------------------------------------------
+R  SafetyReauditProbes (auditor's file, verbatim): 19 total, 2 failed
+     A_crash_after_keeping_the_copy_under_another_name_is_still_reported_truthfully(rollback: True|False):
+       crashed after keep; B = belge (2).pdf, belge.pdf
+       second run: RolledBack/None -
+       kept copy catalogued: False; original item's locations: C:\Users\<user>\...\A\belge.pdf Available
+R  KeptCopyRecoveryTests: 5 total, 4 failed
+     roll back x Copy|Move: expected Succeeded/None, got RolledBack/None, detail empty
+     resume    x Copy|Move: expected Succeeded/None, got Blocked/DestinationChanged "The verified copy disappeared before
+                            it was committed and another file now has the destination name."
+     (5th case, a foreign "belge (2).pdf" is never adopted: passes before and after - guard)
+G  KeptCopyRecoveryTests + SafetyReauditProbes: 24 total, 0 failed
+     row Succeeded, detail names "belge (2).pdf", the copy is catalogued (move: the item's location moved to it).
+
+2. RA-06 - "not in the Recycle Bin": truthful outcome and per-drive latch     commit a7b90ea
+------------------------------------------------------------------------------------------------
+R  RecycleBinOutcomeTests: 3 total, 3 failed (Assert.Equal 1 shell call, actual 3)
+     row 0 m0.bin: Succeeded/None - Windows reported the original as recycled, but it is not in the Recycle Bin ...
+     row 1 m1.bin: Succeeded/None - (same)          <- recycled although the drive had already lost a file
+     row 2 m2.bin: Succeeded/None - (same)
+     (same for duplicate clean-up and after an interruption + resume)
+G  RecycleBinOutcomeTests: 3 total, 0 failed
+     row 0 Succeeded/NotInRecycleBin (copy verified, catalogued), rows 1-2 SourceKept/NotInRecycleBin (originals untouched,
+     not sent to the shell); duplicates: Skipped/NotInRecycleBin; counts.Warnings = 1, not a complete success.
+
+3. RA-06 reviewer claims - post-check                                          commit 69f38e3
+------------------------------------------------------------------------------------------------
+R  The_post_check_reads_each_record_once_instead_of_the_whole_bin_per_file: Expected 1 record read, Actual 202
+   (200 old $I records + 2 new, read again for the second recycled file)
+G  RecycleBinPolicyTests: 22 total, 0 failed (1 read; a reused $I name is read again)
+   Mount point: the bin folder came from Path.GetPathRoot (C:\$Recycle.Bin for C:\Mounts\X\file); now from the file's volume
+   path (GetVolumePathName). Shown by code and a direct test of the folder choice; a real mount point needs administrator
+   rights and was not created.
+
+4. RA-02 residual - destination unreachable after a crash                     commit ef34cfa
+------------------------------------------------------------------------------------------------
+R  DestinationOfflineTests: 14 total, 14 failed, e.g.
+     Move, crashed at committed, original gone, drive unplugged, roll back: row Done RolledBack/None
+     Move, crashed at prepared,  original gone, drive unplugged, resume:    row Done Skipped/SourceMissing
+     Copy, crashed at prepared,  original gone, folder moved away, roll back: RolledBack/None
+     (the only copy sat on the unplugged drive / in the moved folder as a hidden staging file, no pointer)
+G  DestinationOfflineTests: 14 total, 0 failed, 0 skipped
+     drive not connected: transient JobFailedException (fileop.destinationoffline), row unfinished, nothing deleted;
+     after reconnecting the same action ends the row normally (kept copy catalogued / rolled back with no staging left);
+     folder moved away: Blocked/DestinationUnavailable, detail names the copy's path, nothing deleted.
+
+Final targeted runs (fixed code)
+--------------------------------
+ArchiveX.Integration.Tests, namespace ArchiveX.Integration.Tests.FileOperations, with the earlier probe file
+docs/audits/check2-reaudit-probes/Integration.FileOperations.Check2AuditTests.cs copied in temporarily: 230 total, 0 failed
+  of which Check2AuditTests 30 + SafetyReauditProbes 19 + RollbackDataSafetyTests 27 = 76/76
+ArchiveX.Integration.Tests LocalizationResourceTests: 7/7
+ArchiveX.Domain.Tests: 260/260
+ArchiveX.Presentation.Tests: 238 passed, 4 skipped (ServiceCostBreakdown performance cases), 0 failed
+Release -warnaserror builds (Integration, Domain, Presentation tests; ArchiveX.App): 0 warnings, 0 errors
