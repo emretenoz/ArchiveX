@@ -651,7 +651,7 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
     {
         ReviewId = review.Import.Id;
         HasReview = true;
-        ReviewTitle = _l.Format("Sync_ReviewTitle", UntrustedText.ForDisplay(review.Manifest.OriginLabel, 400), review.Manifest.CreatedUtc.ToLocalTime().ToString("g", CultureInfo.CurrentCulture),
+        ReviewTitle = _l.Format("Sync_ReviewTitle", UntrustedText.ForReview(review.Manifest.OriginLabel, 400), review.Manifest.CreatedUtc.ToLocalTime().ToString("g", CultureInfo.CurrentCulture),
             N(review.Manifest.Counts.Items));
         CreateUnmatched = review.Options.CreateUnmatched;
         MatchByContent = review.Options.MatchByContent;
@@ -697,7 +697,7 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
         options.AddRange(review.LocalSources.Select(s => new OptionRow(s.Id, s.Name + " — " + s.RootPath)));
         foreach (var s in review.Sources)
         {
-            var title = UntrustedText.ForDisplay(s.Source.RootPath is { } root ? $"{s.Source.Name} ({root})" : s.Source.Name, 1000);
+            var title = UntrustedText.ForReview(s.Source.RootPath is { } root ? $"{s.Source.Name} ({root})" : s.Source.Name, 1000);
             SourceMappings.Add(new SyncSourceMapRow(s.Source.Id, _l.Format("Sync_ForeignFolder", title, N(s.Items)), options, s.MappedTo));
         }
 
@@ -807,7 +807,7 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
             ? _l.GetString(text == "1" ? "Sync_FavoriteYes" : "Sync_FavoriteNo")
             : text is null ? _l.GetString(c.Field is ConflictField.Existence or ConflictField.Details ? "Sync_ValueNone" : "Sync_ValueEmpty")
             : text.Length == 0 ? _l.GetString("Sync_ValueEmpty") : FieldLines(c.Field, text);
-        var title = UntrustedText.ForDisplay(c.Label ?? c.RecordKey, 400);
+        var title = UntrustedText.ForReview(c.Label ?? c.RecordKey, 400);
         var field = ChangeFieldText(c.Field);
         var kind = _l.GetString("Sync_Change" + c.Kind);
         var local = Neutral(c.Kind == SyncChangeKind.Create ? _l.GetString("Sync_ValueNone") : Value(c.LocalText));
@@ -823,11 +823,11 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// RA-03: package text with control, bidi-control and malformed characters made visible (never shortened here). Line breaks
+    /// RA-03: package text with control, bidi-control, invisible formatting (zero-width) and malformed characters made visible (never shortened here). Line breaks
     /// between lines are kept; every other control character, a lone CR included, becomes U+FFFD.
     /// </summary>
     private static string Neutral(string text) =>
-        string.Join('\n', text.Split('\n').Select(line => UntrustedText.ForDisplay(line, Math.Max(1, line.Length))));
+        string.Join('\n', text.Split('\n').Select(line => UntrustedText.ForReview(line, Math.Max(1, line.Length))));
 
     private static string Shorten(string text) => text.Length <= RowValueLength ? text : text[..(RowValueLength - 1)] + "…";
 
@@ -892,7 +892,7 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
             ? _l.GetString(text == "1" ? "Sync_FavoriteYes" : "Sync_FavoriteNo")
             : text is null ? _l.GetString(c.Field == ConflictField.Existence ? "Sync_ValueDeleted" : "Sync_ValueEmpty")
             : text.Length == 0 ? _l.GetString("Sync_ValueEmpty") : FieldLines(c.Field, text);
-        var title = UntrustedText.ForDisplay(c.Label ?? c.RecordKey, 400);
+        var title = UntrustedText.ForReview(c.Label ?? c.RecordKey, 400);
         var field = _l.GetString("Sync_Field" + c.Field);
         var resolution = _l.GetString("Sync_Resolution" + c.Resolution);
         var local = Neutral(Value(c.LocalText));
@@ -909,17 +909,20 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
 
     private string KindText(ConflictKind kind) => _l.GetString("Sync_Kind" + kind);
 
-    /// <summary>Applies a resolution to the selected conflict, or (when <paramref name="all"/>) to every conflict of the shown kind.</summary>
+    /// <summary>
+    /// Applies a resolution to the selected conflict, or (when <paramref name="all"/>) to every conflict shown on the page. RA-03: a
+    /// conflict behind "more" was never seen and is not decided by "all"; it keeps blocking the apply until it is loaded and decided.
+    /// </summary>
     public async Task ResolveAsync(ConflictResolution resolution, bool all)
     {
-        if (ReviewId is not { } id || (!all && SelectedConflict is null))
+        if (ReviewId is not { } id || (!all && SelectedConflict is null) || (all && Conflicts.Count == 0))
         {
             return;
         }
 
         await RunAsync(async ct =>
         {
-            var seqs = all ? null : new[] { SelectedConflict!.Seq };
+            var seqs = all ? Conflicts.Select(c => c.Seq).ToList() : [SelectedConflict!.Seq];
             await _import.ResolveAsync(id, resolution, SelectedKind, seqs, onlyUnresolved: false, ct);
             await ShowReviewAsync(await _import.GetReviewAsync(id, ct));
         });
@@ -1015,7 +1018,7 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
         Imports.Clear();
         foreach (var i in imports)
         {
-            Imports.Add(new SyncImportRow(i.Id, _l.Format("Sync_ImportRow", UntrustedText.ForDisplay(i.OriginLabel, 400), i.CreatedUtc.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)),
+            Imports.Add(new SyncImportRow(i.Id, _l.Format("Sync_ImportRow", UntrustedText.ForReview(i.OriginLabel, 400), i.CreatedUtc.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)),
                 _l.GetString("Sync_ImportState" + i.State), i.State is ImportState.Review or ImportState.Interrupted));
         }
     }
@@ -1069,7 +1072,7 @@ public sealed partial class DeviceSyncViewModel : ObservableObject, IDisposable
         Inbox.Clear();
         foreach (var package in inbox)
         {
-            Inbox.Add(new SyncInboxRow(package.PackageId, package.Path, package.FromDevice, _l.Format("Sync_InboxRow", UntrustedText.ForDisplay(package.FromLabel, 400)), _l.Format("Sync_InboxDetail",
+            Inbox.Add(new SyncInboxRow(package.PackageId, package.Path, package.FromDevice, _l.Format("Sync_InboxRow", UntrustedText.ForReview(package.FromLabel, 400)), _l.Format("Sync_InboxDetail",
                 Bytes(package.SizeBytes), package.ReceivedUtc.ToLocalTime().ToString("g", CultureInfo.CurrentCulture))));
         }
 

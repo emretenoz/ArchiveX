@@ -100,6 +100,51 @@ public static class UntrustedText
         return sb.ToString();
     }
 
+    /// <summary>
+    /// Like <see cref="ForDisplay"/>, and invisible formatting characters (Unicode category Cf: zero-width space/joiners, word joiner,
+    /// byte order mark, LRM/RLM/ALM, soft hyphen, tag characters) also become a visible U+FFFD. For screens where the user decides by
+    /// comparing two values (the sync review): two values that differ only by such a character must not look the same.
+    /// </summary>
+    public static string ForReview(string? text, int maxLength = DefaultDisplayLength)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxLength, 1);
+        if (string.IsNullOrEmpty(text))
+        {
+            return string.Empty;
+        }
+
+        StringBuilder? sb = null;
+        for (var i = 0; i < text.Length; i++)
+        {
+            var pair = char.IsHighSurrogate(text[i]) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]);
+            var invisible = text[i] >= (char)0xAD && CharUnicodeInfo.GetUnicodeCategory(text, i) == UnicodeCategory.Format; // U+00AD: the first Cf
+            if (invisible && sb is null)
+            {
+                sb = new StringBuilder(text.Length).Append(text, 0, i);
+            }
+
+            if (invisible)
+            {
+                sb!.Append(Replacement);
+            }
+            else if (sb is not null)
+            {
+                sb.Append(text[i]);
+                if (pair)
+                {
+                    sb.Append(text[i + 1]);
+                }
+            }
+
+            if (pair)
+            {
+                i++;
+            }
+        }
+
+        return ForDisplay(sb?.ToString() ?? text, maxLength);
+    }
+
     /// <summary>Throws <see cref="ArgumentException"/> when a user-entered name contains unsafe characters.</summary>
     public static string RequireSafeName(string name, string what, string parameterName)
     {

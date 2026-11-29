@@ -132,6 +132,11 @@ public class DeviceSyncViewModelTests
         vmB.SelectedConflict = first;
         await vmB.ResolveAsync(ConflictResolution.AcceptIncoming, all: false);
         Assert.False(vmB.CanApply);
+        while (vmB.HasMoreConflicts)
+        {
+            await vmB.LoadMoreConflictsAsync(); // RA-03: "for every conflict shown" decides only the conflicts on screen
+        }
+
         await vmB.ResolveAsync(ConflictResolution.KeepLocal, all: true);
         Assert.True(vmB.CanApply);
         await vmB.ApplyImportAsync();
@@ -299,6 +304,96 @@ public class DeviceSyncViewModelTests
             Assert.DoesNotContain('‮', text);
             Assert.DoesNotContain('\u0007', text);
         }
+    }
+
+    /// <summary>
+    /// RA-03 residual: "for every conflict shown" decides the conflicts on screen only. With more conflicts than one page, those behind
+    /// "more" were never seen and still need a decision; the import cannot be applied until they have one.
+    /// </summary>
+    [Fact]
+    public async Task Resolving_all_decides_only_the_conflicts_on_screen()
+    {
+        var (a, vmA) = await CreateAsync();
+        var (b, vmB) = await CreateAsync();
+        using var _ = a;
+        using var __ = b;
+        using var ___ = vmA;
+        using var ____ = vmB;
+        var ids = await SeedAsync(a.Library, DeviceSyncViewModel.ConflictPageSize + 30);
+        var path = a.Library.Directory.Combine("paket" + PortableFormat.FileExtension);
+        await vmA.ExportAsync(path);
+        await vmB.OpenPackageAsync(path);
+        while (vmB.HasMoreChanges)
+        {
+            await vmB.LoadMoreChangesAsync();
+        }
+
+        await vmB.ApplyImportAsync();
+        foreach (var id in ids)
+        {
+            await b.Library.Catalog.SetDescriptionAsync(id, "B " + id.ToString("N")[..4], Ct);
+            await a.Library.Catalog.SetDescriptionAsync(id, "A " + id.ToString("N")[..4], Ct);
+        }
+
+        await vmA.ExportAsync(path);
+        await vmB.OpenPackageAsync(path);
+        Assert.Equal(DeviceSyncViewModel.ConflictPageSize, vmB.Conflicts.Count);
+        var onScreen = vmB.Conflicts.Select(c => c.Title).ToHashSet(StringComparer.Ordinal);
+
+        await vmB.ResolveAsync(ConflictResolution.AcceptIncoming, all: true);
+
+        Assert.False(vmB.CanApply); // the 30 conflicts nobody has seen still need a decision
+        var review = await b.Get<MetadataImportService>().GetReviewAsync(vmB.ReviewId!.Value, Ct);
+        Assert.Equal(30, review.UnresolvedConflicts);
+        while (vmB.HasMoreConflicts)
+        {
+            await vmB.LoadMoreConflictsAsync();
+        }
+
+        await vmB.ResolveAsync(ConflictResolution.KeepLocal, all: true);
+        Assert.True(vmB.CanApply);
+        await vmB.ApplyImportAsync();
+        Assert.False(vmB.HasReview);
+        foreach (var id in ids)
+        {
+            var item = (await b.Library.Catalog.GetItemAsync(id, Ct))!;
+            Assert.StartsWith("B ", item.Description, StringComparison.Ordinal); // the last decision for all loaded rows: keep local
+        }
+
+        Assert.Equal(DeviceSyncViewModel.ConflictPageSize, onScreen.Count);
+    }
+
+    /// <summary>RA-03 residual: invisible characters (zero-width, word joiner, byte order mark) are made visible in the review.</summary>
+    [Fact]
+    public async Task Package_text_is_shown_with_invisible_characters_made_visible()
+    {
+        var (a, vmA) = await CreateAsync();
+        var (b, vmB) = await CreateAsync();
+        using var _ = a;
+        using var __ = b;
+        using var ___ = vmA;
+        using var ____ = vmB;
+        await SeedAsync(a.Library, 1);
+        var root = a.Library.Directory.Combine("Klasör");
+        var file = Path.Combine(root, "rapor.txt");
+        await File.WriteAllTextAsync(file, "x", Ct);
+        await a.Library.Catalog.AddItemAsync(new NewLibraryItem("ra​por.txt", 1) { Description = "gö‌rü‍nmez⁠ ﻿metin‎" },
+            new NewReferencedLocation(file, 1) { LastWriteUtc = File.GetLastWriteTimeUtc(file) }, Ct);
+        var path = a.Library.Directory.Combine("paket" + PortableFormat.FileExtension);
+        await vmA.ExportAsync(path);
+
+        await vmB.OpenPackageAsync(path);
+
+        var row = Assert.Single(vmB.Changes, r => r.Title.StartsWith("ra", StringComparison.Ordinal));
+        foreach (var text in new[] { row.Title, row.LocalText, row.IncomingText, row.FullIncomingText, row.AccessibleName })
+        {
+            foreach (var invisible in new[] { '​', '‌', '‍', '⁠', '﻿', '‎' })
+            {
+                Assert.DoesNotContain(invisible, text);
+            }
+        }
+
+        Assert.Contains("ra�por.txt", row.Title, StringComparison.Ordinal);
     }
 
     /// <summary>
