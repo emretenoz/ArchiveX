@@ -179,6 +179,11 @@ public sealed class MigrationRunner
         using var transaction = connection.BeginTransaction(deferred: false);
         try
         {
+            // Check #2 final re-audit (RA-04): a library that already holds a dangling reference (from before foreign keys were
+            // enforced, or written by another tool) must not be locked out of every later migration: only violations the migration
+            // itself adds roll it back. Pre-existing ones are counted, logged, and left to the repair tools of the opened library.
+            var before = ForeignKeyViolations(connection, transaction);
+
             // Check #2 (found while adding schema 15): one command with the whole script let a statement fail silently once an ALTER
             // TABLE had run before it (the migration was then recorded as applied without its later statements). Each complete
             // statement now runs as its own command, so any failure rolls the migration back.
@@ -194,13 +199,19 @@ public sealed class MigrationRunner
                 "PRAGMA user_version = " + migration.Version.ToString(CultureInfo.InvariantCulture));
 
             // CHECK2-035: a migration that leaves a dangling reference is rolled back like one that fails (table rebuilds can do that).
-            using (var check = connection.Command(transaction, "PRAGMA foreign_key_check"))
-            using (var reader = check.ExecuteReader())
+            var after = ForeignKeyViolations(connection, transaction);
+            foreach (var (key, count) in after)
             {
-                if (reader.Read())
+                if (count > before.GetValueOrDefault(key))
                 {
-                    throw new SqliteException($"foreign key violation in table {reader.GetString(0)} after the migration", 787);
+                    throw new SqliteException($"foreign key violation in table {key.Table} (references {key.Parent}) after the migration", 787);
                 }
+            }
+
+            if (before.Count > 0)
+            {
+                _logger.LogWarning("Migration {Version}: {Count} foreign-key violation(s) already existed before it and were left as they were ({Tables})",
+                    migration.Version, before.Values.Sum(), string.Join(", ", before.Keys.Select(k => k.Table + "→" + k.Parent)));
             }
 
             transaction.Commit();
@@ -212,6 +223,21 @@ public sealed class MigrationRunner
             throw new DatabaseSchemaException(
                 $"Migration {migration.Version} ({migration.Name}) failed and was rolled back: {ex.Message}", ex);
         }
+    }
+
+    /// <summary>Foreign-key violations in the whole database, counted per child table and parent table.</summary>
+    private static Dictionary<(string Table, string Parent), long> ForeignKeyViolations(SqliteConnection connection, SqliteTransaction transaction)
+    {
+        var result = new Dictionary<(string Table, string Parent), long>();
+        using var check = connection.Command(transaction, "PRAGMA foreign_key_check");
+        using var reader = check.ExecuteReader();
+        while (reader.Read())
+        {
+            var key = (reader.GetString(0), reader.IsDBNull(2) ? string.Empty : reader.GetString(2));
+            result[key] = result.GetValueOrDefault(key) + 1;
+        }
+
+        return result;
     }
 
     /// <summary>

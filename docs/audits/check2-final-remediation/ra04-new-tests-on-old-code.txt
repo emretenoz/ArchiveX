@@ -1,0 +1,22 @@
+Testler çalıştırılıyor: C:\Projeler\ArchiveX\tests\ArchiveX.Infrastructure.Tests\bin\Debug\net10.0\ArchiveX.Infrastructure.Tests.dll (net10.0|x64)
+başarısız ArchiveX.Infrastructure.Tests.Persistence.Check2DatabaseTests.A_dangling_reference_from_before_the_migration_does_not_block_it (49ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Infrastructure.Tests\bin\Debug\net10.0\ArchiveX.Infrastructure.Tests.dll (net10.0|x64)
+  Xunit.MicrosoftTestingPlatform.XunitException: ArchiveX.Application.Persistence.DatabaseSchemaException : Migration 3 (create_b) failed and was rolled back: foreign key violation in table child after the migration
+  ---- Microsoft.Data.Sqlite.SqliteException : foreign key violation in table child after the migration
+    şu yöntemle: ArchiveX.Infrastructure.Persistence.Migrations.MigrationRunner.Apply(SqliteConnection connection, Migration migration) şu dosyada: C:\Projeler\ArchiveX\src\ArchiveX.Infrastructure\Persistence\Migrations\MigrationRunner.cs:212
+    şu yöntemle: ArchiveX.Infrastructure.Persistence.Migrations.MigrationRunner.Run(IReadOnlyList`1 migrations) şu dosyada: C:\Projeler\ArchiveX\src\ArchiveX.Infrastructure\Persistence\Migrations\MigrationRunner.cs:77
+    şu yöntemle: ArchiveX.Infrastructure.Tests.Persistence.Check2DatabaseTests.A_dangling_reference_from_before_the_migration_does_not_block_it() şu dosyada: C:\Projeler\ArchiveX\tests\ArchiveX.Infrastructure.Tests\Persistence\Check2DatabaseTests.cs:88
+    şu yöntemle: System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+    şu yöntemle: System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+    ----- Inner Stack Trace -----
+    şu yöntemle: ArchiveX.Infrastructure.Persistence.Migrations.MigrationRunner.Apply(SqliteConnection connection, Migration migration) şu dosyada: C:\Projeler\ArchiveX\src\ArchiveX.Infrastructure\Persistence\Migrations\MigrationRunner.cs:202
+C:\Projeler\ArchiveX\tests\ArchiveX.Infrastructure.Tests\bin\Debug\net10.0\ArchiveX.Infrastructure.Tests.dll (net10.0|x64) 1 hatayla başarısız oldu (1s 470ms)
+Çıkış kodu: 2
+
+Test çalıştırması özeti: Başarısız!
+  toplam: 13
+  başarısız oldu: 1
+  başarılı: 12
+  atlandı: 0
+  süre: 1s 802ms
+Test çalıştırması, 2 başarısız çıkış koduyla tamamlandı ( https://aka.ms/testingplatform/exitcodes adresine bakın)

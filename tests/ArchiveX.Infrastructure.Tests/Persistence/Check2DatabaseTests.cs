@@ -76,6 +76,47 @@ public sealed class Check2DatabaseTests : IDisposable
         Assert.Equal((1L, 0L, 1L), (r.GetInt64(0), r.GetInt64(1), r.GetInt64(2)));
     }
 
+    // Check #2 final re-audit (RA-04): a library that already holds one orphan row must not be locked out of every later migration.
+    [Fact]
+    public void A_dangling_reference_from_before_the_migration_does_not_block_it()
+    {
+        var withChild = new Migration(2, "create_child", "CREATE TABLE child (a_id INTEGER NOT NULL REFERENCES a (id));");
+        Runner().Run([V1, withChild]);
+        Exec("PRAGMA foreign_keys = OFF; INSERT INTO child VALUES (42);"); // the orphan (written with enforcement off, e.g. another tool)
+        var next = new Migration(3, "create_b", "CREATE TABLE b (y INTEGER);");
+
+        Runner().Run([V1, withChild, next]);
+
+        using var c = _factory.Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "SELECT (SELECT max(version) FROM schema_migrations), (SELECT count(*) FROM sqlite_master WHERE name = 'b'), (SELECT count(*) FROM child)";
+        using var r = cmd.ExecuteReader();
+        r.Read();
+        Assert.Equal((3L, 1L, 1L), (r.GetInt64(0), r.GetInt64(1), r.GetInt64(2))); // applied; the orphan is left for the repair tools
+    }
+
+    // RA-04, the other side: with an orphan already present, a migration that adds a further dangling reference is still rolled back.
+    [Fact]
+    public void A_migration_that_adds_a_dangling_reference_is_rolled_back_even_when_one_already_existed()
+    {
+        var withChild = new Migration(2, "create_child", "CREATE TABLE child (a_id INTEGER NOT NULL REFERENCES a (id));");
+        Runner().Run([V1, withChild]);
+        Exec("INSERT INTO a (id) VALUES (1); INSERT INTO child VALUES (1);");
+        Exec("PRAGMA foreign_keys = OFF; INSERT INTO child VALUES (42);");
+        var bad = new Migration(3, "drops_parent", """
+            PRAGMA defer_foreign_keys = ON;
+            DELETE FROM a;
+            """);
+
+        Assert.Throws<DatabaseSchemaException>(() => Runner().Run([V1, withChild, bad]));
+        using var c = _factory.Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "SELECT (SELECT max(version) FROM schema_migrations), (SELECT count(*) FROM a)";
+        using var r = cmd.ExecuteReader();
+        r.Read();
+        Assert.Equal((2L, 1L), (r.GetInt64(0), r.GetInt64(1)));
+    }
+
     [Fact]
     public void A_failing_migration_does_not_write_a_new_full_backup_on_every_start()
     {
