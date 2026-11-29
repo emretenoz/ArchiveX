@@ -92,7 +92,8 @@ public sealed class WindowsFileOperationFileSystem : IFileOperationFileSystem
 
         // CHECK2-024: settings that make Windows delete instead of recycle are read first, so the shell's prompt is never the only guard.
         var size = File.Exists(full) ? new FileInfo(full).Length : 0;
-        return RecyclePolicy.Refusal(VolumeGuid(volume.VolumePath), size) is null;
+        long? total = Native.GetDiskFreeSpaceEx(ExtendedPath(volume.VolumePath), out _, out var totalBytes, out _) ? (long)totalBytes : null;
+        return RecyclePolicy.Refusal(VolumeGuid(volume.VolumePath), size, total) is null;
     }
 
     /// <summary>The Recycle Bin settings reader (replaceable in tests).</summary>
@@ -193,6 +194,7 @@ public sealed class WindowsFileOperationFileSystem : IFileOperationFileSystem
         // recycled (for example too large) Windows asks before deleting it permanently instead of doing so silently.
         RecycleResult result = RecycleResult.Unavailable;
         Exception? failure = null;
+        var started = DateTime.UtcNow;
         var thread = new Thread(() =>
         {
             try
@@ -233,7 +235,19 @@ public sealed class WindowsFileOperationFileSystem : IFileOperationFileSystem
 
         thread.Start();
         thread.Join();
-        return failure is null ? result : throw failure;
+        if (failure is not null)
+        {
+            throw failure;
+        }
+
+        // Check #2 final re-audit (RA-06): "the shell says it worked" is not proof. The file must now be in this drive's Recycle Bin;
+        // otherwise Windows deleted it (a setting ArchiveX could not see), and the caller reports that instead of "recycled".
+        if (result == RecycleResult.Recycled && !File.Exists(full) && !RecycleBinPolicy.InRecycleBin(full, started))
+        {
+            return RecycleResult.NotFoundInRecycleBin;
+        }
+
+        return result;
     }
 
     public bool DeleteOwnFile(string path, string? expectedFileId)

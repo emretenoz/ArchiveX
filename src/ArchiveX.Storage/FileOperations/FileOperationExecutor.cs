@@ -526,6 +526,7 @@ public sealed class FileOperationExecutor
         }
 
         row = row with { ContentHash = hash, DestinationFileId = stagingId };
+        string? notInRecycleBin = null;
         if (step == OperationItemStep.Committed)
         {
             if (!await DestinationIsOursAsync(row, rehash: resumed).ConfigureAwait(false))
@@ -559,7 +560,12 @@ public sealed class FileOperationExecutor
                 }
 
                 var result = _fs.CanRecycle(row.SourcePath!) ? _fs.Recycle(row.SourcePath!) : RecycleResult.Unavailable;
-                if (result != RecycleResult.Recycled)
+                if (result == RecycleResult.NotFoundInRecycleBin && !_fs.Probe(row.SourcePath!).Exists)
+                {
+                    // RA-06: gone, but not into the Recycle Bin. The verified copy is the content now; say so instead of "recycled".
+                    notInRecycleBin = "Windows reported the original as recycled, but it is not in the Recycle Bin: it may have been deleted permanently by a Windows setting. The verified copy at the destination holds its content.";
+                }
+                else if (result != RecycleResult.Recycled)
                 {
                     var issue = result == RecycleResult.Declined ? OperationIssue.RecycleDeclined : OperationIssue.NoRecycleBin;
                     await FinishAsync(op, row, step, OperationItemOutcome.SourceKept, issue, null, AddCopy(op, row)).ConfigureAwait(false);
@@ -582,7 +588,7 @@ public sealed class FileOperationExecutor
 
         if (step == OperationItemStep.SourceRemoved)
         {
-            await FinishMovedAsync(op, row, step).ConfigureAwait(false);
+            await FinishMovedAsync(op, row, step, notInRecycleBin).ConfigureAwait(false);
         }
     }
 
@@ -751,13 +757,19 @@ public sealed class FileOperationExecutor
             }
         }
 
+        string? duplicateNotInBin = null;
         if (step == OperationItemStep.Prepared)
         {
             var source = _fs.Probe(row.SourcePath!);
             if (source.Exists)
             {
                 var result = _fs.CanRecycle(row.SourcePath!) ? _fs.Recycle(row.SourcePath!) : RecycleResult.Unavailable;
-                if (result != RecycleResult.Recycled)
+                if (result == RecycleResult.NotFoundInRecycleBin && !_fs.Probe(row.SourcePath!).Exists)
+                {
+                    // RA-06: gone, but not into the Recycle Bin. Its duplicate was verified just before, so the content is kept there.
+                    duplicateNotInBin = "Windows reported the duplicate as recycled, but it is not in the Recycle Bin: it may have been deleted permanently by a Windows setting. The copy that was kept holds the same verified content.";
+                }
+                else if (result != RecycleResult.Recycled)
                 {
                     await FinishAsync(op, row, step, OperationItemOutcome.Skipped,
                         result == RecycleResult.Declined ? OperationIssue.RecycleDeclined : OperationIssue.NoRecycleBin).ConfigureAwait(false);
@@ -783,7 +795,7 @@ public sealed class FileOperationExecutor
 
         if (step == OperationItemStep.SourceRemoved)
         {
-            await FinishAsync(op, row, step, OperationItemOutcome.Succeeded, OperationIssue.None, null,
+            await FinishAsync(op, row, step, OperationItemOutcome.Succeeded, OperationIssue.None, duplicateNotInBin,
                 row.LocationId is { } loc ? new RecycledLocation(loc) : null).ConfigureAwait(false);
         }
     }
