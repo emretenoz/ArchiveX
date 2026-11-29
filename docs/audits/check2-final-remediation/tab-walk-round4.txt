@@ -1,0 +1,33 @@
+Check #2 round 4 — keyboard Tab walk (scripts\walk\Invoke-TabWalk.ps1), 2026-11-29, Debug build of b220964 + walk script,
+isolated data below %TEMP%\ArchiveX.Tests\TabWalk, owner's permission given in chat. Real Tab key presses, sent only while ArchiveX
+was the foreground window.
+
+Run 1 (console output; the script stopped afterwards on a defect of its own in the Trash set-up step, since fixed, before writing its files):
+PASS tab walk: Dashboard (11 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: All Files (12 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Managed Archive (12 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Favorites (12 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Referenced Folders (6 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Collections (7 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Tags (6 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Recent Files (12 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Duplicates (6 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: ArchiveX Trash (5 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Automation (9 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Devices & sync (27 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Plugins (6 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Integrity Center (11 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Background Tasks (6 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Operations (4 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Recovery (10 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Activity (7 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Diagnostics (10 stops, unnamed 0, cycle closed True, left window False)
+PASS tab walk: Settings (20 stops, unnamed 0, cycle closed True, left window False)
+
+Run 2: pages Dashboard … Duplicates PASS as above, then BLOCKED at ArchiveX Trash (another window came to the front; no key was sent).
+Run 3: BLOCKED before the first key (another window in the foreground; no key was sent).
+
+Not completed live: the Trash keyboard sequence "select a row with Space → Tab reaches Restore → Tab reaches Locate folder".
+Covered instead: the UI Automation walk (walk-round4-results-redacted.txt) checks that the list precedes Restore in the tree
+(Tab order follows it) and that Restore and Locate are enabled for a selected row of a removed folder; the Trash page's Tab cycle
+closed with 5 named stops in run 1.

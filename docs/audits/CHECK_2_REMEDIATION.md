@@ -235,7 +235,7 @@ the CHECK2-026/027/028/030 Low residuals, and the behaviour of 012/003 in an ins
 - **Official Release pipeline at `63842fb`: total 2541, failed 0, succeeded 2492, skipped 49.** `ArchiveX_0.2.0.0_x64_unsigned.msix`
   was built and verified (643 files, capabilities within policy), SHA-256 `81bbbcdd41f668c6c92607d9b8110c0b2aff19685cec835416de02239d690f3c`.
   The 49 skipped tests are the opt-in benchmarks and environment tests, skipped at baseline too.
-- **Real app: not run in this round.** The owner's permission to use the desktop was not obtained. Not exercised live: the Trash
+- **Real app:** see §11.4 (run after this section was first written). The owner's permission to use the desktop was not obtained. Not exercised live: the Trash
   "Locate folder…" flow, the new Trash Tab order, the sync review dialog (Expander, full values) and the §8a items. Of the code behind
   the §8a results (delete confirmation, focus restoration, contextual names, Turkish roll-back, full duplicate paths, the 20-page Tab
   walk), only these changed: the Trash page layout, the three Turkish strings and the conflict messages.
@@ -243,3 +243,10 @@ the CHECK2-026/027/028/030 Low residuals, and the behaviour of 012/003 in an ins
 ### 11.3 Re-audit readiness
 Unchanged in kind: **PARTIALLY READY — EXTERNAL VERIFICATION REQUIRED**. It now also needs an independent re-audit of file-operation
 roll-back, Trash and sources, and sync (schema 16). Environments still needed: handoff §10 A–F and §11.
+
+### 11.4 Real-app verification (owner's permission given in chat, 2026-11-29)
+Debug build of `b220964`, isolated data below `%TEMP%\ArchiveX.Tests`, synthetic files only, no Windows setting changed; the app left no worker process.
+- **UI Automation walk** (`Invoke-Check2RemediationWalk.ps1`, updated for RA-01): **34 PASS, 0 FAIL, 0 BLOCKED** — §8a items re-confirmed (delete dialog on Cancel, focus after Cancel and after delete, row names on Recovery/Operations, Turkish "Geri sar", full distinct duplicate paths, "Analiz et"); new: Trash list precedes Restore, Locate disabled/enabled correctly, Restore brings the removed folder back with all 9 items, no "add that folder again" text, focus stays in the page, and the re-audit's case live: folder removed, **renamed on disk**, Restore → back as missing with the Locate instruction. Axe on 9 dialog/page states: 0 errors. (`walk-round4-results-redacted.txt`)
+- **Axe.Windows, all 20 pages, en and tr: 0 errors.** (`axe-round4-20-pages-en-tr-redacted.txt`)
+- **Keyboard Tab walk** (new `Invoke-TabWalk.ps1`, real Tab presses only while ArchiveX is in front): **20/20 pages** — each cycle closes, 0 unnamed stops, focus never leaves the window. The Trash keyboard sequence (Space → Tab → Restore → Tab → Locate) was **BLOCKED** in two retries because another window was in the foreground; no key was sent. (`tab-walk-round4.txt`)
+- Still not live: the system folder picker in Locate folder, the sync review dialog (needs a package), Narrator, high contrast, 200 %.

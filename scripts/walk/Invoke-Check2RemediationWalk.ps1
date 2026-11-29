@@ -178,12 +178,41 @@ try {
     Check 'CHECK2-001 removed folder items are listed in Trash with their reason' ($items.Count -ge 5) "$($items.Count) item(s); first: '$(if ($items) { $items[0].Current.Name })'"
     Capture $win 'en-trash-listed'
     Scan $app 'en-trash-listed'
+    # Final re-audit §8a (Low): the actions follow the list in the tree (and so in Tab order). RA-01: Locate is offered for a removed folder.
+    $list = Find $win (Cond $AE::NameProperty 'Items in ArchiveX Trash') 5
+    $order = @($win.FindAll($TS::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name })
+    $iList = [Array]::IndexOf($order, 'Items in ArchiveX Trash'); $iRestore = [Array]::IndexOf($order, 'Restore selected items to the library')
+    Check 'Trash Tab order: the list comes before Restore' (($iList -ge 0) -and ($iRestore -gt $iList)) "list $iList, restore $iRestore"
+    $locate = Find $win (Cond $AE::NameProperty 'Locate the removed folder of the selected items at its new place') 5
+    Check 'RA-01 Locate folder is disabled without a selection' (($null -ne $locate) -and -not $locate.Current.IsEnabled)
     if ($items.Count -gt 0) {
         $items[0].GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 500
+        Check 'RA-01 Locate folder is enabled for an item of a removed folder' ($locate.Current.IsEnabled)
         Invoke (ButtonStartingWith $win 'Restore selected')
-        $bar = (All $win $CT::Text | Where-Object { $_.Current.Name -like '*add that folder again*' } | Select-Object -First 1)
-        Check 'CHECK2-001 restoring an item of a removed folder explains to add the folder again' ($null -ne $bar) $(if ($bar) { "'$($bar.Current.Name)'" })
+        $bar = (All $win $CT::Text | Where-Object { $_.Current.Name -like '*is back in Referenced Folders with its*' } | Select-Object -First 1)
+        Check 'RA-01 restoring an item brings its removed folder back with all its items' ($null -ne $bar) $(if ($bar) { "'$($bar.Current.Name)'" })
+        Check 'RA-01 no "add that folder again" dead-end message' ($null -eq (All $win $CT::Text | Where-Object { $_.Current.Name -like '*add that folder again*' } | Select-Object -First 1))
         FocusCheck 'CHECK2-001 focus stays in the page after Restore' $app { param($f) $f -ne '<none>' }
+        Check 'RA-01 Trash is empty after the folder came back' ($null -ne (Find $win (Cond $AE::NameProperty 'ArchiveX Trash is empty') 10))
+        Scan $app 'en-trash-restored'
+
+        # RA-01, the re-audit's case: remove the folder again, rename it on disk, then Restore. The folder comes back as missing, to be located.
+        Nav $win 'Referenced Folders'
+        $rowA = @($win.FindAll($TS::Descendants, (Cond $AE::ControlTypeProperty $CT::ListItem))) | Where-Object { $_.Current.Name -eq 'A' -and $_.Current.ClassName -ne 'Microsoft.UI.Xaml.Controls.NavigationViewItem' } | Select-Object -First 1
+        Check 'RA-01 the restored folder is listed in Referenced Folders' ($null -ne $rowA)
+        $rowA.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 600
+        Invoke (ButtonStartingWith $win 'Unregister the selected folder')
+        Invoke (ButtonStartingWith (Dialog $win) 'Remove and move to Trash')
+        Start-Sleep -Seconds 4
+        Rename-Item -LiteralPath $A -NewName 'A yeni'
+        Nav $win 'ArchiveX Trash'
+        $items = @($win.FindAll($TS::Descendants, (Cond $AE::ControlTypeProperty $CT::ListItem)) | Where-Object { $_.Current.Name -like '*folder was removed*' })
+        $items[0].GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 500
+        Invoke (ButtonStartingWith $win 'Restore selected')
+        $bar = (All $win $CT::Text | Where-Object { $_.Current.Name -like '*not at that place now*' } | Select-Object -First 1)
+        Check 'RA-01 a renamed removed folder comes back as missing and the message says to locate it' ($null -ne $bar) $(if ($bar) { "'$($bar.Current.Name)'" })
+        Capture $win 'en-trash-restored-renamed'
+        Rename-Item -LiteralPath (Join-Path $work 'A yeni') -NewName 'A'
     }
 }
 finally { StopApp $app }
