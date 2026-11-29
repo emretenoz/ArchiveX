@@ -63,7 +63,26 @@ public sealed partial class MediaAnalysisSettingsViewModel : ObservableObject
     [ObservableProperty]
     public partial string ErrorMessage { get; set; } = string.Empty;
 
+    private Task _latestLoad = Task.CompletedTask;
+
+    /// <summary>
+    /// Reloads the status. A load that a newer one supersedes skips its own update, so the caller waits for the newest load instead
+    /// (found in Check #2 final remediation: under load, an awaited reload returned before the reload queued by a setting change and
+    /// left the page showing the state from before that change).
+    /// </summary>
     public async Task LoadAsync()
+    {
+        var load = LoadOnceAsync();
+        _latestLoad = load;
+        await load;
+        while (!ReferenceEquals(load, _latestLoad))
+        {
+            load = _latestLoad;
+            await load;
+        }
+    }
+
+    private async Task LoadOnceAsync()
     {
         var generation = ++_generation;
         try
