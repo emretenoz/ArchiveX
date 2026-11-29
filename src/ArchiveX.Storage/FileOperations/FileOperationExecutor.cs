@@ -222,10 +222,21 @@ public sealed class FileOperationExecutor
         }
         catch (OperationCanceledException)
         {
-            // Not journaled yet: these verified staging copies are discarded, so a cancelled or paused job leaves nothing behind.
+            // Not journaled yet: these verified staging copies are discarded, so a cancelled or paused job leaves nothing behind — but
+            // only where the original is proven (RA-02). A copy whose original vanished meanwhile is journaled instead, so the next run
+            // commits it rather than losing it.
+            var keep = new List<StepChange>();
             foreach (var p in prepared)
             {
-                TryDeleteStaging(op, p.Row);
+                if (!await DiscardStagingIfProvenAsync(op, p.Row, p.Hash).ConfigureAwait(false))
+                {
+                    keep.Add(new StepChange(p.Row.Seq, OperationItemStep.Pending, OperationItemStep.Prepared, p.Hash, p.Id));
+                }
+            }
+
+            if (keep.Count > 0)
+            {
+                await _store.AdvanceManyAsync(op.Id, keep, CancellationToken.None).ConfigureAwait(false);
             }
 
             throw;
@@ -246,6 +257,15 @@ public sealed class FileOperationExecutor
             {
                 if (_fs.Probe(row.DestinationPath!).Exists)
                 {
+                    // RA-02: the staging copy is discarded only when the original is proven; otherwise it may be the only copy left.
+                    var proof = await ProveOriginalAsync(row, hash).ConfigureAwait(false);
+                    if (proof != OriginalProof.Proven)
+                    {
+                        await KeepVerifiedStagingAsync(op, row with { ContentHash = hash, DestinationFileId = id }, OperationItemStep.Prepared, hash, id, proof, rollingBack: false)
+                            .ConfigureAwait(false);
+                        continue;
+                    }
+
                     _fs.DeleteOwnFile(staging, id);
                     finishes.Add(new RowFinish(row.Seq, OperationItemStep.Prepared, OperationItemOutcome.Skipped, OperationIssue.DestinationExists));
                     continue;
@@ -257,10 +277,16 @@ public sealed class FileOperationExecutor
             }
             catch (Exception ex) when (IsItemError(ex))
             {
-                TryDeleteStaging(op, row);
                 var issue = Classify(ex, row);
-                finishes.Add(new RowFinish(row.Seq, OperationItemStep.Prepared,
-                    issue == OperationIssue.DestinationExists ? OperationItemOutcome.Skipped : OperationItemOutcome.Failed, issue, ex.Message));
+                if (await DiscardStagingIfProvenAsync(op, row, hash).ConfigureAwait(false))
+                {
+                    finishes.Add(new RowFinish(row.Seq, OperationItemStep.Prepared,
+                        issue == OperationIssue.DestinationExists ? OperationItemOutcome.Skipped : OperationItemOutcome.Failed, issue, ex.Message));
+                }
+                else
+                {
+                    finishes.Add(new RowFinish(row.Seq, OperationItemStep.Prepared, OperationItemOutcome.Blocked, issue, KeptStagingDetail(op, row, ex.Message)));
+                }
             }
         }
 
@@ -362,19 +388,26 @@ public sealed class FileOperationExecutor
         {
             // One file's problem: report it on this row and go on. Anything left behind for this row is ArchiveX's staging file,
             // removed here; the source and any committed destination are untouched by this path.
-            var current = await CurrentStepAsync(op, row).ConfigureAwait(false);
-            if (current is null)
+            var currentRow = await CurrentRowAsync(op, row).ConfigureAwait(false);
+            if (currentRow is null)
             {
                 return;
             }
 
-            if (current == OperationItemStep.Pending || (current == OperationItemStep.Prepared && row.Action is OperationItemAction.Copy or OperationItemAction.CopyThenRecycle))
-            {
-                TryDeleteStaging(op, row);
-            }
-
+            OperationItemStep? current = currentRow.Step;
             var issue = Classify(ex, row);
             _logger.LogWarning(ex, "File operation {Operation} row {Seq} failed: {Issue}", op.Id, row.Seq, issue);
+            if (current == OperationItemStep.Pending)
+            {
+                TryDeleteStaging(op, row); // unverified (never journaled): not a copy of anything
+            }
+            else if (current == OperationItemStep.Prepared && row.Action is OperationItemAction.Copy or OperationItemAction.CopyThenRecycle
+                && !await DiscardStagingIfProvenAsync(op, row, currentRow.ContentHash).ConfigureAwait(false))
+            {
+                // RA-02: the verified staging copy may be the only one left (the commit failed and the original is not provably intact).
+                await FinishKeepingStagingAsync(op, row, current.Value, issue, ex.Message).ConfigureAwait(false);
+                return;
+            }
             if (current == OperationItemStep.Committed)
             {
                 // The verified copy exists and the source was not removed: report the copy, keep both.
@@ -427,7 +460,16 @@ public sealed class FileOperationExecutor
             {
                 if (resumed && (await _hasher.ComputeFileAsync(staging, null, CancellationToken.None).ConfigureAwait(false)).Value != hash)
                 {
-                    // A staging file that no longer verifies after a restart is discarded and the row starts again.
+                    // A staging file that no longer verifies after a restart is discarded and the row starts again — when the original is
+                    // there to copy again (RA-02). Otherwise the damaged file is all that is left of the content: kept, and the row stops.
+                    if (await ProveOriginalAsync(row, hash).ConfigureAwait(false) != OriginalProof.Proven)
+                    {
+                        await FinishKeepingStagingAsync(op, row, step, OperationIssue.VerificationFailed,
+                            "After a restart ArchiveX's copy no longer matches the content it was verified with, and the original is not available to copy again.")
+                            .ConfigureAwait(false);
+                        return;
+                    }
+
                     _fs.DeleteOwnFile(staging, stagingId);
                     await AdvanceAsync(op, row, OperationItemStep.Prepared, OperationItemStep.Pending).ConfigureAwait(false);
                     await TransferAsync(op, row with { Step = OperationItemStep.Pending, ContentHash = null, DestinationFileId = null }, bytes, cancellationToken).ConfigureAwait(false);
@@ -436,6 +478,15 @@ public sealed class FileOperationExecutor
 
                 if (destFacts.Exists)
                 {
+                    // Another file took the name. The verified staging copy is discarded only when the original is proven (RA-02).
+                    var proof = await ProveOriginalAsync(row, hash).ConfigureAwait(false);
+                    if (proof != OriginalProof.Proven)
+                    {
+                        await KeepVerifiedStagingAsync(op, row with { ContentHash = hash, DestinationFileId = stagingId }, step, hash!, stagingId, proof, rollingBack: false)
+                            .ConfigureAwait(false);
+                        return;
+                    }
+
                     _fs.DeleteOwnFile(staging, stagingId);
                     await FinishAsync(op, row, step, OperationItemOutcome.Skipped, OperationIssue.DestinationExists).ConfigureAwait(false);
                     return;
@@ -544,8 +595,22 @@ public sealed class FileOperationExecutor
         var dest = row.DestinationPath!;
         var staging = StagingPathOf(op, row);
         var step = OperationItemStep.Pending;
-        _fs.DeleteOwnFile(staging, null); // left by an interrupted attempt of this very row (the name is unique to it)
-        if (RevalidateSource(row) is var problem and not OperationIssue.None)
+        var problem = RevalidateSource(row);
+        if (_fs.Probe(staging).Exists)
+        {
+            // Left by an interrupted attempt of this very row (the name is unique to it). It was never journaled as verified, so it is
+            // discarded when the original is at its place and unchanged — and kept when it is not (RA-02): it may hold the only content.
+            if (problem != OperationIssue.None)
+            {
+                await FinishAsync(op, row, step, Skipped(problem), problem,
+                    KeptStagingDetail(op, row, "A copy from an interrupted attempt (not verified) exists.")).ConfigureAwait(false);
+                return null;
+            }
+
+            _fs.DeleteOwnFile(staging, null);
+        }
+
+        if (problem != OperationIssue.None)
         {
             await FinishAsync(op, row, step, Skipped(problem), problem).ConfigureAwait(false);
             return null;
@@ -742,8 +807,17 @@ public sealed class FileOperationExecutor
 
             if (step == OperationItemStep.Pending)
             {
-                if (row.Action is OperationItemAction.Copy or OperationItemAction.CopyThenRecycle)
+                if (row.Action is OperationItemAction.Copy or OperationItemAction.CopyThenRecycle && _fs.Probe(StagingPathOf(op, row)).Exists)
                 {
+                    // An unjournaled copy from an interrupted attempt: discarded when the original is at its place and unchanged, kept
+                    // otherwise (RA-02).
+                    if (RevalidateSource(row) != OperationIssue.None)
+                    {
+                        await FinishAsync(op, row, step, OperationItemOutcome.NotStarted, OperationIssue.None,
+                            KeptStagingDetail(op, row, "A copy from an interrupted attempt (not verified) exists.")).ConfigureAwait(false);
+                        return;
+                    }
+
                     _fs.DeleteOwnFile(StagingPathOf(op, row), null);
                 }
 
@@ -797,7 +871,32 @@ public sealed class FileOperationExecutor
         var step = row.Step;
         var staging = StagingPathOf(op, row);
         var dest = row.DestinationPath!;
-        _fs.DeleteOwnFile(staging, row.DestinationFileId); // an uncommitted staging copy is always ArchiveX's alone
+
+        // Check #2 final re-audit (RA-02): an uncommitted staging copy is ArchiveX's alone, but it is not always disposable. At
+        // Prepared it is the verified copy of the content; it is deleted only when the original is proven. Otherwise it is committed
+        // and recorded (or, if it no longer verifies, left where it is), and the row ends saying so.
+        if (_fs.Probe(staging).Exists)
+        {
+            var proof = await ProveOriginalAsync(row, row.ContentHash).ConfigureAwait(false);
+            if (proof == OriginalProof.Proven)
+            {
+                _fs.DeleteOwnFile(staging, row.DestinationFileId);
+            }
+            else if (step == OperationItemStep.Prepared)
+            {
+                if (await StagingVerifiesAsync(staging, row.DestinationFileId, row.ContentHash, row.SourceSize).ConfigureAwait(false))
+                {
+                    await KeepVerifiedStagingAsync(op, row, step, row.ContentHash!, row.DestinationFileId, proof, rollingBack: true).ConfigureAwait(false);
+                }
+                else
+                {
+                    await FinishKeepingStagingAsync(op, row, step, OperationIssue.VerificationFailed,
+                        "The original is not provably intact and ArchiveX's copy no longer matches the content it was verified with.").ConfigureAwait(false);
+                }
+
+                return;
+            }
+        }
 
         if (step == OperationItemStep.SourceRemoved)
         {
@@ -821,7 +920,8 @@ public sealed class FileOperationExecutor
             return;
         }
 
-        if (row.Action == OperationItemAction.CopyThenRecycle && !_fs.Probe(row.SourcePath!).Exists)
+        var original = await ProveOriginalAsync(row, row.ContentHash).ConfigureAwait(false);
+        if (row.Action == OperationItemAction.CopyThenRecycle && original == OriginalProof.Missing)
         {
             // The destination is now the only copy: it is kept and recorded (never neither).
             if (step == OperationItemStep.Prepared)
@@ -852,20 +952,23 @@ public sealed class FileOperationExecutor
 
         // Check #2 (CHECK2-032): the copy is deleted only when the original is provably still in place and unchanged. If the original
         // is gone, its drive is not reachable, or it no longer matches what was recorded, the verified copy may be the only one left (or
-        // the only one holding that content): it is kept and recorded as a completed copy instead.
-        var original = _fs.Probe(row.SourcePath!);
-        if (!original.IsRegularFile || SourceChanged(row, original))
+        // the only one holding that content): it is kept and recorded as a completed copy instead. RA-02: "unchanged" includes a re-hash
+        // against the verified SHA-256, so an in-place rewrite that kept the size and write time is not mistaken for the original.
+        if (original != OriginalProof.Proven)
         {
-            var why = !original.Exists
-                ? RootReachable(row.SourcePath!)
-                    ? "The original was no longer at its old place, so the verified copy was kept instead of rolled back."
-                    : "The original's drive is not connected, so the verified copy was kept instead of rolled back."
-                : "The original changed after it was copied, so the verified copy was kept instead of rolled back.";
+            var why = original switch
+            {
+                OriginalProof.Missing => "The original was no longer at its old place, so the verified copy was kept instead of rolled back.",
+                OriginalProof.Offline => "The original's drive is not connected, so the verified copy was kept instead of rolled back.",
+                _ => "The original changed after it was copied, so the verified copy was kept instead of rolled back.",
+            };
 
-            // A move whose original is still there (changed) ends with both files: reported as "copied, original kept", not as moved.
-            var outcome = row.Action == OperationItemAction.CopyThenRecycle && original.Exists ? OperationItemOutcome.SourceKept : OperationItemOutcome.Succeeded;
-            await FinishAsync(op, row, step, outcome, outcome == OperationItemOutcome.SourceKept ? OperationIssue.SourceChanged : OperationIssue.None, why,
-                AddCopy(op, row)).ConfigureAwait(false);
+            // A move whose original may still exist (changed, or on a drive that is not connected) ends with both files: reported as
+            // "copied, original kept", not as moved.
+            var outcome = row.Action == OperationItemAction.CopyThenRecycle ? OperationItemOutcome.SourceKept : OperationItemOutcome.Succeeded;
+            var issue = outcome != OperationItemOutcome.SourceKept ? OperationIssue.None
+                : original == OriginalProof.Offline ? OperationIssue.SourceOffline : OperationIssue.SourceChanged;
+            await FinishAsync(op, row, step, outcome, issue, why, AddCopy(op, row)).ConfigureAwait(false);
             return;
         }
 
@@ -1095,6 +1198,169 @@ public sealed class FileOperationExecutor
             : destFacts.FileId is null && destFacts.Size == (size ?? -1) && hash is not null && await HashEqualsAsync(dest, hash).ConfigureAwait(false);
     }
 
+    // ================================================================== RA-02: never delete the last copy
+
+    /// <summary>What is known about the original when ArchiveX considers deleting one of its own copies of it.</summary>
+    private enum OriginalProof
+    {
+        /// <summary>At its place, unchanged, and (when the copy's verified SHA-256 is known) re-hashed to it: a second valid copy.</summary>
+        Proven,
+
+        /// <summary>Not at its place, and its drive is reachable.</summary>
+        Missing,
+
+        /// <summary>Not at its place because its drive (or share) is not reachable: it may still exist.</summary>
+        Offline,
+
+        /// <summary>Something is at its place, but it is not provably the content that was copied (changed, a link, unreadable).</summary>
+        Unproven,
+    }
+
+    /// <summary>
+    /// Check #2 final re-audit (RA-02): the one condition under which ArchiveX deletes a copy it made of a row's content — a staging
+    /// file or a committed copy. The original must be a regular file at its place, match the size, write time and file id the plan
+    /// recorded and, when <paramref name="verifiedHash"/> is known, re-hash to it (an in-place rewrite with the old size and write time
+    /// is caught only that way). Anything else is not proof, and the copy is kept.
+    /// </summary>
+    private async Task<OriginalProof> ProveOriginalAsync(OperationItemRecord row, string? verifiedHash)
+    {
+        try
+        {
+            var facts = _fs.Probe(row.SourcePath!);
+            if (!facts.Exists)
+            {
+                return RootReachable(row.SourcePath!) ? OriginalProof.Missing : OriginalProof.Offline;
+            }
+
+            if (!facts.IsRegularFile || facts.IsLink || facts.IsReparsePoint || SourceChanged(row, facts))
+            {
+                return OriginalProof.Unproven;
+            }
+
+            return verifiedHash is null || await HashEqualsAsync(row.SourcePath!, verifiedHash).ConfigureAwait(false) ? OriginalProof.Proven : OriginalProof.Unproven;
+        }
+        catch (Exception ex) when (IsItemError(ex))
+        {
+            _logger.LogWarning(ex, "The original of a file operation row could not be read back; ArchiveX's copy is kept");
+            return OriginalProof.Unproven;
+        }
+    }
+
+    /// <summary>The staging file is the one this row journaled (its file id, size) and still has the verified SHA-256.</summary>
+    private async Task<bool> StagingVerifiesAsync(string staging, string? stagingId, string? hash, long? size)
+    {
+        try
+        {
+            var facts = _fs.Probe(staging);
+            if (!facts.IsRegularFile || hash is null || facts.Size != (size ?? -1) || (stagingId is not null ? facts.FileId != stagingId : facts.FileId is not null))
+            {
+                return false;
+            }
+
+            return await HashEqualsAsync(staging, hash).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (IsItemError(ex))
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Deletes the row's staging file only when the original is proven (RA-02). False when the staging file was kept.</summary>
+    private async Task<bool> DiscardStagingIfProvenAsync(FileOperationRecord op, OperationItemRecord row, string? verifiedHash)
+    {
+        var staging = StagingPathOf(op, row);
+        if (!_fs.Probe(staging).Exists)
+        {
+            return true;
+        }
+
+        if (await ProveOriginalAsync(row, verifiedHash).ConfigureAwait(false) != OriginalProof.Proven)
+        {
+            _logger.LogWarning("File operation {Operation} row {Seq}: the original is not provably intact, so ArchiveX's copy {Staging} was kept", op.Id, row.Seq, staging);
+            return false;
+        }
+
+        TryDeleteStaging(op, row);
+        return true;
+    }
+
+    private static string KeptStagingDetail(FileOperationRecord op, OperationItemRecord row, string? reason) =>
+        string.Create(CultureInfo.InvariantCulture,
+            $"{(string.IsNullOrWhiteSpace(reason) ? string.Empty : reason.TrimEnd() + " ")}Nothing was deleted: the original is not provably intact, so ArchiveX's copy was kept as \"{StagingPathOf(op, row)}\".");
+
+    /// <summary>Ends the row keeping its staging file where it is (it could not be verified or committed), and says where it is.</summary>
+    private Task FinishKeepingStagingAsync(FileOperationRecord op, OperationItemRecord row, OperationItemStep step, OperationIssue issue, string reason) =>
+        FinishAsync(op, row, step, OperationItemOutcome.Blocked, issue, KeptStagingDetail(op, row, reason));
+
+    /// <summary>
+    /// RA-02: a verified staging copy whose original is not proven may be the only copy of the content. It gets its final name — or,
+    /// when another file has that name, the next free "name (n).ext" in the same folder (never an overwrite) — and the row ends
+    /// recording it: a move whose original is gone is completed; otherwise the copy is recorded and the original is left alone.
+    /// </summary>
+    private async Task KeepVerifiedStagingAsync(FileOperationRecord op, OperationItemRecord row, OperationItemStep step, string hash, string? stagingId,
+        OriginalProof original, bool rollingBack)
+    {
+        var final = FreeNameFor(row.DestinationPath!);
+        if (final is null)
+        {
+            await FinishKeepingStagingAsync(op, row, step, OperationIssue.DestinationExists, "No free name was found next to the destination.").ConfigureAwait(false);
+            return;
+        }
+
+        _fs.MoveNoReplace(StagingPathOf(op, row), final, stagingId);
+        _hooks.At?.Invoke(op.Id, row.Seq, "kept");
+        var kept = row with { DestinationPath = final, ContentHash = hash, DestinationFileId = stagingId };
+        var instead = rollingBack ? " instead of rolled back" : string.Empty;
+        var savedAs = string.Equals(final, row.DestinationPath, StringComparison.OrdinalIgnoreCase)
+            ? string.Empty
+            : string.Create(CultureInfo.InvariantCulture, $" It was saved as \"{Path.GetFileName(final)}\" because another file has the planned name.");
+        switch (original)
+        {
+            case OriginalProof.Missing when row.Action == OperationItemAction.CopyThenRecycle:
+                await FinishAsync(op, kept, step, OperationItemOutcome.Succeeded, OperationIssue.None,
+                    $"The original was no longer at its old place, so the verified copy was kept and the move completed{instead}.{savedAs}", MovedCatalog(op, kept)).ConfigureAwait(false);
+                return;
+            case OriginalProof.Missing:
+                await FinishAsync(op, kept, step, OperationItemOutcome.Succeeded, OperationIssue.None,
+                    $"The original was no longer at its old place, so the verified copy was kept{instead}.{savedAs}", AddCopy(op, kept)).ConfigureAwait(false);
+                return;
+            case OriginalProof.Offline:
+                await FinishAsync(op, kept, step, row.Action == OperationItemAction.CopyThenRecycle ? OperationItemOutcome.SourceKept : OperationItemOutcome.Succeeded,
+                    row.Action == OperationItemAction.CopyThenRecycle ? OperationIssue.SourceOffline : OperationIssue.None,
+                    $"The original's drive is not connected, so the verified copy was kept{instead} and the original was not touched.{savedAs}", AddCopy(op, kept)).ConfigureAwait(false);
+                return;
+            default:
+                // Not catalogued: the next scan indexes the copy (as on the forward path when the original changed after copying).
+                await FinishAsync(op, kept, step, OperationItemOutcome.SourceKept, OperationIssue.SourceChanged,
+                    $"The original changed after it was copied, so the verified copy (with the earlier content) was kept{instead} and the original was not touched.{savedAs}")
+                    .ConfigureAwait(false);
+                return;
+        }
+    }
+
+    /// <summary>The destination path if free, else the first free "name (n).ext" beside it (the keep-both convention of the planner).</summary>
+    private string? FreeNameFor(string destination)
+    {
+        if (!_fs.Probe(destination).Exists)
+        {
+            return destination;
+        }
+
+        var folder = Path.GetDirectoryName(destination)!;
+        var stem = Path.GetFileNameWithoutExtension(destination);
+        var extension = Path.GetExtension(destination);
+        for (var n = 2; n <= 9_999; n++)
+        {
+            var candidate = Path.Combine(folder, string.Create(CultureInfo.InvariantCulture, $"{stem} ({n}){extension}"));
+            if (!_fs.Probe(candidate).Exists)
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
     private async Task<bool> HashEqualsAsync(string path, string? expected) =>
         expected is not null && string.Equals((await _hasher.ComputeFileAsync(path, null, CancellationToken.None).ConfigureAwait(false)).Value, expected, StringComparison.Ordinal);
 
@@ -1211,10 +1477,14 @@ public sealed class FileOperationExecutor
         }
     }
 
-    private async Task<OperationItemStep?> CurrentStepAsync(FileOperationRecord op, OperationItemRecord row)
+    private async Task<OperationItemStep?> CurrentStepAsync(FileOperationRecord op, OperationItemRecord row) =>
+        (await CurrentRowAsync(op, row).ConfigureAwait(false))?.Step;
+
+    /// <summary>The row as the journal has it now, or null when it is already finished.</summary>
+    private async Task<OperationItemRecord?> CurrentRowAsync(FileOperationRecord op, OperationItemRecord row)
     {
         var rows = await _store.GetItemsAsync(op.Id, row.Seq - 1, 1, unfinishedOnly: true, CancellationToken.None).ConfigureAwait(false);
-        return rows.Count == 1 && rows[0].Seq == row.Seq ? rows[0].Step : null;
+        return rows.Count == 1 && rows[0].Seq == row.Seq ? rows[0] : null;
     }
 
     private static string StagingPathOf(FileOperationRecord op, OperationItemRecord row) =>

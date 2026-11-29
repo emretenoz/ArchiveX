@@ -1,0 +1,9 @@
+Testler çalıştırılıyor: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64) başarılı (4s 657ms)
+
+Test çalıştırması özeti: Başarılı!
+  toplam: 27
+  başarısız oldu: 0
+  başarılı: 27
+  atlandı: 0
+  süre: 4s 970ms

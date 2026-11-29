@@ -1,0 +1,215 @@
+Testler çalıştırılıyor: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+başarılı ArchiveX.Integration.Tests.FileOperations.Check2AuditTests.A_rename_plan_never_produces_an_executable_name(file: "README", template: "{name}.jar", find: null, replace: "") (329ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Standart çıkış
+    README + '{name}.jar' find='' -> row Skipped/ExecutableExtension/ExecutableExtension; on disk: README
+    
+  Hata çıkışı
+başarılı ArchiveX.Integration.Tests.FileOperations.Check2AuditTests.A_rename_plan_never_produces_an_executable_name(file: "README", template: "{name}", find: "README", replace: "README.bat") (86ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Standart çıkış
+    README + '{name}' find='README' -> row Skipped/ExecutableExtension/ExecutableExtension; on disk: README
+    
+  Hata çıkışı
+başarılı ArchiveX.Integration.Tests.FileOperations.Check2AuditTests.A_rename_plan_never_produces_an_executable_name(file: "README", template: "{name}.hta", find: null, replace: "") (79ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Standart çıkış
+    README + '{name}.hta' find='' -> row Skipped/ExecutableExtension/ExecutableExtension; on disk: README
+    
+  Hata çıkışı
+başarılı ArchiveX.Integration.Tests.FileOperations.Check2AuditTests.A_rename_plan_never_produces_an_executable_name(file: "README", template: "{name}.url", find: null, replace: "") (85ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Standart çıkış
+    README + '{name}.url' find='' -> row Skipped/ExecutableExtension/ExecutableExtension; on disk: README
+    
+  Hata çıkışı
+başarılı ArchiveX.Integration.Tests.FileOperations.Check2AuditTests.A_rename_plan_never_produces_an_executable_name(file: "README", template: "{name}.lnk", find: null, replace: "") (77ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Standart çıkış
+    README + '{name}.lnk' find='' -> row Skipped/ExecutableExtension/ExecutableExtension; on disk: README
+    
+  Hata çıkışı
+başarılı ArchiveX.Integration.Tests.FileOperations.Check2AuditTests.A_rename_plan_never_produces_an_executable_name(file: "README", template: "{name}.com", find: null, replace: "") (80ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Standart çıkış
+    README + '{name}.com' find='' -> row Skipped/ExecutableExtension/ExecutableExtension; on disk: README
+    
+  Hata çıkışı
+başarılı ArchiveX.Integration.Tests.FileOperations.Check2AuditTests.A_rename_plan_never_produces_an_executable_name(file: "belge.txt", template: "{name}.cmd", find: null, replace: "") (103ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Standart çıkış
+    belge.txt + '{name}.cmd' find='' -> row Succeeded/None/None; on disk: belge.cmd.txt
+    
+  Hata çıkışı
+başarılı ArchiveX.Integration.Tests.FileOperations.Check2AuditTests.A_rename_plan_never_produces_an_executable_name(file: "README", template: "{name}.pif", find: null, replace: "") (80ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Standart çıkış
+    README + '{name}.pif' find='' -> row Skipped/ExecutableExtension/ExecutableExtension; on disk: README
+    
+  Hata çıkışı
+başarılı ArchiveX.Integration.Tests.FileOperations.Check2AuditTests.A_rename_plan_never_produces_an_executable_name(file: "README", template: "{name}.cmd", find: null, replace: "") (76ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Standart çıkış
+    README + '{name}.cmd' find='' -> row Skipped/ExecutableExtension/ExecutableExtension; on disk: README
+    
+  Hata çıkışı
+başarılı ArchiveX.Integration.Tests.FileOperations.Check2AuditTests.A_rename_plan_never_produces_an_executable_name(file: "README", template: "{name}.scr", find: null, replace: "") (84ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Standart çıkış
+    README + '{name}.scr' find='' -> row Skipped/ExecutableExtension/ExecutableExtension; on disk: README
+    
+  Hata çıkışı
+başarılı ArchiveX.Integration.Tests.FileOperations.Check2AuditTests.A_rename_plan_never_produces_an_executable_name(file: "README", template: "{name}.exe", find: null, replace: "") (83ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Standart çıkış
+    README + '{name}.exe' find='' -> row Skipped/ExecutableExtension/ExecutableExtension; on disk: README
+    
+  Hata çıkışı
+başarılı ArchiveX.Integration.Tests.FileOperations.Check2AuditTests.A_rename_plan_never_produces_an_executable_name(file: "README", template: "{name}.ps1", find: null, replace: "") (82ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Standart çıkış
+    README + '{name}.ps1' find='' -> row Skipped/ExecutableExtension/ExecutableExtension; on disk: README
+    
+  Hata çıkışı
+başarılı ArchiveX.Integration.Tests.FileOperations.Check2AuditTests.A_rename_plan_never_produces_an_executable_name(file: "README", template: "{name}.wsf", find: null, replace: "") (78ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Standart çıkış
+    README + '{name}.wsf' find='' -> row Skipped/ExecutableExtension/ExecutableExtension; on disk: README
+    
+  Hata çıkışı
+başarılı ArchiveX.Integration.Tests.FileOperations.Check2AuditTests.A_rename_plan_never_produces_an_executable_name(file: "README", template: "{name}.vbs", find: null, replace: "") (81ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Standart çıkış
+    README + '{name}.vbs' find='' -> row Skipped/ExecutableExtension/ExecutableExtension; on disk: README
+    
+  Hata çıkışı
+başarılı ArchiveX.Integration.Tests.FileOperations.Check2AuditTests.A_rename_plan_never_produces_an_executable_name(file: "README", template: "{name}.txt.cmd", find: null, replace: "") (85ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Standart çıkış
+    README + '{name}.txt.cmd' find='' -> row Skipped/ExecutableExtension/ExecutableExtension; on disk: README
+    
+  Hata çıkışı
+başarılı ArchiveX.Integration.Tests.FileOperations.Check2AuditTests.A_rename_plan_never_produces_an_executable_name(file: "README", template: "{name}.js", find: null, replace: "") (83ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Standart çıkış
+    README + '{name}.js' find='' -> row Skipped/ExecutableExtension/ExecutableExtension; on disk: README
+    
+  Hata çıkışı
+başarılı ArchiveX.Integration.Tests.FileOperations.Check2AuditTests.A_rename_plan_never_produces_an_executable_name(file: "README", template: "{name}.CMD", find: null, replace: "") (83ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Standart çıkış
+    README + '{name}.CMD' find='' -> row Skipped/ExecutableExtension/ExecutableExtension; on disk: README
+    
+  Hata çıkışı
+başarılı ArchiveX.Integration.Tests.FileOperations.Check2AuditTests.A_rename_plan_never_produces_an_executable_name(file: "README", template: "{name}.msi", find: null, replace: "") (85ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Standart çıkış
+    README + '{name}.msi' find='' -> row Skipped/ExecutableExtension/ExecutableExtension; on disk: README
+    
+  Hata çıkışı
+başarılı ArchiveX.Integration.Tests.FileOperations.Check2AuditTests.Roll_back_at_prepared_keeps_the_verified_staging_copy_when_the_original_is_gone(kind: Copy) (159ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Standart çıkış
+    after crash: step Prepared; staging files 1; dest exists False
+    after roll back: Succeeded/None: The original was no longer at its old place, so the verified copy was kept instead of rolled back.; files in B with the content: 1; source exists False
+    
+  Hata çıkışı
+başarılı ArchiveX.Integration.Tests.FileOperations.Check2AuditTests.Roll_back_at_prepared_keeps_the_verified_staging_copy_when_the_original_is_gone(kind: Move) (125ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Standart çıkış
+    after crash: step Prepared; staging files 1; dest exists False
+    after roll back: Succeeded/None: The original was no longer at its old place, so the verified copy was kept and the move completed instead of rolled back.; files in B with the content: 1; source exists False
+    
+  Hata çıkışı
+başarılı ArchiveX.Integration.Tests.FileOperations.Check2AuditTests.Roll_back_of_an_interrupted_copy_keeps_the_copy_when_the_original_is_gone (122ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Standart çıkış
+    after crash: step Prepared, dest exists True, source exists True
+    after roll back: Succeeded/None; dest exists True, source exists False
+    
+  Hata çıkışı
+başarılı ArchiveX.Integration.Tests.FileOperations.Check2AuditTests.A_scan_between_a_crash_and_resume_keeps_the_item_attached_to_the_moved_file(point: "source-removed", crossVolume: False) (134ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Standart çıkış
+    after resume: Succeeded/None step Done: 
+    source exists False, dest exists True, recycles 0
+    original item 01a228b7-f3bd-722e-907f-26e8b81b7b59; item at dest 01a228b7-f3bd-722e-907f-26e8b81b7b59; item at source path 
+    original item location: C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\0be273e851f74902b0198a85561687fc\B\belge.pdf availability Available
+    
+  Hata çıkışı
+başarılı ArchiveX.Integration.Tests.FileOperations.Check2AuditTests.A_scan_between_a_crash_and_resume_keeps_the_item_attached_to_the_moved_file(point: "committed", crossVolume: True) (135ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Standart çıkış
+    after resume: Succeeded/None step Done: 
+    source exists False, dest exists True, recycles 1
+    original item 01a228b7-f441-7492-85ab-bcd16cd43899; item at dest 01a228b7-f441-7492-85ab-bcd16cd43899; item at source path 
+    original item location: C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\a03601c6e829459fa696589c48b6763b\B\belge.pdf availability Available
+    
+  Hata çıkışı
+başarılı ArchiveX.Integration.Tests.FileOperations.Check2AuditTests.A_scan_between_a_crash_and_resume_keeps_the_item_attached_to_the_moved_file(point: "source-removed", crossVolume: True) (131ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Standart çıkış
+    after resume: Succeeded/None step Done: 
+    source exists False, dest exists True, recycles 1
+    original item 01a228b7-f4c5-717a-b2ba-381657fdb1d4; item at dest 01a228b7-f4c5-717a-b2ba-381657fdb1d4; item at source path 
+    original item location: C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\853927d83fdc4b3a859605cfd5a650ae\B\belge.pdf availability Available
+    
+  Hata çıkışı
+başarılı ArchiveX.Integration.Tests.FileOperations.Check2AuditTests.A_scan_between_a_crash_and_resume_keeps_the_item_attached_to_the_moved_file(point: "prepared", crossVolume: True) (131ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Standart çıkış
+    after resume: Succeeded/None step Done: 
+    source exists False, dest exists True, recycles 1
+    original item 01a228b7-f548-7ed7-b710-272b0a73931b; item at dest 01a228b7-f548-7ed7-b710-272b0a73931b; item at source path 
+    original item location: C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\1497514506004e60b6607ea833bbdd32\B\belge.pdf availability Available
+    
+  Hata çıkışı
+başarılı ArchiveX.Integration.Tests.FileOperations.Check2AuditTests.Undo_of_a_rename_after_an_in_place_edit_with_restored_timestamp_never_loses_the_newer_content (108ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Standart çıkış
+    undo row: Succeeded/None
+    
+  Hata çıkışı
+başarılı ArchiveX.Integration.Tests.FileOperations.Check2AuditTests.A_scan_between_a_crash_and_roll_back_keeps_the_item_attached(point: "source-removed", crossVolume: False) (137ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Standart çıkış
+    after roll back: RolledBack/None: ; source exists True, dest exists False
+    original item 01a228b7-f641-7e02-8f42-af46daa48db2; item at the file's path 01a228b7-f641-7e02-8f42-af46daa48db2
+    original item location: C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\f0af374d511349eaacb6bd8f10ba68b7\A\belge.pdf availability Missing
+    after a later scan: item at the file's path 01a228b7-f641-7e02-8f42-af46daa48db2
+    
+  Hata çıkışı
+başarılı ArchiveX.Integration.Tests.FileOperations.Check2AuditTests.A_scan_between_a_crash_and_roll_back_keeps_the_item_attached(point: "committed", crossVolume: True) (148ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Standart çıkış
+    after roll back: RolledBack/None: ; source exists True, dest exists False
+    original item 01a228b7-f6c7-7415-8b15-0ae157bef8a9; item at the file's path 01a228b7-f6c7-7415-8b15-0ae157bef8a9
+    original item location: C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\202a9daaced0414c9c019b5a416d8f0a\A\belge.pdf availability Available
+    after a later scan: item at the file's path 01a228b7-f6c7-7415-8b15-0ae157bef8a9
+    
+  Hata çıkışı
+başarılı ArchiveX.Integration.Tests.FileOperations.Check2AuditTests.Copy_of_a_file_with_mark_of_the_web_keeps_its_write_time(crossVolumeMove: True) (112ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Standart çıkış
+    row: Succeeded/None ; counts ok=True
+    source write 2019-05-04T10:20:30.0000000Z, destination write 2019-05-04T10:20:30.0000000Z
+    catalog location C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\347bb98211b9415ca677bb6010037b79\B\indirilen.pdf: last write 2019-05-04T10:20:30.0000000+00:00
+    
+  Hata çıkışı
+başarılı ArchiveX.Integration.Tests.FileOperations.Check2AuditTests.Copy_of_a_file_with_mark_of_the_web_keeps_its_write_time(crossVolumeMove: False) (105ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Standart çıkış
+    row: Succeeded/None ; counts ok=True
+    source write 2019-05-04T10:20:30.0000000Z, destination write 2019-05-04T10:20:30.0000000Z
+    catalog location C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\a2078f888f7f4218973fc13c4cfd2029\A\indirilen.pdf: last write 2019-05-04T10:20:30.0000000+00:00
+    catalog location C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\a2078f888f7f4218973fc13c4cfd2029\B\indirilen.pdf: last write 2019-05-04T10:20:30.0000000+00:00
+    
+  Hata çıkışı
+C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64) başarılı (4s 132ms)
+
+Test çalıştırması özeti: Başarılı!
+  toplam: 30
+  başarısız oldu: 0
+  başarılı: 30
+  atlandı: 0
+  süre: 4s 441ms
