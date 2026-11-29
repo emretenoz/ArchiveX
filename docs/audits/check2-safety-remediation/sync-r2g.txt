@@ -1,0 +1,49 @@
+Check #2 safety re-audit remediation - sync (SR-04, SR-05, RA-03 residuals): red -> green evidence
+Branch sync-sr04-sr05, based on check-2-remediation 3fcb02d. Red = the test run against unfixed 3fcb02d; green = the fixed tree.
+Targeted runs only (dotnet test --project ... --filter-class/--filter-method). Synthetic libraries under %TEMP%\ArchiveX.Tests.
+
+SR-04  a .axmeta file is trusted as the device id it claims
+  SafetyReauditSyncProbes.A_file_claiming_a_synced_devices_id_does_not_inherit_that_devices_trust   (auditor probe, verbatim)
+    RED   "A file that merely claims B's device id had its change taken without a conflict." (log: conflicts 0, listed changes 1)
+    GREEN passed
+  PackageTrustTests.A_file_from_a_device_with_an_agreement_asks_and_moves_no_agreement
+    RED   Assert.Contains() Failure: Filter not matched in collection / Collection: []   (B's changed description listed, no conflict)
+    GREEN passed (conflict; after apply with keep-local, SyncPeerItemState/SyncPeerObjectState/SyncItemState/ledger unchanged)
+  New API (no red possible on old code, OpenReceivedAsync did not exist) - GREEN:
+    PackageTrustTests.Only_a_package_received_from_the_authenticated_sender_uses_the_agreement
+    PackageTrustTests.A_received_package_written_by_another_device_is_refused_and_changes_nothing
+    DeviceSyncViewModelTests.A_file_and_an_inbox_package_from_an_unpaired_device_are_reviewed_as_files (en-US, tr-TR)
+
+SR-05  a field Apply writes is not shown (description of a created item)
+  SafetyReauditSyncProbes.A_description_not_shown_in_the_review_is_not_written   (auditor probe, verbatim)
+    RED   "A description was written that no review row showed." (stored on A: GİZLİ AÇIKLAMA x3)
+    GREEN passed
+  PackageTrustTests.A_created_item_stores_only_what_its_review_row_shows_when_categories_are_left_out
+    RED   Assert.Contains() Failure: Sub-string not found / Not found: "GİZLİ AÇIKLAMA"
+    GREEN passed (description, favorite, media facts and extracted text: stored only where the row shows them)
+
+RA-03 residuals
+  "Resolve all" decided conflicts never loaded:
+    DeviceSyncViewModelTests.Resolving_all_decides_only_the_conflicts_on_screen
+    RED   Assert.False() Failure / Expected: False / Actual: True   (CanApply after deciding the 100 shown of 130)
+    GREEN passed (30 unseen conflicts stay unresolved and block Apply until loaded and decided)
+  Placeholder details replaced without showing the old values:
+    PackageTrustTests.Replacing_placeholder_details_shows_the_values_they_replace
+    RED   Assert.NotNull() Failure: Value is null   (the row had no current value)
+    GREEN passed; PeerBoundSyncTests.Placeholder_details_are_listed_when_they_change_and_not_when_repeated also asserts the old value
+  Zero-width / invisible characters not neutralised:
+    DeviceSyncViewModelTests.Package_text_is_shown_with_invisible_characters_made_visible
+    RED   Assert.DoesNotContain() Failure: Item found in collection / Found: 0x200b
+    GREEN passed; UntrustedTextTests.Review_text_* (new UntrustedText.ForReview) GREEN
+  1 MB values in the review: measured, not changed (temporary probe, not committed): 100 metadata-only items with 1 MiB
+    extracted text each - analysis 4.1-4.7 s (off the UI thread), the view model builds the review page of 100 rows in
+    5.7-7.9 s on a shared, loaded machine; neutralising a 1 MiB value takes about 10-17 ms. WinUI rendering of such rows was
+    not measured (no desktop interaction).
+
+Targeted totals on the fixed tree
+  ArchiveX.Integration.Tests, namespace ArchiveX.Integration.Tests.Sync: 105 total, 105 passed, 0 failed
+  ArchiveX.Presentation.Tests, class DeviceSyncViewModelTests: 16 total, 16 passed
+  ArchiveX.Domain.Tests, class UntrustedTextTests: 29 total, 29 passed
+  ArchiveX.Infrastructure.Tests, namespace ArchiveX.Infrastructure.Tests.Persistence: 125 total, 125 passed
+  ArchiveX.Integration.Tests localization (LocalizationResourceTests 7, namespace Localization 18): 25 passed
+  dotnet build ArchiveX.sln -warnaserror: 0 warnings

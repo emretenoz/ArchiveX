@@ -1730,3 +1730,27 @@ from is left alone (base included) and counted as changed since the review.
 conflict even where the value is one-sided (the safe direction); three-device chains need an agreement with each device. A package
 file's origin is still a claim (ADR-120): binding to a device is binding to the device the package says it comes from; over the LAN
 the sender is authenticated. Analysis rows can be larger (full values; extracted text of new items up to 1 MiB each).
+
+### ADR-164 — Only a package received over the authenticated LAN session uses per-peer agreements; the review and Apply read one value
+**Date:** 2026-11-30 · **Status:** Accepted (Check #2 safety re-audit, SR-04 / SR-05 / RA-03 residuals; amends ADR-163)
+**Context:** ADR-163 bound agreements to the device a package *names*. A `.axmeta` file proves nothing about its writer: a file edited
+to name a synced device's id (ids are in every package) inherited that device's bases and ledger and took values with no conflict
+(SR-04). Separately, the reader parsed a created item's description even when the manifest omitted the `descriptions` category and
+Apply wrote it, while the review row did not show it (SR-05).
+**Decision:** (1) Trust comes from how the package arrived, never from its content. `MetadataImportService.OpenAsync` (a file) is
+always unauthenticated; `OpenReceivedAsync(path, authenticatedPeer)` is used only for an inbox package whose sender the LAN session
+authenticated (and only while that device is still paired), and refuses a package not written by that device. The fact is kept with
+the import record (options JSON, no schema change) and never taken from the caller's options on re-analysis. "Exported for that
+device" (ADR-163, `SyncPeerExportLedger`) is local state, not a field of the file, and counts only for an authenticated package.
+(2) An unauthenticated package uses no stored base, no ledger entry and none of the bases it reports; each field is equal or a
+conflict (`NoCommonBase`), placeholder details included. It moves no agreement (`SyncPeerItemState`, `SyncPeerObjectState`,
+`SyncItemState`, `SyncObjectState`); an item it creates is only marked as imported (a `SyncItemState` row with no values, sequence 0).
+Tombstone deletions keep their rule (off by default, each a shown row; items go to the Trash). (3) The planner reduces every item record
+to the fields the manifest declares (and drops coordinates where this library does not store them) before planning; the review texts
+and the written values are both made from that one value. (4) Placeholder details are decided against the details the item has now
+(this device's locations, media facts, text), which the review shows next to the incoming ones. (5) "For every conflict shown" decides
+the conflicts loaded on the page only; the rest keep blocking Apply. (6) Review text also makes invisible formatting characters
+(Unicode Cf: zero-width, word joiner, BOM, LRM/RLM, soft hyphen, tag characters) visible (`UntrustedText.ForReview`).
+**Consequences:** Syncing by files always asks for every difference (one conflict per changed field); unattended agreement needs the
+LAN. Imports in review when this build is installed, and inbox packages from a revoked pairing, are treated as files. A first
+authenticated import after upgrading may list placeholder details once more where several locations were stored in another order.

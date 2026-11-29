@@ -202,5 +202,9 @@ incoming folder is not a destination file operations use on their own. The physi
   for, `ExportRequest.Recipient`; the page has no selector for it yet). A reply to a plain file export, or a package from a device never synced with, asks (conflict). The review lists
   every field Apply writes (new records in full, smart filters, placeholder details), values whole and neutralised; Apply makes only the
   changes the page has shown and never overwrites a record edited here while the import runs.
+- **Files are unauthenticated (SR-04/SR-05, ADR-164):** only a package received over the authenticated LAN session from the paired
+  device that wrote it uses (and moves) the agreements with that device. A package opened from a file, whatever device id it names,
+  makes every difference a conflict and moves no agreement; the review says so. Review and Apply read the same reduced record (fields
+  of declared categories only), "for every conflict shown" decides only loaded conflicts, and invisible characters are made visible.
 - **Hostile-peer tests (CHECK2-026 round 3):** repeated FileDone, a pairing revoked during an outgoing transfer and the inbox total are
   exercised end to end over loopback TLS (`LanAdversarialTests`); still not a two-PC test (handoff §10 D).
