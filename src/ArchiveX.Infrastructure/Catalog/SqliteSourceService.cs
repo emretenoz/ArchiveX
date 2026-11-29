@@ -100,6 +100,7 @@ public sealed partial class SqliteSourceService : ISourceService, ISourceCatalog
                 }
 
                 Registration? revived = null;
+                Registration? adopted = null;
                 foreach (var row in ReadRegistrations(c, tx))
                 {
                     if (row.State == SourceState.Removed && string.Equals(row.RootKey, key, StringComparison.Ordinal)
@@ -109,10 +110,22 @@ public sealed partial class SqliteSourceService : ISourceService, ISourceCatalog
                         continue;
                     }
 
+                    // Check #2 final re-audit (RA-01): the removed folder itself under a new path — renamed or moved on its drive, or its
+                    // drive under another letter. Same volume serial and same folder file id (Verified, never merely "not recorded"): the
+                    // removed registration is adopted and re-pointed, so its items come back with their tags and collections.
+                    if (row.State == SourceState.Removed && adopted is null
+                        && StorageIdentities.Compare(row.Identity, probe.Identity) == IdentityMatch.Verified)
+                    {
+                        adopted = row;
+                        continue;
+                    }
+
                     if (Overlap(row, full, key, probe.Identity, newChain, reverse.GetValueOrDefault(row.Id)) is { } reason)
                     {
                         throw new CatalogConflictException(row.State == SourceState.Removed
-                            ? $"The folder overlaps the removed folder '{row.RootPath}' ({reason}). Add '{row.RootPath}' again to bring it back."
+                            ? $"The folder overlaps the removed folder '{row.RootPath}' ({reason}); its items are in ArchiveX Trash. "
+                              + "To bring that folder back, select its items in ArchiveX Trash and choose Restore, or Locate folder if it has moved. "
+                              + "Otherwise choose a folder that neither contains it nor lies inside it."
                             : $"The folder overlaps the registered folder '{row.RootPath}' ({reason}).");
                     }
                 }
@@ -122,26 +135,35 @@ public sealed partial class SqliteSourceService : ISourceService, ISourceCatalog
                 if (revived is not null)
                 {
                     id = revived.Id;
-                    var removedUtc = c.Scalar<long?>(tx, "SELECT removed_utc FROM Sources WHERE id = $id", ("$id", id.ToDb()));
                     c.Execute(tx, """
-                        UPDATE Sources SET storage_state = 1, removed_utc = NULL, is_enabled = 1, state_detail = NULL, candidate_path = NULL
+                        UPDATE Sources SET storage_state = 1, is_enabled = 1, state_detail = NULL, candidate_path = NULL
                         WHERE id = $id
                         """, ("$id", id.ToDb()));
-
-                    // CHECK2-001: the removal dialog promises that adding the folder again brings its items back. Exactly the items the
-                    // removal trashed come back: trashed at or after the removal, with every copy in this folder. Items trashed for
-                    // another reason before the removal stay in Trash.
-                    var back = c.Execute(tx, """
-                        UPDATE LibraryItems SET trashed_utc = NULL, modified_utc = $now
-                        WHERE trashed_utc IS NOT NULL AND trashed_utc >= $removed
-                          AND id IN (SELECT l.item_id FROM FileLocations l WHERE l.source_id = $id AND l.kind = 2)
-                          AND NOT EXISTS (SELECT 1 FROM FileLocations o WHERE o.item_id = LibraryItems.id AND (o.source_id IS NULL OR o.source_id <> $id))
-                        """, ("$now", now.ToDb()), ("$removed", removedUtc ?? long.MaxValue), ("$id", id.ToDb()));
+                    var back = BringBackRemovedItems(c, tx, id, now);
                     _logger.LogInformation("Removed folder added again; {Count} item(s) brought back from Trash", back);
                     ActivityWriter.Insert(c, tx, _clock, new NewActivity(ActivityCategory.Source, ActivityResult.Succeeded, "source.restored",
                         "Removed folder added again; its items are back from Trash: " + full)
                     {
                         Arguments = [full],
+                    });
+                }
+                else if (adopted is not null)
+                {
+                    // RA-01: re-pointed like a relocation (ADR-109). The old root is kept as relocating_from, and the next scan rewrites
+                    // every catalogued path below it before it reconciles, so locations keep their ids and items their metadata.
+                    id = adopted.Id;
+                    var oldRoot = c.Scalar<string>(tx, "SELECT coalesce(relocating_from, root_path) FROM Sources WHERE id = $id", ("$id", id.ToDb()))!;
+                    c.Execute(tx, """
+                        UPDATE Sources SET root_path = $root, root_key = $key, relocating_from = $from, relocating_from_key = $fromKey,
+                            storage_state = 1, is_enabled = 1, state_detail = NULL, candidate_path = NULL
+                        WHERE id = $id
+                        """, ("$root", full), ("$key", key), ("$from", oldRoot), ("$fromKey", PathKey.From(oldRoot)), ("$id", id.ToDb()));
+                    var back = BringBackRemovedItems(c, tx, id, now);
+                    _logger.LogInformation("Removed folder added again under a new path (identity verified); {Count} item(s) brought back from Trash", back);
+                    ActivityWriter.Insert(c, tx, _clock, new NewActivity(ActivityCategory.Source, ActivityResult.Succeeded, "source.restored",
+                        "Removed folder added again under its new path (same drive and folder, verified); its items are back from Trash: " + oldRoot + " -> " + full)
+                    {
+                        Arguments = [full, oldRoot],
                     });
                 }
                 else
@@ -165,6 +187,23 @@ public sealed partial class SqliteSourceService : ISourceService, ISourceCatalog
                 return GetSource(c, tx, id)!;
             },
             cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// CHECK2-001 / RA-01: brings back exactly the items the removal of source <paramref name="id"/> trashed — trashed at or after the
+    /// removal, with every copy in this folder; items trashed for another reason before the removal stay in Trash — and clears the
+    /// removal time. Returns how many came back.
+    /// </summary>
+    private static int BringBackRemovedItems(SqliteConnection c, SqliteTransaction tx, Guid id, DateTimeOffset now)
+    {
+        var removedUtc = c.Scalar<long?>(tx, "SELECT removed_utc FROM Sources WHERE id = $id", ("$id", id.ToDb()));
+        c.Execute(tx, "UPDATE Sources SET removed_utc = NULL WHERE id = $id", ("$id", id.ToDb()));
+        return c.Execute(tx, """
+            UPDATE LibraryItems SET trashed_utc = NULL, modified_utc = $now
+            WHERE trashed_utc IS NOT NULL AND trashed_utc >= $removed
+              AND id IN (SELECT l.item_id FROM FileLocations l WHERE l.source_id = $id AND l.kind = 2)
+              AND NOT EXISTS (SELECT 1 FROM FileLocations o WHERE o.item_id = LibraryItems.id AND (o.source_id IS NULL OR o.source_id <> $id))
+            """, ("$now", now.ToDb()), ("$removed", removedUtc ?? long.MaxValue), ("$id", id.ToDb()));
     }
 
     public Task<Source?> GetAsync(Guid sourceId, CancellationToken cancellationToken = default) =>

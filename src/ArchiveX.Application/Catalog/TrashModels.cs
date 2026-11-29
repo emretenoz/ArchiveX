@@ -25,7 +25,11 @@ public sealed record TrashEntry(
     AvailabilityStatus Availability,
     string? RemovedFolder,
     int TagCount,
-    int CollectionCount);
+    int CollectionCount)
+{
+    /// <summary>RA-01: the id of <see cref="RemovedFolder"/> (to restore or locate that folder from Trash).</summary>
+    public Guid? RemovedFolderId { get; init; }
+}
 
 /// <summary>
 /// The result of restoring items from ArchiveX Trash. Restoring changes the catalog only, never files on disk.
@@ -36,4 +40,11 @@ public sealed record TrashEntry(
 /// folder again (which brings its items back with it).
 /// </param>
 /// <param name="FilesInRecycleBin">Restored items whose file is still in the Windows Recycle Bin (restore it there, then rescan).</param>
-public sealed record TrashRestoreResult(int Restored, IReadOnlyList<string> FoldersToAddAgain, int FilesInRecycleBin);
+public sealed record TrashRestoreResult(int Restored, IReadOnlyList<string> FoldersToAddAgain, int FilesInRecycleBin)
+{
+    /// <summary>
+    /// RA-01: the source ids of <see cref="FoldersToAddAgain"/>. The catalog alone never brings a removed folder back;
+    /// <c>SourceStorageService.RestoreFromTrashAsync</c> does, because it must also check what is at the folder's path now.
+    /// </summary>
+    public IReadOnlyList<Guid> RemovedFolderIds { get; init; } = [];
+}

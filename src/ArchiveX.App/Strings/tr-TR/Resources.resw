@@ -655,8 +655,16 @@
   <data name="Trash_EmptyTitle.Text" xml:space="preserve"><value>ArchiveX Çöp Kutusu boş</value></data>
   <data name="Trash_Restored" xml:space="preserve"><value>{0} öğe kitaplığa geri döndü.</value></data>
   <data name="Trash_StillInRecycleBin" xml:space="preserve"><value>Bunlardan {0} öğenin dosyası hâlâ Windows Geri Dönüşüm Kutusu'nda: dosyayı oradan geri yükleyin, sonra klasörü tarayın.</value></data>
-  <data name="Trash_AddFolderAgain" xml:space="preserve"><value>Kaldırılan "{0}" klasörünün öğeleri geri yüklenmedi: bu klasörü Başvurulan Klasörler'de yeniden ekleyin, öğeleri de onunla birlikte geri gelir.</value></data>
   <data name="Trash_NothingRestored" xml:space="preserve"><value>Hiçbir şey geri yüklenmedi; seçili öğeler artık Çöp Kutusu'nda değil.</value></data>
+  <data name="Trash_FolderBack" xml:space="preserve"><value>"{0}" klasörü {1} öğesiyle birlikte Başvurulan Klasörler'e geri döndü ve taranıyor.</value></data>
+  <data name="Trash_FolderBackOffline" xml:space="preserve"><value>"{0}" klasörü {1} öğesiyle birlikte geri döndü, ancak sürücüsü veya paylaşımı bağlı değil: bağlanana kadar çevrimdışı görünürler. Klasörün artık başka bir yeri varsa Başvurulan Klasörler'de Klasörü bul… komutunu kullanın.</value></data>
+  <data name="Trash_FolderBackLocate" xml:space="preserve"><value>"{0}" klasörü {1} öğesiyle birlikte geri döndü, ancak şu an o konumda değil (adı değişmiş, taşınmış veya silinmiş): öğeler eksik görünür. Başvurulan Klasörler'i açın, klasörü seçin ve yeni yerini göstermek için Klasörü bul… komutunu seçin.</value></data>
+  <data name="Trash_FolderBackFoundElsewhere" xml:space="preserve"><value>"{0}" klasörü {1} öğesiyle birlikte geri döndü; aynı sürücüde "{2}" konumunda bulundu ve orada taranıyor.</value></data>
+  <data name="Trash_FolderLocated" xml:space="preserve"><value>Kaldırılan klasör {1} öğesiyle, etiketleri ve koleksiyonlarıyla birlikte "{0}" konumunda geri döndü. Orada taranıyor.</value></data>
+  <data name="Trash_LocateButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Seçili öğelerin kaldırılan klasörünü yeni yerinde bul</value></data>
+  <data name="Trash_LocateButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Klasörün adı değişti, taşındı veya artık başka bir sürücüde: nerede olduğunu seçin, öğeleri de onunla birlikte geri gelir</value></data>
+  <data name="Trash_LocateText.Text" xml:space="preserve"><value>Klasörü bul…</value></data>
+  <data name="Trash_LocateConfirmText" xml:space="preserve"><value>ArchiveX, "{0}" klasörünün kaldırılan "{1}" klasörü olduğunu doğrulayamıyor ({2}). Devam ederseniz klasör öğeleri, etiketleri ve koleksiyonlarıyla birlikte bu konumda geri getirilir ve bir tarama kataloğu oradaki dosyalarla karşılaştırır. Diskteki dosyalar değiştirilmez.</value></data>
   <data name="Trash_NoPath" xml:space="preserve"><value>Kayıtlı dosya konumu yok</value></data>
   <data name="Trash_ReasonFolderRemoved" xml:space="preserve"><value>Klasörü ArchiveX'ten kaldırıldığı için Çöp Kutusu'nda: {0}</value></data>
   <data name="Trash_ReasonRecycled" xml:space="preserve"><value>Son kopyası Windows Geri Dönüşüm Kutusu'na gönderildiği için Çöp Kutusu'nda</value></data>

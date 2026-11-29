@@ -16,8 +16,8 @@
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
     <StackPanel Spacing="2">
@@ -25,24 +25,11 @@
       <TextBlock x:Uid="Trash_Subtitle" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" />
     </StackPanel>
 
-    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
-      <Button x:Name="RestoreButton" Style="{StaticResource AccentButtonStyle}" Click="OnRestoreClick"
-              IsEnabled="{x:Bind ViewModel.CanRestore, Mode=OneWay}" x:Uid="Trash_RestoreButton">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <FontIcon Glyph="&#xE777;" FontSize="16" />
-          <TextBlock x:Uid="Trash_RestoreText" />
-        </StackPanel>
-      </Button>
-      <Button x:Name="RefreshButton" Click="OnRefreshClick" x:Uid="Trash_RefreshButton">
-        <FontIcon Glyph="&#xE72C;" FontSize="16" />
-      </Button>
-    </StackPanel>
-
-    <InfoBar Grid.Row="2" IsClosable="True" Severity="{x:Bind services:Ui.Severity(ViewModel.MessageSeverity), Mode=OneWay}"
+    <InfoBar Grid.Row="1" IsClosable="True" Severity="{x:Bind services:Ui.Severity(ViewModel.MessageSeverity), Mode=OneWay}"
              IsOpen="{x:Bind ViewModel.HasMessage, Mode=TwoWay}" Message="{x:Bind ViewModel.Message, Mode=OneWay}"
              AutomationProperties.LiveSetting="Polite" />
 
-    <Grid Grid.Row="3">
+    <Grid Grid.Row="2">
       <ListView x:Name="TrashList" x:Uid="Trash_List" ItemsSource="{x:Bind ViewModel.Entries}" SelectionMode="Extended"
                 SelectionChanged="OnSelectionChanged">
         <ListView.ItemContainerStyle>
@@ -74,5 +61,26 @@
         <TextBlock x:Uid="Trash_EmptyTitle" Style="{StaticResource EmptyStateTitleStyle}" />
       </StackPanel>
     </Grid>
+
+    <!-- Final re-audit (§8a, Low): the actions follow the list, so Tab goes from the selected rows straight to Restore. -->
+    <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8">
+      <Button x:Name="RestoreButton" Style="{StaticResource AccentButtonStyle}" Click="OnRestoreClick"
+              IsEnabled="{x:Bind ViewModel.CanRestore, Mode=OneWay}" x:Uid="Trash_RestoreButton">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <FontIcon Glyph="&#xE777;" FontSize="16" />
+          <TextBlock x:Uid="Trash_RestoreText" />
+        </StackPanel>
+      </Button>
+      <!-- RA-01: bring the removed folder of the selection back at the place it has now (renamed, moved, another drive). -->
+      <Button x:Name="LocateButton" Click="OnLocateClick" IsEnabled="{x:Bind ViewModel.CanLocate, Mode=OneWay}" x:Uid="Trash_LocateButton">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <FontIcon Glyph="&#xE8B7;" FontSize="16" />
+          <TextBlock x:Uid="Trash_LocateText" />
+        </StackPanel>
+      </Button>
+      <Button x:Name="RefreshButton" Click="OnRefreshClick" x:Uid="Trash_RefreshButton">
+        <FontIcon Glyph="&#xE72C;" FontSize="16" />
+      </Button>
+    </StackPanel>
   </Grid>
 </Page>

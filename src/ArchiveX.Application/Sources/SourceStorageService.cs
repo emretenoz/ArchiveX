@@ -24,6 +24,23 @@ public sealed record RelocationCheck(Guid SourceId, string NewRoot, StorageProbe
     public bool NeedsConfirmation => Match is not (IdentityMatch.Verified or IdentityMatch.NotRecorded);
 }
 
+/// <summary>RA-01: a removed folder that came back through ArchiveX Trash, with the state its path is in now.</summary>
+public sealed record RestoredFolder(Guid SourceId, string RootPath, int ItemsBack, SourceState State)
+{
+    /// <summary>Set when the folder was found under another drive letter or mount point and re-associated (verified identity).</summary>
+    public string? RelocatedTo { get; init; }
+
+    /// <summary>The folder is back but not where it was registered: the user locates it (Referenced Folders, or Locate in Trash).</summary>
+    public bool NeedsLocating => State is not SourceState.Available && RelocatedTo is null;
+}
+
+/// <summary>RA-01: what restoring from ArchiveX Trash did. Restoring changes the catalog only, never files on disk.</summary>
+public sealed record TrashRestoreReport(int Restored, int FilesInRecycleBin, IReadOnlyList<RestoredFolder> Folders)
+{
+    /// <summary>Removed folders that could not come back, with the reason (their items stay in Trash).</summary>
+    public IReadOnlyList<string> Refused { get; init; } = [];
+}
+
 /// <summary>Raised when a source's state changed (background thread).</summary>
 public sealed class SourceStateChangedEventArgs(Guid sourceId, SourceState previous, SourceState current) : EventArgs
 {
@@ -48,10 +65,12 @@ public sealed class SourceStorageService
     private readonly IJobScheduler _scheduler;
     private readonly IClock _clock;
     private readonly ILogger<SourceStorageService> _logger;
+    private readonly ILibraryCatalog? _catalog;
 
     public SourceStorageService(ISourceService sources, ISourceStateStore store, IStorageInspector inspector, IJobScheduler scheduler, IClock clock,
-        ILogger<SourceStorageService> logger)
+        ILogger<SourceStorageService> logger, ILibraryCatalog? catalog = null)
     {
+        _catalog = catalog;
         _sources = sources ?? throw new ArgumentNullException(nameof(sources));
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _inspector = inspector ?? throw new ArgumentNullException(nameof(inspector));
@@ -170,6 +189,106 @@ public sealed class SourceStorageService
         await RecordAsync(source, relocated, cancellationToken).ConfigureAwait(false);
         await QueueScanAsync(source, JobPriority.User, cancellationToken).ConfigureAwait(false);
         return check;
+    }
+
+    // ------------------------------------------------------------------ RA-01: the way back from Trash for removed folders
+
+    /// <summary>
+    /// Check #2 final re-audit (RA-01): restores items from ArchiveX Trash. Items whose every copy is in a removed folder bring that
+    /// folder back with them — whatever happened to it: renamed, moved, on a disconnected drive or under another letter. The folder is
+    /// listed again in the state its path is in now, its items keep their ids, tags and collections, and a folder that is not at its
+    /// old place is then located (<see cref="RelocateAsync"/>, or <see cref="ReattachRemovedFolderAsync"/> directly from Trash).
+    /// </summary>
+    public async Task<TrashRestoreReport> RestoreFromTrashAsync(IReadOnlyCollection<Guid> itemIds, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(itemIds);
+        var catalog = _catalog ?? throw new InvalidOperationException("Restoring from Trash needs the library catalog.");
+        var result = await catalog.RestoreFromTrashAsync(itemIds, cancellationToken).ConfigureAwait(false);
+        var restored = result.Restored;
+        var recycled = result.FilesInRecycleBin;
+        var folders = new List<RestoredFolder>();
+        var refused = new List<string>();
+        var seen = new HashSet<Guid>();
+        var pending = result.RemovedFolderIds.ToList();
+        while (pending.Count > 0)
+        {
+            foreach (var id in pending.Where(seen.Add))
+            {
+                try
+                {
+                    var folder = await RestoreRemovedFolderAsync(id, cancellationToken).ConfigureAwait(false);
+                    folders.Add(folder);
+                    restored += folder.ItemsBack;
+                }
+                catch (CatalogConflictException ex)
+                {
+                    refused.Add(ex.Message);
+                }
+            }
+
+            // An item with copies in two removed folders comes back once both are back: ask the catalog again for what is left.
+            var again = await catalog.RestoreFromTrashAsync(itemIds, cancellationToken).ConfigureAwait(false);
+            restored += again.Restored;
+            recycled += again.FilesInRecycleBin;
+            pending = again.RemovedFolderIds.Where(id => !seen.Contains(id)).ToList();
+        }
+
+        return new TrashRestoreReport(restored, recycled, folders) { Refused = refused };
+    }
+
+    /// <summary>
+    /// RA-01: brings one removed folder back with the items its removal trashed, then checks it: Available folders are scanned, a drive
+    /// under another letter is re-associated (verified identity only), and anything else is listed as missing or offline to be located.
+    /// </summary>
+    public async Task<RestoredFolder> RestoreRemovedFolderAsync(Guid sourceId, CancellationToken cancellationToken = default)
+    {
+        var source = await _sources.GetAsync(sourceId, cancellationToken).ConfigureAwait(false)
+            ?? throw new CatalogNotFoundException($"Source {sourceId} does not exist.");
+        if (!source.IsRemoved)
+        {
+            return new RestoredFolder(sourceId, source.RootPath, 0, source.State);
+        }
+
+        var back = await _store.ReviveRemovedAsync(sourceId, cancellationToken).ConfigureAwait(false);
+        StateChanged?.Invoke(this, new SourceStateChangedEventArgs(sourceId, SourceState.Removed, SourceState.Unknown));
+        var outcome = await CheckAsync(sourceId, queueScanOnReconnect: true, cancellationToken).ConfigureAwait(false);
+        var current = (await _sources.GetAsync(sourceId, cancellationToken).ConfigureAwait(false))!;
+        if (outcome is { Check.CanScan: true, ScanQueued: false })
+        {
+            await QueueScanAsync(current, JobPriority.User, cancellationToken).ConfigureAwait(false);
+        }
+
+        _logger.LogInformation("Removed folder {Id} restored from Trash ({Count} item(s)); now {State}", sourceId, back, current.State);
+        return new RestoredFolder(sourceId, current.RootPath, back, current.State) { RelocatedTo = outcome?.RelocatedTo };
+    }
+
+    /// <summary>
+    /// RA-01: brings a removed folder back at <paramref name="newRoot"/> — the folder renamed or moved, copied to another drive, or a
+    /// replaced drive. As for <see cref="RelocateAsync"/>, a folder whose identity is not verified needs <paramref name="confirmedByUser"/>;
+    /// without it nothing changes. The items keep their ids, tags and collections; the scan queued here rewrites and reconciles paths.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The folder is not reachable, or its identity needs the user's confirmation.</exception>
+    public async Task<TrashRestoreReport> ReattachRemovedFolderAsync(Guid sourceId, string newRoot, bool confirmedByUser, CancellationToken cancellationToken = default)
+    {
+        var check = await CheckRelocationAsync(sourceId, newRoot, cancellationToken).ConfigureAwait(false);
+        if (!check.Probe.IsReachable)
+        {
+            throw new InvalidOperationException("The new folder cannot be reached.");
+        }
+
+        if (check.NeedsConfirmation && !confirmedByUser)
+        {
+            throw new InvalidOperationException("The new folder could not be verified as the removed folder; the user must confirm.");
+        }
+
+        var back = await _store.ReviveRemovedAsync(sourceId, cancellationToken).ConfigureAwait(false);
+        StateChanged?.Invoke(this, new SourceStateChangedEventArgs(sourceId, SourceState.Removed, SourceState.Unknown));
+
+        // If the new place overlaps another folder, the relocation refuses; the folder then stays listed at its old path (missing),
+        // with its items back, and can be located from Referenced Folders. Nothing is ever stranded in Trash again.
+        await RelocateAsync(sourceId, newRoot, confirmedByUser, cancellationToken).ConfigureAwait(false);
+        var current = (await _sources.GetAsync(sourceId, cancellationToken).ConfigureAwait(false))!;
+        return new TrashRestoreReport(back, 0, [new RestoredFolder(sourceId, current.RootPath, back, current.State) { RelocatedTo = current.RootPath }]);
     }
 
     /// <summary>Counts what removing a folder that still has catalogued files would do.</summary>

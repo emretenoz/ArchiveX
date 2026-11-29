@@ -428,6 +428,44 @@ public sealed partial class SqliteSourceService : ISourceStateStore
             },
             cancellationToken);
 
+    public Task<int> ReviveRemovedAsync(Guid sourceId, CancellationToken cancellationToken = default) =>
+        _db.WriteAsync(
+            (c, tx) =>
+            {
+                var source = GetSource(c, tx, sourceId) ?? throw new CatalogNotFoundException($"Source {sourceId} does not exist.");
+                if (!source.IsRemoved)
+                {
+                    return 0;
+                }
+
+                // Two listed registrations must never share files. A removed folder's paths are reserved while it is removed (see
+                // RegisterAsync), so this only refuses when another folder was re-pointed over it (relocation); the message says which.
+                foreach (var row in ReadRegistrations(c, tx).Where(r => r.Id != sourceId && r.State != SourceState.Removed))
+                {
+                    var sameFolder = row.Identity.VolumeSerial is { } serial && source.Identity.VolumeSerial is { } own && StorageIdentities.SameSerial(serial, own)
+                        && row.Identity.RootFileId is { } rid && string.Equals(rid, source.Identity.RootFileId, StringComparison.OrdinalIgnoreCase);
+                    if (sameFolder || LibrarySettings.Overlaps(source.RootPath, row.RootPath))
+                    {
+                        throw new CatalogConflictException(
+                            $"The removed folder '{source.RootPath}' overlaps the registered folder '{row.RootPath}', so its items stay in Trash. "
+                            + "Remove that folder from ArchiveX (or point it elsewhere) first.");
+                    }
+                }
+
+                // State Unknown until the check that follows records what is at the path now (Available, FolderMissing, Offline, …).
+                c.Execute(tx, "UPDATE Sources SET storage_state = 0, is_enabled = 1, state_detail = NULL, candidate_path = NULL WHERE id = $id",
+                    ("$id", sourceId.ToDb()));
+                var back = BringBackRemovedItems(c, tx, sourceId, _clock.UtcNow);
+                ActivityWriter.Insert(c, tx, _clock, new NewActivity(ActivityCategory.Source, ActivityResult.Succeeded, "source.restored",
+                    "Removed folder restored from Trash with its items; it is checked now and can be located if it has moved: " + source.RootPath)
+                {
+                    Arguments = [source.RootPath],
+                });
+                _logger.LogInformation("Removed folder restored from Trash; {Count} item(s) back", back);
+                return back;
+            },
+            cancellationToken);
+
     public Task<int> RemoveBatchAsync(Guid sourceId, int limit, CancellationToken cancellationToken = default)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);

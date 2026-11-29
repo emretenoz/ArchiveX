@@ -107,6 +107,10 @@ public static class ErrorText
         return kind switch
         {
             ErrorKind.Domain => DomainText.Localize(DomainText.MessageOf(ex), l), // CHECK2-015
+
+            // RA-01 (final re-audit): a catalog conflict's message is written for the user and names what conflicts and what to do
+            // (for example the removed folder in the way and how to bring it back); the generic sentence hid exactly that.
+            ErrorKind.Conflict when ex is CatalogConflictException && !string.IsNullOrWhiteSpace(ex.Message) => DomainText.Localize(DomainText.MessageOf(ex), l),
             ErrorKind.Unexpected when fallbackKey is not null => l.GetString(fallbackKey),
             ErrorKind.Unexpected => l.Format("Error_UnexpectedDetail", ex.Message),
             _ => l.GetString("Error_" + kind),

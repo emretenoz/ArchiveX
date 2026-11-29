@@ -655,8 +655,16 @@
   <data name="Trash_EmptyTitle.Text" xml:space="preserve"><value>ArchiveX Trash is empty</value></data>
   <data name="Trash_Restored" xml:space="preserve"><value>{0} item(s) are back in the library.</value></data>
   <data name="Trash_StillInRecycleBin" xml:space="preserve"><value>{0} of them still have their file in the Windows Recycle Bin: restore it there, then scan the folder.</value></data>
-  <data name="Trash_AddFolderAgain" xml:space="preserve"><value>Items of the removed folder "{0}" were not restored: add that folder again in Referenced Folders and its items come back with it.</value></data>
   <data name="Trash_NothingRestored" xml:space="preserve"><value>Nothing was restored; the selected items are no longer in Trash.</value></data>
+  <data name="Trash_FolderBack" xml:space="preserve"><value>The folder "{0}" is back in Referenced Folders with its {1} item(s) and is being scanned.</value></data>
+  <data name="Trash_FolderBackOffline" xml:space="preserve"><value>The folder "{0}" is back with its {1} item(s), but its drive or share is not connected: they are shown as offline until it is. If the folder now has another place, use Locate folder… in Referenced Folders.</value></data>
+  <data name="Trash_FolderBackLocate" xml:space="preserve"><value>The folder "{0}" is back with its {1} item(s), but it is not at that place now (renamed, moved or deleted): they are shown as missing. Open Referenced Folders, select the folder and choose Locate folder… to point it at its new place.</value></data>
+  <data name="Trash_FolderBackFoundElsewhere" xml:space="preserve"><value>The folder "{0}" is back with its {1} item(s); it was found on the same drive at "{2}" and is being scanned there.</value></data>
+  <data name="Trash_FolderLocated" xml:space="preserve"><value>The removed folder is back at "{0}" with its {1} item(s), with their tags and collections. It is being scanned there.</value></data>
+  <data name="Trash_LocateButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Locate the removed folder of the selected items at its new place</value></data>
+  <data name="Trash_LocateButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>The folder was renamed, moved or is on another drive now: choose where it is, and its items come back with it</value></data>
+  <data name="Trash_LocateText.Text" xml:space="preserve"><value>Locate folder…</value></data>
+  <data name="Trash_LocateConfirmText" xml:space="preserve"><value>ArchiveX cannot confirm that "{0}" is the removed folder "{1}" ({2}). If you continue, the folder is brought back at this place with its items, tags and collections, and a scan compares the catalog with the files there. Files on disk are not changed.</value></data>
   <data name="Trash_NoPath" xml:space="preserve"><value>No file location recorded</value></data>
   <data name="Trash_ReasonFolderRemoved" xml:space="preserve"><value>In Trash because its folder was removed from ArchiveX: {0}</value></data>
   <data name="Trash_ReasonRecycled" xml:space="preserve"><value>In Trash because its last copy was sent to the Windows Recycle Bin</value></data>

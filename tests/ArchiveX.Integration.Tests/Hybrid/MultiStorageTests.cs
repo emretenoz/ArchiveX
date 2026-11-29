@@ -17,7 +17,7 @@ namespace ArchiveX.Integration.Tests.Hybrid;
 /// file-ID rename detection and removing a folder that still has items. Unplugged devices and silent shares are simulated with
 /// <see cref="ScriptedStorageInspector"/> or by removing a test-only drive mapping; no real device or share is touched.
 /// </summary>
-public class MultiStorageTests
+public partial class MultiStorageTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 

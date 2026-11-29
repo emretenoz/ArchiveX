@@ -258,13 +258,19 @@ public sealed class SqliteLibraryCatalog : ILibraryCatalog
                 var restored = 0;
                 var recycled = 0;
                 var folders = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+                var folderIds = new HashSet<Guid>();
                 foreach (var id in itemIds.Distinct())
                 {
                     // CHECK2-001: an item whose every copy is in a removed folder would come back pointing at a folder ArchiveX no longer
-                    // watches; the folder is added again instead, which restores its items with it.
+                    // watches; the folder comes back instead (RA-01: SourceStorageService), which restores its items with it.
                     if (c.Scalar<string>(tx, OnlyInRemovedFolderSql, ("$id", id.ToDb())) is { } folder)
                     {
                         folders.Add(folder);
+                        if (c.Scalar<string>(tx, OnlyInRemovedFolderIdSql, ("$id", id.ToDb())) is { } folderId)
+                        {
+                            folderIds.Add(folderId.ToGuid());
+                        }
+
                         continue;
                     }
 
@@ -290,10 +296,19 @@ public sealed class SqliteLibraryCatalog : ILibraryCatalog
                 }
 
                 _logger.LogInformation("{Count} item(s) restored from trash; {Folders} removed folder(s) must be added again", restored, folders.Count);
-                return new TrashRestoreResult(restored, [.. folders], recycled);
+                return new TrashRestoreResult(restored, [.. folders], recycled) { RemovedFolderIds = [.. folderIds] };
             },
             cancellationToken);
     }
+
+    /// <summary>The id of the removed folder named by <see cref="OnlyInRemovedFolderSql"/>.</summary>
+    private const string OnlyInRemovedFolderIdSql = """
+        SELECT s.id FROM FileLocations l JOIN Sources s ON s.id = l.source_id
+        WHERE l.item_id = $id AND l.kind = 2 AND s.storage_state = 7
+          AND NOT EXISTS (SELECT 1 FROM FileLocations o LEFT JOIN Sources os ON os.id = o.source_id
+                          WHERE o.item_id = $id AND (o.kind <> 2 OR os.storage_state IS NULL OR os.storage_state <> 7))
+        ORDER BY s.root_path LIMIT 1
+        """;
 
     /// <summary>The removed folder holding every copy of item <c>$id</c>, or NULL when it has a copy anywhere else (or none at all).</summary>
     private const string OnlyInRemovedFolderSql = """
@@ -301,7 +316,7 @@ public sealed class SqliteLibraryCatalog : ILibraryCatalog
         WHERE l.item_id = $id AND l.kind = 2 AND s.storage_state = 7
           AND NOT EXISTS (SELECT 1 FROM FileLocations o LEFT JOIN Sources os ON os.id = o.source_id
                           WHERE o.item_id = $id AND (o.kind <> 2 OR os.storage_state IS NULL OR os.storage_state <> 7))
-        LIMIT 1
+        ORDER BY s.root_path LIMIT 1
         """;
 
     public Task<IReadOnlyList<TrashEntry>> ListTrashAsync(int offset, int limit, CancellationToken cancellationToken = default)
@@ -318,10 +333,15 @@ public sealed class SqliteLibraryCatalog : ILibraryCatalog
                         WHERE l.item_id = i.id AND l.kind = 2 AND s.storage_state = 7
                           AND NOT EXISTS (SELECT 1 FROM FileLocations o LEFT JOIN Sources os ON os.id = o.source_id
                                           WHERE o.item_id = i.id AND (o.kind <> 2 OR os.storage_state IS NULL OR os.storage_state <> 7))
-                        LIMIT 1),
+                        ORDER BY s.root_path LIMIT 1),
                       EXISTS (SELECT 1 FROM FileLocations l WHERE l.item_id = i.id AND l.availability = 5),
                       (SELECT count(*) FROM ItemTags t WHERE t.item_id = i.id),
-                      (SELECT count(*) FROM CollectionItems ci WHERE ci.item_id = i.id)
+                      (SELECT count(*) FROM CollectionItems ci WHERE ci.item_id = i.id),
+                      (SELECT s.id FROM FileLocations l JOIN Sources s ON s.id = l.source_id
+                        WHERE l.item_id = i.id AND l.kind = 2 AND s.storage_state = 7
+                          AND NOT EXISTS (SELECT 1 FROM FileLocations o LEFT JOIN Sources os ON os.id = o.source_id
+                                          WHERE o.item_id = i.id AND (o.kind <> 2 OR os.storage_state IS NULL OR os.storage_state <> 7))
+                        ORDER BY s.root_path LIMIT 1)
                     FROM LibraryItems i
                     WHERE i.trashed_utc IS NOT NULL
                     ORDER BY i.trashed_utc DESC, i.id DESC
@@ -334,7 +354,10 @@ public sealed class SqliteLibraryCatalog : ILibraryCatalog
                     var removedFolder = r.IsDBNull(5) ? null : r.GetString(5);
                     var reason = removedFolder is not null ? TrashReason.FolderRemoved : r.GetInt64(6) == 1 ? TrashReason.FileRecycled : TrashReason.Other;
                     list.Add(new TrashEntry(r.GetString(0).ToGuid(), r.GetString(1), r.GetInt64(2).ToTime(), reason,
-                        r.IsDBNull(4) ? null : r.GetString(4), (AvailabilityStatus)r.GetInt64(3), removedFolder, (int)r.GetInt64(7), (int)r.GetInt64(8)));
+                        r.IsDBNull(4) ? null : r.GetString(4), (AvailabilityStatus)r.GetInt64(3), removedFolder, (int)r.GetInt64(7), (int)r.GetInt64(8))
+                    {
+                        RemovedFolderId = r.IsDBNull(9) ? null : r.GetString(9).ToGuid(),
+                    });
                 }
 
                 return list;
