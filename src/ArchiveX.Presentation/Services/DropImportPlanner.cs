@@ -55,7 +55,9 @@ public static class DropImportPlanner
         var count = 0;
         foreach (var raw in paths)
         {
-            var path = raw?.Trim() ?? string.Empty;
+            // Check #2 final re-audit (CHECK2-022 residual): dropped paths come from Windows exactly as they are on disk; Trim() removed
+            // U+00A0 and other Unicode spaces that are legal at the end of a file name, so a different (or no) file was imported.
+            var path = string.IsNullOrWhiteSpace(raw) ? string.Empty : raw;
             if (++count > MaxEntries)
             {
                 rejected.Add((path, DropRejection.TooMany));

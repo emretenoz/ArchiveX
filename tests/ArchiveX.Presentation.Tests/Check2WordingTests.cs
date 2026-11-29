@@ -12,6 +12,8 @@ public class Check2WordingTests
         "FileOp_Outcome_RolledBack", "FileOp_Count_RolledBack", "FileOp_RollingBack", "FileOp_Status_RolledBack", "FileOp_Status_RollingBack",
         "RowAction_OperationRollBack", "Operations_RollBackTitle", "Operations_RollBackConfirm", "Activity_fileop_rolledback",
         "Operations_RollBackButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip",
+        // Final re-audit §4 (CHECK2-014 residual): three texts still said "geri al" for roll back.
+        "FileOp_Preview_NeverOverwrite", "Operations_CancelText", "Operations_Explanation.Text",
     ];
 
     /// <summary>Resources that name Undo of a completed operation.</summary>

@@ -1,0 +1,20 @@
+Testler çalıştırılıyor: C:\Projeler\ArchiveX\tests\ArchiveX.Presentation.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Presentation.Tests.dll (net10.0|x64)
+başarısız ArchiveX.Presentation.Tests.Interaction.DropImportPlannerTests.A_file_name_ending_in_a_no_break_space_is_kept_exactly (4ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Presentation.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Presentation.Tests.dll (net10.0|x64)
+  Assert.Equal() Failure: Collections differ at index 0
+                                                                   ↓ (pos 89)
+  Expected: ···"eX.Tests\\477d940fd9244b00b3c5b17d0c80224a\\not.txt "
+  Actual:   ···"eX.Tests\\477d940fd9244b00b3c5b17d0c80224a\\not.txt"
+    şu yöntemle: ArchiveX.Presentation.Tests.Interaction.DropImportPlannerTests.A_file_name_ending_in_a_no_break_space_is_kept_exactly() şu dosyada: C:\Projeler\ArchiveX\tests\ArchiveX.Presentation.Tests\Interaction\DropImportPlannerTests.cs:46
+    şu yöntemle: System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+    şu yöntemle: System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+C:\Projeler\ArchiveX\tests\ArchiveX.Presentation.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Presentation.Tests.dll (net10.0|x64) 1 hatayla başarısız oldu (1s 047ms)
+Çıkış kodu: 2
+
+Test çalıştırması özeti: Başarısız!
+  toplam: 6
+  başarısız oldu: 1
+  başarılı: 5
+  atlandı: 0
+  süre: 1s 344ms
+Test çalıştırması, 2 başarısız çıkış koduyla tamamlandı ( https://aka.ms/testingplatform/exitcodes adresine bakın)

@@ -2292,7 +2292,7 @@
   <data name="FileOp_Status_Planned" xml:space="preserve"><value>Not approved</value></data>
   <data name="FileOp_Status_RollingBack" xml:space="preserve"><value>Rolling back</value></data>
   <data name="Operations_Title.Text" xml:space="preserve"><value>Operations</value></data>
-  <data name="Operations_Explanation.Text" xml:space="preserve"><value>Copies, moves and Recycle Bin clean-ups you approved, with the result of every file. An operation stopped by a crash or a disconnected drive waits here: resume it, or roll back what can be undone safely.</value></data>
+  <data name="Operations_Explanation.Text" xml:space="preserve"><value>Copies, moves and Recycle Bin clean-ups you approved, with the result of every file. An operation stopped by a crash or a disconnected drive waits here: resume it, or roll back the files that can be rolled back safely.</value></data>
   <data name="Operations_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>File operations</value></data>
   <data name="Operations_Details.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Files of the selected operation</value></data>
   <data name="RowAction_OperationPause" xml:space="preserve"><value>Pause</value></data>

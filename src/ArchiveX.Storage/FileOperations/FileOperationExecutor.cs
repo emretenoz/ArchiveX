@@ -1141,9 +1141,11 @@ public sealed class FileOperationExecutor
             zone = await _metadata.GetOriginZoneAsync(item, cancellationToken).ConfigureAwait(false);
         }
 
-        if (zone is >= ZoneIdentifier.Internet)
+        if (zone is >= ZoneIdentifier.Internet && !ZoneIdentifier.Write(staging, zone.Value))
         {
-            ZoneIdentifier.Write(staging, zone.Value);
+            // Final re-audit §4 (CHECK2-006 residual): no longer silent. The destination file system has no alternate data streams
+            // (FAT, exFAT, some network shares), so Windows cannot warn before the copy is opened; recorded, row by row.
+            _logger.LogWarning("File operation {Operation} row {Seq}: the Mark of the Web (zone {Zone}) could not be written on the copy", op.Id, row.Seq, zone.Value);
         }
 
         File.SetLastWriteTimeUtc(staging, sourceWrite);
