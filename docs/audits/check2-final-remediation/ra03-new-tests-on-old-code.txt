@@ -1,0 +1,98 @@
+RA-03 regression tests run against the code before the fix (check-2-remediation at 4c31701; product code unchanged, only the new
+test files added). Windows user name in paths replaced by <user>. Turkish console: "basarisiz" = failed, "basarili" = passed.
+
+Integration:  dotnet test --project tests/ArchiveX.Integration.Tests/ArchiveX.Integration.Tests.csproj -- --filter-class "ArchiveX.Integration.Tests.Sync.PeerBoundSyncTests"
+Presentation: dotnet test --project tests/ArchiveX.Presentation.Tests/ArchiveX.Presentation.Tests.csproj -- --filter-method "*Apply_makes_only_the_changes_the_page_has_shown" --filter-method "*Package_text_is_shown_with_bidi_and_control_characters_neutralised"
+
+Expected on the old code (one per RA-03 defect):
+- A_base_agreed_with_one_device_does_not_let_another_device_take_the_value: no conflict (B's repeated value moved the base; C's value taken)
+- An_export_ledger_entry_does_not_vouch_for_a_device_the_export_was_not_delivered_to: no conflict (ledger per item, not per device)
+- A_created_item_is_listed_with_every_field_apply_writes: the created row shows only the name
+- A_smart_collection_filter_change_shows_the_real_difference: both sides "Kırmızılar"
+- Long_values_are_listed_in_full: values cut at 500 characters
+- A_local_edit_between_planning_and_writing_a_batch_is_not_overwritten: the local edit was overwritten
+- Apply_makes_only_the_changes_the_page_has_shown: changes behind "more" were applied
+- Package_text_is_shown_with_bidi_and_control_characters_neutralised: U+202E reached the row
+
+=== Integration ===
+Testler çalıştırılıyor: C:\Projeler\ArchiveX\.claude\worktrees\agent-a907cc5ded9989e0d\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+başarısız ArchiveX.Integration.Tests.Sync.PeerBoundSyncTests.A_created_item_is_listed_with_every_field_apply_writes (728ms)
+  şu dosyadan: C:\Projeler\ArchiveX\.claude\worktrees\agent-a907cc5ded9989e0d\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Assert.Contains() Failure: Sub-string not found
+  String:    "Fotoğraf 00.jpg"
+  Not found: "Açıklama 0"
+    şu yöntemle: ArchiveX.Integration.Tests.Sync.PeerBoundSyncTests.A_created_item_is_listed_with_every_field_apply_writes() şu dosyada: C:\Projeler\ArchiveX\.claude\worktrees\agent-a907cc5ded9989e0d\tests\ArchiveX.Integration.Tests\Sync\PeerBoundSyncTests.cs:98
+    --- End of stack trace from previous location ---
+başarısız ArchiveX.Integration.Tests.Sync.PeerBoundSyncTests.Long_values_are_listed_in_full (209ms)
+  şu dosyadan: C:\Projeler\ArchiveX\.claude\worktrees\agent-a907cc5ded9989e0d\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Assert.Equal() Failure: Strings differ
+                                         ↓ (pos 500)
+  Expected: ···"çççççççççççççççççççççççççççççççççççççççççççççççççç"···
+  Actual:   ···"ççççççççççççççççççççççççç…"
+                                         ↑ (pos 500)
+    şu yöntemle: ArchiveX.Integration.Tests.Sync.PeerBoundSyncTests.Long_values_are_listed_in_full() şu dosyada: C:\Projeler\ArchiveX\.claude\worktrees\agent-a907cc5ded9989e0d\tests\ArchiveX.Integration.Tests\Sync\PeerBoundSyncTests.cs:142
+    --- End of stack trace from previous location ---
+başarısız ArchiveX.Integration.Tests.Sync.PeerBoundSyncTests.A_local_edit_between_planning_and_writing_a_batch_is_not_overwritten (230ms)
+  şu dosyadan: C:\Projeler\ArchiveX\.claude\worktrees\agent-a907cc5ded9989e0d\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Assert.Equal() Failure: Strings differ
+             ↓ (pos 0)
+  Expected: "B'nin son düzenlemesi"
+  Actual:   "A'dan gelen"
+             ↑ (pos 0)
+    şu yöntemle: ArchiveX.Integration.Tests.Sync.PeerBoundSyncTests.A_local_edit_between_planning_and_writing_a_batch_is_not_overwritten() şu dosyada: C:\Projeler\ArchiveX\.claude\worktrees\agent-a907cc5ded9989e0d\tests\ArchiveX.Integration.Tests\Sync\PeerBoundSyncTests.cs:179
+    --- End of stack trace from previous location ---
+başarısız ArchiveX.Integration.Tests.Sync.PeerBoundSyncTests.An_export_ledger_entry_does_not_vouch_for_a_device_the_export_was_not_delivered_to (188ms)
+  şu dosyadan: C:\Projeler\ArchiveX\.claude\worktrees\agent-a907cc5ded9989e0d\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Assert.Contains() Failure: Filter not matched in collection
+  Collection: []
+    şu yöntemle: ArchiveX.Integration.Tests.Sync.PeerBoundSyncTests.An_export_ledger_entry_does_not_vouch_for_a_device_the_export_was_not_delivered_to() şu dosyada: C:\Projeler\ArchiveX\.claude\worktrees\agent-a907cc5ded9989e0d\tests\ArchiveX.Integration.Tests\Sync\PeerBoundSyncTests.cs:82
+    --- End of stack trace from previous location ---
+başarısız ArchiveX.Integration.Tests.Sync.PeerBoundSyncTests.A_base_agreed_with_one_device_does_not_let_another_device_take_the_value (280ms)
+  şu dosyadan: C:\Projeler\ArchiveX\.claude\worktrees\agent-a907cc5ded9989e0d\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Assert.Contains() Failure: Filter not matched in collection
+  Collection: []
+    şu yöntemle: ArchiveX.Integration.Tests.Sync.PeerBoundSyncTests.A_base_agreed_with_one_device_does_not_let_another_device_take_the_value() şu dosyada: C:\Projeler\ArchiveX\.claude\worktrees\agent-a907cc5ded9989e0d\tests\ArchiveX.Integration.Tests\Sync\PeerBoundSyncTests.cs:62
+    --- End of stack trace from previous location ---
+başarısız ArchiveX.Integration.Tests.Sync.PeerBoundSyncTests.A_smart_collection_filter_change_shows_the_real_difference (215ms)
+  şu dosyadan: C:\Projeler\ArchiveX\.claude\worktrees\agent-a907cc5ded9989e0d\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Assert.NotEqual() Failure: Strings are equal
+  Expected: Not "Kırmızılar"
+  Actual:       "Kırmızılar"
+    şu yöntemle: ArchiveX.Integration.Tests.Sync.PeerBoundSyncTests.A_smart_collection_filter_change_shows_the_real_difference() şu dosyada: C:\Projeler\ArchiveX\.claude\worktrees\agent-a907cc5ded9989e0d\tests\ArchiveX.Integration.Tests\Sync\PeerBoundSyncTests.cs:124
+    --- End of stack trace from previous location ---
+C:\Projeler\ArchiveX\.claude\worktrees\agent-a907cc5ded9989e0d\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64) 6 hatayla başarısız oldu (2s 801ms)
+Çıkış kodu: 2
+Test çalıştırması özeti: Başarısız!
+  toplam: 6
+  başarısız oldu: 6
+  başarılı: 0
+  atlandı: 0
+  süre: 3s 489ms
+Test çalıştırması, 2 başarısız çıkış koduyla tamamlandı ( https://aka.ms/testingplatform/exitcodes adresine bakın)
+
+=== Presentation ===
+Testler çalıştırılıyor: C:\Projeler\ArchiveX\.claude\worktrees\agent-a907cc5ded9989e0d\tests\ArchiveX.Presentation.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Presentation.Tests.dll (net10.0|x64)
+başarısız ArchiveX.Presentation.Tests.DeviceSyncViewModelTests.Apply_makes_only_the_changes_the_page_has_shown (1s 522ms)
+  şu dosyadan: C:\Projeler\ArchiveX\.claude\worktrees\agent-a907cc5ded9989e0d\tests\ArchiveX.Presentation.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Presentation.Tests.dll (net10.0|x64)
+  Assert.StartsWith() Failure: String start does not match
+  String:         "yeni 01a228"
+  Expected start: "açıklama "
+    şu yöntemle: ArchiveX.Presentation.Tests.DeviceSyncViewModelTests.Apply_makes_only_the_changes_the_page_has_shown() şu dosyada: C:\Projeler\ArchiveX\.claude\worktrees\agent-a907cc5ded9989e0d\tests\ArchiveX.Presentation.Tests\DeviceSyncViewModelTests.cs:252
+    --- End of stack trace from previous location ---
+başarısız ArchiveX.Presentation.Tests.DeviceSyncViewModelTests.Package_text_is_shown_with_bidi_and_control_characters_neutralised (213ms)
+  şu dosyadan: C:\Projeler\ArchiveX\.claude\worktrees\agent-a907cc5ded9989e0d\tests\ArchiveX.Presentation.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Presentation.Tests.dll (net10.0|x64)
+  Assert.DoesNotContain() Failure: Item found in collection
+                              ↓ (pos 6)
+  Collection: [···, 'r', 'a', 0x202e, 't', 'x', ···]
+  Found:      0x202e
+    şu yöntemle: ArchiveX.Presentation.Tests.DeviceSyncViewModelTests.Package_text_is_shown_with_bidi_and_control_characters_neutralised() şu dosyada: C:\Projeler\ArchiveX\.claude\worktrees\agent-a907cc5ded9989e0d\tests\ArchiveX.Presentation.Tests\DeviceSyncViewModelTests.cs:284
+    --- End of stack trace from previous location ---
+C:\Projeler\ArchiveX\.claude\worktrees\agent-a907cc5ded9989e0d\tests\ArchiveX.Presentation.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Presentation.Tests.dll (net10.0|x64) 2 hatayla başarısız oldu (2s 586ms)
+Çıkış kodu: 2
+Test çalıştırması özeti: Başarısız!
+  toplam: 2
+  başarısız oldu: 2
+  başarılı: 0
+  atlandı: 0
+  süre: 3s 295ms
+Test çalıştırması, 2 başarısız çıkış koduyla tamamlandı ( https://aka.ms/testingplatform/exitcodes adresine bakın)

@@ -197,5 +197,10 @@ incoming folder is not a destination file operations use on their own. The physi
   (record, field, value on this device, value after the import), filterable by field; applying makes exactly those changes and the
   resolved conflicts. A record edited here after the review is left alone and reported; a review that was analysed again behind the
   screen is refused and reloaded (`review_revision`).
+- **Per-peer agreements (RA-03, ADR-163, schema 16):** bases and the export ledger are kept per peer device. A package from a device
+  compares only against what was agreed with that device; an export vouches only for the device it was sent to over the LAN (or made
+  for, `ExportRequest.Recipient`; the page has no selector for it yet). A reply to a plain file export, or a package from a device never synced with, asks (conflict). The review lists
+  every field Apply writes (new records in full, smart filters, placeholder details), values whole and neutralised; Apply makes only the
+  changes the page has shown and never overwrites a record edited here while the import runs.
 - **Hostile-peer tests (CHECK2-026 round 3):** repeated FileDone, a pairing revoked during an outgoing transfer and the inbox total are
   exercised end to end over loopback TLS (`LanAdversarialTests`); still not a two-PC test (handoff §10 D).

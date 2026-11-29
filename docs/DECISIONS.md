@@ -1703,3 +1703,30 @@ Windows Error Reporting to queue its crash reports without the heap (`WerSetFlag
 under a second instead of up to 41 s and is classified as damaged, not timed out. (4) The plugin host's disposal waits (bounded) for
 the process to end after `TerminateProcess`, and plugin folder deletion retries for at most 1.5 s.
 **Consequences:** Script checksums are unchanged (only execution changed). Crash dumps of the worker no longer contain its heap.
+
+### ADR-163 — Sync agreements are per peer device; the review shows everything Apply writes, in full (schema 16)
+**Date:** 2026-11-29 · **Status:** Accepted (Check #2 final re-audit, RA-03 / CHECK2-007 residual)
+**Context:** The base of a field was one row per item whoever it was agreed with, and the export ledger said "this catalog exported
+that value", not to whom. A first package from device X that repeated the current value moved the base; a package from Y then took a
+new value without a conflict, and any package naming an exported value could use the ledger. The review was the only barrier and
+showed a new item by name only, a smart-filter change as the same text twice, values cut at 500 characters, applied rows that were
+behind "more", showed package names unneutralised, and a local edit between planning and writing a batch was overwritten.
+**Decision:** (1) Bases are kept per peer (`SyncPeerItemState`, `SyncPeerObjectState`, schema 16, seeded from the old bases under the
+device that set them); a package from X compares only against bases agreed with X. `SyncItemState`/`SyncObjectState` remain the newest
+agreement with any device, which an export reports as the package base (never trusted alone by the receiver). (2) The ledger is bound to
+a device (`SyncPeerExportLedger`): an export made for a device (`ExportRequest.Recipient`; no page selector yet) or a package sent to a paired device over the
+LAN (`MetadataExportService.RecordDeliveredAsync`, only the fields that package carried). It vouches only for a package from that device
+whose base also claims to come from this device. Old ledger rows are bound to nobody. (3) The review lists every field Apply writes:
+new items with description, favorite, tags, collections, size, added date, locations, media facts and extracted text; tag and
+collection definitions with parent, description and smart filter; placeholder details of an existing item without a copy here (new
+field `Details`, listed when they differ from what the same peer last sent). Values are stored whole; the page neutralises them
+(`UntrustedText`, line by line), shows up to 12,000 characters per value and the whole value under "Full values". Field lines are
+`Key: value` with continuation lines indented, so a value cannot fake another field. (4) `SyncImportChanges.shown`: the page marks
+the rows it has put on screen; `ApplyReviewedAsync` makes only shown changes (others are counted as not shown, their bases do not move,
+the next import lists them again). The programmatic `ApplyAsync` (all listed changes) is internal. (5) Apply writes with
+compare-on-old-value inside the batch transaction: an item, tag or collection whose value differs from the one the batch was planned
+from is left alone (base included) and counted as changed since the review.
+**Consequences:** A reply to a file export not made for that device, or a package from a device this catalog never agreed with, is a
+conflict even where the value is one-sided (the safe direction); three-device chains need an agreement with each device. A package
+file's origin is still a claim (ADR-120): binding to a device is binding to the device the package says it comes from; over the LAN
+the sender is authenticated. Analysis rows can be larger (full values; extracted text of new items up to 1 MiB each).

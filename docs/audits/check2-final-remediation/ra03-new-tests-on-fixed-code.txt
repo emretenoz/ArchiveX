@@ -1,0 +1,31 @@
+RA-03 regression tests on the fixed code (same commands as ra03-new-tests-on-old-code.txt).
+PeerBoundSyncTests has 11 tests: the 6 run on the old code plus 5 for the fixed behaviour (export made for a device, LAN delivery
+binding, shown-only apply at service level, placeholder details listed when changed, a multi-line value cannot fake a field line).
+Windows user name in paths replaced by <user>. Turkish console: "basarili" = passed, "atlandi" = skipped.
+
+=== Integration (PeerBoundSyncTests) ===
+Testler çalıştırılıyor: C:\Projeler\ArchiveX\.claude\worktrees\agent-a907cc5ded9989e0d\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+C:\Projeler\ArchiveX\.claude\worktrees\agent-a907cc5ded9989e0d\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64) başarılı (3s 543ms)
+Test çalıştırması özeti: Başarılı!
+  toplam: 11
+  başarısız oldu: 0
+  başarılı: 11
+  atlandı: 0
+  süre: 3s 746ms
+
+=== Presentation (Apply_makes_only_the_changes_the_page_has_shown, Package_text_is_shown_with_bidi_and_control_characters_neutralised) ===
+Testler çalıştırılıyor: C:\Projeler\ArchiveX\.claude\worktrees\agent-a907cc5ded9989e0d\tests\ArchiveX.Presentation.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Presentation.Tests.dll (net10.0|x64)
+C:\Projeler\ArchiveX\.claude\worktrees\agent-a907cc5ded9989e0d\tests\ArchiveX.Presentation.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Presentation.Tests.dll (net10.0|x64) başarılı (1s 991ms)
+Test çalıştırması özeti: Başarılı!
+  toplam: 2
+  başarısız oldu: 0
+  başarılı: 2
+  atlandı: 0
+  süre: 2s 308ms
+
+=== Full suite: dotnet test --solution ArchiveX.sln (after the fix) ===
+  toplam: 2524
+  başarısız oldu: 0
+  başarılı: 2475
+  atlandı: 49
+  süre: 1m 57s 483ms
