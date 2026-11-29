@@ -84,6 +84,13 @@ commit, test and local status; nothing there is "independently verified". Real-a
 (UI Automation patterns and window captures only; isolated data under `%TEMP%\ArchiveX.Tests`). Probes from the audit now live as
 regression tests (`*Check2*Tests`, `ExportLedgerTests`, `Schema14MigrationTests`, `RecycleBinPolicyTests`, …).
 
+**Round 3 (2026-11-29):** CHECK2-007's review now lists every change with both values and apply makes only reviewed changes
+(`ImportReviewTests`, `Schema15MigrationTests`, schema 15); the three CHECK2-026 items that were review-only have hostile-peer tests
+(`LanAdversarialTests`); the two load-dependent test failures have product root-cause fixes (WER crash-report queuing in the worker,
+plugin host teardown wait and bounded folder-deletion retry); a latent migration-runner defect found on the way (a failing statement after
+`ALTER TABLE` was skipped) is fixed (ADR-162). These change nothing in the environment checks below; D now also covers the new review on
+a real second PC (import over the LAN, edit on the receiving PC after the review, apply: the edited record is left alone).
+
 The checks below could not be run on the development PC. Each needs the stated environment and authorization; none may use personal
 files. "Expected" is what the remediation claims; a different result reopens the finding.
 

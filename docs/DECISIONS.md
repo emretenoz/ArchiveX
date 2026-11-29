@@ -1677,3 +1677,29 @@ cannot be applied; the plugin host likewise for the child-process/mitigation pol
 **Consequences:** On a system where these cannot be applied, thumbnails and media facts report "decoder unavailable" (retried later,
 never cached as unsupported) and plugins do not run. A compromised worker at low integrity can still read files readable at low
 integrity and use the network; an AppContainer for the worker is the next step and is not part of Check #2.
+
+### ADR-161 — The import review lists every change; apply makes only reviewed changes (schema 15)
+**Date:** 2026-11-29 · **Status:** Accepted (Check #2 remediation round 3, CHECK2-007)
+**Context:** After ADR-159 the review showed conflicts with values but changes without a conflict as counts. Apply re-derived every
+decision from the current catalog, so a change the user never saw could still be made: a record edited here after the review could
+turn into a silent set merge, and a review screen could apply an analysis that was redone behind it.
+**Decision:** The analysis records each change it would make without a conflict — field update, set merge, new record, deletion — with
+record, field, display values of both sides and the hashes of the local and the planned value (`SyncImportChanges`, schema 15,
+additive). The Devices & sync page lists them, filterable by field. Apply makes a change only when the review listed exactly that change
+(same record, field, kind, local hash and planned hash); otherwise the change is not made, it counts as "changed since the review", and
+the field's base does not move (the next import compares it again). `SyncImports.review_revision` grows with every analysis; the page
+applies only the revision it shows (`ApplyReviewedAsync`; a stale review is refused and reloaded). ADR-159's export-ledger rule is
+unchanged.
+**Consequences:** Analysis writes one row per change (a 100k-item package with every item changed writes 100k+ rows; measured in the
+ledger §6). A record that two incoming records match keeps only the first listed change; the second is then refused as unreviewed.
+
+### ADR-162 — Migrations run statement by statement; flaky-test root causes fixed in the product
+**Date:** 2026-11-29 · **Status:** Accepted (Check #2 remediation round 3)
+**Decision:** (1) `MigrationRunner` splits each script where `sqlite3_complete` says a statement ends and runs each statement as its
+own command inside the migration's transaction: with the whole script in one command, a statement failing after an `ALTER TABLE`
+was skipped silently and the migration recorded as applied. (2) Before deciding to reuse a pre-migration backup, the WAL is
+checkpointed (`TRUNCATE`) so the fingerprint describes the whole database; an empty WAL counts as no change. (3) The decoder worker asks
+Windows Error Reporting to queue its crash reports without the heap (`WerSetFlags`, this process only), so a crashed worker ends in
+under a second instead of up to 41 s and is classified as damaged, not timed out. (4) The plugin host's disposal waits (bounded) for
+the process to end after `TerminateProcess`, and plugin folder deletion retries for at most 1.5 s.
+**Consequences:** Script checksums are unchanged (only execution changed). Crash dumps of the worker no longer contain its heap.

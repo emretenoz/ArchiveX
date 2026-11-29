@@ -193,3 +193,9 @@ incoming folder is not a destination file operations use on their own. The physi
 - **Sessions (CHECK2-026):** the incoming-connection cap is reserved at accept; a repeated `FileDone` is a protocol error; revoking a
   pairing also closes sessions this device opened; unprompted inbox packages are bounded by total size (4 GiB) as well as count (20).
 - Not verified between two real PCs (docs/audits/CHECK_2_HANDOFF.md §10 D). See [CHECK_2_REMEDIATION.md](audits/CHECK_2_REMEDIATION.md).
+- **Field-by-field review (CHECK2-007 round 3, ADR-161, schema 15):** the review lists every change it would make without a conflict
+  (record, field, value on this device, value after the import), filterable by field; applying makes exactly those changes and the
+  resolved conflicts. A record edited here after the review is left alone and reported; a review that was analysed again behind the
+  screen is refused and reloaded (`review_revision`).
+- **Hostile-peer tests (CHECK2-026 round 3):** repeated FileDone, a pairing revoked during an outgoing transfer and the inbox total are
+  exercised end to end over loopback TLS (`LanAdversarialTests`); still not a two-PC test (handoff §10 D).
