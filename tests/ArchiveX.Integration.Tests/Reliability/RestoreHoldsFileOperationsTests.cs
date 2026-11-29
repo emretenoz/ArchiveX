@@ -51,6 +51,39 @@ public class RestoreHoldsFileOperationsTests
         await restored.Get<JobScheduler>().StopAsync(Ct);
     }
 
+    // Final re-audit §4 (CHECK2-033 residual): imports, automation runs/reverts and plugin classifications in a restored backup must not
+    // start by themselves either; maintenance jobs (vault verification) are unaffected.
+    [Fact]
+    public async Task Imports_automation_and_plugin_jobs_in_a_restored_backup_do_not_start_by_themselves()
+    {
+        var dir = new TestDirectory();
+        var ids = new Dictionary<JobKind, Guid>();
+        Guid otherJob;
+        {
+            var lib = await CreateAsync(dir, start: false);
+            var scheduler = lib.Get<IJobScheduler>();
+            foreach (var kind in new[] { JobKind.ManagedImport, JobKind.AutomationRun, JobKind.AutomationRevert, JobKind.PluginClassification })
+            {
+                ids[kind] = (await scheduler.EnqueueAsync(new JobRequest(kind, JobPriority.User) { PayloadJson = "{}", Subject = kind.ToString() }, Ct)).Job.Id;
+            }
+
+            otherJob = (await scheduler.EnqueueAsync(JobRequests.VerifyVault(JobPriority.Maintenance, incremental: true), Ct)).Job.Id;
+            var health = lib.Get<IDatabaseHealth>();
+            var backup = await health.CreateVerifiedBackupAsync("manual", Ct);
+            await health.ScheduleRestoreAsync(await health.ValidateBackupAsync(backup.Path, Ct), Ct);
+            lib.CloseKeepingFiles();
+            Assert.True(DatabaseRestorer.ApplyPendingRestore(lib.Paths, TestLibrary.Start.AddHours(1), NullLogger.Instance)!.Succeeded);
+        }
+
+        using var restored = await CreateAsync(dir, start: false);
+        var store = restored.Get<IJobStore>();
+        Assert.Equal(JobState.Paused, (await store.GetAsync(ids[JobKind.ManagedImport], Ct))!.State);
+        Assert.Equal(JobState.Paused, (await store.GetAsync(ids[JobKind.AutomationRun], Ct))!.State);
+        Assert.Equal(JobState.Paused, (await store.GetAsync(ids[JobKind.AutomationRevert], Ct))!.State);
+        Assert.Equal(JobState.Cancelled, (await store.GetAsync(ids[JobKind.PluginClassification], Ct))!.State);
+        Assert.Equal(JobState.Pending, (await store.GetAsync(otherJob, Ct))!.State);
+    }
+
     private sealed record AppPathsSnapshot(string DatabaseFile)
     {
         public AppPathsSnapshot(Application.Abstractions.IAppPaths paths)

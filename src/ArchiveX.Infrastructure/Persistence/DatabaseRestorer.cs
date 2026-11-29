@@ -155,7 +155,26 @@ public static partial class DatabaseRestorer
             logger.LogWarning("{Count} approved file operation(s) in the restored backup wait for the user instead of running", held);
         }
 
-        return held;
+        // Check #2 final re-audit (§4, CHECK2-033 residual): imports, automation runs and reverts, and plugin classifications in a restored
+        // backup were also decisions of that earlier moment, and they resume by themselves (Automatic policy, including the ones that were
+        // running when the backup was taken). They are paused (Resume on the Background Tasks page continues them); a plugin
+        // classification cannot pause and is cancelled (start it again if it is still wanted).
+        var paused = connection.Execute(null, """
+            UPDATE BackgroundJobs SET state = 2, state_reason = 'Restored from a backup: paused until you resume it.',
+                error = 'Restored from a backup: started before, waits for your decision.'
+            WHERE job_type IN ('ManagedImport', 'AutomationRun', 'AutomationRevert') AND state IN (0, 1, 6)
+            """);
+        var cancelled = connection.Execute(null, """
+            UPDATE BackgroundJobs SET state = 5, state_reason = 'Restored from a backup: cancelled; start it again if it is still wanted.',
+                error = 'Restored from a backup: started before, not run again by itself.'
+            WHERE job_type = 'PluginClassification' AND state IN (0, 1, 6)
+            """);
+        if (paused + cancelled > 0)
+        {
+            logger.LogWarning("Restored backup: {Paused} job(s) paused and {Cancelled} cancelled instead of resuming by themselves", paused, cancelled);
+        }
+
+        return held + paused + cancelled;
     }
 
     private static RestoreOutcome Apply(IAppPaths paths, ScheduledRestore marker, DateTimeOffset now, ILogger logger, IReadOnlyList<Migration> migrations, RestoreHooks? hooks)
