@@ -314,3 +314,21 @@ Every defect was reproduced first with synthetic data under `%TEMP%\ArchiveX.Tes
 **PARTIALLY READY — EXTERNAL VERIFICATION REQUIRED.** The three blocking items of the re-audit's §8 (SR-02, SR-01, SR-04/SR-05) and the
 "should precede release" items (SR-06, SR-03, RA-04, RA-06, RA-05, 033) have code fixes and R→G tests; none is independently verified.
 Still needed: a focused independent re-check of folder relocation/registration and sync import, and the environments of handoff §10–§12.
+
+## 13. Round 6 — answer to the targeted verification (2026-12-01)
+Input: [CHECK_2_TARGETED_VERIFICATION.md](CHECK_2_TARGETED_VERIFICATION.md) (Fable, **CONDITIONAL GO**), committed unchanged with its
+probes in `a0e596f`. No earlier report was edited. **The CONDITIONAL GO stands until independent verification.** R→G evidence (account
+name redacted) is in `check2-tv01-remediation/`.
+
+| ID | Sev. | Root cause → correction | Tests (R→G = fails on the previous code) | Commit |
+|---|---|---|---|---|
+| **TV-01** | Med | Apply wrote `SyncIdMap` rows for every import, a file included; later imports follow a stored mapping without asking, so a file could decide where a later genuine LAN package lands. The same held for tag mappings (a file's tag matched by name). → The planner remembers an id mapping only for an authenticated package (`ImportPlanner.Remember`, ADR-165) | Auditor's probe file is now a regression test (`Sync/TargetedVerificationSyncProbes.cs`, unchanged): `A_file_cannot_plant_an_id_mapping_…` R→G, the other 6 green before and after. New `PackageTrustTests.A_file_cannot_plant_a_tag_mapping_…` R→G (on the old code A's item ended up with A's own tag "Özel") | this round |
+
+**Correction to §12.1:** "File packages still record id mappings … (not read for trust)" was wrong: a stored mapping is read by every
+later import (TV-01). Folder mappings (`SyncSourceMap`) are still recorded for a file's claimed device; each is chosen by the user in
+the review.
+
+### 13.1 Verification (this PC, synthetic data only)
+- Sync integration namespace: 113/113.
+- Full suite (`dotnet test --solution ArchiveX.sln`, Debug): **2636 total, 2587 passed, 0 failed, 49 skipped**. A first run had one failure in an unrelated Presentation test (`AdvancedSearchViewModelTests.Content_indexing_settings_show_the_choice_and_leftover_text`, `HasError` true after toggling content indexing); it passed alone (9/9) and in the second full run. Cause not established.
+- Not run this round: release pipeline, real-app walk, CI.

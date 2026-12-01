@@ -1754,3 +1754,18 @@ the conflicts loaded on the page only; the rest keep blocking Apply. (6) Review 
 **Consequences:** Syncing by files always asks for every difference (one conflict per changed field); unattended agreement needs the
 LAN. Imports in review when this build is installed, and inbox packages from a revoked pairing, are treated as files. A first
 authenticated import after upgrading may list placeholder details once more where several locations were stored in another order.
+### ADR-165 — An id mapping is remembered only from an authenticated package
+**Date:** 2026-12-01 · **Status:** Accepted (Check #2 targeted verification, TV-01; amends ADR-164)
+**Context:** `SyncIdMap` ("their item or tag id X is our L") is written by Apply and followed by every later import without asking
+(`ItemMatchKind.RecordedMatch`, `LocalDefinitions.TagIdMap`), whatever device the later package comes from. ADR-164 kept a file from
+using or moving agreements, but a file still wrote id mappings. A crafted `.axmeta` file could therefore carry a paired device's real
+new item id with `aka` set to a local item (or its real new tag id under the name of a local tag); after the user kept the local values
+in that file's review, the device's next genuine LAN package applied its unrelated item onto the local one as ordinary listed changes
+(or tagged local items with the local tag), and the new item or tag was never created. Reproduced by the auditor's probe.
+**Decision:** The planner adds an id mapping to the batch only for an authenticated package (`ImportPlanner.Remember`, gated on
+`PeerAuthenticated` exactly like `AgreeOn`). A file still matches by alias, name, location or content for its own review and Apply; it
+leaves no mapping behind. Item and tag mappings alike; `SyncSourceMap` (folder mappings) is unchanged, because each one is chosen by
+the user in the review.
+**Consequences:** Importing the same file again matches the same way again (by alias, name, location or content), so nothing is lost
+for file sync. Mappings already stored by a file import before this build are not removed (they cannot be told apart from LAN ones;
+no V1 build has been distributed).

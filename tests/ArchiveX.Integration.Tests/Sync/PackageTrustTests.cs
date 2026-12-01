@@ -201,4 +201,37 @@ public class PackageTrustTests
         Assert.NotNull(local);
         Assert.Contains("gizli içerik metni", local, StringComparison.Ordinal);
     }
+
+    /// <summary>
+    /// TV-01 (tag side): a file cannot plant a tag id mapping either. The file carries B's real new tag id under the name of A's own tag;
+    /// matching it by name for that one review is fine, but A must not remember "B's tag is A's tag", or B's next genuine package would
+    /// tag A's items with A's private tag instead of creating B's tag.
+    /// </summary>
+    [Fact]
+    public async Task A_file_cannot_plant_a_tag_mapping_that_a_later_genuine_package_follows()
+    {
+        using var a = await TestLibrary.CreateAsync();
+        using var b = await TestLibrary.CreateAsync();
+        var seed = await SeedAsync(a, items: 3);
+        await ImportReceivedAsync(b, await ExportForAsync(a, b), a);
+        await ImportReceivedAsync(a, await ExportForAsync(b, a), b);
+        var privateTag = await a.Tags.CreateAsync("Özel", null, Ct);
+        var holiday = await b.Tags.CreateAsync("Tatil", null, Ct);
+        await b.Tags.AssignAsync(holiday.Id, [seed.Items[2]], Ct);
+
+        var file = await ExportAsync(b);
+        PortableMetadataTests.RewriteRecords(file, lines => lines
+            .Select(line => line.StartsWith("{\"t\":\"tag\"", StringComparison.Ordinal) && line.Contains(holiday.Id.ToString("D"), StringComparison.OrdinalIgnoreCase)
+                ? JsonNode.Parse(line)!.AsObject() is var node && (node["name"] = "Özel") is not null ? node.ToJsonString() : line
+                : line).ToList(), null);
+        await ImportAsync(a, file, ConflictResolution.KeepLocal);
+        Assert.Equal("0", Dump(a, $"SELECT count(*) FROM SyncIdMap WHERE foreign_id = '{holiday.Id:D}'"));
+
+        await b.Tags.AssignAsync(holiday.Id, [seed.Items[1]], Ct);
+        await ImportReceivedAsync(a, await ExportForAsync(b, a), b, ConflictResolution.KeepLocal);
+
+        var names = (await a.Tags.GetTagsForItemAsync(seed.Items[1], Ct)).Select(t => t.Name).ToList();
+        Assert.DoesNotContain("Özel", names);
+        Assert.Equal("Özel", (await a.Tags.ListAsync(Ct)).Single(t => t.Id == privateTag.Id).Name);
+    }
 }

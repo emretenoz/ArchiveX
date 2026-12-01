@@ -164,6 +164,20 @@ public sealed class ImportPlanner
     /// <summary>SR-04: a base the package reports (its own claim), only for an authenticated package.</summary>
     private string? Claimed(string? baseHash) => PeerAuthenticated ? baseHash : null;
 
+    /// <summary>
+    /// TV-01: an id mapping ("their id X is our item or tag L") is remembered only for an authenticated package. Later imports follow a
+    /// remembered mapping without asking, so a mapping written by a file (which can name any device and any ids) would decide where a
+    /// later genuine package from a paired device lands. A file still matches by alias, name, location or content for its own review;
+    /// it only leaves nothing behind that a later import trusts.
+    /// </summary>
+    private void Remember(ImportBatch batch, IdMapKind kind, Guid foreignId, Guid localId)
+    {
+        if (PeerAuthenticated)
+        {
+            batch.IdMaps.Add((kind, foreignId, localId));
+        }
+    }
+
     /// <summary>SR-04: a definition agreement moves only for an authenticated package.</summary>
     private void AgreeOn(ImportBatch batch, string key, string hash)
     {
@@ -194,7 +208,7 @@ public sealed class ImportPlanner
             else if (_defs.TagsByNameKey.TryGetValue(p.Name.ToUpperInvariant(), out var byName) && !claimed.Contains(byName))
             {
                 localId = byName;
-                batch.IdMaps.Add((IdMapKind.Tag, p.Id, byName));
+                Remember(batch, IdMapKind.Tag, p.Id, byName);
                 Counters.TagsMatchedByName++;
             }
 
@@ -534,14 +548,14 @@ public sealed class ImportPlanner
             {
                 case ItemMatchKind.MappedLocation:
                     Counters.ItemsMatchedByLocation++;
-                    batch.IdMaps.Add((IdMapKind.Item, p.Id, local.Id));
+                    Remember(batch, IdMapKind.Item, p.Id, local.Id);
                     break;
                 case ItemMatchKind.ContentHash:
                     Counters.ItemsMatchedByContent++;
-                    batch.IdMaps.Add((IdMapKind.Item, p.Id, local.Id));
+                    Remember(batch, IdMapKind.Item, p.Id, local.Id);
                     break;
                 case ItemMatchKind.Alias:
-                    batch.IdMaps.Add((IdMapKind.Item, p.Id, local.Id));
+                    Remember(batch, IdMapKind.Item, p.Id, local.Id);
                     break;
             }
 
