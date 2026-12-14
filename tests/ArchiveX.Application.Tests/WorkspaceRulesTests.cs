@@ -114,4 +114,26 @@ public sealed class WorkspaceRulesTests
     [InlineData("Satır\nsonu", false)]
     public void Names_must_be_present_unique_and_plain(string name, bool usable) =>
         Assert.Equal(usable, WorkspaceRules.IsUsableName(name, [Workspace("Var")]));
+
+    [Fact]
+    public void Settings_with_equal_workspaces_in_different_lists_are_equal()
+    {
+        var id = Guid.NewGuid();
+        AppSettings Make() => new()
+        {
+            Workspaces = new List<WorkspaceDefinition>
+            {
+                new() { Id = id, Name = "Ana", StartPage = "Library", HiddenSections = new List<string> { "Media", "Plugins" } },
+            },
+            ActiveWorkspaceId = id,
+        };
+
+        var a = Make();
+        var b = Make();
+        Assert.Equal(a, b);
+        Assert.Equal(a.GetHashCode(), b.GetHashCode());
+        Assert.Equal(new AppSettings(), new AppSettings { Workspaces = new List<WorkspaceDefinition>() });
+        Assert.NotEqual(a, b with { Workspaces = [b.Workspaces[0] with { HiddenSections = ["Media"] }] });
+        Assert.NotEqual(a, b with { ActiveWorkspaceId = null });
+    }
 }

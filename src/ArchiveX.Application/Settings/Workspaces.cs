@@ -21,6 +21,19 @@ public sealed record WorkspaceDefinition
 
     /// <summary>The library layout the workspace switches to, or null to leave the current layout alone.</summary>
     public LibraryLayout? LibraryLayout { get; init; }
+
+    /// <summary>Value equality including the hidden sections (a record compares the list by reference).</summary>
+    public bool Equals(WorkspaceDefinition? other) =>
+        other is not null
+        && Id == other.Id
+        && string.Equals(Name, other.Name, StringComparison.Ordinal)
+        && string.Equals(StartPage, other.StartPage, StringComparison.Ordinal)
+        && LibraryLayout == other.LibraryLayout
+        && (HiddenSections ?? []).SequenceEqual(other.HiddenSections ?? [], StringComparer.Ordinal);
+
+    public override int GetHashCode() =>
+        HashCode.Combine(Id, StringComparer.Ordinal.GetHashCode(Name ?? string.Empty), StringComparer.Ordinal.GetHashCode(StartPage ?? string.Empty),
+            LibraryLayout, (HiddenSections ?? []).Count);
 }
 
 /// <summary>Structural checks for workspaces read from a settings file that may have been edited by hand.</summary>

@@ -69,6 +69,27 @@ public sealed record AppSettings
 
     public Guid? ActiveWorkspaceId { get; init; }
 
+    /// <summary>
+    /// Value equality including the workspace list (a record compares collections by reference, so a settings file read back would never
+    /// equal the value that was saved, and <see cref="SettingsService"/> would treat an unchanged list as a change).
+    /// </summary>
+    public bool Equals(AppSettings? other) =>
+        other is not null
+        && SchemaVersion == other.SchemaVersion
+        && Theme == other.Theme
+        && Language == other.Language
+        && ThumbnailCacheMegabytes == other.ThumbnailCacheMegabytes
+        && LibraryLayout == other.LibraryLayout
+        && ShowGettingStarted == other.ShowGettingStarted
+        && LanTransferEnabled == other.LanTransferEnabled
+        && AdvancedFeaturesEnabled == other.AdvancedFeaturesEnabled
+        && ActiveWorkspaceId == other.ActiveWorkspaceId
+        && (Workspaces ?? []).SequenceEqual(other.Workspaces ?? []);
+
+    public override int GetHashCode() =>
+        HashCode.Combine(HashCode.Combine(SchemaVersion, Theme, Language, ThumbnailCacheMegabytes, LibraryLayout, ShowGettingStarted),
+            LanTransferEnabled, AdvancedFeaturesEnabled, ActiveWorkspaceId, (Workspaces ?? []).Count);
+
     public long ThumbnailCacheLimitBytes() =>
         Math.Clamp(ThumbnailCacheMegabytes, MinThumbnailCacheMegabytes, MaxThumbnailCacheMegabytes) * 1024L * 1024;
 }
