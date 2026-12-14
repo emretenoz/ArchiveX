@@ -25,17 +25,35 @@
       <TextBlock Text="{x:Bind ViewModel.PendingText, Mode=OneWay}" Style="{StaticResource CardLabelStyle}" TextWrapping="Wrap" />
     </StackPanel>
 
-    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
-      <Button x:Uid="Duplicates_AnalyzeButton" Style="{StaticResource AccentButtonStyle}" Click="OnAnalyzeClick"
+    <!-- Check #2 (CHECK2-016): the toolbar wraps instead of running off the window edge (Turkish text is longer); the switch has its
+         own row and its explanation wraps. -->
+    <Grid Grid.Row="1" ColumnSpacing="12" RowSpacing="8">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+      <Button x:Uid="Duplicates_AnalyzeButton" Style="{StaticResource AccentButtonStyle}" Click="OnAnalyzeClick" VerticalAlignment="Top"
               IsEnabled="{x:Bind ViewModel.IsAnalyzing, Mode=OneWay, Converter={StaticResource InverseBool}}">
         <StackPanel Orientation="Horizontal" Spacing="8">
           <FontIcon Glyph="&#xE8C8;" FontSize="14" />
           <TextBlock x:Uid="Duplicates_AnalyzeText" />
         </StackPanel>
       </Button>
-      <TextBlock x:Uid="Duplicates_Explanation" Style="{StaticResource CardLabelStyle}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="640" />
-      <ToggleSwitch x:Uid="Duplicates_BackgroundSwitch" IsOn="{x:Bind ViewModel.BackgroundHashing, Mode=TwoWay}" VerticalAlignment="Center" />
-    </StackPanel>
+      <TextBlock Grid.Column="1" x:Uid="Duplicates_Explanation" Style="{StaticResource CardLabelStyle}" VerticalAlignment="Center" TextWrapping="Wrap" />
+      <ToggleSwitch Grid.Row="1" Grid.ColumnSpan="2" x:Uid="Duplicates_BackgroundSwitch" IsOn="{x:Bind ViewModel.BackgroundHashing, Mode=TwoWay}"
+                    HorizontalAlignment="Stretch">
+        <ToggleSwitch.OnContent>
+          <TextBlock x:Uid="Duplicates_BackgroundOnText" TextWrapping="Wrap" />
+        </ToggleSwitch.OnContent>
+        <ToggleSwitch.OffContent>
+          <TextBlock x:Uid="Duplicates_BackgroundOffText" TextWrapping="Wrap" />
+        </ToggleSwitch.OffContent>
+      </ToggleSwitch>
+    </Grid>
 
     <StackPanel Grid.Row="2" Spacing="4" Visibility="{x:Bind ViewModel.IsAnalyzing, Mode=OneWay}">
       <TextBlock Text="{x:Bind ViewModel.Analysis.Explanation, Mode=OneWay, FallbackValue=''}" Style="{StaticResource CardLabelStyle}" />
@@ -87,21 +105,23 @@
                     <ItemsControl ItemsSource="{x:Bind Copies}">
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:DuplicateCopyRow">
-                          <Grid ColumnSpacing="10" Margin="0,3">
+                          <!-- Check #2 (CHECK2-037): the full path is always visible (it wraps; nothing is cut off), so two copies with the same
+                               name in similar folders can be told apart before one is marked for the Recycle Bin. -->
+                          <Grid ColumnSpacing="10" RowSpacing="2" Margin="0,4">
                             <Grid.ColumnDefinitions>
                               <ColumnDefinition Width="Auto" />
-                              <ColumnDefinition Width="140" />
                               <ColumnDefinition Width="*" />
                               <ColumnDefinition Width="Auto" />
-                              <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <FontIcon Glyph="{x:Bind Glyph}" FontSize="14" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            <TextBlock Grid.Column="1" Text="{x:Bind KindText}" Style="{StaticResource CardLabelStyle}" />
-                            <TextBlock Grid.Column="2" Text="{x:Bind Location}" TextTrimming="CharacterEllipsis" IsTextSelectionEnabled="True"
-                                       ToolTipService.ToolTip="{x:Bind Location}" />
-                            <TextBlock Grid.Column="3" Text="{x:Bind Availability}" Style="{StaticResource CardLabelStyle}" />
-                            <CheckBox Grid.Column="4" x:Uid="Duplicates_MarkCopy" IsChecked="{x:Bind IsMarked, Mode=TwoWay}" Visibility="{x:Bind CanMark}"
-                                      MinWidth="0" Margin="8,0,0,0" AutomationProperties.Name="{x:Bind MarkName}" />
+                            <FontIcon Glyph="{x:Bind Glyph}" FontSize="14" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
+                            <StackPanel Grid.Column="1" Spacing="1">
+                              <TextBlock Text="{x:Bind Location}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                              <TextBlock Style="{StaticResource CardLabelStyle}" TextWrapping="Wrap">
+                                <Run Text="{x:Bind KindText}" /><Run Text=" · " /><Run Text="{x:Bind Availability}" />
+                              </TextBlock>
+                            </StackPanel>
+                            <CheckBox Grid.Column="2" x:Uid="Duplicates_MarkCopy" IsChecked="{x:Bind IsMarked, Mode=TwoWay}" Visibility="{x:Bind CanMark}"
+                                      MinWidth="0" Margin="8,0,0,0" VerticalAlignment="Top" AutomationProperties.Name="{x:Bind MarkName}" />
                           </Grid>
                         </DataTemplate>
                       </ItemsControl.ItemTemplate>

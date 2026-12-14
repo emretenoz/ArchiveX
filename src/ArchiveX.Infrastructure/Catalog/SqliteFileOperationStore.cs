@@ -308,7 +308,14 @@ public sealed class SqliteFileOperationStore : IFileOperationStore
         _db.WriteAsync(
             (c, tx) =>
             {
-                if (c.Execute(tx, "UPDATE FileOperations SET state = 3, finished_utc = $t WHERE id = $id AND state = 0", ("$t", _clock.UtcNow.ToDb()), ("$id", id.ToDb())) != 1)
+                // A preview, or (CHECK2-034) an approved operation that never started: no row has a step or an outcome, and no job is
+                // waiting or running for it (approval, enqueue and recording the job are separate transactions).
+                if (c.Execute(tx, """
+                        UPDATE FileOperations SET state = 3, finished_utc = $t
+                        WHERE id = $id AND (state = 0 OR (state = 1
+                          AND NOT EXISTS (SELECT 1 FROM FileOperationItems WHERE operation_id = $id AND (step > 0 OR outcome <> 0))
+                          AND NOT EXISTS (SELECT 1 FROM BackgroundJobs WHERE dedup_key = $dedup AND state IN (0, 1, 2, 6))))
+                        """, ("$t", _clock.UtcNow.ToDb()), ("$id", id.ToDb()), ("$dedup", Application.FileOperations.FileOperationJobs.DedupKey(id))) != 1)
                 {
                     return false;
                 }
@@ -722,17 +729,21 @@ public sealed class SqliteFileOperationStore : IFileOperationStore
 
     private static OperationCounts Count(SqliteConnection c, SqliteTransaction? tx, Guid id)
     {
-        int total = 0, succeeded = 0, skipped = 0, failed = 0, notStarted = 0, rolledBack = 0, kept = 0, blocked = 0, unfinished = 0;
-        using var command = c.Command(tx, "SELECT outcome, count(*) FROM FileOperationItems WHERE operation_id = $id GROUP BY outcome", ("$id", id.ToDb()));
+        int total = 0, succeeded = 0, skipped = 0, failed = 0, notStarted = 0, rolledBack = 0, kept = 0, blocked = 0, unfinished = 0, warnings = 0;
+        using var command = c.Command(tx, "SELECT outcome, issue <> 0, count(*) FROM FileOperationItems WHERE operation_id = $id GROUP BY outcome, issue <> 0", ("$id", id.ToDb()));
         using var r = command.ExecuteReader();
         while (r.Read())
         {
-            var n = r.GetInt32(1);
+            var n = r.GetInt32(2);
             total += n;
             switch ((OperationItemOutcome)r.GetInt32(0))
             {
                 case OperationItemOutcome.None: unfinished += n; break;
-                case OperationItemOutcome.Succeeded: succeeded += n; break;
+                case OperationItemOutcome.Succeeded:
+                    succeeded += n;
+                    // RA-06: a succeeded row with an issue (the original was not found in the Recycle Bin) is a warning, not a plain success.
+                    warnings += r.GetInt32(1) != 0 ? n : 0;
+                    break;
                 case OperationItemOutcome.Skipped: skipped += n; break;
                 case OperationItemOutcome.Failed: failed += n; break;
                 case OperationItemOutcome.NotStarted: notStarted += n; break;
@@ -742,7 +753,7 @@ public sealed class SqliteFileOperationStore : IFileOperationStore
             }
         }
 
-        return new OperationCounts(total, succeeded, skipped, failed, notStarted, rolledBack, kept, blocked, unfinished);
+        return new OperationCounts(total, succeeded, skipped, failed, notStarted, rolledBack, kept, blocked, unfinished) { Warnings = warnings };
     }
 
     private static FileOperationRecord ReadOperation(SqliteDataReader r) => new()

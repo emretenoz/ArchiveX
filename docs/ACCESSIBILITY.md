@@ -251,3 +251,15 @@ fully succeed), resume/roll back/pause/cancel. Progress updates are not announce
 - Not verified in this milestone: Narrator speech, a keyboard-only walk with real key presses, high contrast and 200 % text size
   (both need a change of Windows settings on the development PC). The changes are within shared styles and standard controls; these
   belong to the Check #2 accessibility verification, together with a visual check of the Turkish UI (no tr-TR screenshots were taken).
+
+## Check #2 remediation (2026-11-28)
+- **Confirmations (CHECK2-013, ADR-158):** every yes/no confirmation starts on Cancel and Enter means Cancel; focus is put back when a
+  closing dialog leaves none; after deleting a tag or collection focus moves to the neighbouring row (or "New" when the list is empty).
+  Live: the delete dialog opened with focus on Cancel. Focus after the last tag's deletion is not yet verified live.
+- **Row buttons (CHECK2-027):** buttons inside Background Tasks, Recovery and Operations rows are named with their row
+  ("Resume: Move of 3 file(s) to …").
+- **Duplicates (CHECK2-016, CHECK2-037):** full paths wrap instead of being cut off; the toolbar wraps.
+- **ArchiveX Trash:** keyboard path: arrows/Shift/Ctrl+A select rows, Tab reaches Restore; focus stays in the page after Restore.
+- Axe.Windows: 0 errors on the pages and dialog states visited by the remediation walk. Narrator speech, high contrast, 200 % text and
+  200 % display scaling are still **not verified**.
+See [CHECK_2_REMEDIATION.md](audits/CHECK_2_REMEDIATION.md).

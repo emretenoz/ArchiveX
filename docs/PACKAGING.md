@@ -29,7 +29,7 @@ there (`ArchiveXGeneratePackageManifest` target), so the packaged version can ne
 | Start menu tile (`uap:VisualElements`) | Display name ArchiveX, teal `#0E8C96` background, provisional logos |
 
 Not declared: `broadFileSystemAccess` (full-trust apps already use normal user file access), `internetClient` (not
-meaningful for full trust, and ArchiveX makes no network calls), app execution alias (Windows refuses it in packages
+meaningful for full trust; ArchiveX makes no internet calls â€” its only network use is the opt-in LAN transfer between paired devices, docs/DEVICE_SYNC.md), app execution alias (Windows refuses it in packages
 that are not trusted-signed; revisit for signed releases), protocol/file associations, startup tasks, services.
 `scripts/release/ArchiveX.Release.psm1` (`Test-ArchiveXManifestXml`) fails verification for anything outside this list.
 
@@ -120,3 +120,11 @@ images) and writes every required size to `src/ArchiveX.App/Assets` (scale-100â€
 unplated and light-unplated variants, splash screen, `ArchiveX.ico`). The tile icon is a self-contained teal tile with
 transparent corners, readable on light and dark taskbars. **This is provisional artwork**; replace the files (same names)
 when final artwork exists.
+
+## Check #2 remediation (2026-11-28)
+Self-contained package builds (ADR-157): ArchiveX, `ArchiveX.MediaWorker` and `ArchiveX.PluginHost` are published with the .NET runtime
+when `ArchiveXPackage=true`. `Test-ArchiveXPackage.ps1` fails a package without `coreclr.dll`, `hostfxr.dll`, `hostpolicy.dll` and
+`System.Private.CoreLib.dll`, or whose runtimeconfig names a framework instead of `includedFrameworks`. Measured: 643 files,
+101.3 MB (was 457 files, 65.0 MB). Runtime servicing now ships with ArchiveX updates. See [CHECK_2_REMEDIATION.md](audits/CHECK_2_REMEDIATION.md).
+
+Version: 0.2.0-preview / package 0.2.0.0 (development bump, CHECK2-018); the public version is still the owner's decision.

@@ -1,0 +1,17 @@
+Testler çalıştırılıyor: C:\dev\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+başarılı ArchiveX.Integration.Tests.Sync.PackageTrustTests.A_file_cannot_plant_a_tag_mapping_that_a_later_genuine_package_follows (961ms)
+  şu dosyadan: C:\dev\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+başarılı ArchiveX.Integration.Tests.Sync.TargetedVerificationSyncProbes.A_file_cannot_plant_an_id_mapping_that_a_later_genuine_package_follows (1s 161ms)
+  şu dosyadan: C:\dev\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Standart çıkış
+    item record keys: t,id,name,desc,fav,size,added,tags,cols,media,base
+    file import: conflicts 1; id mapping stored for X: []; X exists on A as its own item: False
+    genuine package from B: listed changes on L: []; conflicts on L: 0; rows for X: 1
+  Hata çıkışı
+C:\dev\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64) başarılı (4s 641ms)
+Test çalıştırması özeti: Başarılı!
+  toplam: 2
+  başarısız oldu: 0
+  başarılı: 2
+  atlandı: 0
+  süre: 4s 888ms

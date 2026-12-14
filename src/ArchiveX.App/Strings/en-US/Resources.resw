@@ -508,17 +508,17 @@
   <data name="Tasks_RefreshButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Refresh (F5)</value></data>
   <data name="Tasks_RefreshText.Text" xml:space="preserve"><value>Refresh</value></data>
   <data name="Tasks_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Background tasks</value></data>
-  <data name="Tasks_PauseButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Pause</value></data>
+  <data name="RowAction_TaskPause" xml:space="preserve"><value>Pause</value></data>
   <data name="Tasks_PauseButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Pause at the next safe point</value></data>
-  <data name="Tasks_ResumeButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Resume</value></data>
+  <data name="RowAction_TaskResume" xml:space="preserve"><value>Resume</value></data>
   <data name="Tasks_ResumeButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Resume from where it stopped</value></data>
-  <data name="Tasks_RetryButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Retry</value></data>
+  <data name="RowAction_TaskRetry" xml:space="preserve"><value>Retry</value></data>
   <data name="Tasks_RetryButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Run this task again</value></data>
-  <data name="Tasks_CancelButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Cancel</value></data>
+  <data name="RowAction_TaskCancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Tasks_CancelButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Cancel this task</value></data>
-  <data name="Tasks_DismissButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Dismiss</value></data>
+  <data name="RowAction_TaskDismiss" xml:space="preserve"><value>Dismiss</value></data>
   <data name="Tasks_DismissButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Remove from the attention list (the record is kept)</value></data>
-  <data name="Tasks_DetailsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Details</value></data>
+  <data name="RowAction_TaskDetails" xml:space="preserve"><value>Details</value></data>
   <data name="Tasks_DetailsButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Show details and error history</value></data>
   <data name="Tasks_EmptyTitle.Text" xml:space="preserve"><value>Nothing here</value></data>
   <data name="Tasks_EmptyText.Text" xml:space="preserve"><value>Scans, imports, verifications and checks appear here while they run and after they finish.</value></data>
@@ -641,6 +641,80 @@
   <data name="Activity_MoreButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Show older entries</value></data>
   <data name="Activity_MoreText.Text" xml:space="preserve"><value>Show older</value></data>
   <data name="Activity_EmptyTitle.Text" xml:space="preserve"><value>No activity recorded</value></data>
+  <data name="Nav_Trash.Content" xml:space="preserve"><value>ArchiveX Trash</value></data>
+  <data name="Trash_Title.Text" xml:space="preserve"><value>ArchiveX Trash</value></data>
+  <data name="Trash_Subtitle.Text" xml:space="preserve"><value>Catalog entries hidden from the library, with their tags, collections and descriptions. Restore brings an entry back to the library; it does not change, move or restore any file on disk. Files sent to the Windows Recycle Bin are restored from the Recycle Bin.</value></data>
+  <data name="Trash_RestoreButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Restore selected items to the library</value></data>
+  <data name="Trash_RestoreButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Restore the selected entries to the library (catalog only; files are not changed)</value></data>
+  <data name="Trash_RestoreText.Text" xml:space="preserve"><value>Restore</value></data>
+  <data name="Trash_RefreshButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Trash_RefreshButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Refresh (F5)</value></data>
+  <data name="Trash_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Items in ArchiveX Trash</value></data>
+  <data name="Trash_MoreButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Show more items</value></data>
+  <data name="Trash_MoreText.Text" xml:space="preserve"><value>Show more</value></data>
+  <data name="Trash_EmptyTitle.Text" xml:space="preserve"><value>ArchiveX Trash is empty</value></data>
+  <data name="Trash_Restored" xml:space="preserve"><value>{0} item(s) are back in the library.</value></data>
+  <data name="Trash_StillInRecycleBin" xml:space="preserve"><value>{0} of them still have their file in the Windows Recycle Bin: restore it there, then scan the folder.</value></data>
+  <data name="Trash_NothingRestored" xml:space="preserve"><value>Nothing was restored; the selected items are no longer in Trash.</value></data>
+  <data name="Trash_FolderBack" xml:space="preserve"><value>The folder "{0}" is back in Referenced Folders with its {1} item(s) and is being scanned.</value></data>
+  <data name="Trash_FolderBackOffline" xml:space="preserve"><value>The folder "{0}" is back with its {1} item(s), but its drive or share is not connected: they are shown as offline until it is. If the folder now has another place, use Locate folder… in Referenced Folders.</value></data>
+  <data name="Trash_FolderBackLocate" xml:space="preserve"><value>The folder "{0}" is back with its {1} item(s), but it is not at that place now (renamed, moved or deleted): they are shown as missing. Open Referenced Folders, select the folder and choose Locate folder… to point it at its new place.</value></data>
+  <data name="Trash_FolderBackFoundElsewhere" xml:space="preserve"><value>The folder "{0}" is back with its {1} item(s); it was found on the same drive at "{2}" and is being scanned there.</value></data>
+  <data name="Trash_FolderLocated" xml:space="preserve"><value>The removed folder is back at "{0}" with its {1} item(s), with their tags and collections. It is being scanned there.</value></data>
+  <data name="Trash_LocateButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Locate the removed folder of the selected items at its new place</value></data>
+  <data name="Trash_LocateButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>The folder was renamed, moved or is on another drive now: choose where it is, and its items come back with it</value></data>
+  <data name="Trash_LocateText.Text" xml:space="preserve"><value>Locate folder…</value></data>
+  <data name="Trash_LocateConfirmText" xml:space="preserve"><value>ArchiveX cannot confirm that "{0}" is the removed folder "{1}" ({2}). If you continue, the folder is brought back at this place with its items, tags and collections, and a scan compares the catalog with the files there. Files on disk are not changed.</value></data>
+  <data name="Trash_NoPath" xml:space="preserve"><value>No file location recorded</value></data>
+  <data name="Trash_ReasonFolderRemoved" xml:space="preserve"><value>In Trash because its folder was removed from ArchiveX: {0}</value></data>
+  <data name="Trash_ReasonRecycled" xml:space="preserve"><value>In Trash because its last copy was sent to the Windows Recycle Bin</value></data>
+  <data name="Trash_ReasonOther" xml:space="preserve"><value>In Trash because it was deleted from the library (for example on a synced device)</value></data>
+  <data name="Trash_Details" xml:space="preserve"><value>Moved to Trash {0} · file: {1} · {2} tag(s) · {3} collection(s)</value></data>
+  <data name="RowAction_Format" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="DomainError_Frame" xml:space="preserve"><value>{0}</value></data>
+  <data name="DomainError_PlanGone" xml:space="preserve"><value>The plan no longer exists.</value></data>
+  <data name="DomainError_PlanAlreadyApproved" xml:space="preserve"><value>The plan was already approved or discarded.</value></data>
+  <data name="DomainError_OperationGone" xml:space="preserve"><value>The file operation no longer exists.</value></data>
+  <data name="DomainError_OperationNotApproved" xml:space="preserve"><value>The file operation was not approved; nothing was changed.</value></data>
+  <data name="DomainError_RecycledBeforeRollBack" xml:space="preserve"><value>Already in the Recycle Bin when the roll-back ran; restore it from there if needed.</value></data>
+  <data name="DomainError_NeitherPathHolds" xml:space="preserve"><value>Neither path holds the file that was moved; nothing was changed.</value></data>
+  <data name="DomainError_CopyChangedNotDeleted" xml:space="preserve"><value>The copy at the destination changed after ArchiveX wrote it; it was not deleted.</value></data>
+  <data name="DomainError_CopyChangedOriginalKept" xml:space="preserve"><value>The copy at the destination changed after it was verified. The original was not removed.</value></data>
+  <data name="DomainError_CopyReplaced" xml:space="preserve"><value>The copy at the destination was replaced by another file; nothing was deleted.</value></data>
+  <data name="DomainError_CopyMismatch" xml:space="preserve"><value>The copy did not match the original when read back.</value></data>
+  <data name="DomainError_RenamedFileReplaced" xml:space="preserve"><value>The file under this name is not the one that was renamed; nothing was changed.</value></data>
+  <data name="DomainError_OriginalChangedKept" xml:space="preserve"><value>The original changed after it was copied, so it was kept. The copy at the destination has the earlier content.</value></data>
+  <data name="DomainError_OriginalChangedCopyKept" xml:space="preserve"><value>The original changed after it was copied, so the verified copy was kept instead of rolled back.</value></data>
+  <data name="DomainError_MovedNotRolledBack" xml:space="preserve"><value>The original was already in the Recycle Bin, so the move was completed instead of rolled back.</value></data>
+  <data name="DomainError_OriginalGoneCopyRecorded" xml:space="preserve"><value>The original was no longer at its old place, so the copy was kept and recorded.</value></data>
+  <data name="DomainError_OriginalGoneCopyKept" xml:space="preserve"><value>The original was no longer at its old place, so the verified copy was kept instead of rolled back.</value></data>
+  <data name="DomainError_OriginalOfflineNotRemoved" xml:space="preserve"><value>The original's drive is not connected, so it was not removed. The verified copy is at the destination.</value></data>
+  <data name="DomainError_OriginalOfflineCopyKept" xml:space="preserve"><value>The original's drive is not connected, so the verified copy was kept instead of rolled back.</value></data>
+  <data name="DomainError_VaultCopyMismatch" xml:space="preserve"><value>The vault copy does not match its recorded SHA-256; run vault verification.</value></data>
+  <data name="DomainError_CopyVanished" xml:space="preserve"><value>The verified copy disappeared before it was committed and another file now has the destination name.</value></data>
+  <data name="DomainError_NotInBinMoved" xml:space="preserve"><value>Windows reported the original as recycled, but it is not in the Recycle Bin: it may have been deleted permanently by a Windows setting. The verified copy at the destination holds its content.</value></data>
+  <data name="DomainError_NotInBinDuplicate" xml:space="preserve"><value>Windows reported the duplicate as recycled, but it is not in the Recycle Bin: it may have been deleted permanently by a Windows setting. The copy that was kept holds the same verified content.</value></data>
+  <data name="DomainError_BinLatchedMove" xml:space="preserve"><value>An earlier file from this drive was not found in the Recycle Bin after Windows reported it recycled, so ArchiveX sent no further files from this drive to the Recycle Bin. The original was kept; the verified copy is at the destination.</value></data>
+  <data name="DomainError_BinLatchedDuplicate" xml:space="preserve"><value>An earlier file from this drive was not found in the Recycle Bin after Windows reported it recycled, so ArchiveX sent no further files from this drive to the Recycle Bin. This copy was not touched.</value></data>
+  <data name="DomainError_RecycledStillThere" xml:space="preserve"><value>Windows reported the file as recycled, but it is still there.</value></data>
+  <data name="DomainError_OriginalRecycledStillThere" xml:space="preserve"><value>Windows reported the original as recycled, but it is still there.</value></data>
+  <data name="DomainError_CataloguedPathChanged" xml:space="preserve"><value>The catalogued path changed since the plan was made.</value></data>
+  <data name="DomainError_PathCataloguedElsewhere" xml:space="preserve"><value>The new path is already catalogued for another entry.</value></data>
+  <data name="DomainError_ImportIdentityExport" xml:space="preserve"><value>This device's identity must be renewed before metadata can be exported (the data folder appears to have been copied from another installation).</value></data>
+  <data name="DomainError_ImportIdentityImport" xml:space="preserve"><value>This device's identity must be renewed before metadata can be imported (the data folder appears to have been copied from another installation).</value></data>
+  <data name="DomainError_ImportNotChangeable" xml:space="preserve"><value>Only an import that has not been applied can be changed.</value></data>
+  <data name="DomainError_ImportFolderMapping" xml:space="preserve"><value>A folder can only be mapped to a folder registered in this library.</value></data>
+  <data name="DomainError_ImportConflictsLocked" xml:space="preserve"><value>The conflicts of an applied or discarded import cannot be changed.</value></data>
+  <data name="DomainError_ImportFinished" xml:space="preserve"><value>This import has already been applied or discarded.</value></data>
+  <data name="DomainError_ImportNeedsDecisions" xml:space="preserve"><value>Every conflict needs a decision before the import can be applied.</value></data>
+  <data name="DomainError_ImportApplying" xml:space="preserve"><value>An import that is being applied cannot be discarded.</value></data>
+  <data name="DomainError_DeviceNameRequired" xml:space="preserve"><value>A device name is required.</value></data>
+  <data name="DomainError_PluginPreviewGone" xml:space="preserve"><value>The package preview is no longer available; inspect the package again.</value></data>
+  <data name="DomainError_PluginNotNewer" xml:space="preserve"><value>Only a newer version can replace the installed one.</value></data>
+  <data name="DomainError_PluginRemovalPending" xml:space="preserve"><value>A previous removal of this plugin has not finished.</value></data>
+  <data name="DomainError_PluginExportDestination" xml:space="preserve"><value>The export destination must be a full path outside the plugin folders.</value></data>
+  <data name="DomainError_PluginExportType" xml:space="preserve"><value>A plugin export can only be saved as a plain data file (for example .csv, .json or .txt).</value></data>
+  <data name="FileOp_Row_RecycleKeeps" xml:space="preserve"><value>{0} (the copy that stays: {1})</value></data>
   <data name="Activity_AllCategories" xml:space="preserve"><value>All categories</value></data>
   <data name="Activity_AllResults" xml:space="preserve"><value>All results</value></data>
   <data name="ActivityCategory_Other" xml:space="preserve"><value>Other</value></data>
@@ -698,7 +772,7 @@
   <data name="Recovery_ImportsNote.Text" xml:space="preserve"><value>The originals were never modified and temporary copies were removed. Import them again to finish.</value></data>
   <data name="Recovery_ImportInterrupted" xml:space="preserve"><value>Interrupted.</value></data>
   <data name="Recovery_ImportFailed" xml:space="preserve"><value>Failed.</value></data>
-  <data name="Recovery_ReimportButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Import this file again</value></data>
+  <data name="RowAction_Reimport" xml:space="preserve"><value>Import this file again</value></data>
   <data name="Recovery_ReimportButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Copies the original into the vault again (the original is only read)</value></data>
   <data name="Recovery_ReimportText.Text" xml:space="preserve"><value>Import again</value></data>
   <data name="Recovery_SourceGone" xml:space="preserve"><value>The original is no longer at {0}; it cannot be imported again from there.</value></data>
@@ -725,9 +799,9 @@
   <data name="Recovery_BackupsNote.Text" xml:space="preserve"><value>Backups of the library database (catalog, collections, tags). They do not contain your files. A backup is only offered for restore after it has been opened and verified.</value></data>
   <data name="Recovery_CreateBackupButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Create a verified database backup</value></data>
   <data name="Recovery_CreateBackupText.Text" xml:space="preserve"><value>Create backup</value></data>
-  <data name="Recovery_ValidateButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Validate this backup</value></data>
+  <data name="RowAction_ValidateBackup" xml:space="preserve"><value>Validate this backup</value></data>
   <data name="Recovery_ValidateText.Text" xml:space="preserve"><value>Validate</value></data>
-  <data name="Recovery_RestoreButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Restore this backup at the next start</value></data>
+  <data name="RowAction_RestoreBackup" xml:space="preserve"><value>Restore this backup at the next start</value></data>
   <data name="Recovery_RestoreText.Text" xml:space="preserve"><value>Restore…</value></data>
   <data name="Recovery_BackupCreated" xml:space="preserve"><value>Backup created and verified: {0}</value></data>
   <data name="Recovery_BackupInvalid" xml:space="preserve"><value>This backup cannot be restored: {0}</value></data>
@@ -1385,6 +1459,7 @@
   <data name="Sources_Match_Uncertain" xml:space="preserve"><value>it is a different folder on the same drive</value></data>
   <data name="Sources_Match_Different" xml:space="preserve"><value>it is on a different drive</value></data>
   <data name="Sources_Match_Unknown" xml:space="preserve"><value>its identity cannot be read</value></data>
+  <data name="Sources_Match_NoFolderId" xml:space="preserve"><value>the drive reports the same volume but no folder id, so it cannot tell this folder from any other folder there</value></data>
   <data name="Sources_RelocateConfirmTitle" xml:space="preserve"><value>Use a folder ArchiveX cannot verify?</value></data>
   <data name="Sources_RelocateConfirmText" xml:space="preserve"><value>{0} could not be verified as the storage of "{1}" ({2}). If you continue, ArchiveX treats it as this folder from now on: files found there are matched by their path, files that are not there are marked missing (never deleted). Files on disk are not changed.</value></data>
   <data name="Sources_RelocateConfirmButton" xml:space="preserve"><value>Use this folder</value></data>
@@ -1415,7 +1490,7 @@
   <data name="Activity_source_relocationcompleted" xml:space="preserve"><value>Catalogued paths now use the folder's new location: {1}</value></data>
   <data name="Activity_source_removedwithitems" xml:space="preserve"><value>Folder removed from ArchiveX; its catalogued items go to Trash (files untouched): {0}</value></data>
   <data name="Activity_source_removalcompleted" xml:space="preserve"><value>Folder {0} removed: {1} item(s) moved to Trash, {2} kept their other copies. Files untouched.</value></data>
-  <data name="Activity_source_restored" xml:space="preserve"><value>Removed folder added again (its items stay in Trash until restored): {0}</value></data>
+  <data name="Activity_source_restored" xml:space="preserve"><value>Removed folder added again; its items are back from Trash: {0}</value></data>
   <data name="Activity_scan_disconnected" xml:space="preserve"><value>Scan of {0}: the storage disconnected during the scan; nothing was marked missing.</value></data>
   <data name="Activity_scan_identitymismatch" xml:space="preserve"><value>Scan of {0}: a different drive or folder answers at this path; nothing was scanned.</value></data>
   <data name="Activity_scan_sourceinaccessible" xml:space="preserve"><value>Scan of {0}: access denied; files are marked inaccessible (nothing was deleted).</value></data>
@@ -1724,6 +1799,7 @@
   <data name="Sync_ExportDone" xml:space="preserve"><value>Exported {0} item(s) ({1}) to {2}. The package was read back and verified.</value></data>
   <data name="Sync_ReviewTitle" xml:space="preserve"><value>Package from "{0}", created {1}, {2} item(s)</value></data>
   <data name="Sync_ReviewPartial" xml:space="preserve"><value>This is a partial export: items missing from it are not treated as deleted.</value></data>
+  <data name="Sync_ReviewFromFile" xml:space="preserve"><value>Opened from a file. A file cannot prove which device wrote it, so earlier agreements with that device are not used: every value that differs from this device's value is a conflict for you to decide.</value></data>
   <data name="Sync_ReviewNewerMinor" xml:space="preserve"><value>Written by a newer ArchiveX; information this version does not know is skipped.</value></data>
   <data name="Sync_ReviewMatched" xml:space="preserve"><value>Matched here: {0} item(s) ({1} by folder path, {2} by content hash).</value></data>
   <data name="Sync_ReviewChanges" xml:space="preserve"><value>{0} item(s) change, {1} are already identical, {2} are older than what was imported before (left as they are).</value></data>
@@ -1929,6 +2005,8 @@
   <data name="Plugins_PreviewNewPermission" xml:space="preserve"><value>New permission requested: {0}. It is not granted automatically.</value></data>
   <data name="Plugins_PreviewRequests" xml:space="preserve"><value>The plugin asks for:</value></data>
   <data name="Plugins_PreviewUpdateNote" xml:space="preserve"><value>Permissions you granted before stay granted only where the new version still declares them. If it needs a new required permission, it stays disabled until you approve it.</value></data>
+  <data name="Plugins_PreviewPublisherChanged" xml:space="preserve"><value>The publisher changed from "{0}" to "{1}". Publishers are not verified, so this may not come from the same author: nothing you granted is carried over and the plugin stays disabled until you review it.</value></data>
+  <data name="Plugins_PreviewKeptDataOtherPublisher" xml:space="preserve"><value>A removed plugin with this id kept its data, and it named the publisher "{0}"; this package names "{1}". Publishers are not verified, so the kept data is not given to this package: delete the kept data first (on the Plugins page) to install it.</value></data>
   <data name="Plugins_PreviewInstallNote" xml:space="preserve"><value>Installing copies the package into ArchiveX's plugin folder. The plugin stays disabled; nothing of it runs until you enable it and choose its permissions.</value></data>
   <data name="Plugins_Installing" xml:space="preserve"><value>Installing and verifying…</value></data>
   <data name="Plugins_UpdatedNeedsApproval" xml:space="preserve"><value>{0} was updated to {1}. It needs a new permission and stays disabled until you review its permissions.</value></data>
@@ -2133,6 +2211,7 @@
   <data name="FileOp_Issue_CatalogConflict" xml:space="preserve"><value>The library already lists another entry at the new path; the catalog was not changed.</value></data>
   <data name="FileOp_Issue_RecycleDeclined" xml:space="preserve"><value>Windows offered to delete it permanently and the answer was no; the original is kept.</value></data>
   <data name="FileOp_Issue_ItemTrashed" xml:space="preserve"><value>The item is in ArchiveX Trash.</value></data>
+  <data name="FileOp_Issue_NotInRecycleBin" xml:space="preserve"><value>Not in the Recycle Bin: Windows reported a file from this drive as recycled, but it was not there (it may have been deleted permanently). ArchiveX sent no further files from this drive to the Recycle Bin in this operation.</value></data>
   <data name="FileOp_Problem_None" xml:space="preserve"><value>The operation could not be planned.</value></data>
   <data name="FileOp_Problem_NoTargets" xml:space="preserve"><value>Nothing is selected.</value></data>
   <data name="FileOp_Problem_TooManyTargets" xml:space="preserve"><value>Too many files for one operation; select fewer.</value></data>
@@ -2150,6 +2229,7 @@
   <data name="FileOp_Count_Failed" xml:space="preserve"><value>{0} failed</value></data>
   <data name="FileOp_Count_SourceKept" xml:space="preserve"><value>{0} copied with the original kept</value></data>
   <data name="FileOp_Count_Blocked" xml:space="preserve"><value>{0} need review</value></data>
+  <data name="FileOp_Count_Warnings" xml:space="preserve"><value>{0} done with a warning</value></data>
   <data name="FileOp_Count_RolledBack" xml:space="preserve"><value>{0} rolled back</value></data>
   <data name="FileOp_Count_NotStarted" xml:space="preserve"><value>{0} not started</value></data>
   <data name="FileOp_Count_Remaining" xml:space="preserve"><value>{0} remaining</value></data>
@@ -2221,20 +2301,20 @@
   <data name="FileOp_Status_Planned" xml:space="preserve"><value>Not approved</value></data>
   <data name="FileOp_Status_RollingBack" xml:space="preserve"><value>Rolling back</value></data>
   <data name="Operations_Title.Text" xml:space="preserve"><value>Operations</value></data>
-  <data name="Operations_Explanation.Text" xml:space="preserve"><value>Copies, moves and Recycle Bin clean-ups you approved, with the result of every file. An operation stopped by a crash or a disconnected drive waits here: resume it, or roll back what can be undone safely.</value></data>
+  <data name="Operations_Explanation.Text" xml:space="preserve"><value>Copies, moves and Recycle Bin clean-ups you approved, with the result of every file. An operation stopped by a crash or a disconnected drive waits here: resume it, or roll back the files that can be rolled back safely.</value></data>
   <data name="Operations_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>File operations</value></data>
   <data name="Operations_Details.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Files of the selected operation</value></data>
-  <data name="Operations_PauseButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Pause</value></data>
+  <data name="RowAction_OperationPause" xml:space="preserve"><value>Pause</value></data>
   <data name="Operations_PauseButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Pause at the next safe point</value></data>
-  <data name="Operations_ResumeButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Resume</value></data>
+  <data name="RowAction_OperationResume" xml:space="preserve"><value>Resume</value></data>
   <data name="Operations_ResumeButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Continue from where it stopped (every file is checked again first)</value></data>
-  <data name="Operations_RollBackButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Roll back</value></data>
-  <data name="Operations_RollBackButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Undo what can be undone safely</value></data>
-  <data name="Operations_CancelButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Cancel</value></data>
+  <data name="RowAction_OperationRollBack" xml:space="preserve"><value>Roll back</value></data>
+  <data name="Operations_RollBackButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Reverse the unfinished parts of this interrupted operation, where that is safe</value></data>
+  <data name="RowAction_OperationCancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Operations_CancelButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Stop at the next safe point</value></data>
   <data name="Operations_EmptyTitle.Text" xml:space="preserve"><value>No file operations yet</value></data>
   <data name="Operations_EmptyText.Text" xml:space="preserve"><value>Select files in the library and choose Copy to folder or Move to folder, or clean up duplicates.</value></data>
-  <data name="Operations_RollBackTitle" xml:space="preserve"><value>Roll back this operation?</value></data>
+  <data name="Operations_RollBackTitle" xml:space="preserve"><value>Roll back this interrupted operation?</value></data>
   <data name="Operations_RollBackText" xml:space="preserve"><value>{0}: copies ArchiveX made are removed (only when they are verified as its own and the original is still in place), moved files are renamed back, and files not started stay where they are. Originals already in the Recycle Bin stay there; those files are recorded at their new place.</value></data>
   <data name="Operations_RollBackConfirm" xml:space="preserve"><value>Roll back</value></data>
   <data name="Operations_CancelTitle" xml:space="preserve"><value>Stop this operation?</value></data>
@@ -2247,12 +2327,12 @@
   <data name="Duplicates_MarkCopyName" xml:space="preserve"><value>Mark for the Recycle Bin: {0}</value></data>
   <data name="Duplicates_NothingMarked" xml:space="preserve"><value>Mark the copies to remove first. At least one copy of every file always stays.</value></data>
   <data name="Duplicates_BackgroundSwitch.Header" xml:space="preserve"><value>Find duplicates in the background</value></data>
-  <data name="Duplicates_BackgroundSwitch.OnContent" xml:space="preserve"><value>On: files that may be duplicates are read once a day at low priority</value></data>
-  <data name="Duplicates_BackgroundSwitch.OffContent" xml:space="preserve"><value>Off: only when you press Analyze</value></data>
+  <data name="Duplicates_BackgroundOnText.Text" xml:space="preserve"><value>On: files that may be duplicates are read once a day at low priority</value></data>
+  <data name="Duplicates_BackgroundOffText.Text" xml:space="preserve"><value>Off: only when you press Analyze</value></data>
   <data name="Duplicates_BackgroundOn" xml:space="preserve"><value>Background duplicate finding is on. It starts with the next maintenance run and never changes files.</value></data>
   <data name="Duplicates_BackgroundOff" xml:space="preserve"><value>Background duplicate finding is off.</value></data>
   <data name="Activity_fileop_finished" xml:space="preserve"><value>{0} finished: {2} of {1} files done, {3} skipped, {4} failed, {5} copied with the original kept, {6} need review, {7} not done.</value></data>
-  <data name="Activity_fileop_rolledback" xml:space="preserve"><value>{0} rolled back: of {1} files, {2} were already done, {3} skipped, {4} failed, {5} copied with the original kept, {6} need review, {7} undone or not started.</value></data>
+  <data name="Activity_fileop_rolledback" xml:space="preserve"><value>{0} rolled back: of {1} files, {2} were already done, {3} skipped, {4} failed, {5} copied with the original kept, {6} need review, {7} rolled back or not started.</value></data>
   <data name="Library_CopyTo.Content" xml:space="preserve"><value>Copy to folder…</value></data>
   <data name="Library_MoveTo.Content" xml:space="preserve"><value>Move to folder…</value></data>
   <data name="Library_BulkCopyTo.Content" xml:space="preserve"><value>Copy the selected files to a folder…</value></data>
@@ -2264,6 +2344,7 @@
   <data name="FileOp_Action_RenameInPlace" xml:space="preserve"><value>Rename</value></data>
   <data name="FileOp_Action_RenameBack" xml:space="preserve"><value>Rename back</value></data>
   <data name="FileOp_Issue_NameUnchanged" xml:space="preserve"><value>The new name is the same as the current one.</value></data>
+  <data name="FileOp_Issue_ExecutableExtension" xml:space="preserve"><value>The new name would make this file a program, script or shortcut type it was not; it was not renamed.</value></data>
   <data name="FileOp_Issue_RenameCycle" xml:space="preserve"><value>Two or more files would take each other's names; they keep their names.</value></data>
   <data name="FileOp_Issue_TokenUnavailable" xml:space="preserve"><value>The template needs a value this file does not have (for example a capture date).</value></data>
   <data name="FileOp_Issue_NotUndoable" xml:space="preserve"><value>This change cannot be undone in ArchiveX (a copy, a removal to the Recycle Bin or a move to another drive).</value></data>
@@ -2383,4 +2464,41 @@
   <data name="Preset_BuiltInSuffix" xml:space="preserve"><value>(built in)</value></data>
   <data name="Operations_UndoHint.Text" xml:space="preserve"><value>Ctrl+Z undoes the selected operation and Ctrl+Y redoes it; each time you see a preview first.</value></data>
   <data name="Preset_FileType" xml:space="preserve"><value>ArchiveX presets</value></data>
+  <data name="Sync_ChangesHeader.Text" xml:space="preserve"><value>Changes without a conflict</value></data>
+  <data name="Sync_ChangesHelp.Text" xml:space="preserve"><value>Applying makes only the changes shown in this list (use "Show more changes" to see the rest) and your conflict decisions. A record that changes here after this review is left alone, also while the import is being applied.</value></data>
+  <data name="Sync_ChangeFieldBox.Header" xml:space="preserve"><value>Show changes of</value></data>
+  <data name="Sync_ChangeList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Changes without a conflict</value></data>
+  <data name="Sync_MoreChangesButton.Content" xml:space="preserve"><value>Show more changes</value></data>
+  <data name="Sync_FieldAll" xml:space="preserve"><value>All fields</value></data>
+  <data name="Sync_NoChanges" xml:space="preserve"><value>This import changes nothing without a conflict.</value></data>
+  <data name="Sync_ChangeSummaryTotal" xml:space="preserve"><value>{0} change(s) without a conflict.</value></data>
+  <data name="Sync_ChangeUpdate" xml:space="preserve"><value>Takes the incoming value</value></data>
+  <data name="Sync_ChangeMerge" xml:space="preserve"><value>Merged (both sides kept)</value></data>
+  <data name="Sync_ChangeCreate" xml:space="preserve"><value>New here</value></data>
+  <data name="Sync_ChangeDelete" xml:space="preserve"><value>Deleted (items go to the Trash)</value></data>
+  <data name="Sync_ChangeFieldRecord" xml:space="preserve"><value>Record</value></data>
+  <data name="Sync_ValueNone" xml:space="preserve"><value>(not here)</value></data>
+  <data name="Sync_ChangeSummaryNotShown" xml:space="preserve"><value>{0} change(s) without a conflict; {1} not shown yet. Apply makes only the changes shown here.</value></data>
+  <data name="Sync_ImportDoneNotShown" xml:space="preserve"><value>Import applied: {0} new, {1} updated, {2} conflict decision(s) applied, {3} record(s) changed after the review and were left alone, {4} change(s) were not shown in the review and were not made (they are listed again by the next import).</value></data>
+  <data name="Sync_FieldDetails" xml:space="preserve"><value>Details (locations, media facts, extracted text)</value></data>
+  <data name="Sync_FullValues.Header" xml:space="preserve"><value>Full values</value></data>
+  <data name="Sync_FullLocalValue.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Full value on this device</value></data>
+  <data name="Sync_FullIncomingValue.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Full value in the package</value></data>
+  <data name="Sync_DetailName" xml:space="preserve"><value>Name</value></data>
+  <data name="Sync_DetailColor" xml:space="preserve"><value>Color</value></data>
+  <data name="Sync_DetailParent" xml:space="preserve"><value>Parent</value></data>
+  <data name="Sync_DetailDescription" xml:space="preserve"><value>Description</value></data>
+  <data name="Sync_DetailFilter" xml:space="preserve"><value>Smart filter</value></data>
+  <data name="Sync_DetailFavorite" xml:space="preserve"><value>Favorite</value></data>
+  <data name="Sync_DetailTags" xml:space="preserve"><value>Tags</value></data>
+  <data name="Sync_DetailCollections" xml:space="preserve"><value>Collections</value></data>
+  <data name="Sync_DetailSize" xml:space="preserve"><value>Size</value></data>
+  <data name="Sync_DetailAdded" xml:space="preserve"><value>Added</value></data>
+  <data name="Sync_DetailLocation" xml:space="preserve"><value>Location</value></data>
+  <data name="Sync_DetailMedia" xml:space="preserve"><value>Media facts</value></data>
+  <data name="Sync_DetailText" xml:space="preserve"><value>Extracted text</value></data>
+  <data name="Sync_ChangeAccessible" xml:space="preserve"><value>{0}, {1}, {2}: on this device {3}, after the import {4}</value></data>
+  <data name="Sync_ReviewStale" xml:space="preserve"><value>This review is out of date: the package was analysed again. Nothing was applied. Check the changes again, then apply.</value></data>
+  <data name="Sync_ChangeLocalLabel.Text" xml:space="preserve"><value>On this device now</value></data>
+  <data name="Sync_ChangeIncomingLabel.Text" xml:space="preserve"><value>After the import</value></data>
 </root>

@@ -81,6 +81,18 @@ public sealed class LibraryDatabase : ILibraryDatabase, IDisposable
             var unclean = LibraryMarkers.SessionMarkerExists(_paths);
             PreviousSessionEndedUnexpectedly = unclean;
             var damage = LibraryMarkers.ReadDamage(_paths);
+            if (damage?.AcceptedUtc is null && LibraryExistedButDatabaseIsMissing() is { } evidence)
+            {
+                // Check #2 (CHECK2-035, AUD-028): a missing or empty database file is a new library only when nothing shows that a library
+                // existed. With backups or a data-version marker, creating an empty catalog would silently hide the user's library: the
+                // library stays closed and Recovery offers the backups; "accept" there starts an empty library deliberately.
+                TryMark(() => LibraryMarkers.WriteDamage(_paths, new DatabaseDamageRecord(_clock.UtcNow, "missing", DatabaseCheckLevel.Quick, [evidence])));
+                Fail(DatabaseFailureKind.Damaged,
+                    "The library database file is missing, but this library existed before (" + evidence + "). It was not replaced by an empty one. "
+                    + "Restore it from a verified backup on the Recovery page, or accept starting an empty library there.");
+                return;
+            }
+
             if (damage?.AcceptedUtc is null)
             {
                 DatabaseCheckLevel? deep = damage is not null ? damage.Level : unclean ? DatabaseCheckLevel.Quick : null;
@@ -129,6 +141,12 @@ public sealed class LibraryDatabase : ILibraryDatabase, IDisposable
             FailureReason = null;
             FailureKind = DatabaseFailureKind.None;
             State = DatabaseState.Ready;
+            if (damage is { Source: "missing", AcceptedUtc: not null })
+            {
+                // CHECK2-035: the user chose to start an empty library; it now exists, so the start-up checks apply to it again.
+                TryMark(() => LibraryMarkers.DeleteDamage(_paths));
+            }
+
             TryMark(() => LibraryMarkers.WriteSessionMarker(_paths, _clock.UtcNow, null));
             _logger.LogInformation("Library database ready at schema version {Version}", SchemaVersion);
         }
@@ -174,6 +192,35 @@ public sealed class LibraryDatabase : ILibraryDatabase, IDisposable
         {
             _logger.LogWarning(ex, "A library marker file could not be written");
         }
+    }
+
+    /// <summary>Why the missing (or empty) database file is not a new library, or null when it is one.</summary>
+    private string? LibraryExistedButDatabaseIsMissing()
+    {
+        var info = new FileInfo(_factory.DatabasePath);
+        if (info.Exists && info.Length > 0)
+        {
+            return null;
+        }
+
+        if (File.Exists(Path.Combine(_paths.Root, Versioning.JsonDataVersionMarkerStore.FileName)))
+        {
+            return "a data-version marker is present";
+        }
+
+        try
+        {
+            if (Directory.Exists(_paths.DatabaseBackupsDirectory) && Directory.EnumerateFiles(_paths.DatabaseBackupsDirectory, "*.db").Any())
+            {
+                return "database backups are present";
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return "the backups folder could not be read";
+        }
+
+        return null;
     }
 
     private void Fail(DatabaseFailureKind kind, string reason, Exception? ex = null)

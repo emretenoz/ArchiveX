@@ -1,0 +1,52 @@
+Testler çalıştırılıyor: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+başarısız ArchiveX.Integration.Tests.Hybrid.MultiStorageTests.Reaudit_items_of_a_removed_folder_that_was_renamed_can_still_be_brought_back (93ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Assert.Empty() Failure: Collection was not empty
+  Collection: [LibraryItem { Id = 01a228bf-035a-73c3-9f4f-673a6f4fcc4c, DisplayName = kış.png, Extension = png, Description = , IsFavorite = False, SizeBytes = 3000, ContentHash = , Storage = Referenced, Availability = Available, AddedUtc = 16.11.2026 09:00:00 +00:00, ModifiedUtc = 16.11.2026 09:00:00 +00:00, TrashedUtc = 16.11.2026 09:00:00 +00:00, IsTrashed = True }, LibraryItem { Id = 01a228bf-0359-7e7f-aeb0-3873e78fd1ba, DisplayName = rapor.pdf, Extension = pdf, Description = , IsFavorite = False, SizeBytes = 1000, ContentHash = , Storage = Referenced, Availability = Available, AddedUtc = 16.11.2026 09:00:00 +00:00, ModifiedUtc = 16.11.2026 09:00:00 +00:00, TrashedUtc = 16.11.2026 09:00:00 +00:00, IsTrashed = True }, LibraryItem { Id = 01a228bf-035a-776e-84fe-7bda05901a43, DisplayName = tatil.jpg, Extension = jpg, Description = , IsFavorite = False, SizeBytes = 2000, ContentHash = , Storage = Referenced, Availability = Available, AddedUtc = 16.11.2026 09:00:00 +00:00, ModifiedUtc = 16.11.2026 09:00:00 +00:00, TrashedUtc = 16.11.2026 09:00:00 +00:00, IsTrashed = True }, LibraryItem { Id = 01a228bf-0359-76e7-9064-1a0d815fb9de, DisplayName = şarkı.mp3, Extension = mp3, Description = , IsFavorite = False, SizeBytes = 4000, ContentHash = , Storage = Referenced, Availability = Available, AddedUtc = 16.11.2026 09:00:00 +00:00, ModifiedUtc = 16.11.2026 09:00:00 +00:00, TrashedUtc = 16.11.2026 09:00:00 +00:00, IsTrashed = True }]
+    şu yöntemle: ArchiveX.Integration.Tests.Hybrid.MultiStorageTests.Reaudit_items_of_a_removed_folder_that_was_renamed_can_still_be_brought_back() şu dosyada: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\Hybrid\MultiStorageTests.RemovedFolderRecovery.cs:82
+    --- End of stack trace from previous location ---
+  Standart çıkış
+    add renamed folder: CatalogConflictException: The folder overlaps the removed folder 'C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\9f46fcfcfd1145669a90dfe867d113e3\Arşiv' (same folder on the same volume under another path). Add 'C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\9f46fcfcfd1145669a90dfe867d113e3\Arşiv' again to bring it back.
+    add old (now missing) path: ArgumentException: The folder 'C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\9f46fcfcfd1145669a90dfe867d113e3\Arşiv' does not exist. (Parameter 'rootPath')
+    restore from Trash: restored 0, folders to add again: C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\9f46fcfcfd1145669a90dfe867d113e3\Arşiv
+    still trashed: 4; active: 0; listed sources: 0
+    
+  Hata çıkışı
+başarısız ArchiveX.Integration.Tests.Hybrid.MultiStorageTests.Adding_a_removed_folder_again_under_its_new_path_adopts_it_with_its_items(how: "moved") (93ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Xunit.MicrosoftTestingPlatform.XunitException: ArchiveX.Application.Catalog.CatalogConflictException : The folder overlaps the removed folder 'C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\4d18ce7de5884c41845692ac1612df26\Arşiv' (same folder on the same volume under another path). Add 'C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\4d18ce7de5884c41845692ac1612df26\Arşiv' again to bring it back.
+    şu yöntemle: ArchiveX.Infrastructure.Catalog.SqliteSourceService.<>c__DisplayClass11_0.<RegisterAsync>b__0(SqliteConnection c, SqliteTransaction tx) şu dosyada: C:\Projeler\ArchiveX\src\ArchiveX.Infrastructure\Catalog\SqliteSourceService.cs:114
+    şu yöntemle: ArchiveX.Infrastructure.Persistence.SqliteExecutor.<>c__DisplayClass5_0`1.<WriteAsync>b__0() şu dosyada: C:\Projeler\ArchiveX\src\ArchiveX.Infrastructure\Persistence\SqliteExecutor.cs:75
+    şu yöntemle: System.Threading.Tasks.Task`1.InnerInvoke()
+    şu yöntemle: System.Threading.ExecutionContext.RunFromThreadPoolDispatchLoop(Thread threadPoolThread, ExecutionContext executionContext, ContextCallback callback, Object state)
+    --- End of stack trace from previous location ---
+    şu yöntemle: System.Threading.ExecutionContext.RunFromThreadPoolDispatchLoop(Thread threadPoolThread, ExecutionContext executionContext, ContextCallback callback, Object state)
+    şu yöntemle: System.Threading.Tasks.Task.ExecuteWithThreadLocal(Task& currentTaskSlot, Thread threadPoolThread)
+    --- End of stack trace from previous location ---
+    şu yöntemle: ArchiveX.Infrastructure.Catalog.SqliteSourceService.RegisterAsync(String rootPath, String displayName, CancellationToken cancellationToken) şu dosyada: C:\Projeler\ArchiveX\src\ArchiveX.Infrastructure\Catalog\SqliteSourceService.cs:94
+    şu yöntemle: ArchiveX.Integration.Tests.Hybrid.MultiStorageTests.Adding_a_removed_folder_again_under_its_new_path_adopts_it_with_its_items(String how) şu dosyada: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\Hybrid\MultiStorageTests.RemovedFolderRecovery.cs:98
+    --- End of stack trace from previous location ---
+başarısız ArchiveX.Integration.Tests.Hybrid.MultiStorageTests.Adding_a_removed_folder_again_under_its_new_path_adopts_it_with_its_items(how: "renamed") (82ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Xunit.MicrosoftTestingPlatform.XunitException: ArchiveX.Application.Catalog.CatalogConflictException : The folder overlaps the removed folder 'C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\68f2770dafac40b48e53998cdcee6a81\Arşiv' (same folder on the same volume under another path). Add 'C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\68f2770dafac40b48e53998cdcee6a81\Arşiv' again to bring it back.
+    şu yöntemle: ArchiveX.Infrastructure.Catalog.SqliteSourceService.<>c__DisplayClass11_0.<RegisterAsync>b__0(SqliteConnection c, SqliteTransaction tx) şu dosyada: C:\Projeler\ArchiveX\src\ArchiveX.Infrastructure\Catalog\SqliteSourceService.cs:114
+    şu yöntemle: ArchiveX.Infrastructure.Persistence.SqliteExecutor.<>c__DisplayClass5_0`1.<WriteAsync>b__0() şu dosyada: C:\Projeler\ArchiveX\src\ArchiveX.Infrastructure\Persistence\SqliteExecutor.cs:75
+    şu yöntemle: System.Threading.Tasks.Task`1.InnerInvoke()
+    şu yöntemle: System.Threading.ExecutionContext.RunFromThreadPoolDispatchLoop(Thread threadPoolThread, ExecutionContext executionContext, ContextCallback callback, Object state)
+    --- End of stack trace from previous location ---
+    şu yöntemle: System.Threading.ExecutionContext.RunFromThreadPoolDispatchLoop(Thread threadPoolThread, ExecutionContext executionContext, ContextCallback callback, Object state)
+    şu yöntemle: System.Threading.Tasks.Task.ExecuteWithThreadLocal(Task& currentTaskSlot, Thread threadPoolThread)
+    --- End of stack trace from previous location ---
+    şu yöntemle: ArchiveX.Infrastructure.Catalog.SqliteSourceService.RegisterAsync(String rootPath, String displayName, CancellationToken cancellationToken) şu dosyada: C:\Projeler\ArchiveX\src\ArchiveX.Infrastructure\Catalog\SqliteSourceService.cs:94
+    şu yöntemle: ArchiveX.Integration.Tests.Hybrid.MultiStorageTests.Adding_a_removed_folder_again_under_its_new_path_adopts_it_with_its_items(String how) şu dosyada: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\Hybrid\MultiStorageTests.RemovedFolderRecovery.cs:98
+    --- End of stack trace from previous location ---
+C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64) 3 hatayla başarısız oldu (4s 243ms)
+Çıkış kodu: 2
+
+Test çalıştırması özeti: Başarısız!
+  toplam: 33
+  başarısız oldu: 3
+  başarılı: 30
+  atlandı: 0
+  süre: 4s 559ms
+Test çalıştırması, 2 başarısız çıkış koduyla tamamlandı ( https://aka.ms/testingplatform/exitcodes adresine bakın)

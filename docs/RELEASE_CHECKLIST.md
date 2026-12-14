@@ -1,6 +1,7 @@
 # Release checklist
 
-Use for every release. Current target: **0.1.0-preview** (development-signed preview; not production-ready).
+Use for every release. Current target: **0.2.0-preview** (development-signed preview after the Check #2 remediation; not production-ready;
+not distributed until the independent re-audit). Previous: 0.1.0-preview.
 Tick items in the release PR or tracking issue, not in this file.
 
 ## Before building
@@ -12,6 +13,14 @@ Tick items in the release PR or tracking issue, not in this file.
       misread, `DataCompatibilityPolicy.CurrentDataFormatVersion` bumped (ADR-056).
 - [ ] `docs/DEPENDENCIES.md` matches `Directory.Packages.props`; no package younger than ~2 weeks (ADR-003).
 - [ ] Capabilities unchanged, or the change reviewed against `docs/PACKAGING.md` §1.
+
+## Check #2 gates (from docs/audits/CHECK_2_REMEDIATION.md; all must be done before a public V1)
+- [ ] Clean Windows 10 and Windows 11 VMs **without any .NET runtime**: install the package, start ArchiveX, open a thumbnail (decoder
+      worker) and run a plugin (plugin host); uninstall leaves no program files (CHECK2-003, docs/audits/CHECK_2_HANDOFF.md §10).
+- [ ] The About "Documentation" link opens a public page: the repository is public, or `SettingsViewModel.DocumentationUrl` points to
+      the published documentation (CHECK2-031).
+- [ ] Version decided and bumped (CHECK2-018, docs/audits/CHECK_2_REMEDIATION.md §8); upgrade test from every distributed package.
+- [ ] Hardware checks of CHECK2-020, 024, 025 recorded (removable media, Recycle Bin edge cases, FAT/exFAT).
 
 ## Build
 - [ ] `scripts\release\Build-ArchiveXRelease.ps1` (no `-SkipTests`, no version overrides) exits 0.

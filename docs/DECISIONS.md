@@ -1613,3 +1613,159 @@ a `ColumnDefinition.Width` cannot take an `x:Double` resource (it fails at run t
 header is a Narrator heading. New pages must use `Components.xaml` styles instead of local styling (docs/UI_UX.md §2). Two static
 tests that read `Theme.xaml` now read the dictionary that holds the value. No view model, command, shortcut, confirmation or text
 changed, except one resource key renamed for the Expander header (`Dashboard_EnvExpander.Header`, both languages).
+
+### ADR-156 — ArchiveX Trash is visible and restorable; re-adding a removed folder brings its items back
+**Date:** 2026-11-28 · **Status:** Accepted (Check #2 remediation, CHECK2-001)
+**Context:** Items were moved to ArchiveX Trash by folder removal, by duplicate clean-up (last copy in the Recycle Bin) and by sync
+deletions, but no page listed them and `RestoreFromTrashAsync` had no caller, while three dialogs promised that they "can be restored"
+and that "adding the same folder again brings it back".
+**Decision:** A Trash page in the sidebar lists trashed items with the reason derived from their locations (folder removed / last copy
+in the Recycle Bin / other), full path, time, availability and tag/collection counts, and restores the selection. Restore changes the
+catalog only. An item whose every copy is in a removed folder is not restored on its own — the result names the folder, and adding
+that folder again restores exactly the items its removal trashed (trashed at or after the removal, every copy in that folder). Items
+whose file is still in the Windows Recycle Bin are restored in the catalog and the user is told to restore the file there.
+**Consequences:** The dialog wording became true without changing it. No schema change. Trash is never emptied automatically and
+vault blobs of trashed items are not removed (unchanged).
+
+### ADR-157 — The MSIX carries the .NET runtime (self-contained package builds)
+**Date:** 2026-11-28 · **Status:** Accepted (Check #2 remediation, CHECK2-003)
+**Context:** MSIX has no way to declare a .NET runtime dependency; the three executables were framework-dependent, so a PC without the
+.NET 10 runtime could not start the installed app.
+**Decision:** With `ArchiveXPackage=true` the app, the media worker and the plugin host are published self-contained (a self-contained
+exe cannot reference framework-dependent exe projects, so all three change together); development builds stay framework-dependent.
+The package verifier fails a package that lacks the runtime files or whose runtimeconfig names a framework.
+**Consequences:** 457 → 643 files, 65.0 MB → 101.3 MB. Runtime security updates now arrive with ArchiveX updates, not Windows Update —
+an obligation for the release process. Still to be shown on a clean Windows 10/11 VM.
+
+### ADR-158 — Confirmations start on Cancel; file paths are never shortened before a destructive choice
+**Date:** 2026-11-28 · **Status:** Accepted (Check #2 remediation, CHECK2-013, CHECK2-037, CHECK2-017)
+**Decision:** Every yes/no confirmation (`Dialogs.ConfirmAsync`, and `ConfirmConsequentialAsync` as an alias) has Cancel as default and
+initial focus; only Save/Move form dialogs keep Enter on their primary button (pinned by `DialogSafetyTests`). Where a user chooses
+which physical file goes to the Recycle Bin (Duplicates, the clean-up preview), the full path is shown wrapped, never end-trimmed, and
+the preview names the copy that stays. Untrusted names and paths are neutralised (bidi and control characters) but not shortened.
+**Consequences:** One extra Tab or click to confirm. Long paths take more vertical space on the Duplicates page.
+
+### ADR-159 — Sync base claims need a local export ledger (proposed)
+**Date:** 2026-11-28 · **Status:** Proposed (Check #2, CHECK2-007 open)
+**Context:** `ThreeWay` treats a value equal to the package's `incomingBase` as "unchanged since an agreement" on the local side. A
+package can name the current local value as its base and so win without a conflict. Dropping the package base entirely would turn the
+legitimate round trip (A exports, B edits, A imports) into a conflict every time and is not a correct fix either.
+**Proposal:** Record, per item and field, the hashes this catalog exported and to which device (a new table, schema 14), and accept an
+incoming base as local agreement only when this catalog exported that value to that device. Show changed values, not only counts, in
+the import review.
+**Consequences:** Needs a migration tested on every earlier schema and a version bump; deferred to a planned change after the owner
+agrees. Until then CHECK2-007 stays open with the existing mitigations (deletions opt-in, authenticated paired devices, review before
+apply).
+
+### ADR-159 (update) — Export ledger implemented, schema 14
+**Date:** 2026-11-28 · **Status:** Accepted (Check #2 remediation round 2, CHECK2-007)
+**Decision:** Implemented as proposed with one simplification: the ledger keeps, **per item**, the values of the last completed export
+(`SyncExportLedger`), not per destination device — an `.axmeta` file can reach any device, so "exported to that device" cannot be known;
+"this catalog exported exactly this value" is what matters. A package base vouches for the local value only when the local value equals
+the ledger value (`ThreeWay.Scalar/Set(…, localExported)`); a base that claims to come from this device is a merge ancestor only when
+it equals the ledger set. The incoming side is unchanged (it can only keep local data). Export values are staged per page
+(`SyncExportStaging`) and promoted in one transaction after the package was verified and moved into place; a failed export discards
+them; leftovers are never read. Schema 14 is additive (two tables); a populated schema-13 library upgrades unchanged.
+**Consequences:** Exports made before schema 14 have no ledger rows, so a reply to them asks (conflict) instead of taking values — the
+safe direction. The import review still lists conflicts with values but non-conflicting changes as counts; showing every changed value
+is left for a later change (recorded as open in the ledger).
+
+### ADR-160 — Isolated processes fail closed
+**Date:** 2026-11-28 · **Status:** Accepted (Check #2 remediation round 2, CHECK2-012, CHECK2-028)
+**Decision:** The media worker is not started when low integrity, the child-process policy, the mitigation policy or the job's UI limits
+cannot be applied; the plugin host likewise for the child-process/mitigation policies and UI limits. There is no unrestricted fallback.
+**Consequences:** On a system where these cannot be applied, thumbnails and media facts report "decoder unavailable" (retried later,
+never cached as unsupported) and plugins do not run. A compromised worker at low integrity can still read files readable at low
+integrity and use the network; an AppContainer for the worker is the next step and is not part of Check #2.
+
+### ADR-161 — The import review lists every change; apply makes only reviewed changes (schema 15)
+**Date:** 2026-11-29 · **Status:** Accepted (Check #2 remediation round 3, CHECK2-007)
+**Context:** After ADR-159 the review showed conflicts with values but changes without a conflict as counts. Apply re-derived every
+decision from the current catalog, so a change the user never saw could still be made: a record edited here after the review could
+turn into a silent set merge, and a review screen could apply an analysis that was redone behind it.
+**Decision:** The analysis records each change it would make without a conflict — field update, set merge, new record, deletion — with
+record, field, display values of both sides and the hashes of the local and the planned value (`SyncImportChanges`, schema 15,
+additive). The Devices & sync page lists them, filterable by field. Apply makes a change only when the review listed exactly that change
+(same record, field, kind, local hash and planned hash); otherwise the change is not made, it counts as "changed since the review", and
+the field's base does not move (the next import compares it again). `SyncImports.review_revision` grows with every analysis; the page
+applies only the revision it shows (`ApplyReviewedAsync`; a stale review is refused and reloaded). ADR-159's export-ledger rule is
+unchanged.
+**Consequences:** Analysis writes one row per change (a 100k-item package with every item changed writes 100k+ rows; measured in the
+ledger §6). A record that two incoming records match keeps only the first listed change; the second is then refused as unreviewed.
+
+### ADR-162 — Migrations run statement by statement; flaky-test root causes fixed in the product
+**Date:** 2026-11-29 · **Status:** Accepted (Check #2 remediation round 3)
+**Decision:** (1) `MigrationRunner` splits each script where `sqlite3_complete` says a statement ends and runs each statement as its
+own command inside the migration's transaction: with the whole script in one command, a statement failing after an `ALTER TABLE`
+was skipped silently and the migration recorded as applied. (2) Before deciding to reuse a pre-migration backup, the WAL is
+checkpointed (`TRUNCATE`) so the fingerprint describes the whole database; an empty WAL counts as no change. (3) The decoder worker asks
+Windows Error Reporting to queue its crash reports without the heap (`WerSetFlags`, this process only), so a crashed worker ends in
+under a second instead of up to 41 s and is classified as damaged, not timed out. (4) The plugin host's disposal waits (bounded) for
+the process to end after `TerminateProcess`, and plugin folder deletion retries for at most 1.5 s.
+**Consequences:** Script checksums are unchanged (only execution changed). Crash dumps of the worker no longer contain its heap.
+
+### ADR-163 — Sync agreements are per peer device; the review shows everything Apply writes, in full (schema 16)
+**Date:** 2026-11-29 · **Status:** Accepted (Check #2 final re-audit, RA-03 / CHECK2-007 residual)
+**Context:** The base of a field was one row per item whoever it was agreed with, and the export ledger said "this catalog exported
+that value", not to whom. A first package from device X that repeated the current value moved the base; a package from Y then took a
+new value without a conflict, and any package naming an exported value could use the ledger. The review was the only barrier and
+showed a new item by name only, a smart-filter change as the same text twice, values cut at 500 characters, applied rows that were
+behind "more", showed package names unneutralised, and a local edit between planning and writing a batch was overwritten.
+**Decision:** (1) Bases are kept per peer (`SyncPeerItemState`, `SyncPeerObjectState`, schema 16, seeded from the old bases under the
+device that set them); a package from X compares only against bases agreed with X. `SyncItemState`/`SyncObjectState` remain the newest
+agreement with any device, which an export reports as the package base (never trusted alone by the receiver). (2) The ledger is bound to
+a device (`SyncPeerExportLedger`): an export made for a device (`ExportRequest.Recipient`; no page selector yet) or a package sent to a paired device over the
+LAN (`MetadataExportService.RecordDeliveredAsync`, only the fields that package carried). It vouches only for a package from that device
+whose base also claims to come from this device. Old ledger rows are bound to nobody. (3) The review lists every field Apply writes:
+new items with description, favorite, tags, collections, size, added date, locations, media facts and extracted text; tag and
+collection definitions with parent, description and smart filter; placeholder details of an existing item without a copy here (new
+field `Details`, listed when they differ from what the same peer last sent). Values are stored whole; the page neutralises them
+(`UntrustedText`, line by line), shows up to 12,000 characters per value and the whole value under "Full values". Field lines are
+`Key: value` with continuation lines indented, so a value cannot fake another field. (4) `SyncImportChanges.shown`: the page marks
+the rows it has put on screen; `ApplyReviewedAsync` makes only shown changes (others are counted as not shown, their bases do not move,
+the next import lists them again). The programmatic `ApplyAsync` (all listed changes) is internal. (5) Apply writes with
+compare-on-old-value inside the batch transaction: an item, tag or collection whose value differs from the one the batch was planned
+from is left alone (base included) and counted as changed since the review.
+**Consequences:** A reply to a file export not made for that device, or a package from a device this catalog never agreed with, is a
+conflict even where the value is one-sided (the safe direction); three-device chains need an agreement with each device. A package
+file's origin is still a claim (ADR-120): binding to a device is binding to the device the package says it comes from; over the LAN
+the sender is authenticated. Analysis rows can be larger (full values; extracted text of new items up to 1 MiB each).
+
+### ADR-164 — Only a package received over the authenticated LAN session uses per-peer agreements; the review and Apply read one value
+**Date:** 2026-11-30 · **Status:** Accepted (Check #2 safety re-audit, SR-04 / SR-05 / RA-03 residuals; amends ADR-163)
+**Context:** ADR-163 bound agreements to the device a package *names*. A `.axmeta` file proves nothing about its writer: a file edited
+to name a synced device's id (ids are in every package) inherited that device's bases and ledger and took values with no conflict
+(SR-04). Separately, the reader parsed a created item's description even when the manifest omitted the `descriptions` category and
+Apply wrote it, while the review row did not show it (SR-05).
+**Decision:** (1) Trust comes from how the package arrived, never from its content. `MetadataImportService.OpenAsync` (a file) is
+always unauthenticated; `OpenReceivedAsync(path, authenticatedPeer)` is used only for an inbox package whose sender the LAN session
+authenticated (and only while that device is still paired), and refuses a package not written by that device. The fact is kept with
+the import record (options JSON, no schema change) and never taken from the caller's options on re-analysis. "Exported for that
+device" (ADR-163, `SyncPeerExportLedger`) is local state, not a field of the file, and counts only for an authenticated package.
+(2) An unauthenticated package uses no stored base, no ledger entry and none of the bases it reports; each field is equal or a
+conflict (`NoCommonBase`), placeholder details included. It moves no agreement (`SyncPeerItemState`, `SyncPeerObjectState`,
+`SyncItemState`, `SyncObjectState`); an item it creates is only marked as imported (a `SyncItemState` row with no values, sequence 0).
+Tombstone deletions keep their rule (off by default, each a shown row; items go to the Trash). (3) The planner reduces every item record
+to the fields the manifest declares (and drops coordinates where this library does not store them) before planning; the review texts
+and the written values are both made from that one value. (4) Placeholder details are decided against the details the item has now
+(this device's locations, media facts, text), which the review shows next to the incoming ones. (5) "For every conflict shown" decides
+the conflicts loaded on the page only; the rest keep blocking Apply. (6) Review text also makes invisible formatting characters
+(Unicode Cf: zero-width, word joiner, BOM, LRM/RLM, soft hyphen, tag characters) visible (`UntrustedText.ForReview`).
+**Consequences:** Syncing by files always asks for every difference (one conflict per changed field); unattended agreement needs the
+LAN. Imports in review when this build is installed, and inbox packages from a revoked pairing, are treated as files. A first
+authenticated import after upgrading may list placeholder details once more where several locations were stored in another order.
+### ADR-165 — An id mapping is remembered only from an authenticated package
+**Date:** 2026-12-01 · **Status:** Accepted (Check #2 targeted verification, TV-01; amends ADR-164)
+**Context:** `SyncIdMap` ("their item or tag id X is our L") is written by Apply and followed by every later import without asking
+(`ItemMatchKind.RecordedMatch`, `LocalDefinitions.TagIdMap`), whatever device the later package comes from. ADR-164 kept a file from
+using or moving agreements, but a file still wrote id mappings. A crafted `.axmeta` file could therefore carry a paired device's real
+new item id with `aka` set to a local item (or its real new tag id under the name of a local tag); after the user kept the local values
+in that file's review, the device's next genuine LAN package applied its unrelated item onto the local one as ordinary listed changes
+(or tagged local items with the local tag), and the new item or tag was never created. Reproduced by the auditor's probe.
+**Decision:** The planner adds an id mapping to the batch only for an authenticated package (`ImportPlanner.Remember`, gated on
+`PeerAuthenticated` exactly like `AgreeOn`). A file still matches by alias, name, location or content for its own review and Apply; it
+leaves no mapping behind. Item and tag mappings alike; `SyncSourceMap` (folder mappings) is unchanged, because each one is chosen by
+the user in the review.
+**Consequences:** Importing the same file again matches the same way again (by alias, name, location or content), so nothing is lost
+for file sync. Mappings already stored by a file import before this build are not removed (they cannot be told apart from LAN ones;
+no V1 build has been distributed).

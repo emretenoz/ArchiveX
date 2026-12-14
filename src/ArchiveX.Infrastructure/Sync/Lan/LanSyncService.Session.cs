@@ -17,7 +17,16 @@ public sealed partial class LanSyncService
 {
     public const long MaxPackageBytes = 2L * 1024 * 1024 * 1024;
     public const int MaxTransferFiles = 10_000;
+
+    /// <summary>CHECK2-008: largest single file and largest total of one transfer offer (16 TiB).</summary>
+    public const long MaxTransferBytes = 16L * 1024 * 1024 * 1024 * 1024;
     public const int MaxInbox = 20;
+
+    /// <summary>
+    /// Check #2 (CHECK2-026): packages reach the inbox without a prompt (they change nothing until reviewed), so their total size is
+    /// bounded too — 20 packages of 2 GiB each could otherwise take 40 GiB of the user's drive.
+    /// </summary>
+    public const long MaxInboxBytes = 4L * 1024 * 1024 * 1024;
     private const long FlushEvery = 8L * 1024 * 1024;
 
     private static string InboxFolder => Path.Combine("sync", "inbox");
@@ -121,7 +130,8 @@ public sealed partial class LanSyncService
         using var folder = OwnedDirectory.Open(_paths.Root, InboxFolder);
         var name = packageId.ToString("N") + PortableFormat.FileExtension;
         string? refusal = null;
-        if (Inbox.Count >= MaxInbox)
+        var inbox = Inbox;
+        if (inbox.Count >= MaxInbox || inbox.Sum(p => p.SizeBytes) + size > InboxByteLimit)
         {
             refusal = "The inbox of the other device is full.";
         }
@@ -366,6 +376,10 @@ public sealed partial class LanSyncService
                         }
 
                         await connection.Frames.WriteJsonAsync(FrameType.FileDone, new { idx = file.Index, skip = false }, connection.Token);
+                        if (RepeatFileDoneForTests)
+                        {
+                            await connection.Frames.WriteJsonAsync(FrameType.FileDone, new { idx = file.Index, skip = false }, connection.Token);
+                        }
                     }
 
                     var result = await connection.Frames.ExpectJsonAsync(FrameType.FileResult, connection.Token);

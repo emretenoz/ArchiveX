@@ -366,6 +366,47 @@ public class JobSchedulerTests
         }
     }
 
+    /// <summary>
+    /// Check #2 (CHECK2-036, AUD-022): the user cancels (or pauses) and the handler fails with a transient error while stopping. The job
+    /// ends Cancelled (Paused) and is never retried behind the user's back; the error is kept in its history.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_user_cancel_or_pause_wins_over_a_transient_failure_while_stopping(bool cancel)
+    {
+        var reached = new TaskCompletionSource();
+        var handler = new ScriptedJobHandler(JobKind.BlobVerification, Disk(attempts: 3), async ctx =>
+        {
+            reached.TrySetResult();
+            try
+            {
+                await Task.Delay(Timeout.Infinite, ctx.CancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                throw new IOException("The process cannot access the file because it is being used by another process.", unchecked((int)0x80070020));
+            }
+
+            return JobOutcome.Empty;
+        });
+        using var lib = await JobTestKit.CreateAsync(JobTestKit.FastOptions(), handler);
+        var scheduler = lib.Get<JobScheduler>();
+        await scheduler.StartAsync(Ct);
+        var job = (await scheduler.EnqueueAsync(Request(), Ct)).Job;
+        await reached.Task.WaitAsync(TimeSpan.FromSeconds(10), Ct);
+
+        Assert.True(cancel ? await scheduler.CancelAsync(job.Id, Ct) : await scheduler.PauseAsync(job.Id, Ct));
+        var ended = await scheduler.WaitAsync(job.Id);
+        await Task.Delay(300, Ct); // a retry would be scheduled immediately with the fast options
+        var final = (await lib.Get<IJobStore>().GetAsync(job.Id, Ct))!;
+
+        Assert.Equal(cancel ? JobState.Cancelled : JobState.Paused, final.State);
+        Assert.Equal(1, final.Attempt);
+        Assert.Contains(await lib.Get<IJobStore>().GetErrorsAsync(job.Id, 10, Ct), e => e.Code == "io.locked");
+        await scheduler.StopAsync(Ct);
+    }
+
     [Fact]
     public async Task Transient_failures_are_retried_with_a_fresh_attempt()
     {

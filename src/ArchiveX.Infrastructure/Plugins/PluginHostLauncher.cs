@@ -226,7 +226,13 @@ internal sealed class HostJob : IDisposable
         }
 
         var ui = PluginNative.UiLimits;
-        _ = PluginNative.SetInformationJobObject(Handle, PluginNative.JobObjectBasicUiRestrictions, ref ui, sizeof(uint));
+        if (!PluginNative.SetInformationJobObject(Handle, PluginNative.JobObjectBasicUiRestrictions, ref ui, sizeof(uint)))
+        {
+            // Check #2 (CHECK2-028): fail closed, like the limits above.
+            var error = PluginNative.LastError("SetInformationJobObject(ui)");
+            Handle.Dispose();
+            throw error;
+        }
     }
 
     public SafeFileHandle Handle { get; }
@@ -304,7 +310,13 @@ internal sealed class PluginHostSession : IPluginHostSession
             }
 
             var childBlocked = PluginNative.UpdateProcThreadAttribute(attributes, 0, PluginNative.ProcThreadAttributeChildProcessPolicy, childPolicy, sizeof(int), 0, 0);
-            _ = PluginNative.UpdateProcThreadAttribute(attributes, 0, PluginNative.ProcThreadAttributeMitigationPolicy, mitigation, sizeof(ulong), 0, 0);
+            var mitigated = PluginNative.UpdateProcThreadAttribute(attributes, 0, PluginNative.ProcThreadAttributeMitigationPolicy, mitigation, sizeof(ulong), 0, 0);
+            if (!childBlocked || !mitigated)
+            {
+                // Check #2 (CHECK2-028): hardening fails closed — a plugin host is not started without these policies.
+                throw PluginNative.LastError(childBlocked ? "ProcThreadAttributeMitigationPolicy" : "ProcThreadAttributeChildProcessPolicy");
+            }
+
             var startup = new PluginNative.StartupInfoEx
             {
                 StartupInfo = new PluginNative.StartupInfo
@@ -623,6 +635,10 @@ internal sealed class PluginHostSession : IPluginHostSession
         }
 
         Kill();
+
+        // Check #2: TerminateProcess returns before the process is gone; its loaded files (the plugin's own DLLs) stay in use until
+        // the teardown finishes. Wait for it (bounded), so a removal right after a run does not find its files still held.
+        _ = PluginNative.WaitForSingleObject(_process, 5000);
         _toHost.Dispose();
         _fromHost.Dispose();
         _process.Dispose();

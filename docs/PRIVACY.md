@@ -1,12 +1,13 @@
 # ArchiveX data handling and privacy statement
 
-Status: Phase 13 (2026-11-18; content indexing in §2a, media analysis in §2b). This describes what the current code does; it is checked against the code, not a promise for
+Status: current through the Check #2 remediation (2026-11-28); first written in Phase 13, extended per phase in §2a … §2h. This describes what the current code does; it is checked against the code, not a promise for
 future features. Security model: [SECURITY.md](SECURITY.md).
 
 ## 1. In short
 
-- ArchiveX works **offline**. It has no telemetry, no analytics, no crash upload, no account and no network code. Nothing
-  leaves your computer unless you copy it somewhere yourself (for example by exporting a diagnostic report).
+- ArchiveX works **offline**. It has no telemetry, no analytics, no crash upload and no account. Its only network code is the
+  opt-in LAN transfer between devices you pair yourself (§2f; off by default, no listening socket unless you start receiving). Nothing
+  leaves your computer unless you copy it somewhere yourself (for example by exporting a diagnostic report) or send it to a paired device.
 - Everything ArchiveX stores is under one data folder: `%LOCALAPPDATA%\ArchiveX` (or the folder named by
   `ARCHIVEX_DATA_DIR`), plus the vault folder you chose. Installing, updating or uninstalling the package does not remove it
   (ADR-055); deleting the folders removes all ArchiveX data.
@@ -188,3 +189,11 @@ counts only. Diagnostics exports apply the existing redaction to these paths. No
   diagnostics reports or portable sync packages.
 - Rename and undo journals are the Phase 19 tables (paths, file ids, sizes, times); nothing new is collected. Naming tokens read only
   catalog facts already stored (file name, folder name, modification time, capture date and pixel size from media analysis).
+
+## Check #2 remediation (2026-11-28)
+- Diagnostic redaction now also removes relative paths (`Belgelereyanname.pdf`) and file names in quotes (`'tatil.jpg'`), not only
+  absolute paths; ArchiveX's own file names (settings.json, archivex-*.log …) stay (CHECK2-030).
+- The frame-time probe (`ARCHIVEX_FRAME_PROBE`, a measurement tool) is honoured only when `ARCHIVEX_DATA_DIR` is also set and the probe
+  names a fully qualified `.md` file; a normal installation ignores it (CHECK2-030).
+- Mark-of-the-Web is added to plugin exports, vault copy-outs and files received over LAN (CHECK2-002, CHECK2-006).
+See [CHECK_2_REMEDIATION.md](audits/CHECK_2_REMEDIATION.md).

@@ -1,6 +1,7 @@
 using ArchiveX.App.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 
@@ -26,6 +27,8 @@ internal static class Dialogs
     public static Task<ContentDialogResult> ShowAsync(ContentDialog dialog) =>
         DialogGate.Main.RunAsync(async () =>
         {
+            // Check #2 (CHECK2-013): remember where keyboard focus was, so it can be put back if closing the dialog leaves none.
+            var before = dialog.XamlRoot is { } root ? FocusManager.GetFocusedElement(root) as Control : null;
             try
             {
                 return await dialog.ShowAsync();
@@ -34,7 +37,43 @@ internal static class Dialogs
             {
                 return ContentDialogResult.None; // the window is closing, or a dialog this helper does not know about is open
             }
+            finally
+            {
+                if (before is { IsLoaded: true } && dialog.XamlRoot is { } after && FocusManager.GetFocusedElement(after) is null)
+                {
+                    before.Focus(FocusState.Programmatic);
+                }
+            }
         }, ContentDialogResult.None);
+
+    /// <summary>
+    /// Check #2 (CHECK2-013): after a confirmed action removed the focused row, keyboard focus goes to the row now at the same position
+    /// (or the last one), or to <paramref name="fallback"/> when the list is empty — never nowhere.
+    /// </summary>
+    public static void FocusAfterRemoval(ListViewBase list, int index, Control fallback)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+        ArgumentNullException.ThrowIfNull(fallback);
+        list.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            if (list.Items.Count == 0)
+            {
+                fallback.Focus(FocusState.Keyboard);
+                return;
+            }
+
+            var target = Math.Clamp(index, 0, list.Items.Count - 1);
+            list.SelectedIndex = target;
+            if (list.ContainerFromIndex(target) is Control row)
+            {
+                row.Focus(FocusState.Keyboard);
+            }
+            else
+            {
+                list.Focus(FocusState.Keyboard);
+            }
+        });
+    }
 
     /// <summary>True while a dialog is shown (keyboard shortcuts do nothing then).</summary>
     public static bool IsOpen => DialogGate.Main.IsOpen;
@@ -84,19 +123,20 @@ internal static class Dialogs
         return (box.Text.Trim(), color);
     }
 
+    /// <summary>
+    /// A yes/no confirmation. Check #2 (CHECK2-013): every confirmation starts on "Cancel" and Enter means "Cancel" — a confirmation is
+    /// asked because the action matters, and Delete followed by Enter deleted a tag before. The action needs a deliberate Tab or click.
+    /// </summary>
     public static async Task<bool> ConfirmAsync(XamlRoot root, ILocalizer l, string title, string content, string primary)
-    {
-        var dialog = Create(root, l, title, new TextBlock { Text = content, TextWrapping = TextWrapping.Wrap, MaxWidth = 460 }, primary);
-        return await Dialogs.ShowAsync(dialog) == ContentDialogResult.Primary;
-    }
-
-    /// <summary>Confirmation for consequential actions (restore, cancel, clear): Enter and the highlighted button mean "Cancel".</summary>
-    public static async Task<bool> ConfirmConsequentialAsync(XamlRoot root, ILocalizer l, string title, string content, string primary)
     {
         var dialog = Create(root, l, title, new TextBlock { Text = content, TextWrapping = TextWrapping.Wrap, MaxWidth = 460 }, primary);
         dialog.DefaultButton = ContentDialogButton.Close;
         return await Dialogs.ShowAsync(dialog) == ContentDialogResult.Primary;
     }
+
+    /// <summary>Confirmation for consequential actions (restore, cancel, clear): Enter and the highlighted button mean "Cancel".</summary>
+    public static Task<bool> ConfirmConsequentialAsync(XamlRoot root, ILocalizer l, string title, string content, string primary) =>
+        ConfirmAsync(root, l, title, content, primary);
 
     public static Task ShowErrorAsync(XamlRoot root, ILocalizer l, string message)
     {

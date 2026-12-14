@@ -37,6 +37,7 @@ internal sealed class TestFileSystem(string testRoot) : IFileOperationFileSystem
     private readonly WindowsFileOperationFileSystem _inner = new();
     private readonly string _root = Path.GetFullPath(testRoot);
     private int _recycles;
+    private int _recycleCalls;
 
     /// <summary>Where "recycled" files go (inside the test directory).</summary>
     public string RecycleBin { get; } = Path.Combine(testRoot, "$simulated-recycle-bin");
@@ -45,7 +46,13 @@ internal sealed class TestFileSystem(string testRoot) : IFileOperationFileSystem
 
     public bool DeclineRecycle { get; set; }
 
+    /// <summary>RA-06: the file is deleted permanently and the call reports <see cref="RecycleResult.NotFoundInRecycleBin"/> (the post-check's finding).</summary>
+    public bool DeleteInsteadOfRecycle { get; set; }
+
     public int Recycles => Volatile.Read(ref _recycles);
+
+    /// <summary>Every call that reached the (simulated) shell, whatever it reported.</summary>
+    public int RecycleCalls => Volatile.Read(ref _recycleCalls);
 
     /// <summary>Paths "recycled", in order.</summary>
     public List<string> Recycled { get; } = [];
@@ -59,7 +66,10 @@ internal sealed class TestFileSystem(string testRoot) : IFileOperationFileSystem
     /// <summary>Wraps the staging stream (inject disk-full or corrupted writes).</summary>
     public Func<string, Stream, Stream>? WrapStaging { get; set; }
 
-    public FileFacts Probe(string path) => _inner.Probe(path);
+    /// <summary>Check #2 round 2: behave like a FAT/exFAT volume, where no file ids are reported (CHECK2-025).</summary>
+    public bool NoFileIds { get; set; }
+
+    public FileFacts Probe(string path) => NoFileIds ? _inner.Probe(path) with { FileId = null } : _inner.Probe(path);
 
     /// <summary>Free bytes reported for every volume (simulates a nearly full drive without filling one).</summary>
     public long? FreeBytes { get; set; }
@@ -107,9 +117,17 @@ internal sealed class TestFileSystem(string testRoot) : IFileOperationFileSystem
             return RecycleResult.Unavailable;
         }
 
+        Interlocked.Increment(ref _recycleCalls);
         if (DeclineRecycle)
         {
             return RecycleResult.Declined;
+        }
+
+        if (DeleteInsteadOfRecycle)
+        {
+            // What a Windows setting ArchiveX could not see does: the shell reports success, the file is gone, the Recycle Bin has nothing.
+            File.Delete(path);
+            return RecycleResult.NotFoundInRecycleBin;
         }
 
         Directory.CreateDirectory(RecycleBin);
@@ -298,7 +316,7 @@ internal sealed class FileOperationSetup : IDisposable
                         st.Hook?.Invoke(op, seq, point);
                     }
                 },
-            })));
+            }, sp.GetService<Application.Preview.IItemMetadataStore>())));
     }
 
     /// <summary>Closes and reopens the library on the same folder (an application restart). Hooks stay attached.</summary>

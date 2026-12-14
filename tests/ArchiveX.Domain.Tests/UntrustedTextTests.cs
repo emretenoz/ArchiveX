@@ -92,4 +92,33 @@ public class UntrustedTextTests
         Assert.Equal(name, Tag.NormalizeName(name));
         Assert.Equal(name, LibraryCollection.NormalizeName(name));
     }
+
+    /// <summary>
+    /// RA-03 residual: for review screens, invisible formatting characters become visible too, so two values that differ only by them
+    /// do not look the same; everything ForDisplay does still applies.
+    /// </summary>
+    [Theory]
+    [InlineData(0x200B)] // ZERO WIDTH SPACE
+    [InlineData(0x200C)] // ZERO WIDTH NON-JOINER
+    [InlineData(0x200D)] // ZERO WIDTH JOINER
+    [InlineData(0x2060)] // WORD JOINER
+    [InlineData(0xFEFF)] // BYTE ORDER MARK
+    [InlineData(0x200E)] // LEFT-TO-RIGHT MARK
+    [InlineData(0x00AD)] // SOFT HYPHEN
+    [InlineData(0xE0041)] // TAG LATIN CAPITAL LETTER A (a surrogate pair)
+    public void Review_text_makes_invisible_formatting_characters_visible(int codePoint)
+    {
+        var input = "ab" + char.ConvertFromUtf32(codePoint) + "c";
+        Assert.Equal("ab" + R + "c", UntrustedText.ForReview(input));
+        Assert.Equal("ab", UntrustedText.ForDisplay("ab")); // ordinary text is unchanged by both
+    }
+
+    [Fact]
+    public void Review_text_keeps_ordinary_text_and_applies_the_display_rules()
+    {
+        Assert.Equal("Fotoğraf 😀 עבודה", UntrustedText.ForReview("Fotoğraf 😀 עבודה"));
+        Assert.Equal("invoice" + R + "fdp.exe", UntrustedText.ForReview("invoice" + Rlo + "fdp.exe"));
+        Assert.Equal("abc…", UntrustedText.ForReview("abcdef", 4));
+        Assert.Equal(string.Empty, UntrustedText.ForReview(null));
+    }
 }

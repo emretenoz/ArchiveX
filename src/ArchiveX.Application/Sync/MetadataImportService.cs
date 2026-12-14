@@ -22,6 +22,23 @@ public sealed record ImportReview(
 {
     public long UnresolvedConflicts => ConflictCounts.Values.Sum(c => c.Unresolved);
 
+    /// <summary>CHECK2-007: number of reviewed changes (made without a conflict) per field.</summary>
+    public IReadOnlyDictionary<ConflictField, long> ChangeCounts { get; init; } = new Dictionary<ConflictField, long>();
+
+    public long TotalChanges => ChangeCounts.Values.Sum();
+
+    /// <summary>RA-03: how many of the listed changes the review page has shown (a reviewed apply makes only those).</summary>
+    public long ShownChanges { get; init; }
+
+    /// <summary>
+    /// SR-04: the package was received over an authenticated LAN session from the device it names; agreements with that device apply.
+    /// False for a package opened from a file: every difference is a conflict.
+    /// </summary>
+    public bool PeerAuthenticated { get; init; }
+
+    /// <summary>CHECK2-007: the analysis this review shows; <see cref="MetadataImportService.ApplyReviewedAsync"/> applies only this one.</summary>
+    public long Revision => Import.ReviewRevision;
+
     public bool CanApply => Import.State is ImportState.Review or ImportState.Interrupted && UnresolvedConflicts == 0;
 }
 
@@ -58,9 +75,32 @@ public sealed class MetadataImportService
 
     private string ImportsFolder => Path.Combine(_paths.Root, "sync", "imports");
 
-    /// <summary>Validates the package, keeps a private copy, records the import and analyses it with the default options.</summary>
+    /// <summary>
+    /// Validates the package, keeps a private copy, records the import and analyses it with the default options. SR-04: a package
+    /// opened from a file is unauthenticated whatever device id its manifest names: it uses and moves no agreement with that device,
+    /// and every field whose local value differs from the incoming one is a conflict the user decides.
+    /// </summary>
     /// <exception cref="PortablePackageException">The package is refused; nothing was changed.</exception>
-    public async Task<ImportReview> OpenAsync(string packagePath, IProgress<SyncProgress>? progress = null, CancellationToken cancellationToken = default)
+    public Task<ImportReview> OpenAsync(string packagePath, IProgress<SyncProgress>? progress = null, CancellationToken cancellationToken = default) =>
+        OpenCoreAsync(packagePath, null, progress, cancellationToken);
+
+    /// <summary>
+    /// SR-04: opens a package received over an authenticated LAN session. <paramref name="authenticatedPeer"/> is the paired device the
+    /// session authenticated (supplied by the receive path, never read from the package); the package must name that device as its
+    /// writer. Only such a package uses the agreements with that device (ADR-163) and moves them when applied.
+    /// </summary>
+    /// <exception cref="PortablePackageException">The package is refused (also when another device wrote it); nothing was changed.</exception>
+    public Task<ImportReview> OpenReceivedAsync(string packagePath, Guid authenticatedPeer, IProgress<SyncProgress>? progress = null, CancellationToken cancellationToken = default)
+    {
+        if (authenticatedPeer == Guid.Empty)
+        {
+            throw new ArgumentException("The authenticated sender is required.", nameof(authenticatedPeer));
+        }
+
+        return OpenCoreAsync(packagePath, authenticatedPeer, progress, cancellationToken);
+    }
+
+    private async Task<ImportReview> OpenCoreAsync(string packagePath, Guid? authenticatedPeer, IProgress<SyncProgress>? progress, CancellationToken cancellationToken)
     {
         var source = PathPolicy.Require(packagePath, "package file");
         var identity = RequireIdentity();
@@ -109,12 +149,17 @@ public sealed class MetadataImportService
                     "This package was written by a device with this installation's own identity. Either it is this device's own export, or the data folder was copied to another computer: then renew the identity on one of them first.");
             }
 
+            if (authenticatedPeer is { } peer && manifest.OriginDeviceId != peer)
+            {
+                throw new PortablePackageException(PackageProblem.IntegrityMismatch, "The package was not written by the device that sent it.");
+            }
+
             var options = new ImportOptions { SourceMap = await RememberedMappingsAsync(manifest.OriginDeviceId, summary.Sources, cancellationToken) };
             await _catalog.CreateImportAsync(new ImportRecord
             {
                 Id = importId, PackageId = manifest.PackageId, PackagePath = copyPath, PackageSha256 = sha, Origin = manifest.OriginDeviceId,
                 OriginLabel = manifest.OriginLabel, Sequence = manifest.Sequence, State = ImportState.Review,
-                OptionsJson = SerializeOptions(options), CreatedUtc = _clock.UtcNow,
+                OptionsJson = SerializeOptions(options, authenticatedPeer), CreatedUtc = _clock.UtcNow,
             }, cancellationToken);
             _logger.LogInformation("Opened metadata package {PackageId} from device {Origin} (sequence {Sequence}, {Items} items) as import {ImportId}",
                 manifest.PackageId, manifest.OriginDeviceId, manifest.Sequence, manifest.Counts.Items, importId);
@@ -170,7 +215,8 @@ public sealed class MetadataImportService
             await _catalog.SetSourceMapAsync(import.Origin, foreign, null, cancellationToken);
         }
 
-        await _catalog.UpdateImportOptionsAsync(importId, SerializeOptions(options), cancellationToken);
+        // SR-04: how the package arrived is kept from the import record, never taken from the caller's options.
+        await _catalog.UpdateImportOptionsAsync(importId, SerializeOptions(options, ReceivedFrom(import)), cancellationToken);
         await RunAsync(importId, PlanMode.Analyze, progress, cancellationToken);
         return await GetReviewAsync(importId, cancellationToken);
     }
@@ -188,7 +234,39 @@ public sealed class MetadataImportService
         }, cancellationToken);
         var rows = summary.Sources.Select(s => new ForeignSourceRow(s, summary.ItemsPerSource.GetValueOrDefault(s.Id), options.SourceMap.TryGetValue(s.Id, out var m) ? m : null)).ToList();
         return new ImportReview(import, manifest, newer, options, ImportCounters.FromJson(import.SummaryJson),
-            await _catalog.CountConflictsAsync(importId, cancellationToken), rows, await _catalog.ListLocalSourcesAsync(cancellationToken), summary.ItemsWithoutLocation);
+            await _catalog.CountConflictsAsync(importId, cancellationToken), rows, await _catalog.ListLocalSourcesAsync(cancellationToken), summary.ItemsWithoutLocation)
+        {
+            ChangeCounts = await _catalog.CountChangesAsync(importId, cancellationToken),
+            ShownChanges = await _catalog.CountShownChangesAsync(importId, cancellationToken),
+            PeerAuthenticated = IsPeerAuthenticated(import),
+        };
+    }
+
+    /// <summary>
+    /// CHECK2-007: a page of the changes this import would make without a conflict — record, field, current value and incoming value —
+    /// optionally of one field. Applying makes only these changes (and the resolved conflicts).
+    /// </summary>
+    public Task<IReadOnlyList<SyncChange>> GetChangesAsync(Guid importId, ConflictField? field, long afterSeq, int limit, CancellationToken cancellationToken = default) =>
+        _catalog.ReadChangesAsync(importId, field, afterSeq, Math.Clamp(limit, 1, 200), cancellationToken);
+
+    /// <summary>
+    /// RA-03: the review page has put these changes (by sequence number) on screen. A reviewed apply makes only changes marked so; the
+    /// marks belong to <paramref name="reviewedRevision"/> and are refused for any other analysis.
+    /// </summary>
+    /// <exception cref="StaleReviewException">The import was analysed again after the shown review; nothing was marked.</exception>
+    public async Task MarkChangesShownAsync(Guid importId, long reviewedRevision, IReadOnlyCollection<long> seqs, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(seqs);
+        var import = await RequireImportAsync(importId, cancellationToken);
+        if (import.ReviewRevision != reviewedRevision)
+        {
+            throw new StaleReviewException();
+        }
+
+        if (seqs.Count > 0)
+        {
+            await _catalog.MarkChangesShownAsync(importId, seqs, cancellationToken);
+        }
     }
 
     /// <summary>Folders and per-folder counts (a full read; the package is the private, verified copy).</summary>
@@ -209,8 +287,34 @@ public sealed class MetadataImportService
         return await _catalog.SetResolutionAsync(importId, resolution, kind, seqs, onlyUnresolved, cancellationToken);
     }
 
-    /// <summary>Applies a reviewed import. Every conflict must have a resolution.</summary>
-    public async Task<ImportCounters> ApplyAsync(Guid importId, IProgress<SyncProgress>? progress = null, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// CHECK2-007: applies the import only if <paramref name="reviewedRevision"/> is still its current analysis — a review screen that
+    /// shows an older analysis (the options were changed and the package analysed again elsewhere) cannot apply the newer one. RA-03:
+    /// only the listed changes the page has shown (<see cref="MarkChangesShownAsync"/>) are made; the others are left alone, their
+    /// bases do not move, and they are counted (<see cref="ImportCounters.NotShown"/>).
+    /// </summary>
+    /// <exception cref="StaleReviewException">The import was analysed again after the shown review; nothing was applied.</exception>
+    public async Task<ImportCounters> ApplyReviewedAsync(Guid importId, long reviewedRevision, IProgress<SyncProgress>? progress = null, CancellationToken cancellationToken = default)
+    {
+        var import = await RequireImportAsync(importId, cancellationToken);
+        if (import.ReviewRevision != reviewedRevision)
+        {
+            throw new StaleReviewException();
+        }
+
+        return await ApplyCoreAsync(importId, requireShown: true, progress, cancellationToken);
+    }
+
+    /// <summary>
+    /// Applies an import with every listed change, shown or not (tests and benchmarks that check the listed changes themselves). Every
+    /// conflict must have a resolution. Only the changes the review listed are made (CHECK2-007); a record whose value changed since the
+    /// analysis is left alone and counted as changed since the review. RA-03: internal — the page applies with
+    /// <see cref="ApplyReviewedAsync"/>, which makes only the changes it has shown.
+    /// </summary>
+    internal Task<ImportCounters> ApplyAsync(Guid importId, IProgress<SyncProgress>? progress = null, CancellationToken cancellationToken = default) =>
+        ApplyCoreAsync(importId, requireShown: false, progress, cancellationToken);
+
+    private async Task<ImportCounters> ApplyCoreAsync(Guid importId, bool requireShown, IProgress<SyncProgress>? progress, CancellationToken cancellationToken)
     {
         RequireIdentity();
         var import = await RequireImportAsync(importId, cancellationToken);
@@ -237,7 +341,7 @@ public sealed class MetadataImportService
         await _catalog.UpdateImportAsync(importId, ImportState.Applying, null, null, null, null, null, CancellationToken.None);
         try
         {
-            var counters = await RunAsync(importId, PlanMode.Apply, progress, cancellationToken);
+            var counters = await RunAsync(importId, PlanMode.Apply, progress, cancellationToken, requireShown);
             await _catalog.RecordPeerAsync(import.Origin, import.OriginLabel, import.Sequence, import.PackageId, CancellationToken.None);
             await _catalog.UpdateImportAsync(importId, ImportState.Completed, counters.ToJson(), null, null, null, null, CancellationToken.None);
             TryDelete(import.PackagePath);
@@ -294,7 +398,7 @@ public sealed class MetadataImportService
     }
 
     // ------------------------------------------------------------------ the one code path of analysis and apply
-    private async Task<ImportCounters> RunAsync(Guid importId, PlanMode mode, IProgress<SyncProgress>? progress, CancellationToken ct)
+    private async Task<ImportCounters> RunAsync(Guid importId, PlanMode mode, IProgress<SyncProgress>? progress, CancellationToken ct, bool requireShown = false)
     {
         var import = await RequireImportAsync(importId, ct);
         var options = ParseOptions(import.OptionsJson);
@@ -304,12 +408,13 @@ public sealed class MetadataImportService
         var resumeFrom = mode == PlanMode.Apply ? import.Cursor : 0;
         if (mode == PlanMode.Analyze)
         {
-            await _catalog.ClearConflictsAsync(importId, ct);
+            await _catalog.StartAnalysisAsync(importId, ct); // conflicts and reviewed changes cleared, revision + 1 (CHECK2-007)
         }
 
         using var reader = PortablePackageReader.Open(import.PackagePath);
         var manifest = reader.Manifest;
-        var planner = new ImportPlanner(manifest, identity.DeviceId, options, defs, mode);
+        var authenticated = IsPeerAuthenticated(import) && manifest.OriginDeviceId == import.Origin;
+        var planner = new ImportPlanner(manifest, identity.DeviceId, options, defs, mode) { RequireShown = requireShown, PeerAuthenticated = authenticated };
         var tags = new List<PortableTag>();
         var collections = new List<PortableCollection>();
         var itemBatch = new List<PortablePackageRecord>();
@@ -344,9 +449,11 @@ public sealed class MetadataImportService
                 keys.UnionWith(collections.Select(c => "c:" + c.Id.ToString("D")));
                 var stored = await _catalog.ReadConflictsForAsync(importId, keys, ct);
                 planner.StoredConflict = (key, field) => stored.GetValueOrDefault((key, field));
+                var reviewed = await _catalog.ReadChangesForAsync(importId, keys, ct);
+                planner.ReviewedChange = (key, field) => reviewed.GetValueOrDefault((key, field));
             }
 
-            var batch = NewBatch(manifest);
+            var batch = NewBatch(manifest, planner.PeerAuthenticated);
             planner.PlanTags(tags, batch);
             planner.PlanCollections(collections, f => _catalog.NormalizeIncomingFilter(f, planner.TagMap), batch);
             if (mode == PlanMode.Analyze)
@@ -355,11 +462,13 @@ public sealed class MetadataImportService
                 return;
             }
 
-            await _catalog.ApplyBatchAsync(importId, batch, Math.Max(resumeFrom, lastDefinitionPosition), ct);
+            var leftAlone = await _catalog.ApplyBatchAsync(importId, batch, Math.Max(resumeFrom, lastDefinitionPosition), ct);
             if (counters is not null)
             {
                 planner.ResetCounters();
             }
+
+            planner.Counters.ChangedSinceReview += leftAlone; // RA-03: changed here between planning and writing
         }
 
         foreach (var record in reader.ReadRecords(ct))
@@ -448,7 +557,8 @@ public sealed class MetadataImportService
 
     private sealed record PortablePackageRecord(PortableItem Item, long Position);
 
-    private static ImportBatch NewBatch(PortableManifest manifest) => new() { Origin = manifest.OriginDeviceId, Sequence = manifest.Sequence };
+    private static ImportBatch NewBatch(PortableManifest manifest, bool peerAuthenticated) =>
+        new() { Origin = manifest.OriginDeviceId, Sequence = manifest.Sequence, PeerAuthenticated = peerAuthenticated };
 
     private async Task SaveAnalysisAsync(Guid importId, ImportPlanner planner, CancellationToken ct)
     {
@@ -456,6 +566,12 @@ public sealed class MetadataImportService
         {
             await _catalog.SaveConflictsAsync(importId, planner.NewConflicts, ct);
             planner.NewConflicts.Clear();
+        }
+
+        if (planner.NewChanges.Count > 0)
+        {
+            await _catalog.SaveChangesAsync(importId, planner.NewChanges, ct);
+            planner.NewChanges.Clear();
         }
     }
 
@@ -466,13 +582,15 @@ public sealed class MetadataImportService
             r.Item.ContentSha256)).ToList();
         var matches = (await _catalog.MatchItemsAsync(queries, options.MatchByContent, ct)).ToDictionary(m => m.IncomingId);
         var localIds = matches.Values.Where(m => m.LocalId is not null).Select(m => m.LocalId!.Value).Distinct().ToList();
-        var locals = await _catalog.ReadLocalItemsAsync(localIds, ct);
-        var batch = NewBatch(manifest);
+        var locals = await _catalog.ReadLocalItemsAsync(localIds, manifest.OriginDeviceId, ct);
+        var batch = NewBatch(manifest, planner.PeerAuthenticated);
         if (mode == PlanMode.Apply)
         {
             var keys = localIds.Select(id => "i:" + id.ToString("D")).Concat(records.Select(r => "i:" + r.Item.Id.ToString("D"))).Distinct().ToList();
             var stored = await _catalog.ReadConflictsForAsync(importId, keys, ct);
             planner.StoredConflict = (key, field) => stored.GetValueOrDefault((key, field));
+            var reviewed = await _catalog.ReadChangesForAsync(importId, keys, ct);
+            planner.ReviewedChange = (key, field) => reviewed.GetValueOrDefault((key, field));
         }
 
         planner.PlanItems(records.Select(r => r.Item).ToList(), matches, locals, batch);
@@ -483,7 +601,7 @@ public sealed class MetadataImportService
         }
 
         var cursor = records[^1].Position;
-        await _catalog.ApplyBatchAsync(importId, batch, cursor, ct);
+        planner.Counters.ChangedSinceReview += await _catalog.ApplyBatchAsync(importId, batch, cursor, ct); // RA-03: compare-on-old-value
         await _catalog.UpdateImportAsync(importId, ImportState.Applying, (before is null ? planner.Counters : Add(before, planner.Counters)).ToJson(), null, null, null, null, CancellationToken.None);
         AfterBatchHook?.Invoke(cursor);
     }
@@ -491,13 +609,15 @@ public sealed class MetadataImportService
     private async Task FlushTombstonesAsync(Guid importId, ImportPlanner planner, PlanMode mode, PortableManifest manifest, List<PortableTombstone> tombstones, long position, ImportCounters? before, CancellationToken ct)
     {
         var itemIds = tombstones.Where(t => t.Kind == TombstoneKind.Item).Select(t => t.Id).ToList();
-        var locals = await _catalog.ReadLocalItemsAsync(itemIds, ct);
-        var batch = NewBatch(manifest);
+        var locals = await _catalog.ReadLocalItemsAsync(itemIds, manifest.OriginDeviceId, ct);
+        var batch = NewBatch(manifest, planner.PeerAuthenticated);
         if (mode == PlanMode.Apply)
         {
             var keys = tombstones.Select(t => (t.Kind == TombstoneKind.Tag ? "t:" : t.Kind == TombstoneKind.Collection ? "c:" : "i:") + t.Id.ToString("D")).ToList();
             var stored = await _catalog.ReadConflictsForAsync(importId, keys, ct);
             planner.StoredConflict = (key, field) => stored.GetValueOrDefault((key, field));
+            var reviewed = await _catalog.ReadChangesForAsync(importId, keys, ct);
+            planner.ReviewedChange = (key, field) => reviewed.GetValueOrDefault((key, field));
         }
 
         planner.PlanTombstones(tombstones, locals, batch);
@@ -507,7 +627,7 @@ public sealed class MetadataImportService
             return;
         }
 
-        await _catalog.ApplyBatchAsync(importId, batch, position, ct);
+        planner.Counters.ChangedSinceReview += await _catalog.ApplyBatchAsync(importId, batch, position, ct);
         AfterBatchHook?.Invoke(position);
     }
 
@@ -533,13 +653,33 @@ public sealed class MetadataImportService
     private async Task<ImportRecord> RequireImportAsync(Guid importId, CancellationToken ct) =>
         await _catalog.GetImportAsync(importId, ct) ?? throw new InvalidOperationException($"Import {importId} does not exist.");
 
-    internal static string SerializeOptions(ImportOptions options) => JsonSerializer.Serialize(new OptionsDto
+    /// <param name="receivedFrom">
+    /// SR-04: the device an authenticated LAN session delivered the package from (set by <see cref="OpenReceivedAsync"/> only), or null
+    /// for a file. Kept with the import's options in this catalog (schema unchanged); an import recorded before has none: a file.
+    /// </param>
+    internal static string SerializeOptions(ImportOptions options, Guid? receivedFrom) => JsonSerializer.Serialize(new OptionsDto
     {
         SourceMap = options.SourceMap.ToDictionary(kv => kv.Key.ToString("D"), kv => kv.Value.ToString("D")),
         CreateUnmatched = options.CreateUnmatched,
         MatchByContent = options.MatchByContent,
         ApplyDeletions = options.ApplyDeletions,
+        ReceivedFrom = receivedFrom?.ToString("D"),
     }, JsonOptions);
+
+    /// <summary>SR-04: the authenticated sender recorded when the import was opened, or null (opened from a file).</summary>
+    private static Guid? ReceivedFrom(ImportRecord import)
+    {
+        if (string.IsNullOrEmpty(import.OptionsJson))
+        {
+            return null;
+        }
+
+        var dto = JsonSerializer.Deserialize<OptionsDto>(import.OptionsJson, JsonOptions);
+        return Guid.TryParseExact(dto?.ReceivedFrom, "D", out var peer) ? peer : null;
+    }
+
+    /// <summary>SR-04: the import was opened from a package an authenticated LAN session received from the device it names.</summary>
+    private static bool IsPeerAuthenticated(ImportRecord import) => ReceivedFrom(import) is { } peer && peer == import.Origin;
 
     internal static ImportOptions ParseOptions(string? json)
     {
@@ -570,6 +710,8 @@ public sealed class MetadataImportService
         public bool MatchByContent { get; set; } = true;
 
         public bool ApplyDeletions { get; set; }
+
+        public string? ReceivedFrom { get; set; }
     }
 
     private static string Truncate(string message) => message.Length <= 2000 ? message : message[..2000];
@@ -587,5 +729,24 @@ public sealed class MetadataImportService
         {
             _logger.LogWarning(ex, "An import package copy could not be removed");
         }
+    }
+}
+
+/// <summary>CHECK2-007: the import was analysed again after the review the user saw; nothing was applied.</summary>
+public sealed class StaleReviewException : InvalidOperationException
+{
+    public StaleReviewException()
+        : base("The import was analysed again after this review was shown. Nothing was applied; review it again.")
+    {
+    }
+
+    public StaleReviewException(string message)
+        : base(message)
+    {
+    }
+
+    public StaleReviewException(string message, Exception innerException)
+        : base(message, innerException)
+    {
     }
 }

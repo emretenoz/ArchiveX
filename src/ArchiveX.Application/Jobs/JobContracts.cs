@@ -286,6 +286,12 @@ public class JobFailedException : Exception
     public string Code { get; } = "job.failed";
 
     public bool Transient { get; }
+
+    /// <summary>
+    /// For a transient failure: retrying sooner than this cannot help (for example a decoder paused for a cool-down). The automatic
+    /// retry waits at least this long (never longer than the scheduler's maximum retry delay).
+    /// </summary>
+    public TimeSpan? RetryAfter { get; init; }
 }
 
 /// <summary>Queue, control and observe background jobs.</summary>

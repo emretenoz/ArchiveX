@@ -100,6 +100,7 @@ public sealed partial class SqliteSourceService : ISourceService, ISourceCatalog
                 }
 
                 Registration? revived = null;
+                Registration? adopted = null;
                 foreach (var row in ReadRegistrations(c, tx))
                 {
                     if (row.State == SourceState.Removed && string.Equals(row.RootKey, key, StringComparison.Ordinal)
@@ -109,10 +110,24 @@ public sealed partial class SqliteSourceService : ISourceService, ISourceCatalog
                         continue;
                     }
 
+                    // Check #2 final re-audit (RA-01): the removed folder itself under a new path — renamed or moved on its drive, or its
+                    // drive under another letter. Same volume serial and same folder file id (Verified, never merely "not recorded"): the
+                    // removed registration is adopted and re-pointed, so its items come back with their tags and collections.
+                    // Safety re-audit SR-01: a volume that reports no folder id cannot prove which folder this is, so nothing is adopted
+                    // without both folder ids; the user can still bring the removed folder here with Locate folder (asks, default Cancel).
+                    if (row.State == SourceState.Removed && adopted is null
+                        && StorageIdentities.ProvesSameFolder(row.Identity, probe.Identity))
+                    {
+                        adopted = row;
+                        continue;
+                    }
+
                     if (Overlap(row, full, key, probe.Identity, newChain, reverse.GetValueOrDefault(row.Id)) is { } reason)
                     {
                         throw new CatalogConflictException(row.State == SourceState.Removed
-                            ? $"The folder overlaps the removed folder '{row.RootPath}' ({reason}). Add '{row.RootPath}' again to bring it back."
+                            ? $"The folder overlaps the removed folder '{row.RootPath}' ({reason}); its items are in ArchiveX Trash. "
+                              + "To bring that folder back, select its items in ArchiveX Trash and choose Restore, or Locate folder if it has moved. "
+                              + "Otherwise choose a folder that neither contains it nor lies inside it."
                             : $"The folder overlaps the registered folder '{row.RootPath}' ({reason}).");
                     }
                 }
@@ -123,13 +138,33 @@ public sealed partial class SqliteSourceService : ISourceService, ISourceCatalog
                 {
                     id = revived.Id;
                     c.Execute(tx, """
-                        UPDATE Sources SET storage_state = 1, removed_utc = NULL, is_enabled = 1, state_detail = NULL, candidate_path = NULL
+                        UPDATE Sources SET storage_state = 1, is_enabled = 1, state_detail = NULL, candidate_path = NULL
                         WHERE id = $id
                         """, ("$id", id.ToDb()));
+                    var back = BringBackRemovedItems(c, tx, id, now);
+                    _logger.LogInformation("Removed folder added again; {Count} item(s) brought back from Trash", back);
                     ActivityWriter.Insert(c, tx, _clock, new NewActivity(ActivityCategory.Source, ActivityResult.Succeeded, "source.restored",
-                        "Removed folder added again (its items stay in Trash until restored): " + full)
+                        "Removed folder added again; its items are back from Trash: " + full)
                     {
                         Arguments = [full],
+                    });
+                }
+                else if (adopted is not null)
+                {
+                    // RA-01: re-pointed like a relocation (ADR-109): catalogued paths below the old root are rewritten (by the next scan,
+                    // or here at once when the roots overlap, SR-02), so locations keep their ids and items their metadata.
+                    id = adopted.Id;
+                    var adoptedSource = GetSource(c, tx, id)!;
+                    var oldRoot = adoptedSource.RootPath;
+                    PointAt(c, tx, adoptedSource, full, key);
+                    c.Execute(tx, "UPDATE Sources SET storage_state = 1, is_enabled = 1, state_detail = NULL, candidate_path = NULL WHERE id = $id",
+                        ("$id", id.ToDb()));
+                    var back = BringBackRemovedItems(c, tx, id, now);
+                    _logger.LogInformation("Removed folder added again under a new path (identity verified); {Count} item(s) brought back from Trash", back);
+                    ActivityWriter.Insert(c, tx, _clock, new NewActivity(ActivityCategory.Source, ActivityResult.Succeeded, "source.restored",
+                        "Removed folder added again under its new path (same drive and folder, verified); its items are back from Trash: " + oldRoot + " -> " + full)
+                    {
+                        Arguments = [full, oldRoot],
                     });
                 }
                 else
@@ -153,6 +188,23 @@ public sealed partial class SqliteSourceService : ISourceService, ISourceCatalog
                 return GetSource(c, tx, id)!;
             },
             cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// CHECK2-001 / RA-01: brings back exactly the items the removal of source <paramref name="id"/> trashed — trashed at or after the
+    /// removal, with every copy in this folder; items trashed for another reason before the removal stay in Trash — and clears the
+    /// removal time. Returns how many came back.
+    /// </summary>
+    private static int BringBackRemovedItems(SqliteConnection c, SqliteTransaction tx, Guid id, DateTimeOffset now)
+    {
+        var removedUtc = c.Scalar<long?>(tx, "SELECT removed_utc FROM Sources WHERE id = $id", ("$id", id.ToDb()));
+        c.Execute(tx, "UPDATE Sources SET removed_utc = NULL WHERE id = $id", ("$id", id.ToDb()));
+        return c.Execute(tx, """
+            UPDATE LibraryItems SET trashed_utc = NULL, modified_utc = $now
+            WHERE trashed_utc IS NOT NULL AND trashed_utc >= $removed
+              AND id IN (SELECT l.item_id FROM FileLocations l WHERE l.source_id = $id AND l.kind = 2)
+              AND NOT EXISTS (SELECT 1 FROM FileLocations o WHERE o.item_id = LibraryItems.id AND (o.source_id IS NULL OR o.source_id <> $id))
+            """, ("$now", now.ToDb()), ("$removed", removedUtc ?? long.MaxValue), ("$id", id.ToDb()));
     }
 
     public Task<Source?> GetAsync(Guid sourceId, CancellationToken cancellationToken = default) =>
@@ -259,6 +311,7 @@ public sealed partial class SqliteSourceService : ISourceService, ISourceCatalog
                     RelocatingFrom = source.RelocatingFrom,
                     Resumed = resumed,
                     State = source.State,
+                    ReservedPathKeys = ReadReservedPathKeys(c, tx),
                 };
             },
             cancellationToken);
@@ -482,6 +535,29 @@ public sealed partial class SqliteSourceService : ISourceService, ISourceCatalog
         CandidatePath = r.GetNullableString(20),
         RelocatingFrom = r.GetNullableString(21),
     };
+
+    /// <summary>CHECK2-004: source and destination path keys of started, unfinished rows of approved file operations.</summary>
+    private static HashSet<string> ReadReservedPathKeys(SqliteConnection c, SqliteTransaction? tx)
+    {
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        using var command = c.Command(tx, """
+            SELECT i.source_path, i.destination_path FROM FileOperationItems i JOIN FileOperations o ON o.id = i.operation_id
+            WHERE o.state = 1 AND i.outcome = 0 AND i.step > 0
+            """);
+        using var r = command.ExecuteReader();
+        while (r.Read())
+        {
+            for (var column = 0; column < 2; column++)
+            {
+                if (!r.IsDBNull(column))
+                {
+                    keys.Add(PathKey.From(r.GetString(column)));
+                }
+            }
+        }
+
+        return keys;
+    }
 
     private static List<string> ReadExclusions(SqliteConnection c, SqliteTransaction? tx, Guid sourceId)
     {

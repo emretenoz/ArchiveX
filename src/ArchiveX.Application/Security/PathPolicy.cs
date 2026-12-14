@@ -80,6 +80,16 @@ public static class PathPolicy
     };
 
     /// <summary>Checks <paramref name="path"/> and returns its canonical full form (no long-path prefix).</summary>
+    /// <summary>\\.\ or \??\ at the start, with '/' and '\' treated alike.</summary>
+    private static bool IsDevicePrefix(string p)
+    {
+        var probe = p.Replace('/', '\\');
+        return probe.StartsWith(@"\\.\", StringComparison.Ordinal) || probe.StartsWith(@"\??\", StringComparison.Ordinal);
+    }
+
+    /// <summary>Removes ASCII white space (space, tab, CR, LF) at both ends; Unicode spaces are part of a name.</summary>
+    internal static string TrimAsciiSpace(string text) => text.Trim(' ', '\t', '\r', '\n');
+
     public static PathCheck Check(string? path)
     {
         if (string.IsNullOrWhiteSpace(path))
@@ -87,23 +97,35 @@ public static class PathPolicy
             return Fail(PathProblem.Empty);
         }
 
-        var p = path.Trim();
+        // Check #2 (CHECK2-022): only ASCII white space around a pasted path is removed. string.Trim() also removed U+00A0 and other
+        // Unicode spaces, which Windows keeps in file names, so a name ending in U+00A0 was folded onto its neighbour.
+        var p = TrimAsciiSpace(path);
+        if (p.Length == 0)
+        {
+            return Fail(PathProblem.Empty);
+        }
+
         if (p.Length > MaxPathLength)
         {
             return Fail(PathProblem.TooLong);
         }
 
-        if (p.StartsWith(@"\\.\", StringComparison.Ordinal) || p.StartsWith(@"\??\", StringComparison.Ordinal)
-            || p.StartsWith(@"//./", StringComparison.Ordinal) || p.StartsWith(@"//?/", StringComparison.Ordinal))
+        // Check #2 (CHECK2-021): Windows treats '/' and '\' alike, so the device-namespace prefixes are recognised in any mix of
+        // separators, and again after a \\?\UNC\ prefix (\\?\UNC\.\GLOBALROOT is \\.\GLOBALROOT).
+        if (IsDevicePrefix(p))
         {
             return Fail(PathProblem.DevicePath);
         }
 
-        if (p.StartsWith(LongUncPrefix, StringComparison.OrdinalIgnoreCase))
+        if (p.Replace('/', '\\').StartsWith(LongUncPrefix, StringComparison.OrdinalIgnoreCase))
         {
             p = @"\\" + p[LongUncPrefix.Length..];
+            if (IsDevicePrefix(p) || p.Replace('/', '\\').StartsWith(LongPrefix, StringComparison.Ordinal))
+            {
+                return Fail(PathProblem.DevicePath);
+            }
         }
-        else if (p.StartsWith(LongPrefix, StringComparison.Ordinal))
+        else if (p.Replace('/', '\\').StartsWith(LongPrefix, StringComparison.Ordinal))
         {
             p = p[LongPrefix.Length..];
             // Only a drive-letter path may follow the prefix; GLOBALROOT, Volume{GUID} and friends are device paths.

@@ -259,3 +259,19 @@ Operations page. Catalog backups include the journal tables. Restoring a backup 
 paths while the files stay where the move put them; the next scan of both folders then reports the old paths Missing and catalogues the
 new paths as new items (their tags and collections are not carried over). Restore therefore warns nothing new here, but this is why
 ArchiveX does not offer "undo by restore". Files sent to the Recycle Bin by a move or clean-up are restored from the Windows Recycle Bin.
+
+## Check #2 remediation (2026-11-28)
+- **Restored approvals do not run by themselves (CHECK2-033):** during a restore, file-operation jobs that were approved but still
+  Pending in the backup are set to Interrupted in the restored copy before it is verified and put in place. They wait on the Operations
+  page for Resume (every file checked again first) or Roll back. Other jobs are unaffected.
+- **ArchiveX Trash (CHECK2-001, ADR-156):** trashed items are listed on the Trash page and restored from there (catalog only). Adding a
+  removed folder again restores the items its removal trashed.
+See [CHECK_2_REMEDIATION.md](audits/CHECK_2_REMEDIATION.md).
+
+### Round 2 (2026-11-28)
+- **Missing database (CHECK2-035, AUD-028):** a missing or empty database file opens a new library only when no data-version marker and
+  no database backup show that a library existed; otherwise Recovery offers the backups, and accepting there starts an empty library on
+  purpose.
+- **Migrations:** an invalid history row is a schema error; each migration runs `foreign_key_check` before commit; after a failed
+  migration the earlier pre-migration backup is reused while the database is unchanged; WAL size limited to 64 MiB.
+- **Jobs (CHECK2-036):** a cancel or pause asked by the user wins over a failure while stopping.

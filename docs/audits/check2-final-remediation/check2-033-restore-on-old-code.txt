@@ -1,0 +1,18 @@
+Testler çalıştırılıyor: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+başarısız ArchiveX.Integration.Tests.Reliability.RestoreHoldsFileOperationsTests.Imports_automation_and_plugin_jobs_in_a_restored_backup_do_not_start_by_themselves (162ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Assert.Equal() Failure: Values differ
+  Expected: Paused
+  Actual:   Pending
+    şu yöntemle: ArchiveX.Integration.Tests.Reliability.RestoreHoldsFileOperationsTests.Imports_automation_and_plugin_jobs_in_a_restored_backup_do_not_start_by_themselves() şu dosyada: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\Reliability\RestoreHoldsFileOperationsTests.cs:80
+    --- End of stack trace from previous location ---
+C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64) 1 hatayla başarısız oldu (1s 710ms)
+Çıkış kodu: 2
+
+Test çalıştırması özeti: Başarısız!
+  toplam: 2
+  başarısız oldu: 1
+  başarılı: 1
+  atlandı: 0
+  süre: 2s 030ms
+Test çalıştırması, 2 başarısız çıkış koduyla tamamlandı ( https://aka.ms/testingplatform/exitcodes adresine bakın)

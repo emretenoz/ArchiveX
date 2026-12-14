@@ -15,11 +15,15 @@
 #>
 param(
     [Parameter(Mandatory = $true)][string]$DataDir,
-    [string]$AppExe = (Join-Path $PSScriptRoot '..\..\src\ArchiveX.App\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\ArchiveX.exe'),
-    [string]$ScanExe = (Join-Path $PSScriptRoot '..\..\tools\ArchiveX.AccessibilityScan\bin\Debug\net10.0-windows\ArchiveX.AccessibilityScan.exe'),
+    [string]$AppExe,
+    [string]$ScanExe,
     [string]$Out = (Join-Path $env:TEMP 'ArchiveX.Tests\AccessibilityScan')
 )
 $ErrorActionPreference = 'Stop'
+# Defaults are computed here: Windows PowerShell 5.1 can leave $PSScriptRoot empty inside the param block (seen with -File, Check #2).
+$here = Split-Path -Parent $MyInvocation.MyCommand.Path
+if (-not $AppExe) { $AppExe = Join-Path $here '..\..\src\ArchiveX.App\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\ArchiveX.exe' }
+if (-not $ScanExe) { $ScanExe = Join-Path $here '..\..\tools\ArchiveX.AccessibilityScan\bin\Debug\net10.0-windows\ArchiveX.AccessibilityScan.exe' }
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 
 $testRoot = [IO.Path]::GetFullPath((Join-Path $env:TEMP 'ArchiveX.Tests')) + '\'

@@ -1,0 +1,7 @@
+Job settle race found by the round-5 Release pipeline (DialogAndPumpTests.Job_events_are_coalesced... failed once under load; 0/15 alone).
+== RED (old JobScheduler.cs, new test)
+başarısız ArchiveX.Infrastructure.Tests.Jobs.JobSettleTests.A_wait_that_starts_before_the_final_event_returns_only_after_it (566ms)
+  The wait returned before the job's final event was raised.
+  toplam: 1
+  başarılı: 0
+== GREEN: JobSettleTests 1/1; Infrastructure.Tests Jobs namespace 33/33

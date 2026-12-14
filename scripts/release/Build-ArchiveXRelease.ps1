@@ -21,7 +21,9 @@
 .PARAMETER SigningThumbprint Thumbprint of a code-signing certificate in Cert:\CurrentUser\My. Omit for an unsigned package.
 .PARAMETER TimestampUrl      RFC 3161 timestamp server for production signing (omit for development signing).
 .PARAMETER SkipTests         Skip the test suite (recorded in the manifest; never for a release).
-.PARAMETER Force             Allow a non-empty output directory (existing artifacts with the same names are replaced).
+.PARAMETER Force             Allow an output directory that holds an earlier release: its artifacts (ArchiveX_*.msix, RELEASE_NOTES.md,
+                             SHA256SUMS.txt, release-manifest.json) are removed first; any other file stops the build (CHECK2-029).
+.PARAMETER AllowDirty        Build from a working tree with uncommitted changes (development only; recorded in the manifest).
 #>
 [CmdletBinding()]
 param(
@@ -33,7 +35,8 @@ param(
     [string]$SigningThumbprint,
     [string]$TimestampUrl,
     [switch]$SkipTests,
-    [switch]$Force
+    [switch]$Force,
+    [switch]$AllowDirty
 )
 
 Set-StrictMode -Version Latest
@@ -77,6 +80,17 @@ try {
     if ((Test-Path -LiteralPath $OutputDirectory) -and (Get-ChildItem -LiteralPath $OutputDirectory -Force | Select-Object -First 1) -and -not $Force) {
         throw "Output directory is not empty: $OutputDirectory (use -Force to replace artifacts)."
     }
+    # Check #2 (CHECK2-029, AUD-024): the manifest names a commit, so the build must be that commit unless explicitly allowed.
+    if ($dirty -and -not $AllowDirty) { throw 'The working tree has uncommitted changes; commit them or pass -AllowDirty (development builds only).' }
+    if ($Force -and (Test-Path -LiteralPath $OutputDirectory)) {
+        # CHECK2-029 (AUD-024): stale artifacts of an earlier run never end up in this run's manifest and checksums. Every check comes
+        # first: a folder that holds anything else (a mistyped path, Downloads…) is refused before a single file is removed.
+        $isArtifact = { param($f) -not $f.PSIsContainer -and ($f.Name -like 'ArchiveX_*.msix' -or $f.Name -in @('RELEASE_NOTES.md', 'SHA256SUMS.txt', 'release-manifest.json')) }
+        $entries = @(Get-ChildItem -LiteralPath $OutputDirectory -Force)
+        $other = @($entries | Where-Object { -not (& $isArtifact $_) })
+        if ($other.Count -gt 0) { throw "Output directory holds files that are not release artifacts: $(($other | ForEach-Object Name) -join ', ')" }
+        $entries | Where-Object { & $isArtifact $_ } | Remove-Item -Force
+    }
     New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 
     $msbuildVersion = @(
@@ -113,14 +127,21 @@ try {
         if ($testExit -ne 0) { throw "Tests failed (exit code $testExit)." }
         $numbers = [regex]::Matches($text, '(?m)^\s*(total|failed|succeeded|skipped):\s*(\d+)')
         $testSummary = ($numbers | ForEach-Object { "$($_.Groups[1].Value)=$($_.Groups[2].Value)" }) -join ', '
+        # CHECK2-029 (AUD-024): a summary that cannot be read, reports no tests or reports failures is not a pass.
+        $counts = @{}; foreach ($m in $numbers) { $counts[$m.Groups[1].Value] = [int]$m.Groups[2].Value }
+        if (-not $counts.ContainsKey('total') -or $counts['total'] -le 0 -or -not $counts.ContainsKey('failed') -or $counts['failed'] -ne 0) {
+            throw "The test summary is missing or not a pass ('$testSummary')."
+        }
         Write-Ok "tests passed ($testSummary)"
     }
 
     $stage = 'package'
     Write-Step 'Building MSIX'
     $packageDir = Join-Path ([System.IO.Path]::GetTempPath()) ("ArchiveX.Package." + [guid]::NewGuid().ToString('N'))
+    # CHECK2-029 (AUD-024): Windows PowerShell quotes an argument with a space; a single trailing backslash would then escape the closing
+    # quote, so the trailing separator is doubled in that case only (the program receives one).
     Invoke-Native -FilePath 'dotnet' -Arguments (@('publish', 'src\ArchiveX.App\ArchiveX.App.csproj', '-c', 'Release', '-p:Platform=x64',
-            '-p:ArchiveXPackage=true', "-p:ArchiveXPackagePublisher=$Publisher", "-p:AppxPackageDir=$packageDir\", '-warnaserror', '-nologo', '-v:minimal') + $msbuildVersion) -What 'MSIX packaging'
+            '-p:ArchiveXPackage=true', "-p:ArchiveXPackagePublisher=$Publisher", ("-p:AppxPackageDir=" + $packageDir + $(if ($packageDir -match '\s') { '\\' } else { '\' })), '-warnaserror', '-nologo', '-v:minimal') + $msbuildVersion) -What 'MSIX packaging'
     $built = @(Get-ChildItem -LiteralPath $packageDir -Recurse -Filter '*.msix')
     if ($built.Count -ne 1) { throw "Expected one .msix in $packageDir, found $($built.Count)." }
 

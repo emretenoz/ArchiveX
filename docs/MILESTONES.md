@@ -172,6 +172,8 @@ and recorded in `docs/PROGRESS.md`.
 | Check #2 — Independent final audit and release readiness | Checkpoint — not a phase | V1 UI Redesign |
 | Phase 21 — Local AI intelligence | First AI development phase | Check #2 concluded |
 
+Check #2 status (2026-12-14): in progress, decision **CONDITIONAL GO** (`docs/audits/CHECK_2_TARGETED_VERIFICATION.md`, 2026-11-30). Remediation rounds 1–6 are on branch `check-2-remediation` (PR #4, CI run 46682228177 passed at `0144f25`; ledger `docs/audits/CHECK_2_REMEDIATION.md`). Open before a go: the external verifications in the Check #2 list below, production signing and timestamping, the public version decision and the About link. Development version 0.2.0-preview, schema 16.
+
 - Phases 9–20 are feature-development phases, not release checklists. None of them is a release; Phase 20 is **not** the
   stable-launch phase.
 - A stable public release depends only on a successful Check #2 (go/no-go), never on a phase number or a date.
@@ -969,31 +971,51 @@ Phase 11/18 interface, not a reset: navigation, controls, texts, shortcuts, conf
 **Deliverables.** Design record `docs/superpowers/specs/2026-11-28-v1-ui-redesign-design.md`, ADR-155, `docs/UI_UX.md` §2/§2a,
 `docs/ACCESSIBILITY.md` §12, `docs/images/v1-ui-redesign-before-after.png`, `docs/PROGRESS.md` entry.
 ## Check #2 — Independent final audit and release readiness
-Status: `[ ]` not started. A separate checkpoint after Phase 20 and the V1 UI Redesign — not a phase and not part of Phase 19 or 20. No release
-date is set; completion is not assumed.
+Status: `[~]` in progress (updated 2026-12-14). A separate checkpoint after Phase 20 and the V1 UI Redesign — not a phase and not part of
+Phase 19 or 20. No release date is set; completion is not assumed.
+
+Record so far: audit 2026-11-28 **NO-GO** (`docs/audits/CHECK_2_FABLE_5_2.md`, 37 findings, 4 High); final re-audit 2026-11-29 **NO-GO**
+(`CHECK_2_FINAL_REAUDIT.md`); safety re-audit 2026-11-29 **NO-GO** on a narrower basis (`CHECK_2_SAFETY_REAUDIT.md`); targeted
+verification 2026-11-30 **CONDITIONAL GO** (`CHECK_2_TARGETED_VERIFICATION.md`). Every finding is answered in
+`docs/audits/CHECK_2_REMEDIATION.md` (rounds 1–6, branch `check-2-remediation`, PR #4). The last residual, TV-01 (Medium), is fixed in
+`0144f25` (ADR-165) and has not been checked independently. Procedures for the environment checks: `docs/audits/CHECK_2_HANDOFF.md` §10.
 
 **Purpose.** Decide, based on evidence, whether ArchiveX is ready for public distribution.
 
-- [ ] Comprehensive architecture review
-- [ ] Independent code audit
-- [ ] Security and privacy assessment (threat model re-validated)
-- [ ] Data-integrity verification on synthetic archives
-- [ ] Full regression and performance-regression testing (Phase 8 benchmarks and later baselines)
-- [ ] Clean Windows installation testing (clean VM; Windows 10 and 11)
+- [~] Comprehensive architecture review — trust boundaries and every subsystem assessed in the audit (§10–§18) and the re-audits; no
+      open High finding
+- [~] Independent code audit — audit and three re-audits done; the TV-01 fix (`0144f25`) still needs an independent check
+- [~] Security and privacy assessment (threat model re-validated) — audit §10, SECURITY and PRIVACY corrected (CHECK2-031); open: worker
+      and plugin isolation inside an installed MSIX (handoff §10 E)
+- [~] Data-integrity verification on synthetic archives — auditor probes kept as regression tests, red→green evidence for every fix;
+      open: real removable media (handoff §10 B) and real Recycle Bin settings (handoff §10 C)
+- [~] Full regression and performance-regression testing (Phase 8 benchmarks and later baselines) — Release pipeline at `5dae395`:
+      2,628 tests, 0 failed; full suite at `0144f25`: 2,636, 0 failed; CI on PR #4 at `0144f25` passed; open: Release pipeline after
+      `0144f25` and a benchmark run after rounds 3–6 (last benchmark comparison in round 2)
+- [ ] Clean Windows installation testing (clean VM; Windows 10 and 11) — handoff §10 A
 - [ ] Two-PC LAN test of device sync (carried over from Phase 16, synthetic data only): explicit pairing with the code confirmed on
       both PCs, encrypted metadata transfer and import review, previewed and approved file transfer, interruption and resume, final
       SHA-256 equal to the source, no unapproved transfer, revocation followed by refused requests, Windows Firewall behaviour on a
-      private network (DEVICE_SYNC.md §9)
+      private network (DEVICE_SYNC.md §9; handoff §10 D)
+- [ ] Real USB-unplug test with a removable drive (carried over from Phases 15 and 19, added at the owner's request; synthetic data
+      only; exFAT and NTFS): unplug the drive during a scan, during a cross-volume copy and during a cross-volume move, then plug it back
+      in. Expected: no item is marked missing or deleted because the drive was away, the operation stops and can be resumed or rolled
+      back, nothing is lost, every finished file's SHA-256 equals its source and an original is never removed before its copy is
+      verified. Also: a *different* drive under the same letter is not taken for the unplugged one (handoff §10 B)
 - [ ] Upgrade (from every earlier distributed version) and uninstall verification; Start-tile launch
-- [ ] Accessibility verification
-- [ ] Dependency and licensing review
-- [ ] Release signing and packaging review (production certificate, timestamping, protected CI signing, Actions pinned to
-      commit SHAs)
-- [ ] Documentation consistency
+- [~] Accessibility verification — Axe.Windows 0 errors on all 20 pages (en, tr), keyboard Tab walk 24/24 (round 4); open: Narrator,
+      high contrast, 200 % text and 200 % display scaling, visual check of the Turkish UI (handoff §10 F)
+- [~] Dependency and licensing review — no vulnerable or deprecated packages (audit §18); licenses last recorded in DEPENDENCIES.md on
+      2026-11-16
+- [~] Release signing and packaging review (production certificate, timestamping, protected CI signing, Actions pinned to
+      commit SHAs) — self-contained MSIX (CHECK2-003), Actions pinned (CHECK2-029); open: production certificate, timestamping,
+      protected CI signing
+- [~] Documentation consistency — corrected in CHECK2-031; open: the About documentation link
 - [ ] Final branding and artwork; distribution channel and update decision (ADR-059)
-- [ ] Version bump for any schema change since the last distributed package
+- [~] Version bump for any schema change since the last distributed package — development version 0.2.0-preview / package 0.2.0.0
+      (CHECK2-018); the public version is the owner's decision
 - [ ] Release candidate evaluation
-- [ ] Go/no-go decision recorded with evidence
+- [ ] Go/no-go decision recorded with evidence — current decision CONDITIONAL GO; the final record follows the open items above
 
 **Go/no-go.** Any open data-loss, security or data-integrity finding of high severity means no-go. A no-go lists the work
 needed and Check #2 is repeated for the affected areas.

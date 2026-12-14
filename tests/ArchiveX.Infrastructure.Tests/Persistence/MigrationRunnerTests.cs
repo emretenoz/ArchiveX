@@ -232,4 +232,51 @@ public sealed class MigrationRunnerTests : IDisposable
         Assert.NotEqual(path, unique);
         Assert.False(File.Exists(unique));
     }
+
+    /// <summary>
+    /// Check #2: with the whole script in one command, a statement failing after an ALTER TABLE was skipped silently and the migration
+    /// recorded as applied (seen while adding schema 15). Every statement now runs on its own; any failure rolls the migration back.
+    /// </summary>
+    [Theory]
+    [InlineData("INSERT INTO no_such_table VALUES (1);")]
+    [InlineData("CREATE TABLE c (z INTEGER CHECK (z > 0)) STRICT; INSERT INTO c VALUES (-1);")]
+    [InlineData("SELECT * FROM no_such_table;")]
+    public void A_statement_failing_after_an_alter_table_rolls_the_whole_migration_back(string tail)
+    {
+        Runner().Run([V1]);
+        var failing = new Migration(2, "alter_then_fail", "ALTER TABLE a ADD COLUMN w INTEGER NOT NULL DEFAULT 0;" + Environment.NewLine + tail);
+
+        Assert.Throws<DatabaseSchemaException>(() => Runner().Run([V1, failing]));
+
+        Assert.Equal(1, Scalar("SELECT max(version) FROM schema_migrations"));
+        Assert.Equal(0, Scalar("SELECT count(*) FROM pragma_table_info('a') WHERE name = 'w'"));
+        Assert.False(TableExists("c"));
+    }
+
+    [Fact]
+    public void Scripts_are_split_where_sqlite_ends_a_statement()
+    {
+        const string Script = """
+            -- a comment; with a semicolon
+            CREATE TABLE t (x TEXT DEFAULT 'a;b'); /* block; comment */
+            CREATE TRIGGER tr AFTER INSERT ON t BEGIN
+                UPDATE t SET x = 'c;d' WHERE rowid = new.rowid;
+                DELETE FROM t WHERE x = ';';
+            END;
+            INSERT INTO t (x) VALUES ('e');
+            -- trailing comment only
+            """;
+
+        // Every embedded script applies, statement by statement, to a fresh library (this also opens SQLite for sqlite3_complete).
+        var result = Runner().Run(EmbeddedMigrations.All);
+        Assert.Equal(EmbeddedMigrations.All.Count, result.ToVersion);
+
+        var statements = MigrationRunner.Statements(Script);
+
+        Assert.Equal(3, statements.Count);
+        Assert.Contains("CREATE TABLE t (x TEXT DEFAULT 'a;b');", statements[0], StringComparison.Ordinal);
+        Assert.Contains("DELETE FROM t WHERE x = ';';", statements[1], StringComparison.Ordinal);
+        Assert.EndsWith("END;", statements[1], StringComparison.Ordinal);
+        Assert.Contains("INSERT INTO t (x) VALUES ('e');", statements[2], StringComparison.Ordinal);
+    }
 }

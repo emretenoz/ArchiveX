@@ -1,0 +1,24 @@
+Testler çalıştırılıyor: C:\Projeler\ArchiveX\tests\ArchiveX.Preview.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Preview.Tests.dll (net10.0|x64)
+başarısız ArchiveX.Preview.Tests.Isolation.WorkerContainmentTests.A_worker_that_dies_during_start_up_is_unavailable_not_a_damaged_file (331ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Preview.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Preview.Tests.dll (net10.0|x64)
+  Assert.Throws() Failure: No exception was thrown
+  Expected: typeof(ArchiveX.Preview.Isolation.MediaDecoderUnavailableException)
+    şu yöntemle: ArchiveX.Preview.Tests.Isolation.WorkerContainmentTests.A_worker_that_dies_during_start_up_is_unavailable_not_a_damaged_file() şu dosyada: C:\Projeler\ArchiveX\tests\ArchiveX.Preview.Tests\Isolation\WorkerContainmentTests.cs:289
+    --- End of stack trace from previous location ---
+başarısız ArchiveX.Preview.Tests.MediaAnalysisJobTests.Analysis_defers_while_the_decoder_is_unavailable_and_records_nothing (537ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Preview.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Preview.Tests.dll (net10.0|x64)
+  Assert.Contains() Failure: Sub-string not found
+  String:    "Decoding is paused."
+  Not found: "decoder is not available"
+    şu yöntemle: ArchiveX.Preview.Tests.MediaAnalysisJobTests.Analysis_defers_while_the_decoder_is_unavailable_and_records_nothing() şu dosyada: C:\Projeler\ArchiveX\tests\ArchiveX.Preview.Tests\MediaAnalysisJobTests.cs:134
+    --- End of stack trace from previous location ---
+C:\Projeler\ArchiveX\tests\ArchiveX.Preview.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Preview.Tests.dll (net10.0|x64) 2 hatayla başarısız oldu (3s 289ms)
+Çıkış kodu: 2
+
+Test çalıştırması özeti: Başarısız!
+  toplam: 2
+  başarısız oldu: 2
+  başarılı: 0
+  atlandı: 0
+  süre: 3s 589ms
+Test çalıştırması, 2 başarısız çıkış koduyla tamamlandı ( https://aka.ms/testingplatform/exitcodes adresine bakın)

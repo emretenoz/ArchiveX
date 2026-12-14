@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices.WindowsRuntime;
 using ArchiveX.Application.Preview;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Data;
@@ -113,4 +114,12 @@ public static class Ui
 
     /// <summary>Phase 17: visible when the flag is false (empty states).</summary>
     public static Microsoft.UI.Xaml.Visibility Not(bool value) => value ? Microsoft.UI.Xaml.Visibility.Collapsed : Microsoft.UI.Xaml.Visibility.Visible;
+
+    /// <summary>Check #2 (CHECK2-027): accessible name of a row button that names its row ("Resume: Move of 3 files …").</summary>
+    public static string RowAction(string actionKey, string? rowText) =>
+        RowActionNames.For(App.Services.GetRequiredService<ILocalizer>(), actionKey, rowText);
+
+    /// <summary>Same, for a button whose action text is already localized (the Undo button shows its own text).</summary>
+    public static string RowActionText(string? action, string? rowText) =>
+        RowActionNames.ForText(App.Services.GetRequiredService<ILocalizer>(), action, rowText);
 }

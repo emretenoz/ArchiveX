@@ -104,6 +104,7 @@ public partial class LocalizationResourceTests
             .Concat(Enum.GetNames<Application.Sync.ConflictField>().Select(n => "Sync_Field" + n))
             .Concat(Enum.GetNames<Application.Sync.ConflictKind>().Select(n => "Sync_Kind" + n))
             .Concat(Enum.GetNames<Application.Sync.ConflictResolution>().Select(n => "Sync_Resolution" + n))
+            .Concat(Enum.GetNames<Application.Sync.SyncChangeKind>().Select(n => "Sync_Change" + n))
             .Concat(Enum.GetNames<Application.Sync.ImportState>().Select(n => "Sync_ImportState" + n))
             .Concat(Enum.GetNames<Application.Sync.LanState>().Select(n => "Sync_Lan" + n))
             .Concat(Enum.GetNames<Application.Sync.TransferState>().Select(n => "Sync_TransferState" + n))

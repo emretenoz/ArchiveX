@@ -2288,3 +2288,126 @@ before/after: `docs/images/v1-ui-redesign-before-after.png`.
   Turkish labels in the overview strip, column header and toolbar are the places to look).
 
 Nothing installed, signed or published; no GitHub release.
+
+## 2026-11-28 — Check #2 remediation — implemented, locally verified, awaiting independent re-audit (branch `check-2-remediation`, not pushed)
+
+Answer to the independent audit `docs/audits/CHECK_2_FABLE_5_2.md` (decision **NO-GO**, unchanged). Ledger:
+`docs/audits/CHECK_2_REMEDIATION.md`; decisions ADR-156 … ADR-159. Branch from `main` = `origin/main` = `d0f9c50`. Nothing was pushed,
+merged, installed, signed or published; no CI run was started.
+
+### Implemented (21 of 37 findings fixed in code; 16 open, none High)
+- High: CHECK2-032 (roll-back never deletes a copy whose original is gone, unreachable or changed), CHECK2-001 (ArchiveX Trash page,
+  restore, re-adding a removed folder brings its items back), CHECK2-002 (exporter type allow-list enforced in the service, MotW),
+  CHECK2-003 (self-contained MSIX; package check fails without the runtime).
+- Medium: 004, 005, 006, 008, 009, 010, 011, 013, 014, 016, 017, 033, 037. Low: 021, 022, 023, 027.
+- Open with reasons in the ledger: 007 (needs an export ledger, ADR-159 proposed), 012, 015, 018 (owner decision), 019, 020, 024,
+  025 (hardware / system settings), 026, 028, 029, 030, 031, 034, 035, 036.
+
+### Verification
+- `dotnet test --solution ArchiveX.sln` → **2392 total, 2343 passed, 0 failed, 49 skipped** (baseline 2301; +91 tests).
+- Local release pipeline: **passed** at `2e0f857` (184 s): clean Release build with `-warnaserror`; tests total=2392, failed=0, succeeded=2343, skipped=49; unsigned MSIX `ArchiveX_0.1.0.0_x64_unsigned.msix`, 101,324,435 bytes, 643 files, package verification passed (incl. the new runtime check), SHA-256 `bac3fbba751e33c4d5069151c3bf7af2a56074a0e639e71d5fa1a0726e9e3f2e`. Not installed, not signed. An earlier run at `023a694` failed two tests (persisted-enum pin, two orphaned x:Uid) that the targeted runs had not covered; fixed in `e1f3327`.
+- Real-app walk `scripts/walk/Invoke-Check2RemediationWalk.ps1` (UIA patterns and window captures only, no input): 24 PASS, 2 FAIL
+  — both FAILs are focus readings taken while another application was in the foreground (desktop in use); focus after deleting the
+  last tag is therefore unverified live. Axe.Windows: 0 errors in 10 scans.
+- Regression tests that fail against the original code were confirmed red→green for CHECK2-032, 009, 011.
+
+### Not verified
+Clean-VM install/upgrade/uninstall (CHECK2-003 evidence), Narrator speech, high contrast, 200 % text and display scaling, two-PC LAN,
+removable media, the real Recycle Bin, installed-MSIX plugin host and worker. Performance benchmarks were not re-run (one extra query
+per scan start for CHECK2-004; no change to catalog queries, thumbnails or the scan walk otherwise).
+
+## 2026-11-28 — Check #2 remediation round 2 — all 37 findings addressed, locally verified where possible, awaiting independent re-audit (branch `check-2-remediation`, not pushed)
+
+Second round against `docs/audits/CHECK_2_FABLE_5_2.md` (decision **NO-GO**, unchanged; the report was not edited). Ledger with the
+full 37-finding matrix: `docs/audits/CHECK_2_REMEDIATION.md`; decisions ADR-159 (updated: implemented) and ADR-160 (isolated
+processes fail closed); hardware/clean-machine plans: `docs/audits/CHECK_2_HANDOFF.md` §10. Nothing was pushed, merged, installed,
+signed or published; no CI run was started; no Windows setting was changed.
+
+### Implemented (the 16 findings left open by round 1)
+- 007 export ledger (schema 14, additive; a package's base vouches for the local value only if this catalog exported it);
+  012/028 decoder worker and plugin host refuse to run without their hardening; 015 Turkish texts for domain messages;
+  018 development version 0.2.0-preview (public version = owner's decision); 019 received files attach only to matching content;
+  020 storage probed when a file operation is planned; 024 Recycle Bin policy read first, row skipped when Windows would delete;
+  025 no file ids on FAT family, copy recognized by verified SHA-256; 026 LAN connection cap, repeated FileDone, outgoing peer,
+  4 GiB inbox; 029 release script and pinned workflow; 030 redaction of relative paths and names, probe only with isolated data;
+  031 documentation wording; 034 resume/discard of half-created operations; 035 five database start-up safeguards; 036 user's
+  stop wins over a failure while stopping.
+- Independent review of the round-2 diff: no data-loss path in `src`; four issues found and fixed (release `-Force` order, FAT moves,
+  foreign file on FAT without ids, backup reuse by time only).
+
+### Verification
+- Full suite in the Release pipeline: **2451 total, 2402 passed, 0 failed, 49 skipped** (Release pipeline at `536dc71`; round-1 end 2392; baseline 2301).
+- Local Release pipeline: **passed** at `536dc71` (2451 total, 0 failed; `ArchiveX_0.2.0.0_x64_unsigned.msix`, 101,346,922 bytes, 643 files, SHA-256 `63d382c8…0c4e`; not installed, not signed). The first round-2 run (`d40f063`) failed 6 tests: 4 real omissions of the version bump
+  (fixed in `536dc71`) and 2 intermittent under load (decoder crash via WER slower than the deadline; plugin folder briefly in use at
+  removal), each passing 3 of 3 alone, recorded in the ledger §6.
+- Real-app walk (no input): 24 PASS, 0 FAIL, 2 BLOCKED (desktop in use). Axe.Windows: all 20 pages en and tr, 0 errors.
+- LAN suite 3 of 3 runs green (WSAENOBUFS: test-relay contention, harness leak fixed). Benchmarks within noise except export
+  (+0.2–0.4 s for the ledger), PERFORMANCE figures in the ledger §6.
+
+### Not verified
+Clean-VM install/upgrade/uninstall (003), removable/FAT media (020, 025), Recycle Bin settings (024), installed-MSIX worker and plugin
+host (012, 028), two PCs (006/007/008/019/026), Narrator, high contrast, 200 % text and scaling, CI run of the pinned workflow (029).
+The import review still shows non-conflicting changes as counts (second half of 007); three of the four 026 items have no automated
+test.
+
+## 2026-11-29 — Check #2 remediation round 3 — last engineering items closed; awaiting external verification and independent re-audit (branch `check-2-remediation`, not pushed)
+
+Decision of `docs/audits/CHECK_2_FABLE_5_2.md` (**NO-GO**) unchanged; the report was not edited. Ledger §3 and §6 "Round 3", ADR-161 and
+ADR-162. Nothing was pushed, merged, installed, signed or published; no CI run was started; no Windows setting was changed.
+
+- CHECK2-007: field-by-field import review (record, field, value here, value after the import), apply makes only reviewed changes,
+  stale reviews refused; schema 15 (additive).
+- CHECK2-026: hostile-peer tests for repeated FileDone, revoke during an outgoing transfer and the inbox total.
+- Intermittent failures: product root causes fixed (WER hold of a crashed worker; plugin host not waited for; backup fingerprint read
+  before a WAL checkpoint); a pairing test race fixed in the test; one LanSecurityTests failure seen once, cause not established.
+- Found on the way: migration scripts could skip a failing statement after `ALTER TABLE`; now run statement by statement.
+- Verification: full suite 2471 total, 2422 passed, 0 failed, 49 skipped; local Release pipeline passed at `b3c2d4b`
+  (`ArchiveX_0.2.0.0_x64_unsigned.msix`, SHA-256 `51f9fab0…a6bb7`); sync benchmarks without regression.
+- Not verified: everything in the handoff §10 (clean VM, removable media, Recycle Bin settings, installed MSIX, two PCs, Narrator, high
+  contrast, scaling); the new review list in the running app.
+
+## 2026-11-29 — Check #2 remediation round 4 — answer to the final re-audit (branch `check-2-remediation`)
+
+Input: `docs/audits/CHECK_2_FINAL_REAUDIT.md` (**NO-GO**), committed unchanged. Ledger §11; ADR-163 (per-peer sync agreements, complete
+review, schema 16, additive).
+
+- High: RA-02 (one rule for every deletion of a copy ArchiveX made: the original must be in place and re-hash to the verified
+  SHA-256, otherwise the copy is kept), RA-01 (Restore in Trash brings a removed folder back; Locate folder… re-points it).
+- Medium/Low: 007/RA-03, RA-04, RA-05, RA-06/024, RA-07/010, 014, 022, 006, 033.
+- Verification: official Release pipeline at `63842fb`: 2,541 tests, 0 failed, 49 skipped; unsigned MSIX `0.2.0.0` built and verified.
+  Real app (owner-approved, isolated data): UIA walk 34 PASS / 0 FAIL, Axe.Windows 0 errors on all 20 pages (en, tr), keyboard Tab walk
+  24 PASS / 0 FAIL.
+- Not verified: Narrator, high contrast, 200 % text and display scaling, the sync review dialog live, everything in handoff §10.
+
+## 2026-11-30 — Check #2 remediation round 5 and targeted verification — **CONDITIONAL GO** (branch `check-2-remediation`)
+
+Input: `docs/audits/CHECK_2_SAFETY_REAUDIT.md` (**NO-GO**, narrower basis), committed unchanged. Ledger §12; ADR-164 (only LAN-received
+packages use per-peer agreements; review and Apply read one value).
+
+- Fixed with red→green tests: SR-01 … SR-06, the RA-02 destination residual, RA-03 residuals, RA-04, RA-05, RA-06, 033, 010/RA-07, and
+  a job-settle race found by the Release pipeline.
+- Verification: official Release pipeline at `5dae395`: 2,628 tests, 0 failed, 49 skipped; unsigned MSIX `0.2.0.0` built and verified.
+- Independent targeted verification (`docs/audits/CHECK_2_TARGETED_VERIFICATION.md`, at `60a0ef0`): **CONDITIONAL GO**. SR-01 … SR-06
+  reproduced as fixed, RA-02 protections intact, one residual TV-01 (Medium). Conditions for release (§7): TV-01 fixed or metadata-file
+  import disabled; the external verifications for every feature that ships enabled; production signing and timestamping, the public
+  version decision, the About link.
+
+## 2026-12-01 — Check #2 remediation round 6 — TV-01 fixed; PR #4 opened, CI passed (branch `check-2-remediation`)
+
+Ledger §13; ADR-165 (an id mapping is remembered only from an authenticated package).
+
+- TV-01: a metadata file can no longer plant an item or tag id mapping that a later genuine LAN package follows. The auditor's probe is
+  a regression test (red→green); new tag-mapping test (red→green). Commit `0144f25`.
+- Verification: full suite (Debug) 2,636 tests, 0 failed, 49 skipped (one unrelated Presentation test failed once in a first run and
+  passed alone and in the second run; cause not established). Branch pushed; PR #4 opened; CI run 46682228177 at `0144f25` passed
+  (build, test and package x64; artifact verification).
+- Not run: the Release pipeline after `0144f25`, a real-app walk, benchmarks. TV-01's fix has not been checked independently.
+
+## 2026-12-14 — Check #2 status recorded in MILESTONES; real USB-unplug test added to the Check #2 list (documentation only)
+
+- MILESTONES Check #2: status `[~]` in progress with the audit record (NO-GO → NO-GO → NO-GO → CONDITIONAL GO), each list item marked
+  with its evidence and what is still open; the status paragraph moved out of the roadmap sequence table, where it split the table.
+- Added to the Check #2 list at the owner's request: a real USB-unplug test with a removable drive (exFAT and NTFS, synthetic data):
+  unplug during a scan, a cross-volume copy and a cross-volume move; nothing marked missing or deleted, nothing lost, SHA-256 of every
+  finished file equal to its source.
+- No code changed; no test run needed.

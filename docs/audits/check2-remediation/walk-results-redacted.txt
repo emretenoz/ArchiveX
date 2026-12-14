@@ -1,0 +1,26 @@
+PASS seed: interrupted move left in place 
+PASS CHECK2-027 Recovery Resume names its task 'Resume: File operation — B'
+PASS axe: en-recovery en-recovery: 0 error(s) in 1 window(s)
+PASS CHECK2-027 Operations Roll back names its operation 'Roll back: Move of 1 file(s) to %USERPROFILE%\AppData\Local\Temp\ArchiveX.Tests\Check2Remediation\work\B'
+PASS axe: en-operations en-operations: 0 error(s) in 1 window(s)
+FAIL CHECK2-013 delete dialog opens with focus on Cancel Pane '' [BraveContentsContainerView# pid 29400]
+PASS axe: en-tags-delete-dialog en-tags-delete-dialog: 0 error(s) in 1 window(s)
+PASS CHECK2-013 Cancel keeps the tag 
+PASS CHECK2-013 focus returns after Cancel Button 'Delete tag' [Button# pid 46812]
+PASS CHECK2-013 Delete removes the tag 
+FAIL CHECK2-013 focus is kept after the delete (on New tag when the list is empty) Pane '' [Microsoft.UI.Content.DesktopChildSiteBridge# pid 9436]
+PASS CHECK2-037 two rapor.txt copies with distinct full paths Mark for the Recycle Bin: %USERPROFILE%\AppData\Local\Temp\ArchiveX.Tests\Check2Remediation\work\A\Arşiv 2024 Çalışma Belgeleri ve Uzun Klasör Adları\İş Müşteri Dosyaları Şubat Ö\Teklif\rapor.txt | Mark for the Recycle Bin: %USERPROFILE%\AppData\Local\Temp\ArchiveX.Tests\Check2Remediation\work\A\Arşiv 2024 Çalışma Belgeleri ve Uzun Klasör Adları\İş Müşteri Dosyaları Şubat Ü\Teklif\rapor.txt
+PASS axe: en-duplicates en-duplicates: 0 error(s) in 1 window(s)
+PASS CHECK2-001 Trash page reachable and empty at first 
+PASS axe: en-trash-empty en-trash-empty: 0 error(s) in 1 window(s)
+PASS CHECK2-001 removed folder items are listed in Trash with their reason 9 item(s); first: 'çiçek.jpg, %USERPROFILE%\AppData\Local\Temp\ArchiveX.Tests\Check2Remediation\work\A\çiçek.jpg, In Trash because its folder was removed from ArchiveX: %USERPROFILE%\AppData\Local\Temp\ArchiveX.Tests\Check2Remediation\work\A, Moved to Trash 28.11.2026 20:19 · file: Available · 0 tag(s) · 0 collection(s)'
+PASS axe: en-trash-listed en-trash-listed: 0 error(s) in 1 window(s)
+PASS CHECK2-001 restoring an item of a removed folder explains to add the folder again 'Items of the removed folder "%USERPROFILE%\AppData\Local\Temp\ArchiveX.Tests\Check2Remediation\work\A" were not restored: add that folder again in Referenced Folders and its items come back with it.'
+PASS CHECK2-001 focus stays in the page after Restore Button 'Refresh' [Button#RefreshButton pid 46812]
+PASS CHECK2-014 Turkish roll back is "Geri sar" 'Geri sar: 1 dosya için Taşıma: %USERPROFILE%\AppData\Local\Temp\ArchiveX.Tests\Check2Remediation\work\B'
+PASS CHECK2-014 no roll-back button is called "Geri al" 
+PASS axe: tr-operations tr-operations: 0 error(s) in 1 window(s)
+PASS CHECK2-016 Turkish switch text says "Analiz et" 'Kapalı: yalnızca Analiz et'e bastığınızda'
+PASS axe: tr-duplicates tr-duplicates: 0 error(s) in 1 window(s)
+PASS axe: tr-trash tr-trash: 0 error(s) in 1 window(s)
+PASS app left no worker process 

@@ -83,6 +83,19 @@ public sealed class MediaWorkerPool : IDisposable
         Interlocked.Read(ref _protocol), Interlocked.Read(ref _requests), Volatile.Read(ref _running), DateTime.UtcNow < _breakerUntil, _restrictions,
         PeakWorkerMemory());
 
+    /// <summary>
+    /// How long a caller that found the decoder unavailable should wait before trying again (RA-05): the rest of the breaker's
+    /// cool-down while it is open; otherwise (a worker that could not be started) one cool-down, so a retry does not meet the same state.
+    /// </summary>
+    public TimeSpan RetryDelay
+    {
+        get
+        {
+            var remaining = _breakerUntil - DateTime.UtcNow;
+            return remaining > TimeSpan.Zero ? remaining : _options.BreakerCooldown;
+        }
+    }
+
     /// <summary>Process ids of the workers alive now (tests check them with operating-system APIs).</summary>
     public IReadOnlyList<int> WorkerProcessIds => _idle.Where(w => w.IsAlive).Select(w => w.ProcessId).ToArray();
 
@@ -150,7 +163,7 @@ public sealed class MediaWorkerPool : IDisposable
         if (DateTime.UtcNow < _breakerUntil)
         {
             throw new PreviewException(PreviewFailure.NotSupported, "Decoding is paused for a moment after repeated decoder failures.",
-                new MediaDecoderUnavailableException("The decoder breaker is open."));
+                new MediaDecoderUnavailableException("The decoder breaker is open.") { RetryAfter = RetryDelay });
         }
 
         await _slots.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -159,7 +172,21 @@ public sealed class MediaWorkerPool : IDisposable
         var slotHeld = true;
         try
         {
-            worker = await AcquireAsync().ConfigureAwait(false);
+            try
+            {
+                worker = await AcquireAsync().ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is WorkerCrashedException or WorkerProtocolException or TimeoutException)
+            {
+                // Check #2 final re-audit (RA-05): a worker that dies, hangs or answers wrongly before its handshake has not seen the
+                // file at all. That says nothing about the file: it is "the decoder is unavailable now", never "this file is damaged"
+                // (which would be cached for good and never tried again).
+                Interlocked.Increment(ref _crashed);
+                Failure("could not start");
+                throw new PreviewException(PreviewFailure.NotSupported, "The decoder process could not be started.",
+                    new MediaDecoderUnavailableException("The decoder worker did not start: " + ex.Message, ex) { RetryAfter = RetryDelay });
+            }
+
             Interlocked.Increment(ref _requests);
             var exchange = worker.SendAsync(operation, encode(worker), timeout + _options.DeadlineGrace, WorkerProtocol.MaxResponseBytes);
             {
@@ -271,6 +298,8 @@ public sealed class MediaWorkerPool : IDisposable
         WorkerJob job;
         lock (_gate)
         {
+            // Check #2 (CHECK2-028): never create a job (and a worker in it) after Dispose — nothing would close it.
+            ObjectDisposedException.ThrowIf(_disposed, this);
             job = _job ??= new WorkerJob(_options.ProcessMemoryLimit, _options.MaxWorkers + 1);
         }
 
@@ -282,6 +311,17 @@ public sealed class MediaWorkerPool : IDisposable
         }
 
         var worker = await WorkerProcess.StartAsync(path, job, _options.LowIntegrity, _options.StartTimeout).ConfigureAwait(false);
+        lock (_gate)
+        {
+            if (_disposed)
+            {
+                // Disposed while this worker started: end it now instead of leaving it to the job handle.
+                worker.Kill();
+                worker.Dispose();
+                throw new ObjectDisposedException(nameof(MediaWorkerPool));
+            }
+        }
+
         Interlocked.Increment(ref _started);
         Interlocked.Increment(ref _running);
         _restrictions = worker.Restrictions;
@@ -359,14 +399,22 @@ public sealed class MediaWorkerPool : IDisposable
             return;
         }
 
-        _disposed = true;
+        lock (_gate)
+        {
+            _disposed = true;
+        }
+
         _trim.Dispose();
         while (_idle.TryPop(out var worker))
         {
             worker.Dispose();
         }
 
-        _job?.Dispose(); // kill-on-close ends any worker still running
+        lock (_gate)
+        {
+            _job?.Dispose(); // kill-on-close ends any worker still running
+        }
+
         _slots.Dispose();
     }
 }

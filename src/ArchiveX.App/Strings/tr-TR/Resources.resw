@@ -508,17 +508,17 @@
   <data name="Tasks_RefreshButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Yenile (F5)</value></data>
   <data name="Tasks_RefreshText.Text" xml:space="preserve"><value>Yenile</value></data>
   <data name="Tasks_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Arka plan görevleri</value></data>
-  <data name="Tasks_PauseButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Duraklat</value></data>
+  <data name="RowAction_TaskPause" xml:space="preserve"><value>Duraklat</value></data>
   <data name="Tasks_PauseButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Bir sonraki güvenli noktada duraklat</value></data>
-  <data name="Tasks_ResumeButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Devam ettir</value></data>
+  <data name="RowAction_TaskResume" xml:space="preserve"><value>Devam ettir</value></data>
   <data name="Tasks_ResumeButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Kaldığı yerden devam ettir</value></data>
-  <data name="Tasks_RetryButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Yeniden dene</value></data>
+  <data name="RowAction_TaskRetry" xml:space="preserve"><value>Yeniden dene</value></data>
   <data name="Tasks_RetryButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Bu görevi yeniden çalıştır</value></data>
-  <data name="Tasks_CancelButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>İptal et</value></data>
+  <data name="RowAction_TaskCancel" xml:space="preserve"><value>İptal et</value></data>
   <data name="Tasks_CancelButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Bu görevi iptal et</value></data>
-  <data name="Tasks_DismissButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Kapat</value></data>
+  <data name="RowAction_TaskDismiss" xml:space="preserve"><value>Kapat</value></data>
   <data name="Tasks_DismissButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>İlgi listesinden kaldır (kayıt saklanır)</value></data>
-  <data name="Tasks_DetailsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Ayrıntılar</value></data>
+  <data name="RowAction_TaskDetails" xml:space="preserve"><value>Ayrıntılar</value></data>
   <data name="Tasks_DetailsButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Ayrıntıları ve hata geçmişini göster</value></data>
   <data name="Tasks_EmptyTitle.Text" xml:space="preserve"><value>Burada bir şey yok</value></data>
   <data name="Tasks_EmptyText.Text" xml:space="preserve"><value>Taramalar, aktarmalar, doğrulamalar ve denetimler çalışırken ve bittikten sonra burada görünür.</value></data>
@@ -641,6 +641,80 @@
   <data name="Activity_MoreButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Daha eski kayıtları göster</value></data>
   <data name="Activity_MoreText.Text" xml:space="preserve"><value>Daha eskiler</value></data>
   <data name="Activity_EmptyTitle.Text" xml:space="preserve"><value>Kayıtlı etkinlik yok</value></data>
+  <data name="Nav_Trash.Content" xml:space="preserve"><value>ArchiveX Çöp Kutusu</value></data>
+  <data name="Trash_Title.Text" xml:space="preserve"><value>ArchiveX Çöp Kutusu</value></data>
+  <data name="Trash_Subtitle.Text" xml:space="preserve"><value>Kitaplıkta gizlenen katalog kayıtları; etiketleri, koleksiyonları ve açıklamaları korunur. Geri yükleme kaydı kitaplığa geri getirir; diskteki hiçbir dosyayı değiştirmez, taşımaz veya geri yüklemez. Windows Geri Dönüşüm Kutusu'na gönderilen dosyalar Geri Dönüşüm Kutusu'ndan geri yüklenir.</value></data>
+  <data name="Trash_RestoreButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Seçili öğeleri kitaplığa geri yükle</value></data>
+  <data name="Trash_RestoreButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Seçili kayıtları kitaplığa geri yükle (yalnızca katalog; dosyalar değişmez)</value></data>
+  <data name="Trash_RestoreText.Text" xml:space="preserve"><value>Geri yükle</value></data>
+  <data name="Trash_RefreshButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Yenile</value></data>
+  <data name="Trash_RefreshButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Yenile (F5)</value></data>
+  <data name="Trash_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>ArchiveX Çöp Kutusu'ndaki öğeler</value></data>
+  <data name="Trash_MoreButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Daha fazla öğe göster</value></data>
+  <data name="Trash_MoreText.Text" xml:space="preserve"><value>Daha fazla göster</value></data>
+  <data name="Trash_EmptyTitle.Text" xml:space="preserve"><value>ArchiveX Çöp Kutusu boş</value></data>
+  <data name="Trash_Restored" xml:space="preserve"><value>{0} öğe kitaplığa geri döndü.</value></data>
+  <data name="Trash_StillInRecycleBin" xml:space="preserve"><value>Bunlardan {0} öğenin dosyası hâlâ Windows Geri Dönüşüm Kutusu'nda: dosyayı oradan geri yükleyin, sonra klasörü tarayın.</value></data>
+  <data name="Trash_NothingRestored" xml:space="preserve"><value>Hiçbir şey geri yüklenmedi; seçili öğeler artık Çöp Kutusu'nda değil.</value></data>
+  <data name="Trash_FolderBack" xml:space="preserve"><value>"{0}" klasörü {1} öğesiyle birlikte Başvurulan Klasörler'e geri döndü ve taranıyor.</value></data>
+  <data name="Trash_FolderBackOffline" xml:space="preserve"><value>"{0}" klasörü {1} öğesiyle birlikte geri döndü, ancak sürücüsü veya paylaşımı bağlı değil: bağlanana kadar çevrimdışı görünürler. Klasörün artık başka bir yeri varsa Başvurulan Klasörler'de Klasörü bul… komutunu kullanın.</value></data>
+  <data name="Trash_FolderBackLocate" xml:space="preserve"><value>"{0}" klasörü {1} öğesiyle birlikte geri döndü, ancak şu an o konumda değil (adı değişmiş, taşınmış veya silinmiş): öğeler eksik görünür. Başvurulan Klasörler'i açın, klasörü seçin ve yeni yerini göstermek için Klasörü bul… komutunu seçin.</value></data>
+  <data name="Trash_FolderBackFoundElsewhere" xml:space="preserve"><value>"{0}" klasörü {1} öğesiyle birlikte geri döndü; aynı sürücüde "{2}" konumunda bulundu ve orada taranıyor.</value></data>
+  <data name="Trash_FolderLocated" xml:space="preserve"><value>Kaldırılan klasör {1} öğesiyle, etiketleri ve koleksiyonlarıyla birlikte "{0}" konumunda geri döndü. Orada taranıyor.</value></data>
+  <data name="Trash_LocateButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Seçili öğelerin kaldırılan klasörünü yeni yerinde bul</value></data>
+  <data name="Trash_LocateButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Klasörün adı değişti, taşındı veya artık başka bir sürücüde: nerede olduğunu seçin, öğeleri de onunla birlikte geri gelir</value></data>
+  <data name="Trash_LocateText.Text" xml:space="preserve"><value>Klasörü bul…</value></data>
+  <data name="Trash_LocateConfirmText" xml:space="preserve"><value>ArchiveX, "{0}" klasörünün kaldırılan "{1}" klasörü olduğunu doğrulayamıyor ({2}). Devam ederseniz klasör öğeleri, etiketleri ve koleksiyonlarıyla birlikte bu konumda geri getirilir ve bir tarama kataloğu oradaki dosyalarla karşılaştırır. Diskteki dosyalar değiştirilmez.</value></data>
+  <data name="Trash_NoPath" xml:space="preserve"><value>Kayıtlı dosya konumu yok</value></data>
+  <data name="Trash_ReasonFolderRemoved" xml:space="preserve"><value>Klasörü ArchiveX'ten kaldırıldığı için Çöp Kutusu'nda: {0}</value></data>
+  <data name="Trash_ReasonRecycled" xml:space="preserve"><value>Son kopyası Windows Geri Dönüşüm Kutusu'na gönderildiği için Çöp Kutusu'nda</value></data>
+  <data name="Trash_ReasonOther" xml:space="preserve"><value>Kitaplıktan silindiği için Çöp Kutusu'nda (örneğin eşitlenen bir cihazda)</value></data>
+  <data name="Trash_Details" xml:space="preserve"><value>Çöp Kutusu'na taşınma: {0} · dosya: {1} · {2} etiket · {3} koleksiyon</value></data>
+  <data name="RowAction_Format" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="DomainError_Frame" xml:space="preserve"><value>İşlem tamamlanamadı (ayrıntı yalnızca İngilizce): {0}</value></data>
+  <data name="DomainError_PlanGone" xml:space="preserve"><value>Plan artık yok.</value></data>
+  <data name="DomainError_PlanAlreadyApproved" xml:space="preserve"><value>Plan zaten onaylandı veya iptal edildi.</value></data>
+  <data name="DomainError_OperationGone" xml:space="preserve"><value>Dosya işlemi artık yok.</value></data>
+  <data name="DomainError_OperationNotApproved" xml:space="preserve"><value>Dosya işlemi onaylanmadı; hiçbir şey değiştirilmedi.</value></data>
+  <data name="DomainError_RecycledBeforeRollBack" xml:space="preserve"><value>Geri sarma çalıştığında zaten Geri Dönüşüm Kutusu'ndaydı; gerekirse oradan geri yükleyin.</value></data>
+  <data name="DomainError_NeitherPathHolds" xml:space="preserve"><value>Taşınan dosya iki konumda da yok; hiçbir şey değiştirilmedi.</value></data>
+  <data name="DomainError_CopyChangedNotDeleted" xml:space="preserve"><value>Hedefteki kopya ArchiveX yazdıktan sonra değişti; silinmedi.</value></data>
+  <data name="DomainError_CopyChangedOriginalKept" xml:space="preserve"><value>Hedefteki kopya doğrulandıktan sonra değişti. Asıl dosya kaldırılmadı.</value></data>
+  <data name="DomainError_CopyReplaced" xml:space="preserve"><value>Hedefteki kopyanın yerine başka bir dosya konmuş; hiçbir şey silinmedi.</value></data>
+  <data name="DomainError_CopyMismatch" xml:space="preserve"><value>Kopya geri okunduğunda asıl dosyayla eşleşmedi.</value></data>
+  <data name="DomainError_RenamedFileReplaced" xml:space="preserve"><value>Bu addaki dosya yeniden adlandırılan dosya değil; hiçbir şey değiştirilmedi.</value></data>
+  <data name="DomainError_OriginalChangedKept" xml:space="preserve"><value>Asıl dosya kopyalandıktan sonra değişti, bu yüzden korundu. Hedefteki kopyada önceki içerik var.</value></data>
+  <data name="DomainError_OriginalChangedCopyKept" xml:space="preserve"><value>Asıl dosya kopyalandıktan sonra değişti, bu yüzden doğrulanmış kopya geri sarılmadı, korundu.</value></data>
+  <data name="DomainError_MovedNotRolledBack" xml:space="preserve"><value>Asıl dosya zaten Geri Dönüşüm Kutusu'ndaydı, bu yüzden taşıma geri sarılmadı, tamamlandı.</value></data>
+  <data name="DomainError_OriginalGoneCopyRecorded" xml:space="preserve"><value>Asıl dosya artık eski yerinde değildi, bu yüzden kopya korundu ve kaydedildi.</value></data>
+  <data name="DomainError_OriginalGoneCopyKept" xml:space="preserve"><value>Asıl dosya artık eski yerinde değildi, bu yüzden doğrulanmış kopya geri sarılmadı, korundu.</value></data>
+  <data name="DomainError_OriginalOfflineNotRemoved" xml:space="preserve"><value>Asıl dosyanın sürücüsü bağlı değil, bu yüzden kaldırılmadı. Doğrulanmış kopya hedefte.</value></data>
+  <data name="DomainError_OriginalOfflineCopyKept" xml:space="preserve"><value>Asıl dosyanın sürücüsü bağlı değil, bu yüzden doğrulanmış kopya geri sarılmadı, korundu.</value></data>
+  <data name="DomainError_VaultCopyMismatch" xml:space="preserve"><value>Kasadaki kopya kayıtlı SHA-256 değeriyle eşleşmiyor; kasa doğrulamasını çalıştırın.</value></data>
+  <data name="DomainError_CopyVanished" xml:space="preserve"><value>Doğrulanmış kopya kaydedilmeden önce kayboldu ve hedef adı artık başka bir dosyada.</value></data>
+  <data name="DomainError_NotInBinMoved" xml:space="preserve"><value>Windows aslının geri dönüşüme gönderildiğini bildirdi, ancak dosya Geri Dönüşüm Kutusu'nda değil: bir Windows ayarı nedeniyle kalıcı olarak silinmiş olabilir. İçeriği hedefteki doğrulanmış kopyada duruyor.</value></data>
+  <data name="DomainError_NotInBinDuplicate" xml:space="preserve"><value>Windows yinelenen kopyanın geri dönüşüme gönderildiğini bildirdi, ancak dosya Geri Dönüşüm Kutusu'nda değil: bir Windows ayarı nedeniyle kalıcı olarak silinmiş olabilir. Korunan kopya aynı doğrulanmış içeriğe sahip.</value></data>
+  <data name="DomainError_BinLatchedMove" xml:space="preserve"><value>Bu sürücüdeki önceki bir dosya, Windows geri dönüşüme gönderildiğini bildirdikten sonra Geri Dönüşüm Kutusu'nda bulunamadı; bu yüzden ArchiveX bu sürücüden Geri Dönüşüm Kutusu'na başka dosya göndermedi. Aslı korundu; doğrulanmış kopya hedefte.</value></data>
+  <data name="DomainError_BinLatchedDuplicate" xml:space="preserve"><value>Bu sürücüdeki önceki bir dosya, Windows geri dönüşüme gönderildiğini bildirdikten sonra Geri Dönüşüm Kutusu'nda bulunamadı; bu yüzden ArchiveX bu sürücüden Geri Dönüşüm Kutusu'na başka dosya göndermedi. Bu kopyaya dokunulmadı.</value></data>
+  <data name="DomainError_RecycledStillThere" xml:space="preserve"><value>Windows dosyanın Geri Dönüşüm Kutusu'na gönderildiğini bildirdi, ama dosya hâlâ yerinde.</value></data>
+  <data name="DomainError_OriginalRecycledStillThere" xml:space="preserve"><value>Windows asıl dosyanın Geri Dönüşüm Kutusu'na gönderildiğini bildirdi, ama dosya hâlâ yerinde.</value></data>
+  <data name="DomainError_CataloguedPathChanged" xml:space="preserve"><value>Plan yapıldığından beri katalogdaki yol değişti.</value></data>
+  <data name="DomainError_PathCataloguedElsewhere" xml:space="preserve"><value>Yeni yol katalogda başka bir kayıt için zaten var.</value></data>
+  <data name="DomainError_ImportIdentityExport" xml:space="preserve"><value>Meta veri dışa aktarılmadan önce bu cihazın kimliği yenilenmeli (veri klasörü başka bir kurulumdan kopyalanmış görünüyor).</value></data>
+  <data name="DomainError_ImportIdentityImport" xml:space="preserve"><value>Meta veri içe aktarılmadan önce bu cihazın kimliği yenilenmeli (veri klasörü başka bir kurulumdan kopyalanmış görünüyor).</value></data>
+  <data name="DomainError_ImportNotChangeable" xml:space="preserve"><value>Yalnızca henüz uygulanmamış bir içe aktarma değiştirilebilir.</value></data>
+  <data name="DomainError_ImportFolderMapping" xml:space="preserve"><value>Bir klasör yalnızca bu kitaplıkta kayıtlı bir klasörle eşleştirilebilir.</value></data>
+  <data name="DomainError_ImportConflictsLocked" xml:space="preserve"><value>Uygulanmış veya iptal edilmiş bir içe aktarmanın çakışmaları değiştirilemez.</value></data>
+  <data name="DomainError_ImportFinished" xml:space="preserve"><value>Bu içe aktarma zaten uygulandı veya iptal edildi.</value></data>
+  <data name="DomainError_ImportNeedsDecisions" xml:space="preserve"><value>İçe aktarma uygulanmadan önce her çakışma için bir karar gerekir.</value></data>
+  <data name="DomainError_ImportApplying" xml:space="preserve"><value>Uygulanmakta olan bir içe aktarma iptal edilemez.</value></data>
+  <data name="DomainError_DeviceNameRequired" xml:space="preserve"><value>Bir cihaz adı gerekli.</value></data>
+  <data name="DomainError_PluginPreviewGone" xml:space="preserve"><value>Paket önizlemesi artık yok; paketi yeniden inceleyin.</value></data>
+  <data name="DomainError_PluginNotNewer" xml:space="preserve"><value>Yüklü sürümün yerini yalnızca daha yeni bir sürüm alabilir.</value></data>
+  <data name="DomainError_PluginRemovalPending" xml:space="preserve"><value>Bu eklentinin önceki kaldırma işlemi tamamlanmadı.</value></data>
+  <data name="DomainError_PluginExportDestination" xml:space="preserve"><value>Dışa aktarma hedefi, eklenti klasörlerinin dışında tam bir yol olmalı.</value></data>
+  <data name="DomainError_PluginExportType" xml:space="preserve"><value>Eklenti dışa aktarımı yalnızca düz bir veri dosyası olarak kaydedilebilir (örneğin .csv, .json veya .txt).</value></data>
+  <data name="FileOp_Row_RecycleKeeps" xml:space="preserve"><value>{0} (kalan kopya: {1})</value></data>
   <data name="Activity_AllCategories" xml:space="preserve"><value>Tüm kategoriler</value></data>
   <data name="Activity_AllResults" xml:space="preserve"><value>Tüm sonuçlar</value></data>
   <data name="ActivityCategory_Other" xml:space="preserve"><value>Diğer</value></data>
@@ -698,7 +772,7 @@
   <data name="Recovery_ImportsNote.Text" xml:space="preserve"><value>Özgün dosyalar hiç değiştirilmedi ve geçici kopyalar kaldırıldı. Tamamlamak için yeniden aktarın.</value></data>
   <data name="Recovery_ImportInterrupted" xml:space="preserve"><value>Yarıda kaldı.</value></data>
   <data name="Recovery_ImportFailed" xml:space="preserve"><value>Başarısız oldu.</value></data>
-  <data name="Recovery_ReimportButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Bu dosyayı yeniden aktar</value></data>
+  <data name="RowAction_Reimport" xml:space="preserve"><value>Bu dosyayı yeniden aktar</value></data>
   <data name="Recovery_ReimportButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Özgün dosyayı yeniden kasaya kopyalar (özgün dosya yalnızca okunur)</value></data>
   <data name="Recovery_ReimportText.Text" xml:space="preserve"><value>Yeniden aktar</value></data>
   <data name="Recovery_SourceGone" xml:space="preserve"><value>Özgün dosya artık {0} konumunda değil; oradan yeniden aktarılamaz.</value></data>
@@ -725,9 +799,9 @@
   <data name="Recovery_BackupsNote.Text" xml:space="preserve"><value>Kitaplık veritabanının (katalog, koleksiyonlar, etiketler) yedekleri. Dosyalarınızı içermezler. Bir yedek, ancak açılıp doğrulandıktan sonra geri yükleme için sunulur.</value></data>
   <data name="Recovery_CreateBackupButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Doğrulanmış bir veritabanı yedeği oluştur</value></data>
   <data name="Recovery_CreateBackupText.Text" xml:space="preserve"><value>Yedek oluştur</value></data>
-  <data name="Recovery_ValidateButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Bu yedeği doğrula</value></data>
+  <data name="RowAction_ValidateBackup" xml:space="preserve"><value>Bu yedeği doğrula</value></data>
   <data name="Recovery_ValidateText.Text" xml:space="preserve"><value>Doğrula</value></data>
-  <data name="Recovery_RestoreButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Bu yedeği bir sonraki başlangıçta geri yükle</value></data>
+  <data name="RowAction_RestoreBackup" xml:space="preserve"><value>Bu yedeği bir sonraki başlangıçta geri yükle</value></data>
   <data name="Recovery_RestoreText.Text" xml:space="preserve"><value>Geri yükle…</value></data>
   <data name="Recovery_BackupCreated" xml:space="preserve"><value>Yedek oluşturuldu ve doğrulandı: {0}</value></data>
   <data name="Recovery_BackupInvalid" xml:space="preserve"><value>Bu yedek geri yüklenemez: {0}</value></data>
@@ -1385,6 +1459,7 @@
   <data name="Sources_Match_Uncertain" xml:space="preserve"><value>aynı sürücüde farklı bir klasör</value></data>
   <data name="Sources_Match_Different" xml:space="preserve"><value>farklı bir sürücüde</value></data>
   <data name="Sources_Match_Unknown" xml:space="preserve"><value>kimliği okunamıyor</value></data>
+  <data name="Sources_Match_NoFolderId" xml:space="preserve"><value>sürücü aynı birimi bildiriyor ancak klasör kimliği bildirmiyor; bu yüzden bu klasör oradaki başka bir klasörden ayırt edilemiyor</value></data>
   <data name="Sources_RelocateConfirmTitle" xml:space="preserve"><value>ArchiveX'in doğrulayamadığı bir klasör kullanılsın mı?</value></data>
   <data name="Sources_RelocateConfirmText" xml:space="preserve"><value>{0}, "{1}" klasörünün depolaması olarak doğrulanamadı ({2}). Devam ederseniz ArchiveX bundan sonra burayı bu klasör olarak kabul eder: orada bulunan dosyalar yollarına göre eşleştirilir, orada olmayan dosyalar eksik olarak işaretlenir (asla silinmez). Diskteki dosyalar değiştirilmez.</value></data>
   <data name="Sources_RelocateConfirmButton" xml:space="preserve"><value>Bu klasörü kullan</value></data>
@@ -1415,7 +1490,7 @@
   <data name="Activity_source_relocationcompleted" xml:space="preserve"><value>Kataloglanmış yollar artık klasörün yeni konumunu kullanıyor: {1}</value></data>
   <data name="Activity_source_removedwithitems" xml:space="preserve"><value>Klasör ArchiveX'ten kaldırıldı; kataloglanmış öğeleri Çöp Kutusu'na gidiyor (dosyalara dokunulmadı): {0}</value></data>
   <data name="Activity_source_removalcompleted" xml:space="preserve"><value>{0} klasörü kaldırıldı: {1} öğe Çöp Kutusu'na taşındı, {2} öğe diğer kopyalarını korudu. Dosyalara dokunulmadı.</value></data>
-  <data name="Activity_source_restored" xml:space="preserve"><value>Kaldırılan klasör yeniden eklendi (öğeleri geri yüklenene kadar Çöp Kutusu'nda kalır): {0}</value></data>
+  <data name="Activity_source_restored" xml:space="preserve"><value>Kaldırılan klasör yeniden eklendi; öğeleri Çöp Kutusu'ndan geri geldi: {0}</value></data>
   <data name="Activity_scan_disconnected" xml:space="preserve"><value>{0} taraması: tarama sırasında depolamanın bağlantısı kesildi; hiçbir şey eksik olarak işaretlenmedi.</value></data>
   <data name="Activity_scan_identitymismatch" xml:space="preserve"><value>{0} taraması: bu yolda farklı bir sürücü veya klasör yanıt veriyor; hiçbir şey taranmadı.</value></data>
   <data name="Activity_scan_sourceinaccessible" xml:space="preserve"><value>{0} taraması: erişim reddedildi; dosyalar erişilemez olarak işaretlendi (hiçbir şey silinmedi).</value></data>
@@ -1724,6 +1799,7 @@
   <data name="Sync_ExportDone" xml:space="preserve"><value>{0} öğe ({1}) {2} dosyasına aktarıldı. Paket geri okunup doğrulandı.</value></data>
   <data name="Sync_ReviewTitle" xml:space="preserve"><value>"{0}" cihazından paket, oluşturulma {1}, {2} öğe</value></data>
   <data name="Sync_ReviewPartial" xml:space="preserve"><value>Bu kısmi bir dışa aktarma: içinde olmayan öğeler silinmiş sayılmaz.</value></data>
+  <data name="Sync_ReviewFromFile" xml:space="preserve"><value>Bir dosyadan açıldı. Bir dosya hangi cihazın yazdığını kanıtlayamaz; bu yüzden o cihazla daha önceki uzlaşmalar kullanılmaz: bu cihazdaki değerden farklı her değer, sizin karar vereceğiniz bir çakışmadır.</value></data>
   <data name="Sync_ReviewNewerMinor" xml:space="preserve"><value>Daha yeni bir ArchiveX ile yazıldı; bu sürümün tanımadığı bilgiler atlanır.</value></data>
   <data name="Sync_ReviewMatched" xml:space="preserve"><value>Burada eşleşen: {0} öğe ({1} klasör yoluyla, {2} içerik özetiyle).</value></data>
   <data name="Sync_ReviewChanges" xml:space="preserve"><value>{0} öğe değişiyor, {1} öğe zaten aynı, {2} öğe daha önce içe aktarılandan eski (olduğu gibi bırakılıyor).</value></data>
@@ -1833,7 +1909,7 @@
   <data name="Sync_ProgressWriting" xml:space="preserve"><value>Yazılıyor: {1} içinden {0}</value></data>
   <data name="Sync_ProgressVerifying" xml:space="preserve"><value>Yazılan paket doğrulanıyor ({1} kayıt)…</value></data>
   <data name="Sync_ProgressCopying" xml:space="preserve"><value>Paket inceleme için kopyalanıyor… {0}</value></data>
-  <data name="Sync_ProgressAnalyzing" xml:space="preserve"><value>Çözümleniyor: {1} içinden {0}</value></data>
+  <data name="Sync_ProgressAnalyzing" xml:space="preserve"><value>Analiz ediliyor: {1} içinden {0}</value></data>
   <data name="Sync_ProgressApplying" xml:space="preserve"><value>Uygulanıyor: {1} içinden {0}</value></data>
   <data name="Sync_ResetTitle" xml:space="preserve"><value>Yeni cihaz kimliği oluşturulsun mu?</value></data>
   <data name="Sync_ResetText" xml:space="preserve"><value>Bu kurulum yeni bir cihaz gibi davranacak: tüm eşleştirmeler ve LAN anahtarı kaldırılır, yeniden yapılmaları gerekir. Kataloğunuz ve dosyalarınız değişmez.</value></data>
@@ -1929,6 +2005,8 @@
   <data name="Plugins_PreviewNewPermission" xml:space="preserve"><value>Yeni izin isteniyor: {0}. Otomatik olarak verilmez.</value></data>
   <data name="Plugins_PreviewRequests" xml:space="preserve"><value>Eklentinin istedikleri:</value></data>
   <data name="Plugins_PreviewUpdateNote" xml:space="preserve"><value>Daha önce verdiğiniz izinler, yalnızca yeni sürüm onları hâlâ bildiriyorsa verili kalır. Yeni bir zorunlu izne ihtiyaç duyarsa, siz onaylayana kadar devre dışı kalır.</value></data>
+  <data name="Plugins_PreviewPublisherChanged" xml:space="preserve"><value>Yayımcı "{0}" yerine "{1}" oldu. Yayımcılar doğrulanmadığı için bu sürüm aynı yazardan gelmiyor olabilir: verdiğiniz izinlerin hiçbiri aktarılmaz ve eklenti siz inceleyene kadar devre dışı kalır.</value></data>
+  <data name="Plugins_PreviewKeptDataOtherPublisher" xml:space="preserve"><value>Bu kimlikle kaldırılmış bir eklentinin verileri saklandı ve o eklenti yayımcı olarak "{0}" adını taşıyordu; bu paket ise "{1}" adını taşıyor. Yayımcılar doğrulanmadığı için saklanan veriler bu pakete verilmez: kurmak için önce saklanan verileri (Eklentiler sayfasında) silin.</value></data>
   <data name="Plugins_PreviewInstallNote" xml:space="preserve"><value>Kurulum, paketi ArchiveX'in eklenti klasörüne kopyalar. Eklenti devre dışı kalır; siz etkinleştirip izinlerini seçene kadar hiçbir parçası çalışmaz.</value></data>
   <data name="Plugins_Installing" xml:space="preserve"><value>Kuruluyor ve doğrulanıyor…</value></data>
   <data name="Plugins_UpdatedNeedsApproval" xml:space="preserve"><value>{0}, {1} sürümüne güncellendi. Yeni bir izne ihtiyaç duyuyor ve siz izinlerini gözden geçirene kadar devre dışı kalıyor.</value></data>
@@ -2102,7 +2180,7 @@
   <data name="FileOp_Outcome_Skipped" xml:space="preserve"><value>Atlandı</value></data>
   <data name="FileOp_Outcome_Failed" xml:space="preserve"><value>Başarısız</value></data>
   <data name="FileOp_Outcome_NotStarted" xml:space="preserve"><value>Başlamadı</value></data>
-  <data name="FileOp_Outcome_RolledBack" xml:space="preserve"><value>Geri alındı</value></data>
+  <data name="FileOp_Outcome_RolledBack" xml:space="preserve"><value>Geri sarıldı</value></data>
   <data name="FileOp_Outcome_SourceKept" xml:space="preserve"><value>Kopyalandı, aslı korundu</value></data>
   <data name="FileOp_Outcome_Blocked" xml:space="preserve"><value>İnceleme gerekiyor</value></data>
   <data name="FileOp_Issue_None" xml:space="preserve"><value>Sorun yok</value></data>
@@ -2133,6 +2211,7 @@
   <data name="FileOp_Issue_CatalogConflict" xml:space="preserve"><value>Kitaplıkta yeni yolda başka bir kayıt zaten var; katalog değiştirilmedi.</value></data>
   <data name="FileOp_Issue_RecycleDeclined" xml:space="preserve"><value>Windows kalıcı olarak silmeyi önerdi ve yanıt hayır oldu; aslı korundu.</value></data>
   <data name="FileOp_Issue_ItemTrashed" xml:space="preserve"><value>Öğe ArchiveX çöp kutusunda.</value></data>
+  <data name="FileOp_Issue_NotInRecycleBin" xml:space="preserve"><value>Geri Dönüşüm Kutusu'nda değil: Windows bu sürücüdeki bir dosyanın geri dönüşüme gönderildiğini bildirdi, ancak dosya orada değildi (kalıcı olarak silinmiş olabilir). ArchiveX bu işlemde bu sürücüden Geri Dönüşüm Kutusu'na başka dosya göndermedi.</value></data>
   <data name="FileOp_Problem_None" xml:space="preserve"><value>İşlem planlanamadı.</value></data>
   <data name="FileOp_Problem_NoTargets" xml:space="preserve"><value>Hiçbir şey seçilmedi.</value></data>
   <data name="FileOp_Problem_TooManyTargets" xml:space="preserve"><value>Tek bir işlem için çok fazla dosya; daha azını seçin.</value></data>
@@ -2150,7 +2229,8 @@
   <data name="FileOp_Count_Failed" xml:space="preserve"><value>{0} başarısız</value></data>
   <data name="FileOp_Count_SourceKept" xml:space="preserve"><value>{0} kopyalandı, aslı korundu</value></data>
   <data name="FileOp_Count_Blocked" xml:space="preserve"><value>{0} inceleme gerektiriyor</value></data>
-  <data name="FileOp_Count_RolledBack" xml:space="preserve"><value>{0} geri alındı</value></data>
+  <data name="FileOp_Count_Warnings" xml:space="preserve"><value>{0} uyarıyla tamamlandı</value></data>
+  <data name="FileOp_Count_RolledBack" xml:space="preserve"><value>{0} geri sarıldı</value></data>
   <data name="FileOp_Count_NotStarted" xml:space="preserve"><value>{0} başlamadı</value></data>
   <data name="FileOp_Count_Remaining" xml:space="preserve"><value>{0} kaldı</value></data>
   <data name="FileOp_Count_None" xml:space="preserve"><value>Dosya yok</value></data>
@@ -2171,7 +2251,7 @@
   <data name="FileOp_Preview_Bytes" xml:space="preserve"><value>Kopyalanacak veri: {0}.</value></data>
   <data name="FileOp_Preview_Renamed" xml:space="preserve"><value>{0} kopya çakışmayı önlemek için yeni bir ad alır (örneğin "foto (2).jpg").</value></data>
   <data name="FileOp_Preview_SkippedBecause" xml:space="preserve"><value>{0} atlanacak: {1}</value></data>
-  <data name="FileOp_Preview_NeverOverwrite" xml:space="preserve"><value>Hiçbir şeyin üzerine yazılmaz ve hiçbir şey kalıcı olarak silinmez. İptal, bir sonraki güvenli noktada durur (süren bir kopya atılır); tamamlanmamış dosyalar İşlemler sayfasında sürdürülebilir veya geri alınabilir.</value></data>
+  <data name="FileOp_Preview_NeverOverwrite" xml:space="preserve"><value>Hiçbir şeyin üzerine yazılmaz ve hiçbir şey kalıcı olarak silinmez. İptal, bir sonraki güvenli noktada durur (süren bir kopya atılır); tamamlanmamış dosyalar İşlemler sayfasında sürdürülebilir veya geri sarılabilir.</value></data>
   <data name="FileOp_Preview_UndoCopy" xml:space="preserve"><value>Tamamlanmış bir kopyalama ArchiveX'te geri alınamaz; kopyalar diğer dosyalar gibi kaldırılabilir.</value></data>
   <data name="FileOp_Preview_UndoMove" xml:space="preserve"><value>Bu sürümde tamamlanmış bir işlem ArchiveX'te geri alınamaz. Kaldırılan asıl dosyalar Windows Geri Dönüşüm Kutusundadır.</value></data>
   <data name="FileOp_Preview_MoreRows" xml:space="preserve"><value>… ve {0} dosya daha (onaydan sonra hepsi İşlemler sayfasında listelenir).</value></data>
@@ -2210,35 +2290,35 @@
   <data name="FileOp_Announce_Finished" xml:space="preserve"><value>{0} bitti: {1}</value></data>
   <data name="FileOp_DetailsTitle" xml:space="preserve"><value>Dosyalar: {0}</value></data>
   <data name="FileOp_Resumed" xml:space="preserve"><value>Sürdürüldü: {0}</value></data>
-  <data name="FileOp_RollingBack" xml:space="preserve"><value>Geri alınıyor: {0}</value></data>
+  <data name="FileOp_RollingBack" xml:space="preserve"><value>Geri sarılıyor: {0}</value></data>
   <data name="FileOp_Pausing" xml:space="preserve"><value>Duraklatılıyor: {0}</value></data>
   <data name="FileOp_Cancelling" xml:space="preserve"><value>Durduruluyor: {0}</value></data>
   <data name="FileOp_RowTitle" xml:space="preserve"><value>{1} dosya için {0}: {2}</value></data>
   <data name="FileOp_RowTitleNoDestination" xml:space="preserve"><value>{1} dosya için {0}</value></data>
   <data name="FileOp_Status_Completed" xml:space="preserve"><value>Tamamlandı</value></data>
-  <data name="FileOp_Status_RolledBack" xml:space="preserve"><value>Geri alındı</value></data>
+  <data name="FileOp_Status_RolledBack" xml:space="preserve"><value>Geri sarıldı</value></data>
   <data name="FileOp_Status_Partial" xml:space="preserve"><value>Sorunlarla tamamlandı</value></data>
   <data name="FileOp_Status_Planned" xml:space="preserve"><value>Onaylanmadı</value></data>
-  <data name="FileOp_Status_RollingBack" xml:space="preserve"><value>Geri alınıyor</value></data>
+  <data name="FileOp_Status_RollingBack" xml:space="preserve"><value>Geri sarılıyor</value></data>
   <data name="Operations_Title.Text" xml:space="preserve"><value>İşlemler</value></data>
-  <data name="Operations_Explanation.Text" xml:space="preserve"><value>Onayladığınız kopyalama, taşıma ve Geri Dönüşüm Kutusu temizlikleri ile her dosyanın sonucu. Bir çökme veya bağlantısı kesilen bir sürücü yüzünden duran işlem burada bekler: sürdürün veya güvenle geri alınabilecekleri geri alın.</value></data>
+  <data name="Operations_Explanation.Text" xml:space="preserve"><value>Onayladığınız kopyalama, taşıma ve Geri Dönüşüm Kutusu temizlikleri ile her dosyanın sonucu. Bir çökme veya bağlantısı kesilen bir sürücü yüzünden duran işlem burada bekler: sürdürün veya güvenle geri sarılabilecek olanları geri sarın.</value></data>
   <data name="Operations_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Dosya işlemleri</value></data>
   <data name="Operations_Details.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Seçilen işlemin dosyaları</value></data>
-  <data name="Operations_PauseButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Duraklat</value></data>
+  <data name="RowAction_OperationPause" xml:space="preserve"><value>Duraklat</value></data>
   <data name="Operations_PauseButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Bir sonraki güvenli noktada duraklat</value></data>
-  <data name="Operations_ResumeButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Sürdür</value></data>
+  <data name="RowAction_OperationResume" xml:space="preserve"><value>Sürdür</value></data>
   <data name="Operations_ResumeButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Kaldığı yerden devam et (her dosya önce yeniden denetlenir)</value></data>
-  <data name="Operations_RollBackButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Geri al</value></data>
-  <data name="Operations_RollBackButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Güvenle geri alınabilecekleri geri al</value></data>
-  <data name="Operations_CancelButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>İptal</value></data>
+  <data name="RowAction_OperationRollBack" xml:space="preserve"><value>Geri sar</value></data>
+  <data name="Operations_RollBackButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Yarıda kalan bu işlemin bitmemiş kısımlarını, güvenli olduğu yerde geri sar</value></data>
+  <data name="RowAction_OperationCancel" xml:space="preserve"><value>İptal</value></data>
   <data name="Operations_CancelButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Bir sonraki güvenli noktada durdur</value></data>
   <data name="Operations_EmptyTitle.Text" xml:space="preserve"><value>Henüz dosya işlemi yok</value></data>
   <data name="Operations_EmptyText.Text" xml:space="preserve"><value>Kitaplıkta dosyaları seçip Klasöre kopyala veya Klasöre taşı'yı seçin ya da yinelenenleri temizleyin.</value></data>
-  <data name="Operations_RollBackTitle" xml:space="preserve"><value>Bu işlem geri alınsın mı?</value></data>
+  <data name="Operations_RollBackTitle" xml:space="preserve"><value>Yarıda kalan bu işlem geri sarılsın mı?</value></data>
   <data name="Operations_RollBackText" xml:space="preserve"><value>{0}: ArchiveX'in yaptığı kopyalar kaldırılır (yalnızca kendisine ait olduğu doğrulandığında ve aslı yerinde olduğunda), taşınan dosyalar eski adlarına döndürülür ve başlamamış dosyalar yerinde kalır. Geri Dönüşüm Kutusuna gitmiş asıl dosyalar orada kalır; bu dosyalar yeni yerlerinde kaydedilir.</value></data>
-  <data name="Operations_RollBackConfirm" xml:space="preserve"><value>Geri al</value></data>
+  <data name="Operations_RollBackConfirm" xml:space="preserve"><value>Geri sar</value></data>
   <data name="Operations_CancelTitle" xml:space="preserve"><value>Bu işlem durdurulsun mu?</value></data>
-  <data name="Operations_CancelText" xml:space="preserve"><value>Bir sonraki güvenli noktada durur: süren bir kopya atılır, tamamlanan dosyalar tamamlanmış kalır, diğerleri başlamaz ve daha sonra sürdürülebilir veya geri alınabilir.</value></data>
+  <data name="Operations_CancelText" xml:space="preserve"><value>Bir sonraki güvenli noktada durur: süren bir kopya atılır, tamamlanan dosyalar tamamlanmış kalır, diğerleri başlamaz ve daha sonra sürdürülebilir veya geri sarılabilir.</value></data>
   <data name="Operations_CancelConfirm" xml:space="preserve"><value>Durdur</value></data>
   <data name="Duplicates_CleanUpButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>İşaretli kopyaların temizliğini gözden geçir</value></data>
   <data name="Duplicates_CleanUpButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>İşaretli kopyaları önizlemeden sonra Geri Dönüşüm Kutusuna gönder</value></data>
@@ -2247,12 +2327,12 @@
   <data name="Duplicates_MarkCopyName" xml:space="preserve"><value>Geri Dönüşüm Kutusu için işaretle: {0}</value></data>
   <data name="Duplicates_NothingMarked" xml:space="preserve"><value>Önce kaldırılacak kopyaları işaretleyin. Her dosyanın en az bir kopyası her zaman kalır.</value></data>
   <data name="Duplicates_BackgroundSwitch.Header" xml:space="preserve"><value>Yinelenenleri arka planda bul</value></data>
-  <data name="Duplicates_BackgroundSwitch.OnContent" xml:space="preserve"><value>Açık: yinelenen olabilecek dosyalar günde bir kez düşük öncelikle okunur</value></data>
-  <data name="Duplicates_BackgroundSwitch.OffContent" xml:space="preserve"><value>Kapalı: yalnızca Çözümle'ye bastığınızda</value></data>
+  <data name="Duplicates_BackgroundOnText.Text" xml:space="preserve"><value>Açık: yinelenen olabilecek dosyalar günde bir kez düşük öncelikle okunur</value></data>
+  <data name="Duplicates_BackgroundOffText.Text" xml:space="preserve"><value>Kapalı: yalnızca Analiz et'e bastığınızda</value></data>
   <data name="Duplicates_BackgroundOn" xml:space="preserve"><value>Arka planda yinelenen bulma açık. Bir sonraki bakım çalışmasıyla başlar ve dosyaları asla değiştirmez.</value></data>
   <data name="Duplicates_BackgroundOff" xml:space="preserve"><value>Arka planda yinelenen bulma kapalı.</value></data>
   <data name="Activity_fileop_finished" xml:space="preserve"><value>{0} bitti: {1} dosyadan {2} tamamlandı, {3} atlandı, {4} başarısız, {5} kopyalandı ve aslı korundu, {6} inceleme gerektiriyor, {7} yapılmadı.</value></data>
-  <data name="Activity_fileop_rolledback" xml:space="preserve"><value>{0} geri alındı: {1} dosyadan {2} zaten tamamlanmıştı, {3} atlandı, {4} başarısız, {5} kopyalandı ve aslı korundu, {6} inceleme gerektiriyor, {7} geri alındı veya başlamadı.</value></data>
+  <data name="Activity_fileop_rolledback" xml:space="preserve"><value>{0} geri sarıldı: {1} dosyadan {2} zaten tamamlanmıştı, {3} atlandı, {4} başarısız, {5} kopyalandı ve aslı korundu, {6} inceleme gerektiriyor, {7} geri sarıldı veya başlamadı.</value></data>
   <data name="Library_CopyTo.Content" xml:space="preserve"><value>Klasöre kopyala…</value></data>
   <data name="Library_MoveTo.Content" xml:space="preserve"><value>Klasöre taşı…</value></data>
   <data name="Library_BulkCopyTo.Content" xml:space="preserve"><value>Seçili dosyaları bir klasöre kopyala…</value></data>
@@ -2264,6 +2344,7 @@
   <data name="FileOp_Action_RenameInPlace" xml:space="preserve"><value>Yeniden adlandır</value></data>
   <data name="FileOp_Action_RenameBack" xml:space="preserve"><value>Eski adına döndür</value></data>
   <data name="FileOp_Issue_NameUnchanged" xml:space="preserve"><value>Yeni ad şimdiki adla aynı.</value></data>
+  <data name="FileOp_Issue_ExecutableExtension" xml:space="preserve"><value>Yeni ad bu dosyayı daha önce olmadığı bir program, betik veya kısayol türüne çevirirdi; yeniden adlandırılmadı.</value></data>
   <data name="FileOp_Issue_RenameCycle" xml:space="preserve"><value>İki veya daha fazla dosya birbirinin adını alacaktı; adları değişmez.</value></data>
   <data name="FileOp_Issue_TokenUnavailable" xml:space="preserve"><value>Şablon, bu dosyada olmayan bir değere ihtiyaç duyuyor (örneğin çekim tarihi).</value></data>
   <data name="FileOp_Issue_NotUndoable" xml:space="preserve"><value>Bu değişiklik ArchiveX'te geri alınamaz (kopya, Geri Dönüşüm Kutusu'na gönderme veya başka sürücüye taşıma).</value></data>
@@ -2383,4 +2464,41 @@
   <data name="Preset_BuiltInSuffix" xml:space="preserve"><value>(yerleşik)</value></data>
   <data name="Operations_UndoHint.Text" xml:space="preserve"><value>Ctrl+Z seçili işlemi geri alır, Ctrl+Y yineler; her seferinde önce bir önizleme görürsünüz.</value></data>
   <data name="Preset_FileType" xml:space="preserve"><value>ArchiveX hazır ayarları</value></data>
+  <data name="Sync_ChangesHeader.Text" xml:space="preserve"><value>Çakışmasız değişiklikler</value></data>
+  <data name="Sync_ChangesHelp.Text" xml:space="preserve"><value>Uygulamak yalnızca bu listede gösterilen değişiklikleri (geri kalanı için "Daha fazla değişiklik göster") ve çakışma kararlarınızı yapar. Bu incelemeden sonra burada değişen bir kayda, içe aktarma uygulanırken de dokunulmaz.</value></data>
+  <data name="Sync_ChangeFieldBox.Header" xml:space="preserve"><value>Değişiklikleri gösterilecek alan</value></data>
+  <data name="Sync_ChangeList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Çakışmasız değişiklikler</value></data>
+  <data name="Sync_MoreChangesButton.Content" xml:space="preserve"><value>Daha fazla değişiklik göster</value></data>
+  <data name="Sync_FieldAll" xml:space="preserve"><value>Tüm alanlar</value></data>
+  <data name="Sync_NoChanges" xml:space="preserve"><value>Bu içe aktarma çakışma olmadan hiçbir şeyi değiştirmiyor.</value></data>
+  <data name="Sync_ChangeSummaryTotal" xml:space="preserve"><value>{0} çakışmasız değişiklik.</value></data>
+  <data name="Sync_ChangeUpdate" xml:space="preserve"><value>Gelen değeri alır</value></data>
+  <data name="Sync_ChangeMerge" xml:space="preserve"><value>Birleştirildi (iki taraf da korunur)</value></data>
+  <data name="Sync_ChangeCreate" xml:space="preserve"><value>Burada yeni</value></data>
+  <data name="Sync_ChangeDelete" xml:space="preserve"><value>Silinir (öğeler Çöp Kutusu'na gider)</value></data>
+  <data name="Sync_ChangeFieldRecord" xml:space="preserve"><value>Kayıt</value></data>
+  <data name="Sync_ValueNone" xml:space="preserve"><value>(burada yok)</value></data>
+  <data name="Sync_ChangeSummaryNotShown" xml:space="preserve"><value>Çakışmasız {0} değişiklik; {1} tanesi henüz gösterilmedi. Uygula yalnızca burada gösterilen değişiklikleri yapar.</value></data>
+  <data name="Sync_ImportDoneNotShown" xml:space="preserve"><value>İçe aktarma uygulandı: {0} yeni, {1} güncellendi, {2} çakışma kararı uygulandı, {3} kayıt incelemeden sonra değiştiği için olduğu gibi bırakıldı, {4} değişiklik incelemede gösterilmediği için yapılmadı (bir sonraki içe aktarmada yeniden listelenir).</value></data>
+  <data name="Sync_FieldDetails" xml:space="preserve"><value>Ayrıntılar (konumlar, medya bilgileri, çıkarılan metin)</value></data>
+  <data name="Sync_FullValues.Header" xml:space="preserve"><value>Değerlerin tamamı</value></data>
+  <data name="Sync_FullLocalValue.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Bu cihazdaki değerin tamamı</value></data>
+  <data name="Sync_FullIncomingValue.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Paketteki değerin tamamı</value></data>
+  <data name="Sync_DetailName" xml:space="preserve"><value>Ad</value></data>
+  <data name="Sync_DetailColor" xml:space="preserve"><value>Renk</value></data>
+  <data name="Sync_DetailParent" xml:space="preserve"><value>Üst koleksiyon</value></data>
+  <data name="Sync_DetailDescription" xml:space="preserve"><value>Açıklama</value></data>
+  <data name="Sync_DetailFilter" xml:space="preserve"><value>Akıllı filtre</value></data>
+  <data name="Sync_DetailFavorite" xml:space="preserve"><value>Favori</value></data>
+  <data name="Sync_DetailTags" xml:space="preserve"><value>Etiketler</value></data>
+  <data name="Sync_DetailCollections" xml:space="preserve"><value>Koleksiyonlar</value></data>
+  <data name="Sync_DetailSize" xml:space="preserve"><value>Boyut</value></data>
+  <data name="Sync_DetailAdded" xml:space="preserve"><value>Eklenme</value></data>
+  <data name="Sync_DetailLocation" xml:space="preserve"><value>Konum</value></data>
+  <data name="Sync_DetailMedia" xml:space="preserve"><value>Medya bilgileri</value></data>
+  <data name="Sync_DetailText" xml:space="preserve"><value>Çıkarılan metin</value></data>
+  <data name="Sync_ChangeAccessible" xml:space="preserve"><value>{0}, {1}, {2}: bu cihazda {3}, içe aktarmadan sonra {4}</value></data>
+  <data name="Sync_ReviewStale" xml:space="preserve"><value>Bu inceleme eski: paket yeniden çözümlendi. Hiçbir şey uygulanmadı. Değişiklikleri yeniden kontrol edip uygulayın.</value></data>
+  <data name="Sync_ChangeLocalLabel.Text" xml:space="preserve"><value>Şu an bu cihazda</value></data>
+  <data name="Sync_ChangeIncomingLabel.Text" xml:space="preserve"><value>İçe aktarmadan sonra</value></data>
 </root>

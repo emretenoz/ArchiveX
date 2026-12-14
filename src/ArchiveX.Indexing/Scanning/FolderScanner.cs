@@ -227,7 +227,8 @@ public sealed class FolderScanner : IFolderScanner
                 var scanned = new ScannedFile(path, entry.Size, TruncateToMilliseconds(entry.LastWriteUtc)) { FileId = fileId };
 
                 run.FilesSeen++;
-                if (known.Remove(PathKey.From(scanned.Path), out var existing))
+                var key = PathKey.From(scanned.Path);
+                if (known.Remove(key, out var existing))
                 {
                     if (existing.SizeBytes != scanned.SizeBytes || existing.LastWriteUtc != scanned.LastWriteUtc)
                     {
@@ -247,6 +248,11 @@ public sealed class FolderScanner : IFolderScanner
                             run.Batch.FileIds.Add(new LocationFileId(existing.LocationId, fileId));
                         }
                     }
+                }
+                else if (run.Session.ReservedPathKeys.Contains(key))
+                {
+                    // CHECK2-004: held by an interrupted file operation; Resume or Roll back records it in the original item.
+                    _logger.LogInformation("Scan of source {Id} left a file uncatalogued: it belongs to an unfinished file operation", run.Session.SourceId);
                 }
                 else if (run.Session.HadLocations && run.MoveCandidates.Count < MaxMoveCandidates)
                 {

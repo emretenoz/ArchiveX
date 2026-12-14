@@ -120,7 +120,7 @@ public sealed partial class SourcesPage : Page
                 Title = _localizer.GetString("Sources_RelocateConfirmTitle"),
                 Content = new TextBlock
                 {
-                    Text = _localizer.Format("Sources_RelocateConfirmText", folder, selected.Name, ViewModel.MatchReason(check.Match)),
+                    Text = _localizer.Format("Sources_RelocateConfirmText", folder, selected.Name, ViewModel.MatchReason(check)),
                     TextWrapping = TextWrapping.Wrap,
                 },
                 PrimaryButtonText = _localizer.GetString("Sources_RelocateConfirmButton"),

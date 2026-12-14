@@ -16,6 +16,7 @@ public static class NavigationKeys
     public const string Tags = "Tags";
     public const string Recent = "Recent";
     public const string Duplicates = "Duplicates";
+    public const string Trash = "Trash"; // Check #2 (CHECK2-001)
     public const string Automation = "Automation";
     public const string DeviceSync = "DeviceSync";
     public const string Plugins = "Plugins";

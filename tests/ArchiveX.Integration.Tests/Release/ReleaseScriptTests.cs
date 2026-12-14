@@ -171,13 +171,33 @@ public sealed class ReleaseScriptTests : IDisposable
         Assert.Equal("user file", File.ReadAllText(Path.Combine(output, "keep.txt")));
     }
 
+    /// <summary>Check #2 (CHECK2-029, AUD-024): -Force removes only earlier release artifacts; any other file stops the build untouched.</summary>
+    [Fact]
+    public void Force_removes_old_artifacts_but_refuses_and_keeps_unrelated_files()
+    {
+        var output = _dir.Combine("forced out");
+        Directory.CreateDirectory(output);
+        File.WriteAllText(Path.Combine(output, "release-manifest.json"), "{}");
+        File.WriteAllText(Path.Combine(output, "ArchiveX_0.0.1.0_x64_unsigned.msix"), "old");
+        File.WriteAllText(Path.Combine(output, "keep.txt"), "user file");
+
+        var result = PowerShellRunner.RunScript("Build-ArchiveXRelease.ps1", "-OutputDirectory", output, "-SkipTests", "-Force", "-AllowDirty");
+
+        Assert.Equal(1, result.ExitCode);
+        Assert.Contains("not release artifacts: keep.txt", result.Output, StringComparison.Ordinal);
+        Assert.Equal("user file", File.ReadAllText(Path.Combine(output, "keep.txt")));
+        // Refused before anything was removed (independent review, round 2): the earlier artifacts are still there too.
+        Assert.True(File.Exists(Path.Combine(output, "release-manifest.json")));
+        Assert.True(File.Exists(Path.Combine(output, "ArchiveX_0.0.1.0_x64_unsigned.msix")));
+    }
+
     [Fact]
     public void Version_policy_is_read_from_directory_build_props()
     {
         var result = PowerShellRunner.RunWithModule("$v = Get-ArchiveXVersionInfo; Write-Output \"$($v.Semantic)|$($v.PackageVersion)|$($v.IsPreRelease)\"");
 
         Assert.True(result.ExitCode == 0, result.Output);
-        Assert.Contains("0.1.0-preview|0.1.0.0|True", result.Output, StringComparison.Ordinal);
+        Assert.Contains("0.2.0-preview|0.2.0.0|True", result.Output, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -197,7 +217,7 @@ public sealed class ReleaseScriptTests : IDisposable
     {
         var manifest = Path.Combine(RepositoryLayout.Root, "src", "ArchiveX.App", "Package.appxmanifest").Replace("'", "''", StringComparison.Ordinal);
         var result = PowerShellRunner.RunWithModule(
-            $"$p = Test-ArchiveXManifestXml -ManifestPath '{manifest}' -ExpectedVersion '0.1.0.0' -ExpectedPublisher 'CN=ArchiveX Development'; " +
+            $"$p = Test-ArchiveXManifestXml -ManifestPath '{manifest}' -ExpectedVersion '0.2.0.0' -ExpectedPublisher 'CN=ArchiveX Development'; " +
             "if ($p.Count) { $p | ForEach-Object { Write-Output $_ }; throw 'problems' }");
 
         Assert.True(result.ExitCode == 0, result.Output);
@@ -207,7 +227,7 @@ public sealed class ReleaseScriptTests : IDisposable
     [InlineData("<rescap:Capability Name=\"runFullTrust\" />", "<rescap:Capability Name=\"runFullTrust\" /><rescap:Capability Name=\"broadFileSystemAccess\" />", "broadFileSystemAccess")]
     [InlineData("<desktop6:FileSystemWriteVirtualization>disabled</desktop6:FileSystemWriteVirtualization>", "", "FileSystemWriteVirtualization")]
     [InlineData("ProcessorArchitecture=\"x64\"", "ProcessorArchitecture=\"x86\"", "ProcessorArchitecture")]
-    [InlineData("Version=\"0.1.0.0\"", "Version=\"0.1.0\"", "four-part")]
+    [InlineData("Version=\"0.2.0.0\"", "Version=\"0.2.0\"", "four-part")]
     [InlineData("MinVersion=\"10.0.19041.0\"", "MinVersion=\"10.0.17763.0\"", "MinVersion")]
     [InlineData("</uap:VisualElements>", "</uap:VisualElements><Extensions><uap:Extension Category=\"windows.protocol\" /></Extensions>", "Unexpected application extension")]
     public void Manifest_policy_rejects_unsafe_changes(string find, string replace, string expectedProblem)

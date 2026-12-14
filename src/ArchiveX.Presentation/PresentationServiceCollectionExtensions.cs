@@ -33,6 +33,7 @@ public static class PresentationServiceCollectionExtensions
         services.AddTransient<IntegrityViewModel>();
         services.AddTransient<DuplicatesViewModel>();
         services.AddTransient<ActivityViewModel>();
+        services.AddTransient<TrashViewModel>();
         services.AddTransient<RecoveryViewModel>();
         services.AddTransient<DiagnosticsViewModel>();
         services.AddTransient<AutomationViewModel>();

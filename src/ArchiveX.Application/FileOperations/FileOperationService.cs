@@ -31,11 +31,14 @@ public sealed class FileOperationService : IFileOperationService
     private readonly IFileOperationStore _store;
     private readonly IJobScheduler _scheduler;
 
-    public FileOperationService(FileOperationPlanner planner, IFileOperationStore store, IJobScheduler scheduler)
+    private readonly Sources.SourceStorageService? _storage;
+
+    public FileOperationService(FileOperationPlanner planner, IFileOperationStore store, IJobScheduler scheduler, Sources.SourceStorageService? storage = null)
     {
         _planner = planner ?? throw new ArgumentNullException(nameof(planner));
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _scheduler = scheduler ?? throw new ArgumentNullException(nameof(scheduler));
+        _storage = storage;
     }
 
     public async Task<FileOperationPlan> PlanAsync(FileOperationRequest request, CancellationToken cancellationToken = default)
@@ -48,6 +51,14 @@ public sealed class FileOperationService : IFileOperationService
         }
 
         var plan = await _planner.PlanAsync(request, cancellationToken).ConfigureAwait(false);
+        if (_storage is not null && await AnyStorageChangedAsync(plan, cancellationToken).ConfigureAwait(false))
+        {
+            // Check #2 (CHECK2-020): the plan was made from the stored folder states, which the monitor refreshes only every few minutes.
+            // The folders it touches were probed now; one of them is no longer the registered, reachable storage (for example another
+            // medium behind the same drive letter), so the plan is made again from the fresh states and those rows are skipped.
+            plan = await _planner.PlanAsync(request, cancellationToken).ConfigureAwait(false);
+        }
+
         try
         {
             await _store.SavePlanAsync(plan, cancellationToken).ConfigureAwait(false);
@@ -75,6 +86,21 @@ public sealed class FileOperationService : IFileOperationService
         return job.Id;
     }
 
+    private async Task<bool> AnyStorageChangedAsync(FileOperationPlan plan, CancellationToken cancellationToken)
+    {
+        var ids = plan.Items.Where(i => i.Action != OperationItemAction.Skip).Select(i => i.SourceSourceId)
+            .Append(plan.DestinationSourceId).Concat(plan.Items.Select(i => i.DestinationSourceId))
+            .OfType<Guid>().Distinct().ToList();
+        var changed = false;
+        foreach (var id in ids)
+        {
+            var outcome = await _storage!.CheckAsync(id, queueScanOnReconnect: false, cancellationToken).ConfigureAwait(false);
+            changed |= outcome is { Check.CanScan: false } || outcome?.RelocatedTo is not null;
+        }
+
+        return changed;
+    }
+
     public Task<bool> DiscardAsync(Guid operationId, CancellationToken cancellationToken = default) =>
         _store.DiscardAsync(operationId, cancellationToken);
 
@@ -91,6 +117,16 @@ public sealed class FileOperationService : IFileOperationService
     public async Task<bool> ResumeAsync(Guid operationId, CancellationToken cancellationToken = default)
     {
         var record = await _store.GetAsync(operationId, cancellationToken).ConfigureAwait(false);
+        if (record is { State: FileOperationState.Approved, JobId: null })
+        {
+            // Check #2 (CHECK2-034): approval, enqueue and recording the job are separate transactions. An operation approved without a
+            // recorded job (a failure in between) gets its job now; the dedup key returns a job that was queued but not recorded.
+            var sourceIds = await SourceIdsAsync(operationId, record, cancellationToken).ConfigureAwait(false);
+            var queued = (await _scheduler.EnqueueAsync(FileOperationJobs.Execute(operationId, sourceIds, SubjectOf(record)), cancellationToken).ConfigureAwait(false)).Job;
+            await _store.SetJobAsync(operationId, queued.Id, cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+
         if (record is not { State: FileOperationState.Approved, JobId: { } jobId })
         {
             return false;

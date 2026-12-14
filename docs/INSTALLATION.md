@@ -1,6 +1,8 @@
 # Installing, upgrading and uninstalling ArchiveX
 
-Applies to **ArchiveX 0.1.0-preview** (package `0.1.0.0`, x64). Preview software: keep your own backups.
+Applies to **ArchiveX 0.1.0-preview** (package `0.1.0.0`, x64) and the steps also to **0.2.0-preview** (package `0.2.0.0`,
+Check #2 remediation build; file name `ArchiveX_0.2.0.0_x64_dev-signed.msix`). The verification in §6 was performed for
+0.1.0-preview only: 0.2.0-preview has **not** been installed on any machine yet. Preview software: keep your own backups.
 
 ## 1. Requirements and unsupported environments
 
@@ -121,3 +123,8 @@ not used. Details and evidence: `docs/PROGRESS.md` (Phase 7).
 | — | Newer-schema library | ✅ not opened; database hash and timestamp unchanged; explanation shown |
 | — | Uninstall | ✅ program, Start entry and package folder removed; 47/47 data files unchanged (hash + attributes) |
 | — | Reinstall | ✅ library reopened (20 items, same vault) |
+
+## Check #2 remediation note (2026-11-28)
+Package builds now carry the .NET runtime (ADR-157, CHECK2-003): no separate .NET installation is needed. This is verified on the
+build machine (package contents, the packaged worker starting from the bundled runtime) but **not yet on a clean Windows 10/11 VM**,
+which remains a release prerequisite. See [CHECK_2_REMEDIATION.md](audits/CHECK_2_REMEDIATION.md).

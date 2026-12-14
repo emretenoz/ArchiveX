@@ -1,0 +1,231 @@
+﻿=== Dashboard (8 stops)
+   liste öğesi "Settings" id=SettingsItem class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+   bağlantı "Open Background Tasks" id= class=Hyperlink
+   bağlantı "Open Recovery" id= class=Hyperlink
+   bağlantı "Open Integrity Center" id= class=Hyperlink
+   bağlantı "Open Recovery" id= class=Hyperlink
+   düğme "Application data" id= class=Microsoft.UI.Xaml.Controls.Expander
+   düğme "Close Navigation" id=TogglePaneButton class=Button
+   liste öğesi "Dashboard" id= class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+=== All Files (12 stops)
+   liste öğesi "Settings" id=SettingsItem class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+   düzenle "Search the library" id=TextBox class=TextBox
+   düğme "Show or hide filters" id= class=ToggleButton
+   birleşik giriş kutusu "Sort order" id= class=ComboBox
+   düğme "Descending order" id= class=ToggleButton
+   düğme "Grid view" id= class=ToggleButton
+   düğme "Refresh" id= class=Button
+   düğme "Import files into the vault" id= class=Button
+   liste öğesi "ArchiveX-walk-kopya-1.txt, Referenced, Available" id= class=ListViewItem
+   düğme "Back" id=NavigationViewBackButton class=Button
+   düğme "Close Navigation" id=TogglePaneButton class=Button
+   liste öğesi "All Files" id= class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+=== Managed Archive (12 stops)
+   liste öğesi "Settings" id=SettingsItem class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+   düzenle "Search the library" id=TextBox class=TextBox
+   düğme "Show or hide filters" id= class=ToggleButton
+   birleşik giriş kutusu "Sort order" id= class=ComboBox
+   düğme "Descending order" id= class=ToggleButton
+   düğme "Grid view" id= class=ToggleButton
+   düğme "Refresh" id= class=Button
+   düğme "Import files into the vault" id= class=Button
+   düğme "Import files" id= class=Button
+   düğme "Back" id=NavigationViewBackButton class=Button
+   düğme "Close Navigation" id=TogglePaneButton class=Button
+   liste öğesi "Managed Archive" id= class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+=== Favorites (12 stops)
+   liste öğesi "Settings" id=SettingsItem class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+   düzenle "Search the library" id=TextBox class=TextBox
+   düğme "Show or hide filters" id= class=ToggleButton
+   birleşik giriş kutusu "Sort order" id= class=ComboBox
+   düğme "Descending order" id= class=ToggleButton
+   düğme "Grid view" id= class=ToggleButton
+   düğme "Refresh" id= class=Button
+   düğme "Import files into the vault" id= class=Button
+   düğme "Import files" id= class=Button
+   düğme "Back" id=NavigationViewBackButton class=Button
+   düğme "Close Navigation" id=TogglePaneButton class=Button
+   liste öğesi "Favorites" id= class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+=== Referenced Folders (6 stops)
+   liste öğesi "Settings" id=SettingsItem class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+   düğme "Add a folder for referenced indexing" id= class=Button
+   liste öğesi "A" id= class=ListViewItem
+   düğme "Back" id=NavigationViewBackButton class=Button
+   düğme "Close Navigation" id=TogglePaneButton class=Button
+   liste öğesi "Referenced Folders" id= class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+=== Collections (6 stops)
+   liste öğesi "Settings" id=SettingsItem class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+   düğme "New collection (Ctrl+N)" id=NewCollectionButton class=Button
+   düğme "Close" id=CloseButton class=Button
+   düğme "Back" id=NavigationViewBackButton class=Button
+   düğme "Close Navigation" id=TogglePaneButton class=Button
+   liste öğesi "Collections" id= class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+=== Tags (5 stops)
+   liste öğesi "Settings" id=SettingsItem class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+   düğme "New tag (Ctrl+N)" id=NewTagButton class=Button
+   düğme "Back" id=NavigationViewBackButton class=Button
+   düğme "Close Navigation" id=TogglePaneButton class=Button
+   liste öğesi "Tags" id= class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+=== Recent Files (12 stops)
+   liste öğesi "Settings" id=SettingsItem class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+   düzenle "Search the library" id=TextBox class=TextBox
+   düğme "Show or hide filters" id= class=ToggleButton
+   birleşik giriş kutusu "Sort order" id= class=ComboBox
+   düğme "Descending order" id= class=ToggleButton
+   düğme "Grid view" id= class=ToggleButton
+   düğme "Refresh" id= class=Button
+   düğme "Import files into the vault" id= class=Button
+   liste öğesi "çiçek.jpg, Referenced, Available" id= class=ListViewItem
+   düğme "Back" id=NavigationViewBackButton class=Button
+   düğme "Close Navigation" id=TogglePaneButton class=Button
+   liste öğesi "Recent Files" id= class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+=== Duplicates (11 stops)
+   liste öğesi "Settings" id=SettingsItem class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+   düğme "Analyze duplicates" id= class=Button
+   iki durumlu düğme "Find duplicates in the background Off: only when you press Analyze" id= class=ToggleSwitch
+   düğme "Collect these items into a new collection" id= class=Button
+   düğme "Copy the file paths" id= class=Button
+   düğme "Review clean-up of the marked copies" id= class=Button
+   onay kutusu "Mark for the Recycle Bin: C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\Check2Walk\work\A\ArchiveX-walk-kopya-1.txt" id= class=CheckBox
+   onay kutusu "Mark for the Recycle Bin: C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\Check2Walk\work\A\ArchiveX-walk-kopya-2.txt" id= class=CheckBox
+   düğme "Back" id=NavigationViewBackButton class=Button
+   düğme "Close Navigation" id=TogglePaneButton class=Button
+   liste öğesi "Duplicates" id= class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+=== ArchiveX Trash (5 stops)
+   liste öğesi "Settings" id=SettingsItem class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+   düğme "Refresh" id=RefreshButton class=Button
+   düğme "Back" id=NavigationViewBackButton class=Button
+   düğme "Close Navigation" id=TogglePaneButton class=Button
+   liste öğesi "ArchiveX Trash" id= class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+=== Automation (9 stops)
+   liste öğesi "Settings" id=SettingsItem class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+   düğme "New rule (Ctrl+N)" id= class=Button
+   düğme "Dry run of all enabled rules" id= class=Button
+   düğme "Run all enabled rules now" id= class=Button
+   iki durumlu düğme "Watch registered folders for changes" id=WatchSwitch class=ToggleSwitch
+   düğme "New scheduled scan" id= class=Button
+   düğme "Back" id=NavigationViewBackButton class=Button
+   düğme "Close Navigation" id=TogglePaneButton class=Button
+   liste öğesi "Automation" id= class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+=== Devices & sync (27 stops)
+   liste öğesi "Settings" id=SettingsItem class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+   düzenle "Device name shown to other devices" id= class=TextBox
+   düğme "Save name" id= class=Button
+   düğme "Create a new device identity…" id= class=Button
+   birleşik giriş kutusu "What to export" id= class=ComboBox
+   onay kutusu "Descriptions" id= class=CheckBox
+   onay kutusu "Favorites" id= class=CheckBox
+   onay kutusu "Tags and their colors" id= class=CheckBox
+   onay kutusu "Collections and memberships" id= class=CheckBox
+   onay kutusu "Smart collections (saved searches)" id= class=CheckBox
+   onay kutusu "Folder-relative file locations" id= class=CheckBox
+   onay kutusu "Full folder paths (private)" id= class=CheckBox
+   onay kutusu "Deletions (so they can be offered on the other PC)" id= class=CheckBox
+   onay kutusu "Media facts (camera, size, duration, tags)" id= class=CheckBox
+   onay kutusu "Extracted document text (private)" id= class=CheckBox
+   onay kutusu "Leave out items whose files are not available" id= class=CheckBox
+   düzenle "Leave out file types" id= class=TextBox
+   düğme "Preview" id= class=Button
+   düğme "Export…" id= class=Button
+   düğme "Open package…" id= class=Button
+   düğme "Continue selected import" id= class=Button
+   iki durumlu düğme "Allow LAN transfer" id=LanToggle class=ToggleSwitch
+   birleşik giriş kutusu "Files to send" id= class=ComboBox
+   düğme "Prepare transfer plan" id= class=Button
+   düğme "Back" id=NavigationViewBackButton class=Button
+   düğme "Close Navigation" id=TogglePaneButton class=Button
+   liste öğesi "Devices & sync" id= class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+=== Plugins (6 stops)
+   liste öğesi "Settings" id=SettingsItem class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+   düğme "Install from file…" id= class=Button
+   düğme "Refresh" id= class=Button
+   düğme "Back" id=NavigationViewBackButton class=Button
+   düğme "Close Navigation" id=TogglePaneButton class=Button
+   liste öğesi "Plugins" id= class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+=== Integrity Center (11 stops)
+   liste öğesi "Settings" id=SettingsItem class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+   düğme "Run a quick database check" id= class=Button
+   düğme "Run a full database integrity check" id= class=Button
+   düğme "Verify managed storage" id= class=Button
+   düğme "Rebuild the search index" id= class=Button
+   bağlantı "Review failures" id= class=Hyperlink
+   bağlantı "Inspect interrupted operations" id= class=Hyperlink
+   bağlantı "Export diagnostic report" id= class=Hyperlink
+   düğme "Back" id=NavigationViewBackButton class=Button
+   düğme "Close Navigation" id=TogglePaneButton class=Button
+   liste öğesi "Integrity Center" id= class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+=== Background Tasks (10 stops)
+   liste öğesi "Settings" id=SettingsItem class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+   birleşik giriş kutusu "Show" id= class=ComboBox
+   düğme "Refresh" id= class=Button
+   liste öğesi "File operation — B, Interrupted" id= class=ListViewItem
+   düğme "Resume: File operation — B" id= class=Button
+   düğme "Cancel: File operation — B" id= class=Button
+   düğme "Details: File operation — B" id= class=Button
+   düğme "Back" id=NavigationViewBackButton class=Button
+   düğme "Close Navigation" id=TogglePaneButton class=Button
+   liste öğesi "Background Tasks" id= class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+=== Operations (8 stops)
+   liste öğesi "Settings" id=SettingsItem class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+   liste öğesi "Move of 1 file(s) to C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\Check2Walk\work\B, Interrupted, 1 remaining" id= class=ListViewItem
+   düğme "Resume: Move of 1 file(s) to C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\Check2Walk\work\B" id= class=Button
+   düğme "Roll back: Move of 1 file(s) to C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\Check2Walk\work\B" id= class=Button
+   düğme "Cancel: Move of 1 file(s) to C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\Check2Walk\work\B" id= class=Button
+   düğme "Back" id=NavigationViewBackButton class=Button
+   düğme "Close Navigation" id=TogglePaneButton class=Button
+   liste öğesi "Operations" id= class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+=== Recovery (13 stops)
+   liste öğesi "Settings" id=SettingsItem class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+   düğme "Close" id=CloseButton class=Button
+   düğme "Resume: File operation — B" id= class=Button
+   düğme "Cancel: File operation — B" id= class=Button
+   düğme "Compare the catalog with the files on disk" id= class=Button
+   düğme "Restore missing or damaged vault files from a copy" id= class=Button
+   düğme "Find abandoned temporary data" id= class=Button
+   düğme "Create a verified database backup" id= class=Button
+   birleşik giriş kutusu "Backup retention (applied only when you clean up)" id= class=ComboBox
+   düğme "Remove old backups beyond the retention limit" id= class=Button
+   düğme "Back" id=NavigationViewBackButton class=Button
+   düğme "Close Navigation" id=TogglePaneButton class=Button
+   liste öğesi "Recovery" id= class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+=== Activity (7 stops)
+   liste öğesi "Settings" id=SettingsItem class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+   birleşik giriş kutusu "Category" id= class=ComboBox
+   birleşik giriş kutusu "Result" id= class=ComboBox
+   liste öğesi "Media analysis: 0 file(s) analysed, 0 unchanged, 2 not decodable or unsupported, 0 not reachable." id= class=ListViewItem
+   düğme "Back" id=NavigationViewBackButton class=Button
+   düğme "Close Navigation" id=TogglePaneButton class=Button
+   liste öğesi "Activity" id= class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+=== Diagnostics (10 stops)
+   liste öğesi "Settings" id=SettingsItem class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+   düğme "Open the log folder" id= class=Button
+   düğme "Copy a diagnostic summary" id= class=Button
+   düğme "Run a database health check" id= class=Button
+   düğme "Clear disposable cache" id= class=Button
+   onay kutusu "Include full folder paths and activity messages (may reveal file and folder names)" id= class=CheckBox
+   düğme "Export the diagnostic report" id= class=Button
+   düğme "Back" id=NavigationViewBackButton class=Button
+   düğme "Close Navigation" id=TogglePaneButton class=Button
+   liste öğesi "Diagnostics" id= class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+=== Settings (21 stops)
+   radyo düğmesi "Use system setting" id= class=RadioButton
+   birleşik giriş kutusu "Display language" id= class=ComboBox
+   düğme "Change location…" id= class=Button
+   birleşik giriş kutusu "Thumbnail cache size" id= class=ComboBox
+   düğme "Clear thumbnail cache" id= class=Button
+   iki durumlu düğme "Index document text Off" id=ContentIndexToggle class=ToggleSwitch
+   düğme "Refresh document text index status" id= class=Button
+   iki durumlu düğme "Analyse media files On" id=MediaAnalysisToggle class=ToggleSwitch
+   iki durumlu düğme "Store GPS coordinates found in files (off: only "has a location" is recorded) Off" id=MediaLocationToggle class=ToggleSwitch
+   düğme "Analyse now" id=MediaAnalyzeNow class=Button
+   düğme "Analyse all again" id=MediaReanalyze class=Button
+   düğme "Remove media records…" id=MediaClear class=Button
+   düğme "Refresh media analysis status" id= class=Button
+   iki durumlu düğme "Show power tools Off" id=PowerToolsToggle class=ToggleSwitch
+   düğme "Open data folder" id= class=Button
+   düğme "Open log folder" id= class=Button
+   bağlantı "Installation, upgrade and uninstall guide" id= class=Hyperlink
+   düğme "Back" id=NavigationViewBackButton class=Button
+   düğme "Close Navigation" id=TogglePaneButton class=Button
+   liste öğesi "Dashboard" id= class=Microsoft.UI.Xaml.Controls.NavigationViewItem
+   liste öğesi "Settings" id=SettingsItem class=Microsoft.UI.Xaml.Controls.NavigationViewItem

@@ -191,6 +191,37 @@ public sealed class MetadataExportService
         return new Selection(items, new SortedSet<Guid>(tagDefinitions.Select(t => t.Id)), kept, sources, smartReferences, ancestors);
     }
 
+    /// <summary>
+    /// RA-03: a package this device exported was delivered to the paired device <paramref name="peer"/> (sent over the LAN): what the
+    /// export recorded becomes an agreement with that device only. A package of another device, or an unreadable one, binds nothing.
+    /// Returns the number of items bound.
+    /// </summary>
+    public async Task<long> RecordDeliveredAsync(string packagePath, Guid peer, CancellationToken cancellationToken = default)
+    {
+        var path = PathPolicy.Require(packagePath, "package file");
+        var identity = _identity.GetIdentity();
+        PortableManifest manifest;
+        try
+        {
+            using var reader = PortablePackageReader.Open(path);
+            manifest = reader.Manifest;
+        }
+        catch (Exception ex) when (ex is PortablePackageException or IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(ex, "A sent package could not be read to record its delivery");
+            return 0;
+        }
+
+        if (!identity.IsUsable || manifest.OriginDeviceId != identity.DeviceId || peer == identity.DeviceId)
+        {
+            return 0;
+        }
+
+        var bound = await _catalog.BindExportToPeerAsync(manifest.PackageId, peer, manifest.Categories, cancellationToken);
+        _logger.LogInformation("Package {PackageId} delivered to {Peer}: {Items} exported values bound to that device", manifest.PackageId, peer, bound);
+        return bound;
+    }
+
     /// <exception cref="InvalidOperationException">The device identity cannot be used (copied data folder) or the catalog is not open.</exception>
     /// <exception cref="UnsafePathException">The destination is not an acceptable path.</exception>
     public async Task<ExportResult> ExportAsync(ExportRequest request, string destinationPath, bool overwrite, IProgress<SyncProgress>? progress = null, CancellationToken cancellationToken = default)
@@ -225,12 +256,13 @@ public sealed class MetadataExportService
         }
 
         PortableManifest manifest;
+        var exportId = Guid.NewGuid();
         try
         {
             await using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 128 * 1024))
             {
                 using var writer = PortablePackageWriter.Create(file);
-                manifest = await WriteAsync(writer, request, pages, categories, selection, identity, progress, cancellationToken);
+                manifest = await WriteAsync(writer, request, pages, categories, selection, identity, progress, exportId, cancellationToken);
                 await file.FlushAsync(cancellationToken);
                 file.Flush(flushToDisk: true);
             }
@@ -251,7 +283,20 @@ public sealed class MetadataExportService
         catch
         {
             TryDelete(temporary);
+            await DiscardStagedAsync(exportId);
             throw;
+        }
+
+        // CHECK2-007: the package is in place, so what it says becomes this catalog's record of its last export. If this fails the export
+        // still succeeded; a later import of a reply to it then asks instead of taking values silently (the safe direction).
+        try
+        {
+            await _catalog.CommitExportedAsync(exportId, manifest.PackageId, request.Recipient == identity.DeviceId ? null : request.Recipient, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is System.Data.Common.DbException or IOException or InvalidOperationException)
+        {
+            _logger.LogWarning(ex, "The export ledger could not be updated for package {PackageId}", manifest.PackageId);
+            await DiscardStagedAsync(exportId);
         }
 
         var length = new FileInfo(destination).Length;
@@ -260,8 +305,20 @@ public sealed class MetadataExportService
         return new ExportResult(destination, manifest, length, stopwatch.Elapsed);
     }
 
+    private async Task DiscardStagedAsync(Guid exportId)
+    {
+        try
+        {
+            await _catalog.DiscardExportedAsync(exportId, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is System.Data.Common.DbException or IOException or InvalidOperationException)
+        {
+            _logger.LogWarning(ex, "Staged export values could not be removed; they are never read and are removed later");
+        }
+    }
+
     private async Task<PortableManifest> WriteAsync(PortablePackageWriter writer, ExportRequest request, SelectionPages pages, PortableCategories categories, Selection selection,
-        DeviceIdentity identity, IProgress<SyncProgress>? progress, CancellationToken ct)
+        DeviceIdentity identity, IProgress<SyncProgress>? progress, Guid exportId, CancellationToken ct)
     {
         foreach (var tag in (await _catalog.ReadTagsAsync(selection.Tags, ct)).OrderBy(t => t.Id.ToString("D"), StringComparer.Ordinal))
         {
@@ -300,8 +357,17 @@ public sealed class MetadataExportService
             }
 
             var items = await _catalog.ReadItemsAsync(refs.Select(r => r.Id).ToList(), categories, universe, excludedSources, ct);
+            var staged = new List<(Guid, ExportedValues)>(items.Count);
             foreach (var item in items)
             {
+                // CHECK2-007: what this export says about the item, exactly as written (the same values the importing device will record as
+                // its base). Staged per page; it becomes the ledger only once the package is complete.
+                staged.Add((item.Id, new ExportedValues(
+                    SyncHash.Text(item.Name),
+                    categories.HasFlag(PortableCategories.Descriptions) ? SyncHash.Text(item.Description) : null,
+                    categories.HasFlag(PortableCategories.Favorites) ? item.Favorite : null,
+                    categories.HasFlag(PortableCategories.Tags) ? item.Tags.Where(tagUniverse.Contains).ToHashSet() : null,
+                    categories.HasFlag(PortableCategories.Collections) ? item.Collections.Where(universe.Contains).ToHashSet() : null)));
                 writer.Write(item with
                 {
                     Tags = item.Tags.Where(tagUniverse.Contains).ToList(),
@@ -315,6 +381,7 @@ public sealed class MetadataExportService
                 done++;
             }
 
+            await _catalog.StageExportedAsync(exportId, staged, ct);
             progress?.Report(new SyncProgress(SyncPhase.Writing, done, selection.Items));
             if (refs.Count < PageSize)
             {

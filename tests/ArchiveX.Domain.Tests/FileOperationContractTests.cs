@@ -14,9 +14,12 @@ public class FileOperationContractTests
         Assert.Equal([0, 1, 2, 3, 4], Enum.GetValues<OperationItemAction>().Select(v => (int)v));
         Assert.Equal([0, 1, 2, 3, 4], Enum.GetValues<OperationItemStep>().Select(v => (int)v));
         Assert.Equal([0, 1, 2, 3, 4, 5, 6, 7], Enum.GetValues<OperationItemOutcome>().Select(v => (int)v));
-        Assert.Equal(Enumerable.Range(0, 33), Enum.GetValues<OperationIssue>().Select(v => (int)v));
+        // Check #2 (CHECK2-023) appended ExecutableExtension = 33, the safety re-audit (RA-06) NotInRecycleBin = 34; every earlier value is unchanged.
+        Assert.Equal(Enumerable.Range(0, 35), Enum.GetValues<OperationIssue>().Select(v => (int)v));
         Assert.Equal(16, (int)OperationIssue.NoRecycleBin);
         Assert.Equal(32, (int)OperationIssue.ChangedSinceOperation);
+        Assert.Equal(33, (int)OperationIssue.ExecutableExtension);
+        Assert.Equal(34, (int)OperationIssue.NotInRecycleBin);
         Assert.Equal([0, 1, 2], Enum.GetValues<Reversibility>().Select(v => (int)v));
         Assert.Equal(15, (int)Jobs.JobKind.FileOperation);
         Assert.Equal(ConflictPolicy.Skip, default(ConflictPolicy)); // the default never overwrites, renames or replaces
@@ -60,6 +63,9 @@ public class FileOperationContractTests
         Assert.False(new OperationCounts(90, 82, 3, 1, 4, 0, 0, 0, 0).IsCompleteSuccess);
         Assert.False(new OperationCounts(2, 1, 0, 0, 0, 0, 1, 0, 0).IsCompleteSuccess); // a kept original is not a completed move
         Assert.False(OperationCounts.Empty.IsCompleteSuccess);
+        // RA-06: a row done with a warning (not found in the Recycle Bin) is not a complete success and needs attention.
+        Assert.False(new OperationCounts(2, 2, 0, 0, 0, 0, 0, 0, 0) { Warnings = 1 }.IsCompleteSuccess);
+        Assert.True(new OperationCounts(2, 2, 0, 0, 0, 0, 0, 0, 0) { Warnings = 1 }.HasProblems);
         Assert.True(OperationSteps.SourceGone(OperationItemStep.SourceRemoved));
         Assert.False(OperationSteps.SourceGone(OperationItemStep.Committed));
     }

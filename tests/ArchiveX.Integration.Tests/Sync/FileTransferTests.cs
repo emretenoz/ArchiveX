@@ -67,6 +67,9 @@ public class FileTransferTests
             Assert.Equal(f.Sha, Sha(received));
             var item = await p.B.Catalog.FindByPathAsync(received, Ct);
             Assert.NotNull(item);
+            // Check #2 (CHECK2-006): a received file is marked like a download; the sender's file is not.
+            Assert.Equal(ArchiveX.Application.Security.ZoneIdentifier.Internet, ArchiveX.Application.Security.ZoneIdentifier.Read(received));
+            Assert.Null(ArchiveX.Application.Security.ZoneIdentifier.Read(f.Path));
         }
 
         // Sources: same bytes, same time, nothing deleted or moved; the staging folder is gone.

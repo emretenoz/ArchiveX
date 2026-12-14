@@ -195,7 +195,9 @@ public sealed partial class PluginsPage : Page
         string? path;
         try
         {
-            path = await _window.PickSaveFileAsync(ViewModel.SuggestedExportName, row.ExportFormat ?? extension, "." + extension);
+            // CHECK2-002: the picker's type label always shows the real extension, not only the plugin's own format name.
+            var label = row.ExportFormat is { } format ? $"{format} (.{extension})" : "." + extension;
+            path = await _window.PickSaveFileAsync(ViewModel.SuggestedExportName, label, "." + extension);
         }
         catch (PickerUnavailableException ex)
         {

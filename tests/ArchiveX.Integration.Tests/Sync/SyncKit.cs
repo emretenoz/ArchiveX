@@ -74,6 +74,32 @@ internal static class SyncKit
         return path;
     }
 
+    /// <summary>
+    /// RA-03: an export made for <paramref name="recipient"/> (ExportRequest.Recipient): its values become an agreement with that device
+    /// only, so a reply from it may take values without a conflict. A plain <see cref="ExportAsync"/> may reach any device, and a reply
+    /// to it asks.
+    /// </summary>
+    public static Task<string> ExportForAsync(TestLibrary lib, TestLibrary recipient) =>
+        ExportAsync(lib, new ExportRequest { Categories = All, Recipient = recipient.Identity().DeviceId });
+
+    /// <summary>RA-03: what the review page does: every listed change of the current analysis has been shown.</summary>
+    public static async Task ShowAllChangesAsync(TestLibrary lib, Guid importId)
+    {
+        var review = await lib.Importer().GetReviewAsync(importId, Ct);
+        long after = 0;
+        while (true)
+        {
+            var page = await lib.Importer().GetChangesAsync(importId, null, after, 200, Ct);
+            await lib.Importer().MarkChangesShownAsync(importId, review.Revision, page.Select(c => c.Seq).ToList(), Ct);
+            if (page.Count < 200)
+            {
+                return;
+            }
+
+            after = page[^1].Seq;
+        }
+    }
+
     /// <summary>Open, resolve every conflict with <paramref name="resolution"/> (when given) and apply.</summary>
     public static async Task<(ImportReview Review, ImportCounters Applied)> ImportAsync(TestLibrary lib, string package, ConflictResolution? resolution = null, ImportOptions? options = null)
     {
@@ -91,6 +117,26 @@ internal static class SyncKit
         var applied = await lib.Importer().ApplyAsync(review.Import.Id, null, Ct);
         return (review, applied);
     }
+
+    /// <summary>
+    /// SR-04: what the LAN inbox does for a package that an authenticated session received from <paramref name="sender"/>: open it as
+    /// received from that paired device (only such a package may use the agreements with it), resolve and apply.
+    /// </summary>
+    public static async Task<(ImportReview Review, ImportCounters Applied)> ImportReceivedAsync(TestLibrary lib, string package, TestLibrary sender, ConflictResolution? resolution = null)
+    {
+        var review = await lib.Importer().OpenReceivedAsync(package, sender.Identity().DeviceId, null, Ct);
+        if (resolution is { } r)
+        {
+            await lib.Importer().ResolveAsync(review.Import.Id, r, null, null, false, Ct);
+        }
+
+        var applied = await lib.Importer().ApplyAsync(review.Import.Id, null, Ct);
+        return (review, applied);
+    }
+
+    /// <summary>SR-04: opens a package as received over an authenticated LAN session from <paramref name="sender"/> (not applied).</summary>
+    public static Task<ImportReview> OpenReceivedAsync(TestLibrary lib, string package, TestLibrary sender) =>
+        lib.Importer().OpenReceivedAsync(package, sender.Identity().DeviceId, null, Ct);
 
     public static void Exec(SqliteConnection c, string sql, params (string, object?)[] p)
     {

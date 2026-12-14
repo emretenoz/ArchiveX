@@ -131,6 +131,71 @@ public static partial class DatabaseRestorer
 
     private static RestoreJournal? ReadJournal(IAppPaths paths) => LibraryMarkers.ReadJson<RestoreJournal>(JournalPath(paths));
 
+    /// <summary>
+    /// Check #2 (CHECK2-033): a backup can hold a file operation that was approved but had not run yet. Its approval belongs to the moment
+    /// it was given, not to the moment the backup comes back, so in the restored copy such a job waits for the user (Interrupted: Resume
+    /// or Roll back on the Operations page, with every file checked again first) instead of starting by itself. Jobs that were running
+    /// become Interrupted at start-up anyway. Runs on the copy before it is verified and put in place.
+    /// </summary>
+    internal static int HoldRestoredFileOperations(string databaseFile, ILogger logger)
+    {
+        using var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = databaseFile, Mode = SqliteOpenMode.ReadWrite, Pooling = false }.ToString());
+        connection.Open();
+        if (connection.Scalar<long>(null, "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'BackgroundJobs'") == 0)
+        {
+            return 0;
+        }
+
+        var held = connection.Execute(null, """
+            UPDATE BackgroundJobs SET state = 6, error = 'Restored from a backup: approved before, waits for your decision.'
+            WHERE job_type = 'FileOperation' AND state = 0
+            """);
+        if (held > 0)
+        {
+            logger.LogWarning("{Count} approved file operation(s) in the restored backup wait for the user instead of running", held);
+        }
+
+        // Check #2 final re-audit (§4, CHECK2-033 residual): imports, automation runs and reverts, and plugin classifications in a restored
+        // backup were also decisions of that earlier moment, and they resume by themselves (Automatic policy, including the ones that were
+        // running when the backup was taken). They are paused (Resume on the Background Tasks page continues them); a plugin
+        // classification cannot pause and is cancelled (start it again if it is still wanted).
+        var paused = connection.Execute(null, """
+            UPDATE BackgroundJobs SET state = 2, state_reason = 'Restored from a backup: paused until you resume it.',
+                error = 'Restored from a backup: started before, waits for your decision.'
+            WHERE job_type IN ('ManagedImport', 'AutomationRun', 'AutomationRevert') AND state IN (0, 1, 6)
+            """);
+        var cancelled = connection.Execute(null, """
+            UPDATE BackgroundJobs SET state = 5, state_reason = 'Restored from a backup: cancelled; start it again if it is still wanted.',
+                error = 'Restored from a backup: started before, not run again by itself.'
+            WHERE job_type = 'PluginClassification' AND state IN (0, 1, 6)
+            """);
+        // Check #2 safety re-audit (round 4, 033 residual): a pending vault restore and a pending folder removal also started by
+        // themselves. A folder removal is paused like the jobs above; until the user decides, the catalog stays as the backup left it
+        // (the folder marked removed, its remaining items not yet in Trash): Resume finishes the removal; adding the folder again keeps
+        // it (the removal then has nothing left to do). A vault restore cannot pause; it waits on the Recovery page (Interrupted, the
+        // policy it already has after an interruption: the folder with the copies may be gone).
+        var removals = connection.Execute(null, """
+            UPDATE BackgroundJobs SET state = 2,
+                state_reason = 'Restored from a backup: the folder removal is paused. Resume it to finish, or add the folder again to keep it.',
+                error = 'Restored from a backup: started before, waits for your decision.'
+            WHERE job_type = 'SourceRemoval' AND state IN (0, 1, 6)
+            """);
+        var restores = connection.Execute(null, """
+            UPDATE BackgroundJobs SET state = 6, state_reason = 'Restored from a backup: waits for your decision.',
+                error = 'Restored from a backup: requested before, waits for your decision.'
+            WHERE job_type = 'BlobRestore' AND state IN (0, 1)
+            """);
+        paused += removals;
+        held += restores;
+        if (paused + cancelled > 0 || restores > 0)
+        {
+            logger.LogWarning("Restored backup: {Paused} job(s) paused, {Cancelled} cancelled and {Restores} vault restore(s) held instead of resuming by themselves",
+                paused, cancelled, restores);
+        }
+
+        return held + paused + cancelled;
+    }
+
     private static RestoreOutcome Apply(IAppPaths paths, ScheduledRestore marker, DateTimeOffset now, ILogger logger, IReadOnlyList<Migration> migrations, RestoreHooks? hooks)
     {
         var name = Path.GetFileName(marker.BackupPath ?? string.Empty);
@@ -215,6 +280,7 @@ public static partial class DatabaseRestorer
             library.DeleteFile(Path.GetFileName(incoming)); // a leftover (or a planted link) is removed as itself, never written through
             CopyDurably(marker.BackupPath, incoming);
             hooks?.At?.Invoke("copied");
+            HoldRestoredFileOperations(incoming, logger);
             if (!Verify(incoming, readOnly: false, migrations, out why))
             {
                 SqliteConnection.ClearAllPools();

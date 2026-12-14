@@ -4,6 +4,7 @@ using ArchiveX.Application.Jobs;
 using ArchiveX.Application.Media;
 using ArchiveX.Application.Preview;
 using ArchiveX.Domain.Jobs;
+using ArchiveX.Preview.Isolation;
 using Microsoft.Extensions.Logging;
 
 namespace ArchiveX.Preview.Media;
@@ -41,6 +42,12 @@ public sealed class MediaAnalysisJobHandler : IJobHandler
 {
     private const int PageSize = 48;
     private const int GroupReadBatch = 20_000;
+
+    /// <summary>Wait before the next attempt when the decoder did not say how long it stays paused (the pool's default cool-down).</summary>
+    private static readonly TimeSpan DecoderRetryDelay = TimeSpan.FromSeconds(30);
+
+    /// <summary>Never retry sooner than this against an unavailable decoder (no tight loop).</summary>
+    private static readonly TimeSpan MinimumDecoderRetryDelay = TimeSpan.FromSeconds(5);
 
     private readonly IMediaCatalog _catalog;
     private readonly IPreviewSourceResolver _sources;
@@ -101,7 +108,8 @@ public sealed class MediaAnalysisJobHandler : IJobHandler
                 async (i, token) => outcomes[i] = await AnalyzeOneAsync(page[i], force, token).ConfigureAwait(false)).ConfigureAwait(false);
 
             var results = new List<MediaResult>(page.Count);
-            for (var i = 0; i < page.Count; i++)
+            var unavailableAt = Array.FindIndex(outcomes, o => o.Kind == OutcomeKind.Unavailable);
+            for (var i = 0; i < (unavailableAt < 0 ? page.Count : unavailableAt); i++)
             {
                 var o = outcomes[i];
                 cp = cp with { After = page[i].ItemId, Examined = cp.Examined + 1 };
@@ -135,6 +143,30 @@ public sealed class MediaAnalysisJobHandler : IJobHandler
             // Results first, then the checkpoint: after a crash a few files are read again, none is skipped silently.
             await _catalog.SaveAsync(results, CancellationToken.None).ConfigureAwait(false);
             await context.CheckpointAsync(cp, Progress(cp, "analyze")).ConfigureAwait(false);
+
+            if (unavailableAt >= 0)
+            {
+                // Check #2 final re-audit (RA-05): the decoder is paused (breaker open) or cannot be started. Going on would record the
+                // rest of the library as "not reachable" and move the checkpoint past it. The job stops here instead — the checkpoint
+                // stays before the first file that could not be analysed — and is retried later from exactly there.
+                // Round 4 (RA-05): the next attempt waits until the decoder can be tried again (the rest of the breaker's cool-down,
+                // or one cool-down when that is not known), so the attempts are not spent against the same paused decoder within
+                // seconds; and the text says what really happens next — on the last attempt the job is Failed and is continued by Retry.
+                var retryAfter = outcomes.Where(o => o.Kind == OutcomeKind.Unavailable).Max(o => o.RetryAfter) ?? DecoderRetryDelay;
+                retryAfter = retryAfter < MinimumDecoderRetryDelay ? MinimumDecoderRetryDelay : retryAfter;
+                var last = context.Job.Attempt >= context.Job.MaxAttempts;
+                _logger.LogWarning("Media analysis deferred: the decoder is not available now ({Examined} item(s) examined so far; last attempt {Last})",
+                    cp.Examined, last);
+                throw new JobFailedException("media.decoderunavailable", last
+                    ? string.Create(CultureInfo.InvariantCulture,
+                        $"The media decoder is not available (it stayed paused after failures, or it could not be started) in {context.Job.Attempt} attempt(s). Nothing was recorded for the remaining files; use Retry to continue from where it stopped.")
+                    : string.Create(CultureInfo.InvariantCulture,
+                        $"The media decoder is not available right now (paused after failures, or it could not be started). Analysis continues automatically in about {Math.Ceiling(retryAfter.TotalSeconds)} s from where it stopped; nothing was recorded for the remaining files."),
+                    transient: true)
+                {
+                    RetryAfter = retryAfter,
+                };
+            }
         }
 
         var groups = await RegroupAsync(ct).ConfigureAwait(false);
@@ -178,6 +210,14 @@ public sealed class MediaAnalysisJobHandler : IJobHandler
             var analysis = await _analyzer.AnalyzeAsync(source, type, ct).ConfigureAwait(false);
             _logger.LogDebug("Media analysis of item {ItemId}: {State}", candidate.ItemId, analysis.State);
             return new Outcome(OutcomeKind.Stored, new MediaResult(candidate.ItemId, stamp, analysis), null);
+        }
+        catch (MediaDecoderUnavailableException ex)
+        {
+            return Outcome.Unavailable(ex.RetryAfter); // RA-05: about the decoder, not the file
+        }
+        catch (PreviewException ex) when (ex.InnerException is MediaDecoderUnavailableException inner)
+        {
+            return Outcome.Unavailable(inner.RetryAfter);
         }
         catch (PreviewException ex) when (ex.Reason == PreviewFailure.ChangedDuringRead)
         {
@@ -252,11 +292,16 @@ public sealed class MediaAnalysisJobHandler : IJobHandler
         Unchanged,
         Stored,
         Skipped,
+
+        /// <summary>The decoder could not be used now (RA-05): nothing is recorded and the job defers.</summary>
+        Unavailable,
     }
 
-    private sealed record Outcome(OutcomeKind Kind, MediaResult? Result, string? Skip)
+    private sealed record Outcome(OutcomeKind Kind, MediaResult? Result, string? Skip, TimeSpan? RetryAfter = null)
     {
         public static Outcome Unchanged { get; } = new(OutcomeKind.Unchanged, null, null);
+
+        public static Outcome Unavailable(TimeSpan? retryAfter) => new(OutcomeKind.Unavailable, null, null, retryAfter);
 
         public static Outcome Skipped(string reason) => new(OutcomeKind.Skipped, null, reason);
     }

@@ -202,7 +202,10 @@ public class WorkerContainmentTests
         var paused = await Assert.ThrowsAsync<PreviewException>(() => pool.ExecuteRawAsync(Echo, [], Generous, Ct));
 
         Assert.Equal(PreviewFailure.NotSupported, paused.Reason);
-        Assert.IsType<MediaDecoderUnavailableException>(paused.InnerException);
+        var unavailable = Assert.IsType<MediaDecoderUnavailableException>(paused.InnerException);
+        // Round 4 (RA-05): it says how long the pause lasts, so a job can wait until a retry can help.
+        Assert.NotNull(unavailable.RetryAfter);
+        Assert.InRange(unavailable.RetryAfter.Value, TimeSpan.FromTicks(1), TimeSpan.FromSeconds(1));
         Assert.True(pool.Statistics.BreakerOpen);
         Assert.Equal(started, pool.Statistics.Started); // no worker was started while paused
         await Task.Delay(1200, Ct);
@@ -271,6 +274,26 @@ public class WorkerContainmentTests
         await Assert.ThrowsAsync<MediaDecoderUnavailableException>(() => analyzer.AnalyzeAsync(source, type, Ct));
     }
 
+    // Check #2 final re-audit (RA-05): a worker process that ends before its handshake never saw the file. Analysis must report the
+    // decoder as unavailable (the job defers), never record the file as damaged (cached for good, never tried again).
+    [Fact]
+    public async Task A_worker_that_dies_during_start_up_is_unavailable_not_a_damaged_file()
+    {
+        using var dir = new TestDirectory();
+        var source = TestSources.For(Synthetic.Write(dir.Combine("a.png"), await Synthetic.PngAsync(40, 30)), StorageKind.Referenced);
+        var type = await TestSources.TypeOfAsync(source);
+        // where.exe rejects the worker's command-line switch and exits at once without a handshake: a start-up death.
+        var exits = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "where.exe");
+        Assert.True(File.Exists(exits));
+        using var pool = new MediaWorkerPool(HostOptions with { ExecutablePath = exits, LowIntegrity = false });
+        var analyzer = new IsolatedMediaAnalyzer(pool, PreviewLimits.Default);
+        var provider = new IsolatedImageProvider(pool, PreviewLimits.Default);
+
+        await Assert.ThrowsAsync<MediaDecoderUnavailableException>(() => analyzer.AnalyzeAsync(source, type, Ct));
+        var thumb = await Assert.ThrowsAsync<PreviewException>(() => provider.CreateThumbnailAsync(source, type, 32, Ct));
+        Assert.IsType<MediaDecoderUnavailableException>(thumb.InnerException); // thumbnails treat it as transient too (CHECK2-011)
+    }
+
     [Fact]
     public async Task A_decoder_crash_during_analysis_is_recorded_as_damaged_for_that_file_only()
     {
@@ -303,6 +326,45 @@ public class WorkerContainmentTests
 
         Assert.Equal(PreviewFailure.TimedOut, ex.Reason);
         Assert.Equal(1, pool.Statistics.TimedOut);
+        Assert.Equal(0, pool.Statistics.Running);
+    }
+    /// <summary>Check #2 (CHECK2-012): a worker that cannot be lowered is not started at the user's level; the request fails transiently.</summary>
+    [Fact]
+    public async Task A_worker_that_cannot_get_low_integrity_is_not_started()
+    {
+        using var pool = new MediaWorkerPool(HostOptions);
+        WorkerProcess.SimulateLowIntegrityFailure = true;
+        try
+        {
+            var error = await Assert.ThrowsAnyAsync<Exception>(() => pool.ExecuteRawAsync(Echo, [], Generous, Ct));
+            Assert.True(error is System.ComponentModel.Win32Exception || error.InnerException is System.ComponentModel.Win32Exception, error.ToString());
+            Assert.Equal(0, pool.Statistics.Started);
+            Assert.Null(pool.Statistics.Restrictions);
+        }
+        finally
+        {
+            WorkerProcess.SimulateLowIntegrityFailure = false;
+        }
+
+        Assert.True(WorkerOs.LowIntegrityRid == WorkerOs.IntegrityRid(await EchoAsync(pool))); // and it works again once possible
+    }
+
+    /// <summary>Check #2 (CHECK2-028): a pool disposed while a worker starts never leaves that worker running.</summary>
+    [Fact]
+    public async Task A_pool_disposed_during_a_start_leaves_no_worker_behind()
+    {
+        var pool = new MediaWorkerPool(HostOptions);
+        var request = pool.ExecuteRawAsync(Echo, [], Generous, Ct);
+        pool.Dispose();
+        try
+        {
+            await request;
+        }
+        catch (Exception ex) when (ex is ObjectDisposedException or PreviewException or IOException or System.ComponentModel.Win32Exception)
+        {
+        }
+
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => pool.ExecuteRawAsync(Echo, [], Generous, Ct));
         Assert.Equal(0, pool.Statistics.Running);
     }
 }

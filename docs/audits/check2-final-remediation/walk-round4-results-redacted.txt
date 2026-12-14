@@ -1,0 +1,35 @@
+﻿PASS seed: interrupted move left in place 
+PASS CHECK2-027 Recovery Resume names its task 'Resume: File operation — B'
+PASS axe: en-recovery en-recovery: 0 error(s) in 1 window(s)
+PASS CHECK2-027 Operations Roll back names its operation 'Roll back: Move of 1 file(s) to C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\Check2Remediation\work\B'
+PASS axe: en-operations en-operations: 0 error(s) in 1 window(s)
+PASS CHECK2-013 delete dialog opens with focus on Cancel Button 'Cancel' [Button#CloseButton pid 41372]
+PASS axe: en-tags-delete-dialog en-tags-delete-dialog: 0 error(s) in 1 window(s)
+PASS CHECK2-013 Cancel keeps the tag 
+PASS CHECK2-013 focus returns after Cancel Button 'Delete tag' [Button# pid 41372]
+PASS CHECK2-013 Delete removes the tag 
+PASS CHECK2-013 focus is kept after the delete (on New tag when the list is empty) Button 'New tag (Ctrl+N)' [Button#NewTagButton pid 41372]
+PASS CHECK2-037 two rapor.txt copies with distinct full paths Mark for the Recycle Bin: C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\Check2Remediation\work\A\Arşiv 2024 Çalışma Belgeleri ve Uzun Klasör Adları\İş Müşteri Dosyaları Şubat Ö\Teklif\rapor.txt | Mark for the Recycle Bin: C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\Check2Remediation\work\A\Arşiv 2024 Çalışma Belgeleri ve Uzun Klasör Adları\İş Müşteri Dosyaları Şubat Ü\Teklif\rapor.txt
+PASS axe: en-duplicates en-duplicates: 0 error(s) in 1 window(s)
+PASS CHECK2-001 Trash page reachable and empty at first 
+PASS axe: en-trash-empty en-trash-empty: 0 error(s) in 1 window(s)
+PASS CHECK2-001 removed folder items are listed in Trash with their reason 9 item(s); first: 'rapor.txt, C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\Check2Remediation\work\A\Arşiv 2024 Çalışma Belgeleri ve Uzun Klasör Adları\İş Müşteri Dosyaları Şubat Ü\Teklif\rapor.txt, In Trash because its folder was removed from ArchiveX: C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\Check2Remediation\work\A, Moved to Trash 29.11.2026 23:07 · file: Available · 0 tag(s) · 0 collection(s)'
+PASS axe: en-trash-listed en-trash-listed: 0 error(s) in 1 window(s)
+PASS Trash Tab order: the list comes before Restore list 40, restore 95
+PASS RA-01 Locate folder is disabled without a selection 
+PASS RA-01 Locate folder is enabled for an item of a removed folder 
+PASS RA-01 restoring an item brings its removed folder back with all its items '9 item(s) are back in the library. The folder "C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\Check2Remediation\work\A" is back in Referenced Folders with its 9 item(s) and is being scanned.'
+PASS RA-01 no "add that folder again" dead-end message 
+PASS CHECK2-001 focus stays in the page after Restore Button 'Refresh' [Button#RefreshButton pid 41372]
+PASS RA-01 Trash is empty after the folder came back 
+PASS axe: en-trash-restored en-trash-restored: 0 error(s) in 1 window(s)
+PASS RA-01 the restored folder is listed in Referenced Folders 
+PASS RA-01 a renamed removed folder comes back as missing and the message says to locate it '9 item(s) are back in the library. The folder "C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\Check2Remediation\work\A" is back with its 9 item(s), but it is not at that place now (renamed, moved or deleted): they are shown as missing. Open Referenced Folders, select the folder and choose Locate folder… to point it at its new place.'
+PASS CHECK2-014 Turkish roll back is "Geri sar" 'Geri sar: 1 dosya için Taşıma: C:\Users\<user>\AppData\Local\Temp\ArchiveX.Tests\Check2Remediation\work\B'
+PASS CHECK2-014 no roll-back button is called "Geri al" 
+PASS axe: tr-operations tr-operations: 0 error(s) in 1 window(s)
+PASS CHECK2-016 Turkish switch text says "Analiz et" 'Kapalı: yalnızca Analiz et'e bastığınızda'
+PASS axe: tr-duplicates tr-duplicates: 0 error(s) in 1 window(s)
+PASS axe: tr-trash tr-trash: 0 error(s) in 1 window(s)
+PASS app left no worker process 
+

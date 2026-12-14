@@ -184,3 +184,27 @@ frames ≤ 256 KiB; one transfer per connection; no retry loops (the user resume
 Phase 19 changes nothing in the portable format, pairing or transfers. A move keeps the item id and updates the location in place, so
 metadata exported after a move still describes the same item; packages contain no file-operation journal and no new paths. A transfer's
 incoming folder is not a destination file operations use on their own. The physical two-device LAN test (§9) is still open.
+
+## Check #2 remediation (2026-11-28)
+- **Export ledger (CHECK2-007, ADR-159 update, schema 14):** a package's base can no longer make an unexported local value look
+  "unchanged"; such a case is a conflict.
+- **Transfers:** offer sizes and their total are bounded (16 TiB, CHECK2-008); a received file joins the item the peer names only when
+  its content matches (CHECK2-019); files received over the LAN carry Mark-of-the-Web (CHECK2-006).
+- **Sessions (CHECK2-026):** the incoming-connection cap is reserved at accept; a repeated `FileDone` is a protocol error; revoking a
+  pairing also closes sessions this device opened; unprompted inbox packages are bounded by total size (4 GiB) as well as count (20).
+- Not verified between two real PCs (docs/audits/CHECK_2_HANDOFF.md §10 D). See [CHECK_2_REMEDIATION.md](audits/CHECK_2_REMEDIATION.md).
+- **Field-by-field review (CHECK2-007 round 3, ADR-161, schema 15):** the review lists every change it would make without a conflict
+  (record, field, value on this device, value after the import), filterable by field; applying makes exactly those changes and the
+  resolved conflicts. A record edited here after the review is left alone and reported; a review that was analysed again behind the
+  screen is refused and reloaded (`review_revision`).
+- **Per-peer agreements (RA-03, ADR-163, schema 16):** bases and the export ledger are kept per peer device. A package from a device
+  compares only against what was agreed with that device; an export vouches only for the device it was sent to over the LAN (or made
+  for, `ExportRequest.Recipient`; the page has no selector for it yet). A reply to a plain file export, or a package from a device never synced with, asks (conflict). The review lists
+  every field Apply writes (new records in full, smart filters, placeholder details), values whole and neutralised; Apply makes only the
+  changes the page has shown and never overwrites a record edited here while the import runs.
+- **Files are unauthenticated (SR-04/SR-05, ADR-164):** only a package received over the authenticated LAN session from the paired
+  device that wrote it uses (and moves) the agreements with that device. A package opened from a file, whatever device id it names,
+  makes every difference a conflict and moves no agreement; the review says so. Review and Apply read the same reduced record (fields
+  of declared categories only), "for every conflict shown" decides only loaded conflicts, and invisible characters are made visible.
+- **Hostile-peer tests (CHECK2-026 round 3):** repeated FileDone, a pairing revoked during an outgoing transfer and the inbox total are
+  exercised end to end over loopback TLS (`LanAdversarialTests`); still not a two-PC test (handoff §10 D).

@@ -272,3 +272,29 @@ Settings → Power tools → *Show power tools* (off by default). Off: the inter
 section itself is the only addition). On: Rename files…, Undo/Redo, undo states, presets, and in every preview a sentence on whether the
 operation can be undone; an operation (or part of one) without a reversal path then needs *I understand that this cannot be undone in
 ArchiveX* ticked before its approve button is enabled.
+
+## 20. Check #2 remediation (2026-11-28)
+Changes made in answer to the independent audit ([CHECK_2_REMEDIATION.md](audits/CHECK_2_REMEDIATION.md)); the audit's conclusions are not changed by this section.
+- **Roll-back of a copy (CHECK2-032):** a committed copy is deleted during roll-back only when the original is still in place and
+  matches its recorded size, write time and file id. Otherwise (original gone, its drive not connected, or changed) the verified copy
+  is kept and the row finishes as a completed copy with the reason. Invariant 11 ("never the only copy") now holds for this path too.
+- **Scans during an interrupted operation (CHECK2-004):** a scan does not catalogue a new file at a source or destination path of a
+  started, unfinished row of an approved operation; Resume or Roll back reconciles it into the original item.
+- **Write time and Mark-of-the-Web (CHECK2-005, CHECK2-006):** the zone stream is written before the write time is set; a copy taken
+  out of the vault carries the zone recorded at import.
+- **Rename (CHECK2-023):** a rename that would give a file a program, script or shortcut type it did not have is skipped
+  (`ExecutableExtension`).
+- **Previews (CHECK2-017, CHECK2-037):** names and paths are neutralised for display and never shortened; a duplicate going to the
+  Recycle Bin names the copy that stays (ADR-158).
+- **Restore of a catalog backup (CHECK2-033):** approved file operations that had not run in the backup wait for the user after the
+  restore (BACKUP_RECOVERY).
+
+### 20.1 Round 2 (2026-11-28)
+- **Interrupted approval (CHECK2-034):** an approved operation without a recorded job can be resumed (its job is queued then) or
+  discarded while none of its rows has started and no job is waiting for it.
+- **Recycle Bin settings (CHECK2-024):** before recycling, ArchiveX reads the Recycle Bin settings (policy `NoRecycleFiles`,
+  `NukeOnDelete` and `MaxCapacity` of the drive); when Windows would delete instead of recycle, the row is skipped and the shell is not
+  asked. Read-only; never changes the settings.
+- **FAT/FAT32/exFAT (CHECK2-025):** no file ids are reported there; identity steps fall back to size and time and never delete on an id.
+- **Planning (CHECK2-020):** the folders a plan touches are probed at once; a changed medium makes the plan skip their rows.
+- Real removable media and real Recycle Bin settings remain unverified (CHECK_2_HANDOFF.md §10 B, C).

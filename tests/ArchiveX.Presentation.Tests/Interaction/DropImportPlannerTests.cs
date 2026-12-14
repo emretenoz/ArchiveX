@@ -34,6 +34,20 @@ public sealed class DropImportPlannerTests : IDisposable
         Assert.False(plan.IsEmpty);
     }
 
+    // Final re-audit §4 (CHECK2-022 residual): a file name ending in a no-break space is a different file; it is imported as it is.
+    [Fact]
+    public void A_file_name_ending_in_a_no_break_space_is_kept_exactly()
+    {
+        var plain = File("not.txt", "plain");
+        var nbsp = File("not.txt ", "nbsp");
+
+        var plan = DropImportPlanner.Plan([nbsp]);
+
+        Assert.Equal([nbsp], plan.Files);
+        Assert.NotEqual(plain, plan.Files[0]);
+        Assert.Empty(plan.Rejected);
+    }
+
     [Fact]
     public void Missing_duplicate_and_non_path_entries_are_refused_with_a_reason()
     {

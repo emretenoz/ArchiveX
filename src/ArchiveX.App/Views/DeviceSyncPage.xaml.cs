@@ -120,6 +120,8 @@ public sealed partial class DeviceSyncPage : Page
 
     private async void OnMoreConflictsClick(object sender, RoutedEventArgs e) => await ViewModel.LoadMoreConflictsAsync();
 
+    private async void OnMoreChangesClick(object sender, RoutedEventArgs e) => await ViewModel.LoadMoreChangesAsync();
+
     private async void OnResolveSelectedClick(object sender, RoutedEventArgs e) => await ResolveAsync(sender, all: false);
 
     private async void OnResolveAllClick(object sender, RoutedEventArgs e) => await ResolveAsync(sender, all: true);
@@ -180,7 +182,7 @@ public sealed partial class DeviceSyncPage : Page
     {
         if (ViewModel.SelectedInbox is { } row)
         {
-            await ViewModel.OpenPackageAsync(row.Path);
+            await ViewModel.OpenReceivedPackageAsync(row); // SR-04: received over the authenticated LAN session
         }
     }
 

@@ -354,6 +354,13 @@ public enum RecycleResult
 
     /// <summary>This path cannot be recycled (no Recycle Bin for the drive, path too long for the shell): nothing was done.</summary>
     Unavailable = 2,
+
+    /// <summary>
+    /// Check #2 final re-audit (RA-06): Windows reported success, but the file is not in the Recycle Bin (it was deleted permanently by
+    /// a setting ArchiveX could not see, or the Recycle Bin could not be checked). ArchiveX only recycles a file whose content is proven
+    /// elsewhere (a verified copy, or the duplicate kept), so the content is not lost; the outcome says what happened.
+    /// </summary>
+    NotFoundInRecycleBin = 3,
 }
 
 /// <summary>

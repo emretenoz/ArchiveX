@@ -1,0 +1,71 @@
+Check #2 safety re-audit (round 4) - infrastructure residuals: red/green evidence
+Branch check-2-remediation-infra (from check-2-remediation 3fcb02d). Targeted runs only (dotnet test --project ... --filter-class ...).
+Test output language is Turkish (basarisiz = failed, basarili = passed, toplam = total).
+
+== RA-04 schema-16 orphan-row lock-out ==
+Exact failing statement: migration 0016, "INSERT INTO SyncPeerItemState (...) SELECT ... FROM SyncItemState" - the copy of the
+orphan row fails the per-statement foreign-key check (SQLite Error 19 'FOREIGN KEY constraint failed', MigrationRunner.cs:192 = the
+statement loop) before the runner's before/after comparison is reached; the transaction is rolled back, user_version stays 15.
+
+RED (unfixed MigrationRunner, new tests only added):
+  basarisiz Schema16MigrationTests.A_schema_15_library_with_an_orphan_sync_base_still_upgrades_to_16
+    DatabaseSchemaException : Migration 16 (sync_peer_agreements) failed and was rolled back: SQLite Error 19: 'FOREIGN KEY constraint failed'.
+  basarisiz Check2DatabaseTests.A_migration_that_copies_a_table_holding_a_pre_existing_orphan_still_applies
+    DatabaseSchemaException : Migration 3 (copy_child) failed and was rolled back: SQLite Error 19: 'FOREIGN KEY constraint failed'.
+  basarisiz Check2DatabaseTests.A_migration_that_rebuilds_a_table_holding_a_pre_existing_orphan_still_applies
+    DatabaseSchemaException : Migration 3 (rebuild_child) failed and was rolled back: SQLite Error 19: 'FOREIGN KEY constraint failed'.
+  toplam: 21  basarili: 18   (the two "still rolled back" tests passed already, as expected)
+
+GREEN (fixed MigrationRunner):
+  Check2DatabaseTests + Schema16MigrationTests + MigrationRunnerTests: toplam: 38  basarili: 38
+  ArchiveX.Infrastructure.Tests (whole project): toplam: 401  basarili: 401
+
+== RA-05 decoder retry vs cool-down ==
+Root cause: the handler threw a transient JobFailedException and the scheduler retried with its generic backoff (2 s, 4 s); all
+three attempts met the same 30 s breaker cool-down, the job ended Failed while its text said "Analysis continues later".
+
+RED (unfixed src, new/extended tests only):
+  basarisiz MediaAnalysisJobTests.A_deferred_analysis_waits_for_the_decoder_cool_down_before_its_next_attempt
+    next attempt after 2 s; the decoder cool-down is 30 s
+  basarisiz MediaAnalysisJobTests.Analysis_defers_while_the_decoder_is_unavailable_and_records_nothing
+    Assert.DoesNotContain() Failure: Sub-string found  "...ot be started). Analysis continues later from wher..."   (job was Failed)
+  toplam: 2  basarili: 0
+
+GREEN:
+  MediaAnalysisJobTests + WorkerContainmentTests + DecoderUnavailableThumbnailTests: toplam: 41  basarili: 41
+  ArchiveX.Application.Tests (whole project, scheduler change): toplam: 298  basarisiz: 0  atlandi: 1 (pre-existing symlink-privilege skip)
+
+== 033 jobs after a database restore (vault restore, folder removal) ==
+Root cause: DatabaseRestorer.HoldRestoredFileOperations held FileOperation, ManagedImport, AutomationRun/Revert and
+PluginClassification jobs only; BlobRestore (vault restore) and SourceRemoval (folder removal) stayed Pending and started at once.
+A held removal resumed after the user added the folder again failed ("The folder is not being removed").
+
+RED (unfixed src, new tests only):
+  basarisiz RestoreHoldsFileOperationsTests.A_pending_vault_restore_and_folder_removal_in_a_restored_backup_wait_for_the_user
+    Assert.Equal() Failure: Expected: Interrupted  Actual: Pending
+  basarisiz RestoreHoldsFileOperationsTests.A_held_folder_removal_is_harmless_once_the_folder_was_added_again
+    Assert.True() Failure (the removal was not held, so it could not be resumed)
+  toplam: 4  basarili: 2
+RED (restorer fixed, removal handler not yet):
+  basarisiz RestoreHoldsFileOperationsTests.A_held_folder_removal_is_harmless_once_the_folder_was_added_again
+    Assert.Equal() Failure: Expected: Completed  Actual: Failed
+GREEN:
+  RestoreHoldsFileOperationsTests + BackupRestoreTests + MultiStorageTests: toplam: 61  basarili: 61
+
+== RA-07 / 010 plugin residuals ==
+(a) 010: InstallAsync treated a "removed, data kept" record like a new install and re-created the data folder over the kept data,
+whatever publisher the package named (unsigned string), with no line in the preview.
+(b) RA-07: StopSessionsAsync revoked a session whose host was still starting (no host to end yet) and dropped it from the broker;
+the removal then deleted the plugin's files while its code was initializing, and the host attached afterwards.
+
+RED (unfixed PluginService):
+  basarisiz Check2RegressionTests.A_package_from_another_publisher_is_not_given_the_kept_data_of_a_removed_plugin
+    a package naming another publisher must not be offered the kept data   (preview.CanInstall was true)
+  basarisiz Check2RegressionTests.A_plugin_removed_while_its_host_is_still_starting_is_stopped_and_removed_completely
+    Assert.Equal() Failure: Expected: Removed  Actual: Incomplete
+GREEN:
+  Check2RegressionTests (plugins): toplam: 37  basarili: 37
+  the host-start race test repeated 3 more times: 3/3 passed
+  ArchiveX.Plugins.Tests (whole project): toplam: 212  basarisiz: 0  basarili: 209  atlandi: 3 (benchmarks, pre-existing skips)
+  LocalizationQualityTests + LocalizationResourceTests: toplam: 25  basarili: 25 (new key in en-US and tr-TR)
+  ArchiveX.Presentation.Tests *Plugin*: toplam: 4  basarili: 4

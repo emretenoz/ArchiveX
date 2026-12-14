@@ -258,3 +258,7 @@ fails if it did).
 The host is OS-restricted, but not absolutely: it can read what every AppContainer may read (system folders, `Program Files`), DNS
 resolution was not separately verified, CPU time is not capped, and publishers are not verified. Details:
 [PLUGIN_SECURITY.md](PLUGIN_SECURITY.md) §8.
+
+## Check #2 change (2026-11-28)
+`metadataExporter.fileExtension` must be one of `csv`, `tsv`, `txt`, `json`, `jsonl`, `ndjson`, `xml`, `md`, `yaml`, `yml`; any other
+value makes the manifest invalid (CHECK2-002).

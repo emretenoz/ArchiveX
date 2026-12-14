@@ -77,3 +77,68 @@ disclosure), ADR-155 (V1 UI design system).
 ## 9. Release blockers known today
 Signing with a production certificate and timestamping; version bump; clean-VM installs; the hardware validations in §6; Check #2
 go/no-go itself.
+
+## 10. Check #2 remediation — what to re-audit and what still needs an environment (added 2026-11-28)
+Branch `check-2-remediation` (local, not pushed). Ledger: [CHECK_2_REMEDIATION.md](CHECK_2_REMEDIATION.md) — every finding with its
+commit, test and local status; nothing there is "independently verified". Real-app walk: `scripts\walk\Invoke-Check2RemediationWalk.ps1`
+(UI Automation patterns and window captures only; isolated data under `%TEMP%\ArchiveX.Tests`). Probes from the audit now live as
+regression tests (`*Check2*Tests`, `ExportLedgerTests`, `Schema14MigrationTests`, `RecycleBinPolicyTests`, …).
+
+**Round 3 (2026-11-29):** CHECK2-007's review now lists every change with both values and apply makes only reviewed changes
+(`ImportReviewTests`, `Schema15MigrationTests`, schema 15); the three CHECK2-026 items that were review-only have hostile-peer tests
+(`LanAdversarialTests`); the two load-dependent test failures have product root-cause fixes (WER crash-report queuing in the worker,
+plugin host teardown wait and bounded folder-deletion retry); a latent migration-runner defect found on the way (a failing statement after
+`ALTER TABLE` was skipped) is fixed (ADR-162). These change nothing in the environment checks below; D now also covers the new review on
+a real second PC (import over the LAN, edit on the receiving PC after the review, apply: the edited record is left alone).
+
+The checks below could not be run on the development PC. Each needs the stated environment and authorization; none may use personal
+files. "Expected" is what the remediation claims; a different result reopens the finding.
+
+| # | Finding | Environment | Procedure | Expected | Risk / cleanup |
+|---|---|---|---|---|---|
+| A | CHECK2-003 | Clean Windows 10 22H2 and Windows 11 VMs (snapshots), **no .NET runtime installed** (`dotnet --list-runtimes` fails or lists none), development certificate trusted | 1. Build with `Build-ArchiveXRelease.ps1`, sign with the dev certificate (`Sign-ArchiveXPackage.ps1`). 2. Install the MSIX. 3. Start from the Start menu. 4. Register a folder with synthetic JPEG/PDF files, open a thumbnail and a PDF preview (decoder worker). 5. Install and enable the sample classifier plugin, run it (plugin host). 6. Close; uninstall; check `Program Files\WindowsApps` has no ArchiveX folder. | Steps 3–5 work without installing .NET; no "install .NET" dialog; uninstall clean | VM only; revert snapshot |
+| B | CHECK2-020, CHECK2-025 | Two USB drives (one exFAT, one NTFS) with synthetic files only | 1. Register a folder on the exFAT drive, scan. 2. Copy and move files to the NTFS drive and back (cross-volume). 3. Kill ArchiveX during a move (Task Manager), restart, Resume; repeat with Roll back. 4. Unplug the drive, plug in a *different* drive under the same letter, immediately plan a copy from the folder. | 2–3 finish or are rolled back without loss and without false "changed" refusals on exFAT; 4 skips the rows (storage changed) instead of planning them | Drives formatted for the test; no personal data |
+| C | CHECK2-024 | Test VM or test account | 1. Recycle Bin properties → "Don't move files to the Recycle Bin" on the test drive; run duplicate clean-up and a move. 2. Restore the setting; set the Recycle Bin size to 1 MB; clean up a 5 MB duplicate. 3. Group policy *Do not move deleted files to the Recycle Bin* on; repeat 1. | All three: rows skipped as "no Recycle Bin", both copies still on disk; no Windows prompt appears | Changes Windows settings — VM or explicit owner approval; revert afterwards |
+| D | CHECK2-007, 008, 019, 026 (real network) | Two PCs on one LAN, both with this build | Pair; send metadata both ways; edit on one side, export, import on the other (round trip takes values); a crafted package (see `ExportLedgerTests.Forge`) imported over the LAN yields a conflict; send files whose item exists on the receiver with different content (new item, `ReceivedFileAttachmentTests`); revoke while a send is running (outgoing session closes). | As stated; no silent overwrite | Firewall rule for the session port only while testing |
+| E | CHECK2-012, CHECK2-028 (installed) | Installed MSIX (from A) | Open thumbnails and run a plugin from the installed package; Diagnostics shows decoder restrictions low integrity / child processes blocked / in job; a plugin host runs in its AppContainer. | Works; if low integrity cannot be applied, thumbnails show "decoder unavailable" instead of running unrestricted | None |
+| F | CHECK2-013, 016, 027, Trash page | Desktop not in use by the owner (the walk reads system focus) | Run `Invoke-Check2RemediationWalk.ps1` with ArchiveX in the foreground; then with Narrator on: Tags → Delete (hear "Cancel, button"), Recovery/Operations rows (hear "Resume: …"), Trash page list and Restore. Then Settings → Accessibility → Text size 200 %, and display scale 200 %, high contrast: Duplicates (en/tr) at 1000 px, Trash, Operations. | Focus on Cancel; focus stays in the page after a delete and after Restore; names spoken with their row; no clipping or overlap | Changes Windows settings — owner present; revert afterwards |
+
+Not in scope of any finding but still release gates (RELEASE_CHECKLIST "Check #2 gates"): production signing and timestamping, the public
+version decision (CHECK2-018 set 0.2.0-preview only), the About documentation link (CHECK2-031), CI run of the pinned workflow (CHECK2-029).
+
+## 11. Round 4 (2026-11-29) — what to re-audit after the final re-audit
+Ledger: [CHECK_2_REMEDIATION.md §11](CHECK_2_REMEDIATION.md). Commits `7656868`…`63842fb` on `check-2-remediation` (local only).
+- **RA-02:** in `FileOperationExecutor`, look at `ProveOriginalAsync`, `KeepVerifiedStagingAsync` and every `DeleteOwnFile` and
+  `TryDeleteStaging` call site. Probes: `RollbackDataSafetyTests`, and Fable's `check2-reaudit-probes/Integration.FileOperations.Check2AuditTests.cs`
+  (copy it into `tests/ArchiveX.Integration.Tests/FileOperations/` to run it). Known edge: a crash between committing a kept copy as
+  `name (n).ext` and the journal write leaves that copy uncatalogued. It is never deleted, and the next scan indexes it.
+- **RA-01:** look at adoption in `SqliteSourceService.RegisterAsync`, `ReviveRemovedAsync`, `SourceStorageService.RestoreFromTrashAsync`
+  and `ReattachRemovedFolderAsync`, and the Trash page. Known edge: if an overlap makes the relocation refuse a reattach, the folder
+  stays listed at its old path as missing. Its items are back, and it can be located from Referenced Folders.
+- **RA-03:** see ADR-163, migration `0016_sync_peer_agreements.sql`, `ImportPlanner` and `SqliteSyncCatalog.ApplyBatchAsync`. File
+  packages are still unauthenticated: the binding is to the device the package claims to come from. Over the LAN the sender is
+  authenticated.
+- **Additions to the environment checks:**
+  - **C** now also covers the HKLM policy and the `$Recycle.Bin` post-check on a real shell.
+  - **D** covers per-peer agreements (a file round trip asks; a LAN round trip does not) and the review dialog on a second PC.
+  - **F** covers the Trash "Locate folder…" flow with the system folder picker, the new Trash Tab order (list → Restore → Locate →
+    Refresh) and the sync review's "Full values" Expander.
+- **Not run this round:** the real-app walk and Axe scan (desktop permission not obtained), a clean VM, USB/FAT media, a real Recycle Bin,
+  two PCs, an installed MSIX, Narrator / high contrast / 200 %, and CI.
+
+## 12. Round 5 (2026-11-30) — what to re-check after the safety re-audit
+Ledger: [CHECK_2_REMEDIATION.md §12](CHECK_2_REMEDIATION.md). Commits `3fcb02d`…`5dae395` on `check-2-remediation` (local only).
+- **Relocation / registration (SR-01/02/03):** `SqliteSourceService.Storage.cs` — `RelocateCoreAsync`, `PointAt`, `RewriteAllOnce`,
+  `CompleteRewrite`; `StorageIdentities.ProvesSameFolder`; `RelocationCheck.FolderIdMissing`. Tests: `MultiStorageTests.SafetyReaudit`
+  (the auditor's probes; one adapted assertion, marked) and `MultiStorageTests.SafetyRemediation`.
+- **Sync import (SR-04/05, ADR-164):** `MetadataImportService.OpenAsync` vs `OpenReceivedAsync`, `ImportPlanner.PeerAuthenticated` and
+  `Effective`, `DeviceSyncViewModel.OpenReceivedPackageAsync`; the receive-side sender check is `LanSyncService.Session.cs:192`.
+- **File operations:** kept-copy re-entry (SR-06), the `NotInRecycleBin` latch (RA-06), destination-offline handling.
+- **Environment additions:**
+  - **B** (removable/FAT media) now also decides SR-01's prevalence: on an exFAT stick, an SD card and a NAS share, record whether a
+    folder id is reported; Locate a removed folder to another folder there — the confirmation must appear and Cancel must change nothing.
+  - **C** (real Recycle Bin): a file not found in the bin after recycling ends with the warning and stops further recycling on that
+    drive; a folder under a volume mount point (administrator needed to create one).
+  - **D** (two PCs): a LAN-received package uses agreements; the same package opened as a file asks for every changed field.
+  - **F** (desktop): Trash → Locate folder into the folder's own subfolder (one confirmation, no endless scan), the new "no folder id"
+    reason text in en/tr, the sync review's "Opened from a file…" text.

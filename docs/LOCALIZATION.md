@@ -157,3 +157,15 @@ dotnet test --project tests\ArchiveX.Integration.Tests -- --filter-class "*Local
 `WorkflowProblem` value. Texts that show literal tokens (`{name}`) write them as `{{name}}` and are read with `Format` (the
 format-items test treats every value as a format string). Letter case in rename uses the UI language (`tr-TR`: `i → İ`, `ı → I`);
 culture-independent casing would leave `ı` unchanged, so it is not the default.
+
+## Check #2 remediation (2026-11-28)
+- Turkish: **Undo = "Geri al"**, **Roll back (of an interrupted operation) = "Geri sar"** — every roll-back string uses "Geri sar"
+  (CHECK2-014, `Check2WordingTests`).
+- Turkish: "Analiz et" is the only term for Analyze ("Çözümle" removed, CHECK2-016).
+- New strings (Trash, row action names, publisher change, executable-extension rename issue) exist in both languages.
+- English internal error texts in some Turkish flows (CHECK2-015) are still open. See [CHECK_2_REMEDIATION.md](audits/CHECK_2_REMEDIATION.md).
+
+### Round 2 (2026-11-28)
+English application messages (approve, sync import, plugin install/update/export, file-operation row details — 38 messages) are shown
+in the UI language through `DomainText` (CHECK2-015); an unmapped message gets a Turkish frame. A test fails when a mapped message no
+longer exists in the source.

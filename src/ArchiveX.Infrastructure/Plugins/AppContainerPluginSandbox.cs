@@ -56,6 +56,45 @@ internal sealed class AppContainerPluginSandbox : IPluginSandbox
         return Task.CompletedTask;
     }
 
+    public long ProfileBytes(string pluginId)
+    {
+        nint sid = 0, path = 0;
+        try
+        {
+            if (PluginNative.DeriveAppContainerSidFromAppContainerName(ProfileName(pluginId), out sid) != 0
+                || PluginNative.GetAppContainerFolderPath(SidText(sid), out path) != 0 || path == 0)
+            {
+                return 0;
+            }
+
+            var folder = Marshal.PtrToStringUni(path);
+            if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder))
+            {
+                return 0;
+            }
+
+            long total = 0;
+            foreach (var file in new DirectoryInfo(folder).EnumerateFiles("*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint }))
+            {
+                total += file.Length;
+            }
+
+            return total;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return 0;
+        }
+        finally
+        {
+            Free(sid);
+            if (path != 0)
+            {
+                Marshal.FreeCoTaskMem(path);
+            }
+        }
+    }
+
     /// <summary>Creates the profile if needed and returns the container SID.</summary>
     public SecurityIdentifier EnsureProfile(string pluginId)
     {

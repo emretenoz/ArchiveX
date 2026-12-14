@@ -81,11 +81,36 @@ public sealed class WindowsFileOperationFileSystem : IFileOperationFileSystem
             return false;
         }
 
-        return _recycleBins.GetOrAdd(volume.VolumePath, static root =>
+        if (!_recycleBins.GetOrAdd(volume.VolumePath, static root =>
+            {
+                var info = new Native.ShQueryRbInfo { Size = Marshal.SizeOf<Native.ShQueryRbInfo>() };
+                return Native.SHQueryRecycleBin(root, ref info) == 0;
+            }))
         {
-            var info = new Native.ShQueryRbInfo { Size = Marshal.SizeOf<Native.ShQueryRbInfo>() };
-            return Native.SHQueryRecycleBin(root, ref info) == 0;
-        });
+            return false;
+        }
+
+        // CHECK2-024: settings that make Windows delete instead of recycle are read first, so the shell's prompt is never the only guard.
+        var size = File.Exists(full) ? new FileInfo(full).Length : 0;
+        long? total = Native.GetDiskFreeSpaceEx(ExtendedPath(volume.VolumePath), out _, out var totalBytes, out _) ? (long)totalBytes : null;
+        return RecyclePolicy.Refusal(VolumeGuid(volume.VolumePath), size, total) is null;
+    }
+
+    /// <summary>The Recycle Bin settings reader (replaceable in tests).</summary>
+    public RecycleBinPolicy RecyclePolicy { get; init; } = new();
+
+    private static string? VolumeGuid(string volumePath)
+    {
+        var buffer = new char[64];
+        if (!Native.GetVolumeNameForVolumeMountPoint(volumePath.EndsWith('\\') ? volumePath : volumePath + "\\", buffer, (uint)buffer.Length))
+        {
+            return null;
+        }
+
+        var name = new string(buffer).TrimEnd('\0');
+        var open = name.IndexOf('{', StringComparison.Ordinal);
+        var close = name.IndexOf('}', StringComparison.Ordinal);
+        return open >= 0 && close > open ? name[open..(close + 1)] : null;
     }
 
     public Stream OpenSource(string path)
@@ -169,6 +194,7 @@ public sealed class WindowsFileOperationFileSystem : IFileOperationFileSystem
         // recycled (for example too large) Windows asks before deleting it permanently instead of doing so silently.
         RecycleResult result = RecycleResult.Unavailable;
         Exception? failure = null;
+        var started = DateTime.UtcNow;
         var thread = new Thread(() =>
         {
             try
@@ -209,7 +235,21 @@ public sealed class WindowsFileOperationFileSystem : IFileOperationFileSystem
 
         thread.Start();
         thread.Join();
-        return failure is null ? result : throw failure;
+        if (failure is not null)
+        {
+            throw failure;
+        }
+
+        // Check #2 final re-audit (RA-06): "the shell says it worked" is not proof. The file must now be in this drive's Recycle Bin;
+        // otherwise Windows deleted it (a setting ArchiveX could not see), and the caller reports that instead of "recycled". The bin is
+        // the one of the file's volume: a volume mounted in a folder (C:\Mounts\Arşiv) keeps its own $Recycle.Bin there, not on C:\.
+        if (result == RecycleResult.Recycled && !File.Exists(full)
+            && !RecycleBinPolicy.InRecycleBin(full, started, GetVolume(Path.GetDirectoryName(full)!)?.VolumePath is { Length: > 0 } volume ? RecycleBinPolicy.UserBinFolderOn(volume) : null))
+        {
+            return RecycleResult.NotFoundInRecycleBin;
+        }
+
+        return result;
     }
 
     public bool DeleteOwnFile(string path, string? expectedFileId)
@@ -263,9 +303,31 @@ public sealed class WindowsFileOperationFileSystem : IFileOperationFileSystem
         var size = ((long)info.FileSizeHigh << 32) | info.FileSizeLow;
         var write = DateTime.FromFileTimeUtc(((long)info.LastWriteHigh << 32) | info.LastWriteLow);
         var fileId = ((ulong)info.FileIndexHigh << 32) | info.FileIndexLow;
+
+        // CHECK2-025: FAT, FAT32 and exFAT have no stable file ids (an id follows the directory entry and can be reused), so none is
+        // reported there: identity-dependent steps then fall back to size and time and never delete on an id match alone.
+        if (fileId != 0 && !HasStableFileIds(handle, info.VolumeSerialNumber))
+        {
+            fileId = 0;
+        }
+
         return new FileFacts(true, directory, reparse, reparse && tag is Native.TagMountPoint or Native.TagSymlink, directory ? 0 : size,
             TruncateToMilliseconds(write), fileId == 0 ? null : fileId.ToString("X16", CultureInfo.InvariantCulture), info.VolumeSerialNumber);
     }
+
+    private static readonly ConcurrentDictionary<uint, bool> StableIds = new();
+
+    private static bool HasStableFileIds(SafeFileHandle handle, uint serial) =>
+        StableIds.GetOrAdd(serial, _ =>
+        {
+            var fs = new char[32];
+            return !Native.GetVolumeInformationByHandle(handle, null, 0, 0, 0, 0, fs, (uint)fs.Length)
+                || !IsFatFamily(new string(fs).TrimEnd('\0'));
+        });
+
+    internal static bool IsFatFamily(string fileSystem) =>
+        fileSystem.Equals("FAT", StringComparison.OrdinalIgnoreCase) || fileSystem.Equals("FAT32", StringComparison.OrdinalIgnoreCase)
+        || fileSystem.Equals("exFAT", StringComparison.OrdinalIgnoreCase) || fileSystem.Equals("FAT12", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The catalog stores write times in milliseconds (as the scanner does); comparisons use the same precision.</summary>
     public static DateTimeOffset TruncateToMilliseconds(DateTime utc) =>
@@ -449,6 +511,17 @@ public sealed class WindowsFileOperationFileSystem : IFileOperationFileSystem
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool GetVolumePathName(string fileName, [Out] char[] volumePathName, uint bufferLength);
+
+        [DllImport("kernel32.dll", EntryPoint = "GetVolumeInformationByHandleW", CharSet = CharSet.Unicode, SetLastError = true, ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool GetVolumeInformationByHandle(SafeFileHandle file, char[]? volumeName, uint volumeNameSize, nint serial, nint maxComponent,
+            nint flags, char[] fileSystemName, uint fileSystemNameSize);
+
+        [DllImport("kernel32.dll", EntryPoint = "GetVolumeNameForVolumeMountPointW", CharSet = CharSet.Unicode, SetLastError = true, ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool GetVolumeNameForVolumeMountPoint(string mountPoint, char[] volumeName, uint size);
 
         [DllImport("kernel32.dll", EntryPoint = "GetVolumeInformationW", CharSet = CharSet.Unicode, SetLastError = true, ExactSpelling = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

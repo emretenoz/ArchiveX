@@ -981,3 +981,8 @@ unchanged: plugins, automation and sync reference none of the Phase 20 types (`F
 and Application code uses no Windows API (only `System.Globalization` and `System.Text.Json`); the Windows-specific parts stay in
 Storage (handle-based rename) and App (WinUI dialogs). A future macOS port would need its own `IFileOperationFileSystem` (rename by
 file descriptor, `renameatx_np` with `RENAME_EXCL`) and would inherit the planner, journal and command model.
+
+## Check #2 remediation (2026-11-28)
+Library schema **14** (`0014_sync_export_ledger.sql`, additive: `SyncExportLedger`, `SyncExportStaging`; ADR-159 update). New UI
+destination ArchiveX Trash (ADR-156). Package builds are self-contained (ADR-157). Isolated processes fail closed (ADR-160). Version
+0.2.0-preview (development bump, CHECK2-018). See [CHECK_2_REMEDIATION.md](audits/CHECK_2_REMEDIATION.md).

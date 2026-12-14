@@ -49,6 +49,10 @@ public sealed class JobScheduler : IJobScheduler, IAsyncDisposable, IDisposable
     private readonly ILogger<JobScheduler> _logger;
     private readonly JobSchedulerOptions _options;
     private readonly ConcurrentDictionary<Guid, RunningJob> _running = new();
+
+    // Jobs that have left _running but whose final JobChanged event is not raised yet (the job's record is read in between): a
+    // WaitForSettledAsync that starts in that gap must wait for the event, or an observer sees it after the waiter has returned.
+    private readonly ConcurrentDictionary<Guid, byte> _publishingFinal = new();
     private readonly Lock _sync = new();
     private readonly HashSet<string> _heldLocks = new(StringComparer.Ordinal);
     private readonly int[] _usedSlots = new int[2];
@@ -346,7 +350,7 @@ public sealed class JobScheduler : IJobScheduler, IAsyncDisposable, IDisposable
         {
             var current = await _store.GetAsync(id, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException($"Job {id} does not exist.");
-            if (IsSettled(current.State) && !_running.ContainsKey(id))
+            if (IsSettled(current.State) && !_running.ContainsKey(id) && !_publishingFinal.ContainsKey(id))
             {
                 return current;
             }
@@ -570,6 +574,18 @@ public sealed class JobScheduler : IJobScheduler, IAsyncDisposable, IDisposable
         {
             await EndStoppedAsync(job, reason, context.LastProgress).ConfigureAwait(false);
         }
+#pragma warning disable CA1031 // see below
+        catch (Exception ex) when (running.StopReasonValue is StopReason.Cancel or StopReason.Pause)
+#pragma warning restore CA1031
+        {
+            // Check #2 (CHECK2-036, AUD-022): the user asked to cancel or pause and the handler failed while stopping (for example an
+            // I/O error from the operation it was interrupting). The user's decision wins: the job ends Cancelled/Paused — never retried
+            // behind the user's back — and the error is kept in the job's history.
+            var failure = RetryPolicy.Classify(ex);
+            _logger.LogWarning(ex, "Job {Job} ({Kind}) failed while stopping on the user's request ({Code})", job.Id, job.Kind, failure.Code);
+            await _store.RecordErrorAsync(job.Id, job.Attempt, JobErrorSeverity.Transient, failure.Code, failure.Message, null, CancellationToken.None).ConfigureAwait(false);
+            await EndStoppedAsync(job, running.StopReasonValue!.Value, context.LastProgress).ConfigureAwait(false);
+        }
 #pragma warning disable CA1031 // A handler failure of any kind must end in a recorded Failed/retry state, never crash the worker.
         catch (Exception ex)
 #pragma warning restore CA1031
@@ -578,13 +594,26 @@ public sealed class JobScheduler : IJobScheduler, IAsyncDisposable, IDisposable
         }
         finally
         {
-            Release(running);
-            if (!running.Abandoned)
+            var publish = !running.Abandoned;
+            if (publish)
             {
-                Wake();
-                if (await TryGetAsync(job.Id).ConfigureAwait(false) is { } final)
+                _publishingFinal[job.Id] = 0;
+            }
+
+            Release(running);
+            if (publish)
+            {
+                try
                 {
-                    Raise(final, null);
+                    Wake();
+                    if (await TryGetAsync(job.Id).ConfigureAwait(false) is { } final)
+                    {
+                        Raise(final, null);
+                    }
+                }
+                finally
+                {
+                    _publishingFinal.TryRemove(job.Id, out _);
                 }
             }
         }
@@ -625,6 +654,13 @@ public sealed class JobScheduler : IJobScheduler, IAsyncDisposable, IDisposable
         if (retry)
         {
             var delay = RetryPolicy.Backoff(job.Attempt, _options.RetryBaseDelay, _options.RetryMaxDelay);
+            if (exception is JobFailedException { RetryAfter: { } after } && after > delay)
+            {
+                // Check #2 safety re-audit (round 4, RA-05): three attempts within the backoff (2 s, 4 s) all met the same 30 s decoder
+                // cool-down, so the job failed although its text promised it would continue. The retry now waits until it can help.
+                delay = after < _options.RetryMaxDelay ? after : _options.RetryMaxDelay;
+            }
+
             await _store.TransitionAsync(job.Id, new JobTransition(JobState.Running, JobState.Pending)
             {
                 Reason = $"Attempt {job.Attempt} of {job.MaxAttempts} failed; retrying automatically.",

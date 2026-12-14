@@ -68,6 +68,15 @@ public sealed record ScanSession(Guid SourceId, string RootPath, long ScanNumber
     public bool Resumed { get; init; }
 
     public SourceState State { get; init; }
+
+    /// <summary>
+    /// Check #2 (CHECK2-004): path keys of files held by an approved file operation that has started and not finished (its source or
+    /// destination). The scan does not catalogue a new file at such a path: Resume or Roll back reconciles it into the original item,
+    /// so the item's tags and collections stay attached to the file.
+    /// </summary>
+    public IReadOnlySet<string> ReservedPathKeys { get; init; } = EmptyKeys;
+
+    private static readonly IReadOnlySet<string> EmptyKeys = new HashSet<string>(StringComparer.Ordinal);
 }
 
 public sealed record ScanBatchResult(int Added, int Skipped);

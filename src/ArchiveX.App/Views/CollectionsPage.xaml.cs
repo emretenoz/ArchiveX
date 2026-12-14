@@ -164,6 +164,19 @@ public sealed partial class CollectionsPage : Page
         if (await Dialogs.ConfirmAsync(XamlRoot, _localizer, _localizer.GetString("Collections_DeleteConfirmTitle"), text, _localizer.GetString("Collections_DeleteButton")))
         {
             await ViewModel.DeleteSelectedAsync();
+
+            // CHECK2-013: the deleted node had focus; move it to the tree (or to "New collection" when the tree is now empty).
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+            {
+                if (ViewModel.Roots.Count > 0)
+                {
+                    Tree.Focus(FocusState.Keyboard);
+                }
+                else
+                {
+                    NewCollectionButton.Focus(FocusState.Keyboard);
+                }
+            });
         }
     }
 }

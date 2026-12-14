@@ -127,6 +127,11 @@ internal static class PluginNative
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     public static extern int DeleteAppContainerProfile(string name);
 
+    /// <summary>The AppContainer's own folder; the returned string is freed with CoTaskMemFree.</summary>
+    [DllImport("userenv.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    public static extern int GetAppContainerFolderPath(string sidString, out nint path);
+
     [DllImport("advapi32.dll", ExactSpelling = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     public static extern nint FreeSid(nint sid);

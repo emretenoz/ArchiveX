@@ -1,6 +1,7 @@
 using System.Text;
 using ArchiveX.Application.Abstractions;
 using ArchiveX.Application.Jobs;
+using ArchiveX.Application.Security;
 using ArchiveX.Domain.Jobs;
 using ArchiveX.Plugin;
 using Microsoft.Extensions.Logging;
@@ -152,13 +153,43 @@ public sealed class PluginExportService
     private readonly IPluginCatalog _catalog;
     private readonly IClock _clock;
     private readonly ILogger<PluginExportService> _logger;
+    private readonly IAppPaths? _paths;
+    private readonly Storage.IManagedStorageLocation? _vault;
 
-    public PluginExportService(PluginService plugins, IPluginCatalog catalog, IClock clock, ILogger<PluginExportService> logger)
+    public PluginExportService(PluginService plugins, IPluginCatalog catalog, IClock clock, ILogger<PluginExportService> logger,
+        IAppPaths? paths = null, Storage.IManagedStorageLocation? vault = null)
     {
         _plugins = plugins;
         _catalog = catalog;
         _clock = clock;
         _logger = logger;
+        _paths = paths;
+        _vault = vault;
+    }
+
+    /// <summary>
+    /// Check #2 final re-audit (RA-07): the destination must not lie in ArchiveX's own data (database, backups, plugin code and data)
+    /// or in the managed vault — compared folder by folder (not as a bare string prefix) and after Windows resolves links and subst drives.
+    /// </summary>
+    private async Task RequireOutsideOwnDataAsync(string destination, CancellationToken cancellationToken)
+    {
+        var full = Path.GetFullPath(destination);
+        var roots = new List<string> { _plugins.Layout.Root };
+        if (_paths is not null)
+        {
+            roots.Add(_paths.Root);
+        }
+
+        if (_vault is not null)
+        {
+            roots.Add(await _vault.GetRootAsync(cancellationToken).ConfigureAwait(false));
+        }
+
+        var folder = Path.GetDirectoryName(full) ?? full;
+        if (roots.Any(root => SafeFileSystem.IsWithinResolved(root, full) || SafeFileSystem.IsWithinResolved(root, folder)))
+        {
+            throw new ArgumentException("The export destination must be outside ArchiveX's own data, the plugin folders and the managed vault.", nameof(destination));
+        }
     }
 
     public async Task<PluginExportResult> ExportAsync(string pluginId, PluginItemScope scope, string destination, IProgress<(long Done, long Total)>? progress,
@@ -166,9 +197,17 @@ public sealed class PluginExportService
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(destination);
-        if (!Path.IsPathFullyQualified(destination) || Path.GetFullPath(destination).StartsWith(_plugins.Layout.Root, StringComparison.OrdinalIgnoreCase))
+        if (!Path.IsPathFullyQualified(destination))
         {
             throw new ArgumentException("The export destination must be a full path outside the plugin folders.", nameof(destination));
+        }
+
+        await RequireOutsideOwnDataAsync(destination, cancellationToken).ConfigureAwait(false);
+
+        // CHECK2-002: enforced here, not only in the manifest and the save picker: plugin output is never written as an executable type.
+        if (!PluginManifestParser.IsAllowedExportExtension(Path.GetExtension(destination)))
+        {
+            throw new ArgumentException("A plugin export can only be saved as a plain data file (for example .csv, .json or .txt).", nameof(destination));
         }
 
         await using var session = await _plugins.OpenSessionAsync(pluginId, PluginExtensionTypes.MetadataExporter, [PluginPermissions.ReadItems, PluginPermissions.WriteExport],
@@ -215,6 +254,13 @@ public sealed class PluginExportService
             }
 
             var bytes = new FileInfo(temp).Length;
+            // CHECK2-002: plugin output is third-party content; mark it like a download so Windows warns before anything acts on it.
+            // RA-07: a failure to mark it is a failed export (the unmarked temporary file is deleted below), never silently ignored.
+            if (!ZoneIdentifier.Write(temp, ZoneIdentifier.Internet))
+            {
+                throw new IOException("The export could not be marked as downloaded content (Mark of the Web), so it was not saved. Choose a folder on an NTFS drive.");
+            }
+
             File.Move(temp, destination, overwrite: true); // the user confirmed the destination in the save picker
             _logger.LogInformation("Plugin export finished: {Items} item(s), {Bytes} byte(s)", done, bytes);
             return new PluginExportResult(done, chars, bytes);

@@ -1,0 +1,189 @@
+Testler çalıştırılıyor: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+başarısız ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.Roll_back_after_a_crash_never_loses_content(kind: Copy, point: "prepared", how: Gone) (569ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Roll back deleted the only remaining copy of the content that was copied.
+    şu yöntemle: ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.Roll_back_after_a_crash_never_loses_content(FileOperationKind kind, String point, Original how) şu dosyada: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\FileOperations\RollbackDataSafetyTests.cs:174
+    --- End of stack trace from previous location ---
+  Standart çıkış
+    after crash at prepared: step Prepared; files in B: .axop-01a228b42b8c757b899cb7ddfeb5debc-0.tmp
+    attempt 1: RolledBack/None step Done: ; copies of the copied content in B: 0; source exists False; staging left 0
+    
+  Hata çıkışı
+başarısız ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.Roll_back_after_a_crash_never_loses_content(kind: Copy, point: "prepared", how: RewrittenSameStamp) (130ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Roll back deleted the only remaining copy of the content that was copied.
+    şu yöntemle: ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.Roll_back_after_a_crash_never_loses_content(FileOperationKind kind, String point, Original how) şu dosyada: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\FileOperations\RollbackDataSafetyTests.cs:174
+    --- End of stack trace from previous location ---
+  Standart çıkış
+    after crash at prepared: step Prepared; files in B: .axop-01a228b42c5d7978a79048985b48d45d-0.tmp
+    attempt 1: RolledBack/None step Done: ; copies of the copied content in B: 0; source exists True; staging left 0
+    
+  Hata çıkışı
+başarısız ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.Roll_back_after_a_crash_never_loses_content(kind: Copy, point: "prepared", how: Edited) (133ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Roll back deleted the only remaining copy of the content that was copied.
+    şu yöntemle: ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.Roll_back_after_a_crash_never_loses_content(FileOperationKind kind, String point, Original how) şu dosyada: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\FileOperations\RollbackDataSafetyTests.cs:174
+    --- End of stack trace from previous location ---
+  Standart çıkış
+    after crash at prepared: step Prepared; files in B: .axop-01a228b42d757e54a5d20c6f86e6815d-0.tmp
+    attempt 1: RolledBack/None step Done: ; copies of the copied content in B: 0; source exists True; staging left 0
+    
+  Hata çıkışı
+başarısız ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.Roll_back_after_a_crash_never_loses_content(kind: Move, point: "prepared", how: RewrittenSameStamp) (119ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Roll back deleted the only remaining copy of the content that was copied.
+    şu yöntemle: ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.Roll_back_after_a_crash_never_loses_content(FileOperationKind kind, String point, Original how) şu dosyada: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\FileOperations\RollbackDataSafetyTests.cs:174
+    --- End of stack trace from previous location ---
+  Standart çıkış
+    after crash at prepared: step Prepared; files in B: .axop-01a228b42ef87ec7a5723b0e89f7ca80-0.tmp
+    attempt 1: RolledBack/None step Done: ; copies of the copied content in B: 0; source exists True; staging left 0
+    
+  Hata çıkışı
+başarısız ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.Roll_back_after_a_crash_never_loses_content(kind: Move, point: "prepared", how: Edited) (118ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Roll back deleted the only remaining copy of the content that was copied.
+    şu yöntemle: ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.Roll_back_after_a_crash_never_loses_content(FileOperationKind kind, String point, Original how) şu dosyada: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\FileOperations\RollbackDataSafetyTests.cs:174
+    --- End of stack trace from previous location ---
+  Standart çıkış
+    after crash at prepared: step Prepared; files in B: .axop-01a228b42f6e724bbef685b80dc3460e-0.tmp
+    attempt 1: RolledBack/None step Done: ; copies of the copied content in B: 0; source exists True; staging left 0
+    
+  Hata çıkışı
+başarısız ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.Roll_back_after_a_crash_never_loses_content(kind: Copy, point: "finish", how: RewrittenSameStamp) (134ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Roll back deleted the only remaining copy of the content that was copied.
+    şu yöntemle: ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.Roll_back_after_a_crash_never_loses_content(FileOperationKind kind, String point, Original how) şu dosyada: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\FileOperations\RollbackDataSafetyTests.cs:174
+    --- End of stack trace from previous location ---
+  Standart çıkış
+    after crash at finish: step Prepared; files in B: tek.pdf
+    attempt 1: RolledBack/None step Done: ; copies of the copied content in B: 0; source exists True; staging left 0
+    
+  Hata çıkışı
+başarısız ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.Roll_back_after_a_crash_never_loses_content(kind: Move, point: "prepared", how: Gone) (123ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Roll back deleted the only remaining copy of the content that was copied.
+    şu yöntemle: ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.Roll_back_after_a_crash_never_loses_content(FileOperationKind kind, String point, Original how) şu dosyada: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\FileOperations\RollbackDataSafetyTests.cs:174
+    --- End of stack trace from previous location ---
+  Standart çıkış
+    after crash at prepared: step Prepared; files in B: .axop-01a228b4320e7a37a90500faef6adff9-0.tmp
+    attempt 1: RolledBack/None step Done: ; copies of the copied content in B: 0; source exists False; staging left 0
+    
+  Hata çıkışı
+başarısız ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.Roll_back_after_a_crash_never_loses_content(kind: Move, point: "committed", how: RewrittenSameStamp) (136ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Roll back deleted the only remaining copy of the content that was copied.
+    şu yöntemle: ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.Roll_back_after_a_crash_never_loses_content(FileOperationKind kind, String point, Original how) şu dosyada: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\FileOperations\RollbackDataSafetyTests.cs:174
+    --- End of stack trace from previous location ---
+  Standart çıkış
+    after crash at committed: step Committed; files in B: tek.pdf
+    attempt 1: RolledBack/None step Done: ; copies of the copied content in B: 0; source exists True; staging left 0
+    
+  Hata çıkışı
+başarısız ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.Resume_at_prepared_with_a_failing_commit_keeps_the_only_copy(kind: Copy) (123ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Assert.Single() Failure: The collection was empty
+    şu yöntemle: ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.Resume_at_prepared_with_a_failing_commit_keeps_the_only_copy(FileOperationKind kind) şu dosyada: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\FileOperations\RollbackDataSafetyTests.cs:272
+    --- End of stack trace from previous location ---
+  Standart çıkış
+    after crash at prepared: step Prepared; files in B: .axop-01a228b4341a7f9a953db2baf3ec9cec-0.tmp
+    after resume: Failed/IoError: simulated I/O error
+    
+  Hata çıkışı
+başarısız ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.Resume_at_prepared_with_a_failing_commit_keeps_the_only_copy(kind: Move) (120ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Assert.Single() Failure: The collection was empty
+    şu yöntemle: ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.Resume_at_prepared_with_a_failing_commit_keeps_the_only_copy(FileOperationKind kind) şu dosyada: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\FileOperations\RollbackDataSafetyTests.cs:272
+    --- End of stack trace from previous location ---
+  Standart çıkış
+    after crash at prepared: step Prepared; files in B: .axop-01a228b43494710e9a66d709e1755208-0.tmp
+    after resume: Failed/IoError: simulated I/O error
+    
+  Hata çıkışı
+başarısız ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.A_crash_during_roll_back_never_loses_content(kind: Move) (122ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Assert.Throws() Failure: No exception was thrown
+  Expected: typeof(ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests+SimulatedCrash)
+    şu yöntemle: ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.A_crash_during_roll_back_never_loses_content(FileOperationKind kind) şu dosyada: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\FileOperations\RollbackDataSafetyTests.cs:204
+    --- End of stack trace from previous location ---
+  Standart çıkış
+    after crash at prepared: step Prepared; files in B: .axop-01a228b4350f7e5395918100db98587b-0.tmp
+    
+  Hata çıkışı
+başarısız ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.A_crash_during_roll_back_never_loses_content(kind: Copy) (116ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Assert.Throws() Failure: No exception was thrown
+  Expected: typeof(ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests+SimulatedCrash)
+    şu yöntemle: ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.A_crash_during_roll_back_never_loses_content(FileOperationKind kind) şu dosyada: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\FileOperations\RollbackDataSafetyTests.cs:204
+    --- End of stack trace from previous location ---
+  Standart çıkış
+    after crash at prepared: step Prepared; files in B: .axop-01a228b435887e76b2c228e6c3a5fb03-0.tmp
+    
+  Hata çıkışı
+başarısız ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.Group_commit_keeps_a_verified_copy_whose_original_vanished_before_its_commit (132ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Assert.Single() Failure: The collection was empty
+    şu yöntemle: ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.Group_commit_keeps_a_verified_copy_whose_original_vanished_before_its_commit() şu dosyada: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\FileOperations\RollbackDataSafetyTests.cs:353
+    --- End of stack trace from previous location ---
+  Standart çıkış
+    row 0: Succeeded/None: 
+    row 1: Skipped/DestinationExists: 
+    row 2: Succeeded/None: 
+    
+  Hata çıkışı
+başarısız ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.Group_commit_with_a_failing_rename_keeps_a_copy_whose_original_vanished (114ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Assert.Single() Failure: The collection was empty
+    şu yöntemle: ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.Group_commit_with_a_failing_rename_keeps_a_copy_whose_original_vanished() şu dosyada: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\FileOperations\RollbackDataSafetyTests.cs:387
+    --- End of stack trace from previous location ---
+  Standart çıkış
+    row 0: Failed/IoError: simulated I/O error
+    row 1: Succeeded/None: 
+    
+  Hata çıkışı
+başarısız ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.Resume_with_a_damaged_staging_copy_and_no_original_deletes_nothing (131ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Assert.True() Failure
+  Expected: True
+  Actual:   False
+    şu yöntemle: ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.Resume_with_a_damaged_staging_copy_and_no_original_deletes_nothing() şu dosyada: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\FileOperations\RollbackDataSafetyTests.cs:296
+    --- End of stack trace from previous location ---
+  Standart çıkış
+    after crash at prepared: step Prepared; files in B: .axop-01a228b436f970beb281d862d1bca3c1-0.tmp
+    after resume: Skipped/SourceMissing: 
+    
+  Hata çıkışı
+başarısız ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.Cancelling_a_group_keeps_a_staged_copy_whose_original_vanished (107ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Assert.Single() Failure: The collection was empty
+    şu yöntemle: ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.Cancelling_a_group_keeps_a_staged_copy_whose_original_vanished() şu dosyada: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\FileOperations\RollbackDataSafetyTests.cs:413
+    --- End of stack trace from previous location ---
+başarısız ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.Resume_at_prepared_with_a_foreign_file_at_the_destination_keeps_the_only_copy(kind: Copy) (121ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Assert.Single() Failure: The collection was empty
+    şu yöntemle: ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.Resume_at_prepared_with_a_foreign_file_at_the_destination_keeps_the_only_copy(FileOperationKind kind) şu dosyada: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\FileOperations\RollbackDataSafetyTests.cs:235
+    --- End of stack trace from previous location ---
+  Standart çıkış
+    after crash at prepared: step Prepared; files in B: .axop-01a228b437e2762ca9fc0f6408cc2c3c-0.tmp
+    after resume: Skipped/DestinationExists: ; kept as 
+    
+  Hata çıkışı
+başarısız ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.Resume_at_prepared_with_a_foreign_file_at_the_destination_keeps_the_only_copy(kind: Move) (113ms)
+  şu dosyadan: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64)
+  Assert.Single() Failure: The collection was empty
+    şu yöntemle: ArchiveX.Integration.Tests.FileOperations.RollbackDataSafetyTests.Resume_at_prepared_with_a_foreign_file_at_the_destination_keeps_the_only_copy(FileOperationKind kind) şu dosyada: C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\FileOperations\RollbackDataSafetyTests.cs:235
+    --- End of stack trace from previous location ---
+  Standart çıkış
+    after crash at prepared: step Prepared; files in B: .axop-01a228b4385a772087a3fff3785b9057-0.tmp
+    after resume: Skipped/DestinationExists: ; kept as 
+    
+  Hata çıkışı
+C:\Projeler\ArchiveX\tests\ArchiveX.Integration.Tests\bin\Debug\net10.0-windows10.0.19041.0\ArchiveX.Integration.Tests.dll (net10.0|x64) 18 hatayla başarısız oldu (4s 994ms)
+Çıkış kodu: 2
+
+Test çalıştırması özeti: Başarısız!
+  toplam: 27
+  başarısız oldu: 18
+  başarılı: 9
+  atlandı: 0
+  süre: 5s 339ms
+Test çalıştırması, 2 başarısız çıkış koduyla tamamlandı ( https://aka.ms/testingplatform/exitcodes adresine bakın)
