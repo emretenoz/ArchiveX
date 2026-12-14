@@ -227,7 +227,7 @@ public sealed class ReleaseScriptTests : IDisposable
     [InlineData("<rescap:Capability Name=\"runFullTrust\" />", "<rescap:Capability Name=\"runFullTrust\" /><rescap:Capability Name=\"broadFileSystemAccess\" />", "broadFileSystemAccess")]
     [InlineData("<desktop6:FileSystemWriteVirtualization>disabled</desktop6:FileSystemWriteVirtualization>", "", "FileSystemWriteVirtualization")]
     [InlineData("ProcessorArchitecture=\"x64\"", "ProcessorArchitecture=\"x86\"", "ProcessorArchitecture")]
-    [InlineData("Version=\"0.2.0.0\"", "Version=\"0.2.0\"", "four-part")]
+    [InlineData("Version=\"1.0.0.0\"", "Version=\"1.0.0\"", "four-part")]
     [InlineData("MinVersion=\"10.0.19041.0\"", "MinVersion=\"10.0.17763.0\"", "MinVersion")]
     [InlineData("</uap:VisualElements>", "</uap:VisualElements><Extensions><uap:Extension Category=\"windows.protocol\" /></Extensions>", "Unexpected application extension")]
     public void Manifest_policy_rejects_unsafe_changes(string find, string replace, string expectedProblem)
