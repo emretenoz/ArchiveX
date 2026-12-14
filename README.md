@@ -5,16 +5,17 @@ whether you copy them into its verified vault or leave them where they are — a
 
 Windows 10 (2004) / Windows 11 · x64 · C# / .NET 10 · WinUI 3 · SQLite
 
-> **Development status: preview.** ArchiveX is under active development (roadmap Phases 0–20 implemented and merged into `main`; Check #2 and Phase 21 planned). There is no
-> stable release, no download and no update channel yet; the package version is still `0.1.0-preview`. Build it from source
-> as described below, and keep copies of anything important elsewhere.
+> **Version 1.0.0.** Roadmap Phases 0–20 and the Check #2 audit fixes are in `main`. The package is signed with a
+> **development certificate**, so Windows asks you to trust that certificate once before installing (see
+> [Install](#install)). LAN transfer between devices is hidden in 1.0 and comes in a later version. There is no automatic
+> update channel. Keep copies of anything important elsewhere.
 
 <p align="center">
   <img src="docs/images/phase-13-library-media.png" alt="ArchiveX library with the details pane showing media facts of a synthetic photo" width="860">
 </p>
 
 ## Contents
-[Key features](#key-features) · [Screenshots](#screenshots) · [Requirements](#requirements) · [Getting started](#getting-started) ·
+[Key features](#key-features) · [Screenshots](#screenshots) · [Requirements](#requirements) · [Install](#install) · [Getting started](#getting-started) ·
 [How ArchiveX works](#how-archivex-works) · [Privacy and security](#privacy-and-security) · [Development status](#development-status) ·
 [Testing](#testing) · [Architecture](#architecture) · [Documentation](#documentation) · [Known limitations](#known-limitations) ·
 [License](#license)
@@ -42,7 +43,7 @@ Everything listed here is implemented and covered by automated tests. Planned wo
 - **Device sync and portability (Phase 16)** — export catalog metadata (names, descriptions, favourites, tags, collections, saved
   searches; private categories only when you choose them) to an `.axmeta` file and import it on another PC with a full review: every
   change and conflict is shown, nothing is decided by timestamps, and nothing changes until you resolve the conflicts and apply.
-  Optional LAN transfer (off by default, nothing listens until you start receiving): devices pair with a six-digit code shown on both
+  Optional LAN transfer (hidden in 1.0, comes in a later version; off by default, nothing listens until you start receiving): devices pair with a six-digit code shown on both
   screens, connections are TLS-encrypted with pinned keys, and files are copied only after both users approve, verified with SHA-256,
   resumable and never overwriting anything. See [docs/DEVICE_SYNC.md](docs/DEVICE_SYNC.md).
 - **Plugins (Phase 17)** — install plugin packages (`.axplugin`) from a local file; installing runs nothing, and a plugin stays
@@ -114,8 +115,21 @@ All screenshots show synthetic test data in an isolated data folder.
 | Optional codecs | WebP, HEIF/HEIC, AVIF, HEVC, VP9 and some Ogg decoding need the corresponding Microsoft Store extensions; without them those files are reported as "not supported on this PC". ArchiveX never downloads codecs |
 | Packaging (optional) | Windows PowerShell 5.1 and `git` for the release script ([docs/PACKAGING.md](docs/PACKAGING.md)) |
 
+## Install
+1. Download the `.msix` package and `ArchiveX-Development.cer` from the release on the
+   [Releases](https://github.com/emretenoz/ArchiveX/releases) page.
+2. Trust the development certificate once per PC, in PowerShell **run as administrator**:
+   ```powershell
+   Import-Certificate -FilePath ".\ArchiveX-Development.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople
+   ```
+   This lets Windows install packages signed with this certificate on your PC. Only do it if you trust the source.
+3. Double-click `ArchiveX_1.0.0.0_x64_dev-signed.msix`, or run `Add-AppxPackage -Path ".\ArchiveX_1.0.0.0_x64_dev-signed.msix"`.
+4. Start **ArchiveX** from the Start menu.
+
+Upgrading, uninstalling and the data ArchiveX keeps: [docs/INSTALLATION.md](docs/INSTALLATION.md).
+
 ## Getting started
-Clone and build:
+To build from source, clone and build:
 ```powershell
 git clone https://github.com/emretenoz/ArchiveX.git
 cd ArchiveX
@@ -152,8 +166,8 @@ ArchiveX process at a time. More build options, the MSIX package and the release
 
 ## Privacy and security
 - **Local-first and offline.** No account, telemetry, analytics, crash upload or cloud processing. Nothing leaves your computer
-  unless you export a diagnostic report or a metadata package, copy files yourself, or use the opt-in LAN transfer (Phase 16: off by
-  default; while off ArchiveX opens no network port; only paired devices, TLS-encrypted, every file transfer approved on both sides).
+  unless you export a diagnostic report or a metadata package, copy files yourself, or use the opt-in LAN transfer (Phase 16, hidden
+  in 1.0: off by default; while off ArchiveX opens no network port; only paired devices, TLS-encrypted, every file transfer approved on both sides).
   Details: [docs/PRIVACY.md](docs/PRIVACY.md), [docs/SECURITY.md](docs/SECURITY.md) Â§18.
 - **Read-only reference folders.** Referenced files are never modified, moved or deleted. Previews and analysis open files
   read-only with sharing, and cloud placeholders are never downloaded without your explicit consent.
@@ -188,22 +202,22 @@ in [docs/PROGRESS.md](docs/PROGRESS.md).
 | 13.2 | Media completion: video poster frames for vault copies, duration/size badges, MKV/WebM, WMV/WMA and HEIF metadata | done (merged into `main`) |
 | 15 | Multi-storage: removable drives, network shares, storage identity, offline/reconnect, drive-letter changes, pausable scans | done, partially complete (merged into `main`; built before Phase 14 by decision) |
 | 14 | Automation: rules (metadata only), dry runs, undo, import/scan triggers, scheduled scans, folder watching | done (merged into `main`, CI passed; built after Phase 15) |
-| 16 | Device sync and portability: portable metadata format, export/import with conflict review, opt-in LAN pairing and verified, resumable file transfers | partially complete (merged into `main`, CI passed; two-device LAN test outstanding) |
+| 16 | Device sync and portability: portable metadata format, export/import with conflict review, opt-in LAN pairing and verified, resumable file transfers | partially complete (merged into `main`, CI passed); LAN transfer is hidden in 1.0 until the two-device test is done |
 | 17 | Plugins: versioned SDK, manifest and package validation, AppContainer plugin host, permissions, lifecycle, two extension points, two example plugins | done (merged into `main`, CI passed) |
 | 18 | Accessibility and localization: keyboard and focus, screen-reader names and announcements, high contrast, text and display scaling, reduced motion, en/tr review, pseudo-localization, upgrade-safe language preference | partially complete (merged into `main`, CI passed): 200 % display scaling verified only at 175 % (test display limit) |
 | 19 | Advanced file operations: planned and previewed copy, move (rename or copy → SHA-256 verify → Recycle Bin) and duplicate clean-up, per-file journal with resume and roll-back, comparison, background hashing | partially complete (merged into `main`, no CI run for the merge): manual check with removable storage outstanding |
-| 20 | Power tools: bulk rename with templates and related files, undo/redo command model, validated presets with import/export, off-by-default switch | partially complete (merged into `main`, no CI run for the merge): workspaces and cross-collection operations outstanding; see [docs/MILESTONES.md](docs/MILESTONES.md) |
-| Check #2 | Independent final audit and release readiness | planned |
+| 20 | Power tools: bulk rename with templates and related files, undo/redo command model, validated presets with import/export, multi-step workflows, workspaces, cross-collection operations, off-by-default switch | done (merged into `main`, CI passed) |
+| Check #2 | Independent final audit and release readiness | audit done and fixes merged into `main`; manual checks on Windows outstanding |
 | 21 | Local AI features | planned, after Check #2 only |
 
-No phase is a release; a stable release depends on Check #2.
+Version 1.0.0 is the first stable release. LAN transfer returns after the two-device test.
 
 ## Testing
 ```powershell
 dotnet test --solution ArchiveX.sln
 ```
-At the end of Phase 20 the suite had 2,293 tests (2,244 passed, 0 failed, 49 skipped on the development machine; no CI run; see [docs/PROGRESS.md](docs/PROGRESS.md) for the
-record of each run; the number grows with every phase). Some tests are environment-specific and skip themselves (for example symbolic
+For 1.0.0 the suite had 2,695 tests (0 failed, 46 skipped in the last CI run before release; see [docs/PROGRESS.md](docs/PROGRESS.md) for the
+record of each run). Some tests are environment-specific and skip themselves (for example symbolic
 links need Developer Mode, WebP/HEIF need the optional codecs). Benchmarks and stress tests are opt-in:
 ```powershell
 $env:ARCHIVEX_BENCH = "1"; dotnet test --project tests\ArchiveX.Integration.Tests\ArchiveX.Integration.Tests.csproj -- --filter-class "*MediaBenchmarks"
@@ -252,8 +266,8 @@ Layer rules are enforced by tests. Details: [docs/ARCHITECTURE.md](docs/ARCHITEC
 | Independent audit (after Phase 10); Check #2 handoff | [docs/audits/FABLE_5_2_POST_PHASE_10.md](docs/audits/FABLE_5_2_POST_PHASE_10.md), [docs/audits/CHECK_2_HANDOFF.md](docs/audits/CHECK_2_HANDOFF.md) |
 
 ## Known limitations
-- **Preview status**: no signed public release, no updater; Windows 10 and clean-VM installs are not yet tested; the package
-  version has not been raised since the catalog schema moved to 5, 6, 7, 8, 9, 10, 11, 12 and 13 (must happen before any distribution).
+- **Release 1.0.0**: signed with a development certificate, not a trusted publisher certificate; no automatic updates; LAN
+  transfer is hidden until it has been tested on two PCs; Windows 10 and clean-VM installs are not yet tested.
 - **Optional codecs**: WebP, HEIF/HEIC, AVIF, HEVC and others depend on Microsoft Store extensions being installed.
 - **Content extraction** covers plain-text formats only (no PDF/Office text, no OCR).
 - **Decoder isolation**: the helper process can still read files your account can read (no AppContainer); playback runs
@@ -270,7 +284,7 @@ Layer rules are enforced by tests. Details: [docs/ARCHITECTURE.md](docs/ARCHITEC
   AppContainer host has not yet been exercised inside an installed MSIX; CPU time of a plugin is bounded only by per-call deadlines.
 - Backups cover the catalog only, not file contents.
 - **File operations**: undo covers renames and same-drive moves only (not copies, Recycle Bin clean-ups or cross-drive moves); rename
-  only within a file's own folder; no multi-step workflows, workspaces or cross-collection operations; never Replace; the Recycle Bin is used only on local
+  only within a file's own folder; never Replace; the Recycle Bin is used only on local
   fixed drives (elsewhere a moved file's original is kept); cross-volume moves were verified through the loopback share and on one
   volume, not with a real USB disk or second physical drive. Details: [docs/FILE_OPERATIONS.md](docs/FILE_OPERATIONS.md).
 - **Accessibility and languages**: English and Turkish only; no right-to-left language (assessed, ADR-141). Keyboard, screen-reader
@@ -279,5 +293,11 @@ Layer rules are enforced by tests. Details: [docs/ARCHITECTURE.md](docs/ARCHITEC
   claimed. Details: [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md), [docs/LOCALIZATION.md](docs/LOCALIZATION.md).
 
 ## License
-No license has been specified for this repository yet. Until one is added, no rights to use, copy, modify or distribute the
-code are granted beyond what GitHub's terms allow for viewing.
+Copyright (C) 2026 Emre Tenöz
+
+ArchiveX is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as
+published by the Free Software Foundation, version 3 of the License. It is distributed in the hope that it will be useful, but
+WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+[LICENSE](LICENSE) file for the full text.
+
+Third-party packages keep their own licenses; see [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md).

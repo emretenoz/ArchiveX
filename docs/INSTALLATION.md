@@ -12,18 +12,18 @@ Check #2 remediation build; file name `ArchiveX_0.2.0.0_x64_dev-signed.msix`). T
 | Not supported | Windows 10 before 2004, 32-bit Windows, Arm64 devices (no Arm64 package; x64 emulation untested), Windows Server, Windows S mode (sideloaded packages are blocked), devices whose policy blocks sideloading |
 | Rights | No administrator rights to install the package itself (per user). Trusting the development certificate needs an administrator once |
 
-## 2. Install (development-signed preview)
+## 2. Install (development-signed)
 
-0.1.0-preview is signed with the **development** certificate `CN=ArchiveX Development`. Windows installs it only on a
+1.0.0 (like the earlier previews) is signed with the **development** certificate `CN=ArchiveX Development`. Windows installs it only on a
 machine that trusts that certificate (`docs/PACKAGING.md` §3).
 
 1. Trust the development certificate (elevated PowerShell, once per machine):
    ```powershell
    Import-Certificate -FilePath "<path>\ArchiveX-Development.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople
    ```
-2. Install: double-click `ArchiveX_0.1.0.0_x64_dev-signed.msix`, or
+2. Install: double-click `ArchiveX_1.0.0.0_x64_dev-signed.msix`, or
    ```powershell
-   Add-AppxPackage -Path ".\ArchiveX_0.1.0.0_x64_dev-signed.msix"
+   Add-AppxPackage -Path ".\ArchiveX_1.0.0.0_x64_dev-signed.msix"
    ```
 3. Start **ArchiveX** from the Start menu.
 
