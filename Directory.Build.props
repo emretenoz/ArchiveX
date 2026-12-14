@@ -27,8 +27,8 @@
     which validates them first. Tests (ReleaseConfigurationTests) keep this file, the manifest and docs consistent.
   -->
   <PropertyGroup>
-    <ArchiveXVersionPrefix Condition="'$(ArchiveXVersionPrefix)' == ''">0.2.0</ArchiveXVersionPrefix>
-    <ArchiveXVersionSuffix Condition="'$(ArchiveXVersionSuffix)' == '' and '$(ArchiveXFinalRelease)' != 'true'">preview</ArchiveXVersionSuffix>
+    <ArchiveXVersionPrefix Condition="'$(ArchiveXVersionPrefix)' == ''">1.0.0</ArchiveXVersionPrefix>
+    <ArchiveXVersionSuffix Condition="'$(ArchiveXVersionSuffix)' == '' and '$(ArchiveXFinalRelease)' != 'true'"></ArchiveXVersionSuffix>
     <ArchiveXPackageRevision Condition="'$(ArchiveXPackageRevision)' == ''">0</ArchiveXPackageRevision>
     <VersionPrefix>$(ArchiveXVersionPrefix)</VersionPrefix>
     <VersionSuffix>$(ArchiveXVersionSuffix)</VersionSuffix>

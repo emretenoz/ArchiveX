@@ -197,7 +197,7 @@ public sealed class ReleaseScriptTests : IDisposable
         var result = PowerShellRunner.RunWithModule("$v = Get-ArchiveXVersionInfo; Write-Output \"$($v.Semantic)|$($v.PackageVersion)|$($v.IsPreRelease)\"");
 
         Assert.True(result.ExitCode == 0, result.Output);
-        Assert.Contains("0.2.0-preview|0.2.0.0|True", result.Output, StringComparison.Ordinal);
+        Assert.Contains("1.0.0|1.0.0.0|False", result.Output, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -217,7 +217,7 @@ public sealed class ReleaseScriptTests : IDisposable
     {
         var manifest = Path.Combine(RepositoryLayout.Root, "src", "ArchiveX.App", "Package.appxmanifest").Replace("'", "''", StringComparison.Ordinal);
         var result = PowerShellRunner.RunWithModule(
-            $"$p = Test-ArchiveXManifestXml -ManifestPath '{manifest}' -ExpectedVersion '0.2.0.0' -ExpectedPublisher 'CN=ArchiveX Development'; " +
+            $"$p = Test-ArchiveXManifestXml -ManifestPath '{manifest}' -ExpectedVersion '1.0.0.0' -ExpectedPublisher 'CN=ArchiveX Development'; " +
             "if ($p.Count) { $p | ForEach-Object { Write-Output $_ }; throw 'problems' }");
 
         Assert.True(result.ExitCode == 0, result.Output);

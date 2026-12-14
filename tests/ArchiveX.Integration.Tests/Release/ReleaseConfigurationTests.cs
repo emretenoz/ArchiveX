@@ -16,10 +16,10 @@ public sealed partial class ReleaseConfigurationTests
         AppVersion.Parse(Property("ArchiveXVersionPrefix") + (Property("ArchiveXVersionSuffix") is { Length: > 0 } s ? "-" + s : string.Empty));
 
     [Fact]
-    public void Planned_release_is_0_2_0_preview()
+    public void Planned_release_is_1_0_0()
     {
-        Assert.Equal("0.2.0-preview", PlannedVersion.ToDisplayString()); // Check #2 development bump (CHECK2-018)
-        Assert.True(PlannedVersion.IsPreRelease);
+        Assert.Equal("1.0.0", PlannedVersion.ToDisplayString()); // v1.0 release (ADR-170); was 0.2.0-preview (CHECK2-018)
+        Assert.False(PlannedVersion.IsPreRelease);
         Assert.Equal("0", Property("ArchiveXPackageRevision"));
     }
 
