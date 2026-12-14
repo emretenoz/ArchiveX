@@ -32,7 +32,8 @@ public interface IDirectoryWatcherFactory
     /// <exception cref="IOException">The folder cannot be watched (gone, not supported, too many watchers).</exception>
     /// <exception cref="UnauthorizedAccessException">Access to the folder was denied.</exception>
     /// <exception cref="ArgumentException">The path is not a watchable folder.</exception>
-    IDirectoryWatcher Watch(string path, Action<WatcherSignal> signal);
+    /// <param name="ignore">ADR-165: true for a changed path below an excluded folder, which is not a reason to scan.</param>
+    IDirectoryWatcher Watch(string path, Action<WatcherSignal> signal, Func<string, bool>? ignore = null);
 }
 
 /// <summary>Limits and timings of <see cref="AutomationMonitor"/> (defaults documented in docs/AUTOMATION_ENGINE.md).</summary>
@@ -97,6 +98,7 @@ public sealed class AutomationMonitor : IDisposable
     private readonly AutomationMonitorOptions _options;
     private readonly ILogger<AutomationMonitor> _logger;
     private readonly Dictionary<Guid, Watch> _watches = [];
+    private readonly ExclusionPlanFactory _plans;
     private readonly Lock _gate = new();
     private readonly SemaphoreSlim _tickLock = new(1, 1);
     private CancellationTokenSource? _stop;
@@ -105,7 +107,7 @@ public sealed class AutomationMonitor : IDisposable
     private bool _startupDone;
 
     public AutomationMonitor(IAutomationStore store, ISourceService sources, IJobScheduler scheduler, IJobStore jobs, IDirectoryWatcherFactory watchers,
-        IClock clock, AutomationMonitorOptions options, ILogger<AutomationMonitor> logger)
+        IClock clock, AutomationMonitorOptions options, ILogger<AutomationMonitor> logger, ExclusionPlanFactory plans)
     {
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _sources = sources ?? throw new ArgumentNullException(nameof(sources));
@@ -115,6 +117,7 @@ public sealed class AutomationMonitor : IDisposable
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _plans = plans ?? throw new ArgumentNullException(nameof(plans));
     }
 
     private sealed class Watch
@@ -126,6 +129,9 @@ public sealed class AutomationMonitor : IDisposable
         public string? Root { get; set; }
 
         public IDirectoryWatcher? Watcher { get; set; }
+
+        /// <summary>What the folder leaves out, refreshed on every reconcile (a change applies without restarting the watcher).</summary>
+        public volatile ExclusionPlan? Plan;
 
         public long Events { get; set; }
 
@@ -442,6 +448,18 @@ public sealed class AutomationMonitor : IDisposable
             }
         }
 
+        List<(Watch Watch, Source Source)> watched;
+        lock (_gate)
+        {
+            watched = [.. wanted.Values.Where(s => _watches.ContainsKey(s.Id)).Select(s => (_watches[s.Id], s))];
+        }
+
+        foreach (var (watch, source) in watched)
+        {
+            var settings = await _sources.GetExclusionSettingsAsync(source.Id, cancellationToken).ConfigureAwait(false);
+            watch.Plan = await _plans.CreateAsync(source.RootPath, settings, cancellationToken).ConfigureAwait(false);
+        }
+
         foreach (var (watch, source) in toStart)
         {
             Start(watch, source, now);
@@ -465,7 +483,7 @@ public sealed class AutomationMonitor : IDisposable
         string? problem = null;
         try
         {
-            watcher = _watchers.Watch(source.RootPath, signal => OnSignal(watch, generation, signal));
+            watcher = _watchers.Watch(source.RootPath, signal => OnSignal(watch, generation, signal), path => watch.Plan?.Ignores(path) == true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or PlatformNotSupportedException)
         {

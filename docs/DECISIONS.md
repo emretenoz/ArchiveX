@@ -1820,3 +1820,27 @@ and tests are unchanged.
 setting the constant to true after the two-PC test passes; pairings, inbox and transfers from a preview build stay in the library and
 reappear then. The Check #2 LAN item is deferred, not passed.
 
+
+## ADR-165: Folder exclusions and protected locations
+
+**Context:** A folder that contained ArchiveX's own data (a whole drive, a user profile) could not be registered at all, and nothing
+stopped a file operation from moving or recycling Windows' own files.
+
+**Decision:**
+- Three sets. *Owned* (data folder, vault, plugin sandbox folders) is never scanned or changed and cannot be turned off. *Critical*
+  (Windows, Program Files, ProgramData, drive-root boot and system entries) is left out by default for newly registered folders, can
+  be included in scans, and is never the source or destination of move, rename, recycle or copy-into. *AppData* of users is left out
+  by default only. The user adds further folders per registered folder.
+- A folder is registrable unless it is inside an owned folder; containing one is allowed.
+- Protection is decided by the written path, the path Windows resolves and the folder identity chain, so junctions, `subst`, 8.3
+  names and loopback shares do not bypass it. An excluded folder is followed by its file id after a rename; another folder at its
+  path is left unscanned until the user confirms it.
+- A scan that runs while the exclusions change marks nothing and starts over. Dropping a folder onto the library adds it with the
+  defaults and says so; the Add button asks first.
+- Items whose every copy is excluded go to Trash marked `exclusion_trashed` (schema 17). Files on disk are never touched; tags,
+  collections, favorite and description stay, and removing the exclusion brings the items back. Trash restore refuses them.
+- ArchiveX has no "empty Trash" operation. Any future one **must skip `exclusion_trashed` items**.
+- Folders registered before this change get no default exclusions, so an update moves nothing to Trash by itself.
+- Out of scope: LAN receive destinations (tracked separately) and file-level exclusions.
+
+**Consequences:** `C:\` can be registered. The existing name-pattern exclusions are unchanged.

@@ -44,13 +44,17 @@ public sealed class FolderScanner : IFolderScanner
     private readonly IClock _clock;
     private readonly ILogger<FolderScanner> _logger;
 
-    public FolderScanner(ISourceCatalog catalog, ISourceStateStore states, IStorageInspector inspector, IClock clock, ILogger<FolderScanner> logger)
+    private readonly ExclusionPlanFactory _plans;
+
+    public FolderScanner(ISourceCatalog catalog, ISourceStateStore states, IStorageInspector inspector, IClock clock, ILogger<FolderScanner> logger,
+        ExclusionPlanFactory plans)
     {
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         _states = states ?? throw new ArgumentNullException(nameof(states));
         _inspector = inspector ?? throw new ArgumentNullException(nameof(inspector));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _plans = plans ?? throw new ArgumentNullException(nameof(plans));
     }
 
     /// <summary>Test seam: called after each listed folder (simulate a drive disappearing mid-walk).</summary>
@@ -99,6 +103,10 @@ public sealed class FolderScanner : IFolderScanner
                 await RelocateAsync(run, cancellationToken).ConfigureAwait(false);
             }
 
+            // ADR-165: folders the user, the system defaults or ArchiveX itself leaves out.
+            await _catalog.RefreshExclusionsAsync(sourceId, cancellationToken).ConfigureAwait(false);
+            run.Plan = await _plans.CreateAsync(session.RootPath, session.Settings, cancellationToken).ConfigureAwait(false);
+
             await WalkAsync(run, exclusions, cancellationToken).ConfigureAwait(false);
             await FlushAsync(run, cancellationToken).ConfigureAwait(false);
 
@@ -130,6 +138,12 @@ public sealed class FolderScanner : IFolderScanner
             await _catalog.CompleteScanAsync(sourceId, AvailabilityStatus.Available, null, CancellationToken.None).ConfigureAwait(false);
             _logger.LogInformation("Scan of source {Id} stopped after {Files} files", sourceId, run.FilesSeen);
             return run.Result(ScanOutcome.Cancelled);
+        }
+
+        // ADR-165: the exclusions changed while this scan ran: it walked with the old ones, so it is done again from the start.
+        if (!await _catalog.IsScanCurrentAsync(sourceId, session.ScanNumber, cancellationToken).ConfigureAwait(false))
+        {
+            return await RunAsync(sourceId, control, cancellationToken).ConfigureAwait(false);
         }
 
         await _catalog.CompleteScanAsync(sourceId, AvailabilityStatus.Available, _clock.UtcNow, cancellationToken).ConfigureAwait(false);
@@ -196,6 +210,12 @@ public sealed class FolderScanner : IFolderScanner
         {
             cancellationToken.ThrowIfCancellationRequested();
             var directory = pending.Pop();
+
+            // A resumed scan may still hold a folder that was excluded after it was queued.
+            if (run.Plan!.Ignores(directory))
+            {
+                continue;
+            }
             var files = new List<DirectoryEntry>();
             var listing = ListDirectory(run, directory, exclusions, pending, files);
             if (listing is not null)
@@ -335,7 +355,15 @@ public sealed class FolderScanner : IFolderScanner
 
             if (entry.IsDirectory)
             {
-                pending.Push(Path.Combine(directory, entry.Name));
+                var child = Path.Combine(directory, entry.Name);
+                var childId = run.UseFileIds && entry.FileId != 0 ? entry.FileId.ToString("X16", CultureInfo.InvariantCulture) : null;
+                if (run.Plan!.Check(child, childId).Verdict != ExclusionVerdict.None)
+                {
+                    run.Excluded++;
+                    continue;
+                }
+
+                pending.Push(child);
             }
             else
             {
@@ -647,6 +675,8 @@ public sealed class FolderScanner : IFolderScanner
 
     private sealed class Run(ScanSession session, ScanControl control)
     {
+        public ExclusionPlan? Plan { get; set; }
+
         private readonly Stopwatch _stopwatch = Stopwatch.StartNew();
         private readonly List<ScanError> _errors = [];
         private readonly HashSet<string> _inaccessible = new(StringComparer.Ordinal);

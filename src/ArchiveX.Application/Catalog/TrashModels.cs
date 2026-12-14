@@ -13,6 +13,9 @@ public enum TrashReason
 
     /// <summary>Its last copy was sent to the Windows Recycle Bin (duplicate clean-up or a file operation).</summary>
     FileRecycled = 2,
+
+    /// <summary>ADR-165: every copy is in a folder excluded from the library. Removing the exclusion brings the item back.</summary>
+    Excluded = 3,
 }
 
 /// <summary>One item in ArchiveX Trash, with what the user needs to recognise it. Text fields are untrusted (file names).</summary>
@@ -47,4 +50,7 @@ public sealed record TrashRestoreResult(int Restored, IReadOnlyList<string> Fold
     /// <c>SourceStorageService.RestoreFromTrashAsync</c> does, because it must also check what is at the folder's path now.
     /// </summary>
     public IReadOnlyList<Guid> RemovedFolderIds { get; init; } = [];
+
+    /// <summary>ADR-165: items not restored because their folders are excluded; the exclusion is removed instead.</summary>
+    public int ExcludedItems { get; init; }
 }

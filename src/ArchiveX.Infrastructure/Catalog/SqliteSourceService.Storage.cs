@@ -295,9 +295,10 @@ public sealed partial class SqliteSourceService : ISourceStateStore
                     throw new CatalogConflictException("The folder was removed from ArchiveX; add it again first.");
                 }
 
-                if (LibrarySettings.Overlaps(full, _paths.Root) || LibrarySettings.Overlaps(full, LibrarySettings.VaultRoot(c, tx, _paths)))
+                // ADR-165: a folder that contains ArchiveX's own folders is allowed (they are always left out); one inside them is not.
+                if (_protection.Classify(full, LibrarySettings.VaultRoot(c, tx, _paths)) == ProtectionKind.Owned)
                 {
-                    throw new CatalogConflictException("The folder overlaps ArchiveX's own data or managed vault and cannot be indexed.");
+                    throw new CatalogConflictException("The folder is inside ArchiveX's own data or managed vault and cannot be indexed.");
                 }
 
                 foreach (var row in ReadRegistrations(c, tx).Where(r => r.Id != sourceId))
@@ -634,7 +635,7 @@ public sealed partial class SqliteSourceService : ISourceStateStore
                     WHERE id IN (
                         SELECT DISTINCT l.item_id FROM FileLocations l JOIN LibraryItems i ON i.id = l.item_id
                         WHERE l.source_id = $s AND l.kind = 2 AND i.trashed_utc IS NULL
-                          AND NOT EXISTS (SELECT 1 FROM FileLocations o WHERE o.item_id = l.item_id AND (o.source_id IS NULL OR o.source_id <> $s))
+                          AND NOT EXISTS (SELECT 1 FROM FileLocations o WHERE o.item_id = l.item_id AND o.excluded_by IS NULL AND (o.source_id IS NULL OR o.source_id <> $s))
                         LIMIT $n)
                     """, ("$now", now), ("$s", sourceId.ToDb()), ("$n", limit));
             },
@@ -651,7 +652,7 @@ public sealed partial class SqliteSourceService : ISourceStateStore
                       count(*) FILTER (WHERE i.trashed_utc IS NULL AND x.other),
                       count(*) FILTER (WHERE i.trashed_utc IS NOT NULL)
                     FROM (SELECT DISTINCT l.item_id,
-                                 EXISTS (SELECT 1 FROM FileLocations o WHERE o.item_id = l.item_id AND (o.source_id IS NULL OR o.source_id <> $s)) AS other
+                                 EXISTS (SELECT 1 FROM FileLocations o WHERE o.item_id = l.item_id AND o.excluded_by IS NULL AND (o.source_id IS NULL OR o.source_id <> $s)) AS other
                           FROM FileLocations l WHERE l.source_id = $s AND l.kind = 2) x
                     JOIN LibraryItems i ON i.id = x.item_id
                     """, ("$s", sourceId.ToDb()));

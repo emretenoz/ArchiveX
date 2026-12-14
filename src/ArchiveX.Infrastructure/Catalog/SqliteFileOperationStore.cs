@@ -76,7 +76,7 @@ public sealed class SqliteFileOperationStore : IFileOperationStore
                            CASE WHEN l.content_hash IS NOT NULL AND l.hashed_size = l.size_bytes AND l.hashed_write_utc IS l.last_write_utc
                                 THEN l.content_hash END,
                            l.file_id, l.volume_serial
-                    FROM LibraryItems i LEFT JOIN FileLocations l ON l.item_id = i.id
+                    FROM LibraryItems i LEFT JOIN FileLocations l ON l.item_id = i.id AND l.excluded_by IS NULL
                     WHERE i.id IN (SELECT value FROM json_each($ids))
                     ORDER BY i.id, l.kind DESC, l.added_utc, l.id
                     """, ("$ids", ids));
@@ -125,6 +125,9 @@ public sealed class SqliteFileOperationStore : IFileOperationStore
                 return list;
             },
             cancellationToken);
+
+    public Task<ArchiveX.Application.Sources.ExclusionSettings> GetExclusionSettingsAsync(Guid sourceId, CancellationToken cancellationToken = default) =>
+        _db.ReadAsync(c => SqliteSourceService.ReadSettings(c, null, sourceId), cancellationToken);
 
     public Task<string> GetVaultRootAsync(CancellationToken cancellationToken = default) =>
         _db.ReadAsync(c => LibrarySettings.VaultRoot(c, null, _paths), cancellationToken);
@@ -176,7 +179,7 @@ public sealed class SqliteFileOperationStore : IFileOperationStore
                 using (var command = c.Command(null, """
                     SELECT l.id, l.path FROM FileLocations l JOIN LibraryItems i ON i.id = l.item_id
                     JOIN Sources s ON s.id = l.source_id
-                    WHERE l.content_hash = $h AND l.kind = 2 AND l.availability = 1 AND i.trashed_utc IS NULL AND s.storage_state = 1
+                    WHERE l.content_hash = $h AND l.kind = 2 AND l.excluded_by IS NULL AND l.availability = 1 AND i.trashed_utc IS NULL AND s.storage_state = 1
                       AND l.hashed_size = l.size_bytes AND l.hashed_write_utc IS l.last_write_utc
                       AND l.id NOT IN (SELECT value FROM json_each($x))
                     ORDER BY l.added_utc, l.id
@@ -633,7 +636,7 @@ public sealed class SqliteFileOperationStore : IFileOperationStore
                 {
                     using var command = c.Command(null, """
                         SELECT l.item_id, l.id, l.path FROM FileLocations l
-                        WHERE l.kind = 2 AND l.source_id = $s AND l.dir_key = $d
+                        WHERE l.kind = 2 AND l.excluded_by IS NULL AND l.source_id = $s AND l.dir_key = $d
                         """, ("$s", source.ToDb()), ("$d", PathKey.From(folder)));
                     using var r = command.ExecuteReader();
                     while (r.Read())

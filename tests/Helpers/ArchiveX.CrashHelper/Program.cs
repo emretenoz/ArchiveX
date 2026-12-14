@@ -280,7 +280,7 @@ internal static class Program
         services.Replace(ServiceDescriptor.Singleton<ArchiveX.Application.FileOperations.IFileOperationFileSystem>(fs));
         services.Replace(ServiceDescriptor.Singleton(sp => new ArchiveX.Storage.FileOperations.FileOperationExecutor(
             sp.GetRequiredService<ArchiveX.Application.FileOperations.IFileOperationStore>(), fs, sp.GetRequiredService<IContentHasher>(), options,
-            NullLogger<ArchiveX.Storage.FileOperations.FileOperationExecutor>.Instance,
+            NullLogger<ArchiveX.Storage.FileOperations.FileOperationExecutor>.Instance, sp.GetRequiredService<ArchiveX.Application.Security.PathProtection>(),
             new ArchiveX.Storage.FileOperations.FileOperationHooks
             {
                 At = (_, _, p) =>
@@ -349,7 +349,7 @@ internal static class Program
         services.Replace(ServiceDescriptor.Singleton(sp => new ArchiveX.Storage.FileOperations.FileOperationExecutor(
             sp.GetRequiredService<ArchiveX.Application.FileOperations.IFileOperationStore>(), sp.GetRequiredService<ArchiveX.Application.FileOperations.IFileOperationFileSystem>(),
             sp.GetRequiredService<IContentHasher>(), sp.GetRequiredService<ArchiveX.Application.FileOperations.FileOperationOptions>(),
-            NullLogger<ArchiveX.Storage.FileOperations.FileOperationExecutor>.Instance, hang)));
+            NullLogger<ArchiveX.Storage.FileOperations.FileOperationExecutor>.Instance, sp.GetRequiredService<ArchiveX.Application.Security.PathProtection>(), hang)));
         await using var provider = services.BuildServiceProvider();
         var database = provider.GetRequiredService<ILibraryDatabase>();
         await database.InitializeAsync();
@@ -499,7 +499,7 @@ internal static class Program
         services.Replace(ServiceDescriptor.Singleton(sp => new ArchiveX.Storage.FileOperations.FileOperationExecutor(
             sp.GetRequiredService<ArchiveX.Application.FileOperations.IFileOperationStore>(), sp.GetRequiredService<ArchiveX.Application.FileOperations.IFileOperationFileSystem>(),
             sp.GetRequiredService<IContentHasher>(), sp.GetRequiredService<ArchiveX.Application.FileOperations.FileOperationOptions>(),
-            NullLogger<ArchiveX.Storage.FileOperations.FileOperationExecutor>.Instance,
+            NullLogger<ArchiveX.Storage.FileOperations.FileOperationExecutor>.Instance, sp.GetRequiredService<ArchiveX.Application.Security.PathProtection>(),
             new ArchiveX.Storage.FileOperations.FileOperationHooks
             {
                 At = (_, seq, p) =>

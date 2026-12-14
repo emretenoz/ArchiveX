@@ -4,6 +4,9 @@ namespace ArchiveX.Application.Sources;
 
 public sealed record SourceSummary(Source Source, long ItemCount, long TotalBytes);
 
+/// <summary>How many items a change of exclusions moves to ArchiveX Trash and brings back from it.</summary>
+public sealed record ExclusionChange(int ToTrash, int Restored);
+
 /// <summary>
 /// Registered folders indexed in place (referenced storage). Registering or removing a source
 /// never modifies, moves or deletes any file inside it.
@@ -30,6 +33,15 @@ public interface ISourceService
     Task<IReadOnlyList<string>> GetExclusionsAsync(Guid sourceId, CancellationToken cancellationToken = default);
 
     Task SetExclusionsAsync(Guid sourceId, IReadOnlyList<string> patterns, CancellationToken cancellationToken = default);
+
+    /// <summary>ADR-165: the folders this registered folder leaves out.</summary>
+    Task<ExclusionSettings> GetExclusionSettingsAsync(Guid sourceId, CancellationToken cancellationToken = default);
+
+    /// <summary>What saving <paramref name="settings"/> would move to and from Trash. Nothing is changed.</summary>
+    Task<ExclusionChange> PreviewExclusionSettingsAsync(Guid sourceId, ExclusionSettings settings, CancellationToken cancellationToken = default);
+
+    /// <summary>Saves the exclusions. Changes the catalog only: files on disk are never touched.</summary>
+    Task<ExclusionChange> SetExclusionSettingsAsync(Guid sourceId, ExclusionSettings settings, CancellationToken cancellationToken = default);
 
     /// <summary>Unregisters a source that has no catalogued files. Files on disk are never touched.</summary>
     /// <exception cref="Catalog.CatalogConflictException">Items from this source are still in the catalog.</exception>

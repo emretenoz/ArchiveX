@@ -27,7 +27,7 @@ internal sealed class ScriptedWatcherFactory : IDirectoryWatcherFactory
 
     public int Active => _handles.Count(h => !h.Disposed);
 
-    public IDirectoryWatcher Watch(string path, Action<WatcherSignal> signal)
+    public IDirectoryWatcher Watch(string path, Action<WatcherSignal> signal, Func<string, bool>? ignore = null)
     {
         Registrations++;
         if (Refuse is { } ex)

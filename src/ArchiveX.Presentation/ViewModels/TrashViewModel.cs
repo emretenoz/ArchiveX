@@ -139,6 +139,11 @@ public sealed partial class TrashViewModel : ObservableObject
                 parts.Add(_l.Format("Trash_StillInRecycleBin", report.FilesInRecycleBin));
             }
 
+            if (report.ExcludedItems > 0)
+            {
+                parts.Add(_l.Format("Trash_ExcludedStay", report.ExcludedItems));
+            }
+
             foreach (var folder in report.Folders)
             {
                 parts.Add(FolderText(folder));
@@ -261,6 +266,7 @@ public sealed partial class TrashViewModel : ObservableObject
         {
             TrashReason.FolderRemoved => _l.Format("Trash_ReasonFolderRemoved", UntrustedText.ForDisplay(entry.RemovedFolder, 400)),
             TrashReason.FileRecycled => _l.GetString("Trash_ReasonRecycled"),
+            TrashReason.Excluded => _l.GetString("Trash_ReasonExcluded"),
             _ => _l.GetString("Trash_ReasonOther"),
         };
         var details = _l.Format("Trash_Details", ReliabilityText.Time(entry.TrashedUtc, CultureInfo.CurrentCulture),

@@ -178,6 +178,9 @@ public enum OperationIssue
     /// copy, or the duplicate kept); every later row of the operation on that drive keeps its file and is not sent to the Recycle Bin.
     /// </summary>
     NotInRecycleBin = 34,
+
+    /// <summary>ADR-165: the file is, or would go, in a system folder, ArchiveX's own folders or a folder excluded from the library.</summary>
+    ProtectedLocation = 35,
 }
 
 /// <summary>Allowed journal steps. Anything else is a programming error or a lost race, and the store refuses it.</summary>

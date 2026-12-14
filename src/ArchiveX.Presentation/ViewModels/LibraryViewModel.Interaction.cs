@@ -392,7 +392,10 @@ public sealed partial class LibraryViewModel
         }
 
         // Partial success is reported as such, never as full success.
-        var message = registered.Count > 0 ? _l.Format("Drop_FoldersRegistered", string.Join(", ", registered)) : string.Empty;
+        var message = registered.Count > 0
+            // ADR-165: dropped folders are added without the question the Add button asks, so the defaults are said here.
+            ? _l.Format("Drop_FoldersRegistered", string.Join(", ", registered)) + " " + _l.GetString("Drop_DefaultExclusions")
+            : string.Empty;
         if (failed.Count > 0)
         {
             message = (message.Length > 0 ? message + Environment.NewLine : string.Empty) + string.Join(Environment.NewLine, failed.Take(5));

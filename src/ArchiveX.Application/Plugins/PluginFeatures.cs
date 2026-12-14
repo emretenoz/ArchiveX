@@ -155,9 +155,10 @@ public sealed class PluginExportService
     private readonly ILogger<PluginExportService> _logger;
     private readonly IAppPaths? _paths;
     private readonly Storage.IManagedStorageLocation? _vault;
+    private readonly PathProtection _protection;
 
     public PluginExportService(PluginService plugins, IPluginCatalog catalog, IClock clock, ILogger<PluginExportService> logger,
-        IAppPaths? paths = null, Storage.IManagedStorageLocation? vault = null)
+        PathProtection protection, IAppPaths? paths = null, Storage.IManagedStorageLocation? vault = null)
     {
         _plugins = plugins;
         _catalog = catalog;
@@ -165,6 +166,7 @@ public sealed class PluginExportService
         _logger = logger;
         _paths = paths;
         _vault = vault;
+        _protection = protection;
     }
 
     /// <summary>
@@ -186,6 +188,11 @@ public sealed class PluginExportService
         }
 
         var folder = Path.GetDirectoryName(full) ?? full;
+        if (_protection.Classify(full) == ProtectionKind.Critical)
+        {
+            throw new ArgumentException("The export destination must not be in a system folder.", nameof(destination));
+        }
+
         if (roots.Any(root => SafeFileSystem.IsWithinResolved(root, full) || SafeFileSystem.IsWithinResolved(root, folder)))
         {
             throw new ArgumentException("The export destination must be outside ArchiveX's own data, the plugin folders and the managed vault.", nameof(destination));
