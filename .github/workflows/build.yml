@@ -8,12 +8,19 @@ name: build
 
 # Runs on pull requests and on demand only (ADR-142): a run takes about 30 minutes on the private-repository runner, so
 # pushes to main and documentation-only changes do not start one. Start a run with: gh workflow run build.yml --ref <branch>
+# Only some test classes: gh workflow run build.yml --ref <branch> -f tests="*FolderExclusion* *PathProtectionTests"
 on:
   pull_request:
     paths-ignore:
       - 'docs/**'
       - '**/*.md'
   workflow_dispatch:
+    inputs:
+      tests:
+        description: 'Run only these test classes (space separated, * allowed). Empty: full build, test and package.'
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -48,7 +55,21 @@ jobs:
         shell: powershell
         run: dotnet restore ArchiveX.sln
 
+      # A hand-started run can test only what a change added. It builds no package, so nothing is uploaded or verified.
+      - name: Test the selected classes
+        if: ${{ inputs.tests != '' }}
+        shell: powershell
+        env:
+          TESTS: ${{ inputs.tests }}
+        run: |
+          $classes = @($env:TESTS -split '\s+' | Where-Object { $_ })
+          dotnet test --solution ArchiveX.sln -c Release --filter-class $classes --ignore-exit-code 8 | Tee-Object -Variable output | Out-Host
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # Projects without a matching class are ignored above, so a filter that matches nothing must fail here.
+          if (-not ($output | Select-String -Pattern '^\s*total:\s*[1-9]')) { throw 'No test matched the filter.' }
+
       - name: Build, test, package and verify (release script)
+        if: ${{ inputs.tests == '' }}
         shell: powershell
         run: >
           powershell.exe -NoProfile -ExecutionPolicy Bypass
@@ -56,6 +77,7 @@ jobs:
           -OutputDirectory "$env:GITHUB_WORKSPACE\artifacts\ci"
 
       - name: Upload artifacts
+        if: ${{ inputs.tests == '' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4 (latest v4.6.2), pinned 2026-11-28
         with:
           name: archivex-msix-unsigned-${{ github.sha }}
@@ -67,6 +89,7 @@ jobs:
   verify:
     name: Verify uploaded artifacts
     needs: build
+    if: ${{ inputs.tests == '' }}
     runs-on: windows-2025
     timeout-minutes: 15
     steps:
