@@ -1769,3 +1769,40 @@ the user in the review.
 **Consequences:** Importing the same file again matches the same way again (by alias, name, location or content), so nothing is lost
 for file sync. Mappings already stored by a file import before this build are not removed (they cannot be told apart from LAN ones;
 no V1 build has been distributed).
+### ADR-166 — Cross-collection operations change memberships only
+**Date:** 2026-12-14 · **Status:** Accepted (Phase 20 completion)
+**Context:** Phase 20 scope lists cross-collection operations. A collection holds catalog items; its members are files that may live
+anywhere, so "move to another collection" could be read as moving files.
+**Decision:** Copy items to… and Move items to… on the Collections page change memberships only; no file is copied, moved or deleted.
+A move adds the items to the target before it removes them from the source, so an interruption leaves an item in both, never in
+neither. A smart collection can be a source of a copy (its current matches) but not of a move, and never a target. Items in the
+ArchiveX Trash are not transferred (their memberships stay as they are). The two commands are shown with power tools on only (ADR-154).
+**Consequences:** Moving files between folders stays the job of the Phase 19 planner (Move to…), which previews and journals it.
+### ADR-167 — The copy and move dialogs offer copy and move presets
+**Date:** 2026-12-14 · **Status:** Accepted (Phase 20 completion; amends ADR-153)
+**Context:** ADR-153 stored copy/move presets but the dialogs did not offer them.
+**Decision:** With power tools on, Copy to… and Move to… first show the presets of that kind that have a folder, then the folder picker;
+a picked folder can be saved as a new preset (a failed save is reported and the operation goes on). A preset only fills in the folder and
+conflict choice: the operation is still planned, previewed and approved. With power tools off nothing changes.
+**Consequences:** One more dialog before the folder picker when power tools are on and the user has such presets.
+### ADR-168 — Multi-step workflows run one previewed step at a time (preset format version 2)
+**Date:** 2026-12-14 · **Status:** Accepted (Phase 20 completion; amends ADR-153)
+**Context:** Phase 20 workflows were single-step presets. Planning every step up front would preview paths that do not exist yet.
+**Decision:** A `workflow` preset holds two to four rename, move or copy steps, a copy only last. Files with a workflow are written as
+version 2, others as version 1; version 2 is validated as strictly as version 1 (closed property sets per step, no nesting, a folder
+for every copy or move step). The runner plans a step only after the previous one has finished; each step is previewed and approved on
+its own, "Keep both" re-plans it, cancelling stops the workflow and keeps the earlier steps, and a step that does not finish completely
+stops the rest. Workflows are built in Settings from existing presets and run from the library (power tools on).
+**Consequences:** Older builds refuse a version 2 file as an unknown version (by design, ADR-153). Undo stays per operation: each step
+is its own entry in the operation history.
+### ADR-169 — Workspaces arrange the window only
+**Date:** 2026-12-14 · **Status:** Accepted (Phase 20 completion)
+**Context:** Phase 20 scope lists customizable workspaces; the default interface must stay unchanged unless power tools are on (ADR-154).
+**Decision:** A workspace stores a name, the page the window opens on, the pane sections it hides and, optionally, the library layout.
+Workspaces live in `settings.json` (no schema change; older files load with none) and are checked when read: malformed ones are dropped,
+at most 10 are kept, an active id that points at nothing is cleared. They apply only with power tools on; with them off, or no workspace
+in use, the window opens on the Dashboard with every section, as before. The Dashboard and Settings are never hidden, unknown keys are
+ignored, and a hidden section is still reachable by links and shortcuts. Saving does not switch; switching from Settings keeps Settings
+open. Settings → Power tools saves, switches, deletes and returns to the standard arrangement.
+**Consequences:** A workspace never hides data, changes a catalog or turns a feature on or off. Workspace names compare
+case-insensitively by ordinal rules (Turkish dotted and dotless I are distinct letters there).

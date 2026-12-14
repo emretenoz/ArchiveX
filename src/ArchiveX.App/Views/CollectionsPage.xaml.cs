@@ -20,6 +20,8 @@ public sealed partial class CollectionsPage : Page
         ViewModel = App.Services.GetRequiredService<CollectionsViewModel>();
         _localizer = App.Services.GetRequiredService<ILocalizer>();
         InitializeComponent();
+        Loaded += (_, _) => CopyMembersButton.Visibility = MoveMembersButton.Visibility =
+            ShowPowerTools ? Visibility.Visible : Visibility.Collapsed; // Phase 20 completion (ADR-154, ADR-166): power tools only
 
         // Keep the tree's highlight in step when the view model selects a node (after create or reload).
         ViewModel.PropertyChanged += (_, e) =>
@@ -151,9 +153,11 @@ public sealed partial class CollectionsPage : Page
     private async void OnMoveMembersClick(object sender, RoutedEventArgs e) => await TransferMembersAsync(CollectionTransferMode.Move);
 
     /// <summary>Phase 20 completion (ADR-166): copies or moves the selected collection's memberships to a chosen manual collection.</summary>
+    private static bool ShowPowerTools => App.Services.GetRequiredService<ArchiveX.Application.Settings.ISettingsService>().Current.AdvancedFeaturesEnabled;
+
     private async Task TransferMembersAsync(CollectionTransferMode mode)
     {
-        if (ViewModel.Selected is not { } node)
+        if (!ShowPowerTools || ViewModel.Selected is not { } node)
         {
             return;
         }

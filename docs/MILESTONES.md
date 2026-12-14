@@ -894,6 +894,16 @@ undo/redo command model (rename and same-volume moves reversible; copies, Recycl
 irreversible); operation history with undo states; versioned presets with built-in templates and strictly validated import/export;
 Shift+F2, Ctrl+Z, Ctrl+Y; one off-by-default switch (progressive disclosure).
 
+**Phase 20 completion (2026-12-14, branch `phase-20-completion` from `check-2-remediation` `cd44f35`; local only, not pushed, not
+merged).** The open scope items are implemented: **cross-collection operations** (ADR-166), **copy/move presets in the copy and move
+dialogs** (ADR-167), **multi-step workflows** (two to four previewed steps, preset format version 2, ADR-168) and **customizable
+workspaces** (start page, hidden pane sections, library layout; ADR-169). All four are shown with power tools on only. Verified so far
+on Linux only: Domain, Application and Presentation build; 58 new tests pass; the full Application and Presentation suites show no
+failure beyond the known platform failures of a Linux run. **Not yet verified:** the WinUI app build (XAML and code-behind of the new
+dialogs, Settings section and shell wiring), the Windows test run (including Infrastructure, database and resource-parity tests), a
+real-app walk of the four features, Narrator, keyboard-only use and 200 % scaling of the new dialogs. Status stays `[~]` until the
+release script and the Windows suite pass on this branch.
+
 **Objective.** Advanced productivity for experienced users, discoverable without overwhelming casual users.
 
 **Scope**

@@ -263,8 +263,17 @@ file is moved aside as `.corrupt-…`, never overwritten, and no presets are off
 file of at most 256 KB and validates **all** of it before anything is added: the format name (`archivex.workflows`), version 1 (any
 other version is refused), only the properties of the format (anything else refuses the whole file), values from closed lists, numbers
 in range, templates checked by the rename engine, folders checked by the path policy. Imported presets get new ids and never replace
-existing ones. Nothing in a preset is executed. Copy/move presets can be stored, imported and exported; the copy and move dialogs
-still use the folder picker and do not offer them yet. Multi-step workflows are not implemented.
+existing ones. Nothing in a preset is executed.
+
+*Phase 20 completion (2026-12-14).* With power tools on, Copy to… and Move to… first offer the copy or move presets that have a folder,
+then the folder picker; a picked folder can be saved as a new preset (ADR-167). With power tools off they go straight to the picker as
+before. **Multi-step workflows** (ADR-168): a preset of kind `workflow` holds two to four steps, each a rename, move or copy with its own
+values; a copy may only be the last step (a copy adds a location, so later steps would act on one copy only). A file that contains a
+workflow is written as version 2; a file without one is still written as version 1, so older builds keep reading it. Version 2 is read
+only by this build; nested workflows, a workflow's own rename/destination/conflict values and steps in a version 1 file are refused.
+A workflow runs step by step: each step is planned only after the previous one has finished, previewed and approved on its own (or
+cancelled, which stops the workflow and keeps the earlier steps done); a step that does not finish completely stops the rest. Nothing
+is approved for the user.
 
 ## 19. Power tools switch (Phase 20, ADR-154)
 
