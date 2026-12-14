@@ -66,7 +66,9 @@ jobs:
           dotnet test --solution ArchiveX.sln -c Release --filter-class $classes --ignore-exit-code 8 | Tee-Object -Variable output | Out-Host
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           # Projects without a matching class are ignored above, so a filter that matches nothing must fail here.
-          if (-not ($output | Select-String -Pattern '^\s*total:\s*[1-9]')) { throw 'No test matched the filter.' }
+          # The runner's output is coloured: the escape codes are removed before the total is read.
+          $plain = $output -replace "$([char]27)\[[0-9;]*m", ''
+          if (-not ($plain | Select-String -Pattern '^\s*total:\s*[1-9]')) { throw 'No test matched the filter.' }
 
       - name: Build, test, package and verify (release script)
         if: ${{ inputs.tests == '' }}
