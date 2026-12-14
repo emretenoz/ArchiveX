@@ -2518,4 +2518,16 @@
   <data name="Collections_TransferNothing" xml:space="preserve"><value>"{3}" has no items to copy or move.</value></data>
   <data name="Collections_TransferRefused" xml:space="preserve"><value>Items can only be added to another collection that is not a smart collection.</value></data>
   <data name="Collections_TransferSmartMove" xml:space="preserve"><value>A smart collection has no members to move. Copy its matches instead.</value></data>
+  <data name="TransferPreset_CopyTitle" xml:space="preserve"><value>Copy to…</value></data>
+  <data name="TransferPreset_MoveTitle" xml:space="preserve"><value>Move to…</value></data>
+  <data name="TransferPreset_Explanation" xml:space="preserve"><value>Use one of your presets, or choose a folder. Either way you will see a preview, and nothing changes until you approve it.</value></data>
+  <data name="TransferPreset_PresetLabel" xml:space="preserve"><value>Preset</value></data>
+  <data name="TransferPreset_PresetNone" xml:space="preserve"><value>Choose a preset</value></data>
+  <data name="TransferPreset_NoPresets" xml:space="preserve"><value>You have no presets for this yet. Choose a folder; you can save it as a preset below.</value></data>
+  <data name="TransferPreset_SaveNameLabel" xml:space="preserve"><value>Save the folder I choose as a preset named (optional)</value></data>
+  <data name="TransferPreset_UsePreset" xml:space="preserve"><value>Use preset</value></data>
+  <data name="TransferPreset_ChooseFolder" xml:space="preserve"><value>Choose a folder…</value></data>
+  <data name="TransferPreset_WrongKind" xml:space="preserve"><value>This preset is not for this command.</value></data>
+  <data name="TransferPreset_Saved" xml:space="preserve"><value>Preset saved: {0}</value></data>
+  <data name="TransferPreset_NotSaved" xml:space="preserve"><value>The preset was not saved: {0}</value></data>
 </root>

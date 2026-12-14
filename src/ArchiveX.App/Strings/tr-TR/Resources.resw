@@ -2518,4 +2518,16 @@
   <data name="Collections_TransferNothing" xml:space="preserve"><value>"{3}" koleksiyonunda kopyalanacak veya taşınacak öğe yok.</value></data>
   <data name="Collections_TransferRefused" xml:space="preserve"><value>Öğeler yalnızca akıllı olmayan başka bir koleksiyona eklenebilir.</value></data>
   <data name="Collections_TransferSmartMove" xml:space="preserve"><value>Akıllı koleksiyonun taşınacak üyesi yok. Bunun yerine eşleşen öğeleri kopyalayın.</value></data>
+  <data name="TransferPreset_CopyTitle" xml:space="preserve"><value>Şuraya kopyala…</value></data>
+  <data name="TransferPreset_MoveTitle" xml:space="preserve"><value>Şuraya taşı…</value></data>
+  <data name="TransferPreset_Explanation" xml:space="preserve"><value>Ön ayarlarınızdan birini kullanın ya da bir klasör seçin. Her iki durumda da önce bir önizleme görürsünüz; siz onaylamadan hiçbir şey değişmez.</value></data>
+  <data name="TransferPreset_PresetLabel" xml:space="preserve"><value>Ön ayar</value></data>
+  <data name="TransferPreset_PresetNone" xml:space="preserve"><value>Bir ön ayar seçin</value></data>
+  <data name="TransferPreset_NoPresets" xml:space="preserve"><value>Bunun için henüz ön ayarınız yok. Bir klasör seçin; aşağıda onu ön ayar olarak kaydedebilirsiniz.</value></data>
+  <data name="TransferPreset_SaveNameLabel" xml:space="preserve"><value>Seçeceğim klasörü şu adla ön ayar olarak kaydet (isteğe bağlı)</value></data>
+  <data name="TransferPreset_UsePreset" xml:space="preserve"><value>Ön ayarı kullan</value></data>
+  <data name="TransferPreset_ChooseFolder" xml:space="preserve"><value>Klasör seç…</value></data>
+  <data name="TransferPreset_WrongKind" xml:space="preserve"><value>Bu ön ayar bu komut için değil.</value></data>
+  <data name="TransferPreset_Saved" xml:space="preserve"><value>Ön ayar kaydedildi: {0}</value></data>
+  <data name="TransferPreset_NotSaved" xml:space="preserve"><value>Ön ayar kaydedilmedi: {0}</value></data>
 </root>

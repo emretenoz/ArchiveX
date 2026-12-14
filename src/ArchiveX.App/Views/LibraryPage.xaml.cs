@@ -693,13 +693,54 @@ public sealed partial class LibraryPage : Page
     private async Task PlanTransferAsync(Domain.FileOperations.FileOperationKind kind)
     {
         var ids = ViewModel.SelectedItemIds.ToArray();
-        if (ids.Length == 0 || await App.Services.GetRequiredService<WindowContext>().PickFolderAsync() is not { } folder)
+        if (ids.Length == 0)
+        {
+            return;
+        }
+
+        string? folder;
+        var policy = Domain.FileOperations.ConflictPolicy.Skip;
+        if (!ViewModel.ShowPowerTools)
+        {
+            folder = await App.Services.GetRequiredService<WindowContext>().PickFolderAsync(); // as before Phase 20 completion
+        }
+        else
+        {
+            // ADR-167: with power tools on, a copy or move preset can fill in the destination, and a picked folder can be saved as one.
+            var presets = App.Services.GetRequiredService<TransferPresetsViewModel>();
+            await presets.LoadAsync(kind);
+            if (await FileOperationDialogs.ChooseTransferDestinationAsync(XamlRoot, _localizer, presets) is not { } choice)
+            {
+                return;
+            }
+
+            if (choice.Preset is { } row)
+            {
+                if (presets.Use(row) is not { } destination)
+                {
+                    await Dialogs.ShowErrorAsync(XamlRoot, _localizer, presets.Message);
+                    return;
+                }
+
+                (folder, policy) = (destination.Folder, destination.Policy);
+            }
+            else
+            {
+                folder = await App.Services.GetRequiredService<WindowContext>().PickFolderAsync();
+                if (folder is not null && choice.SaveName is { } name && !await presets.SaveAsync(name, folder, policy))
+                {
+                    await Dialogs.ShowErrorAsync(XamlRoot, _localizer, presets.Message); // the operation itself still goes on to its preview
+                }
+            }
+        }
+
+        if (folder is null)
         {
             return;
         }
 
         var launcher = App.Services.GetRequiredService<FileOperationLauncher>();
-        var attempt = await launcher.PlanTransferAsync(kind, ids, folder, Domain.FileOperations.ConflictPolicy.Skip);
+        var attempt = await launcher.PlanTransferAsync(kind, ids, folder, policy);
         if (await FileOperationDialogs.ReviewAndApproveAsync(XamlRoot, _localizer, launcher, attempt) is { } result)
         {
             ViewModel.ReportFileOperation(result.Started, result.Message);

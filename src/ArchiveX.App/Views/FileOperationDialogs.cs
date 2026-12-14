@@ -110,6 +110,58 @@ public static class FileOperationDialogs
         }
     }
 
+    /// <summary>
+    /// Phase 20 completion (ADR-167), power tools only: where a copy or move goes. Returns null when cancelled; otherwise either the
+    /// chosen preset, or no preset (the caller then shows the folder picker) and an optional name to save the picked folder under.
+    /// Nothing is planned here; the preview and approval follow as usual. The default button is Cancel.
+    /// </summary>
+    public static async Task<(PresetRow? Preset, string? SaveName)?> ChooseTransferDestinationAsync(XamlRoot root, ILocalizer l, TransferPresetsViewModel vm)
+    {
+        ArgumentNullException.ThrowIfNull(vm);
+        var panel = new StackPanel { Spacing = 10, MaxWidth = 560 };
+        panel.Children.Add(new TextBlock { Text = l.GetString("TransferPreset_Explanation"), TextWrapping = TextWrapping.Wrap });
+
+        var presets = new ComboBox { Header = l.GetString("TransferPreset_PresetLabel"), MinWidth = 320, PlaceholderText = l.GetString("TransferPreset_PresetNone") };
+        foreach (var p in vm.Presets)
+        {
+            var item = new ComboBoxItem { Content = p.Name + " — " + p.Description, Tag = p };
+            AutomationProperties.SetName(item, p.AutomationName);
+            presets.Items.Add(item);
+        }
+
+        presets.IsEnabled = vm.HasPresets;
+        AutomationProperties.SetAutomationId(presets, "TransferPreset");
+        panel.Children.Add(presets);
+        if (!vm.HasPresets)
+        {
+            panel.Children.Add(new TextBlock { Text = l.GetString("TransferPreset_NoPresets"), TextWrapping = TextWrapping.Wrap, Opacity = 0.85 });
+        }
+
+        var saveName = new TextBox { Header = l.GetString("TransferPreset_SaveNameLabel"), MaxLength = 100 };
+        AutomationProperties.SetAutomationId(saveName, "TransferPresetSaveName");
+        panel.Children.Add(saveName);
+
+        var dialog = new ContentDialog
+        {
+            XamlRoot = root,
+            Title = vm.Title,
+            Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
+            PrimaryButtonText = l.GetString("TransferPreset_UsePreset"),
+            SecondaryButtonText = l.GetString("TransferPreset_ChooseFolder"),
+            CloseButtonText = l.GetString("Common_Cancel"),
+            DefaultButton = ContentDialogButton.Close,
+            IsPrimaryButtonEnabled = false,
+        };
+        presets.SelectionChanged += (_, _) => dialog.IsPrimaryButtonEnabled = presets.SelectedItem is ComboBoxItem { Tag: PresetRow };
+
+        return await Dialogs.ShowAsync(dialog) switch
+        {
+            ContentDialogResult.Primary when presets.SelectedItem is ComboBoxItem { Tag: PresetRow row } => (row, null),
+            ContentDialogResult.Secondary => (null, string.IsNullOrWhiteSpace(saveName.Text) ? null : saveName.Text.Trim()),
+            _ => null,
+        };
+    }
+
     /// <summary>A focusable list row of three texts; its spoken name is the whole row. Problems and differences are also bold.</summary>
     private static ListViewItem Row(string automationName, bool emphasize, string first, string second, string third)
     {
