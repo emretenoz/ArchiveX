@@ -2365,3 +2365,49 @@ ADR-162. Nothing was pushed, merged, installed, signed or published; no CI run w
   (`ArchiveX_0.2.0.0_x64_unsigned.msix`, SHA-256 `51f9fab0…a6bb7`); sync benchmarks without regression.
 - Not verified: everything in the handoff §10 (clean VM, removable media, Recycle Bin settings, installed MSIX, two PCs, Narrator, high
   contrast, scaling); the new review list in the running app.
+
+## 2026-11-29 — Check #2 remediation round 4 — answer to the final re-audit (branch `check-2-remediation`)
+
+Input: `docs/audits/CHECK_2_FINAL_REAUDIT.md` (**NO-GO**), committed unchanged. Ledger §11; ADR-163 (per-peer sync agreements, complete
+review, schema 16, additive).
+
+- High: RA-02 (one rule for every deletion of a copy ArchiveX made: the original must be in place and re-hash to the verified
+  SHA-256, otherwise the copy is kept), RA-01 (Restore in Trash brings a removed folder back; Locate folder… re-points it).
+- Medium/Low: 007/RA-03, RA-04, RA-05, RA-06/024, RA-07/010, 014, 022, 006, 033.
+- Verification: official Release pipeline at `63842fb`: 2,541 tests, 0 failed, 49 skipped; unsigned MSIX `0.2.0.0` built and verified.
+  Real app (owner-approved, isolated data): UIA walk 34 PASS / 0 FAIL, Axe.Windows 0 errors on all 20 pages (en, tr), keyboard Tab walk
+  24 PASS / 0 FAIL.
+- Not verified: Narrator, high contrast, 200 % text and display scaling, the sync review dialog live, everything in handoff §10.
+
+## 2026-11-30 — Check #2 remediation round 5 and targeted verification — **CONDITIONAL GO** (branch `check-2-remediation`)
+
+Input: `docs/audits/CHECK_2_SAFETY_REAUDIT.md` (**NO-GO**, narrower basis), committed unchanged. Ledger §12; ADR-164 (only LAN-received
+packages use per-peer agreements; review and Apply read one value).
+
+- Fixed with red→green tests: SR-01 … SR-06, the RA-02 destination residual, RA-03 residuals, RA-04, RA-05, RA-06, 033, 010/RA-07, and
+  a job-settle race found by the Release pipeline.
+- Verification: official Release pipeline at `5dae395`: 2,628 tests, 0 failed, 49 skipped; unsigned MSIX `0.2.0.0` built and verified.
+- Independent targeted verification (`docs/audits/CHECK_2_TARGETED_VERIFICATION.md`, at `60a0ef0`): **CONDITIONAL GO**. SR-01 … SR-06
+  reproduced as fixed, RA-02 protections intact, one residual TV-01 (Medium). Conditions for release (§7): TV-01 fixed or metadata-file
+  import disabled; the external verifications for every feature that ships enabled; production signing and timestamping, the public
+  version decision, the About link.
+
+## 2026-12-01 — Check #2 remediation round 6 — TV-01 fixed; PR #4 opened, CI passed (branch `check-2-remediation`)
+
+Ledger §13; ADR-165 (an id mapping is remembered only from an authenticated package).
+
+- TV-01: a metadata file can no longer plant an item or tag id mapping that a later genuine LAN package follows. The auditor's probe is
+  a regression test (red→green); new tag-mapping test (red→green). Commit `0144f25`.
+- Verification: full suite (Debug) 2,636 tests, 0 failed, 49 skipped (one unrelated Presentation test failed once in a first run and
+  passed alone and in the second run; cause not established). Branch pushed; PR #4 opened; CI run 46682228177 at `0144f25` passed
+  (build, test and package x64; artifact verification).
+- Not run: the Release pipeline after `0144f25`, a real-app walk, benchmarks. TV-01's fix has not been checked independently.
+
+## 2026-12-14 — Check #2 status recorded in MILESTONES; real USB-unplug test added to the Check #2 list (documentation only)
+
+- MILESTONES Check #2: status `[~]` in progress with the audit record (NO-GO → NO-GO → NO-GO → CONDITIONAL GO), each list item marked
+  with its evidence and what is still open; the status paragraph moved out of the roadmap sequence table, where it split the table.
+- Added to the Check #2 list at the owner's request: a real USB-unplug test with a removable drive (exFAT and NTFS, synthetic data):
+  unplug during a scan, a cross-volume copy and a cross-volume move; nothing marked missing or deleted, nothing lost, SHA-256 of every
+  finished file equal to its source.
+- No code changed; no test run needed.
