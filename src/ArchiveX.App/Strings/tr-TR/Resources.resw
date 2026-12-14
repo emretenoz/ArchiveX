@@ -2563,4 +2563,35 @@
   <data name="Menu_RunWorkflow" xml:space="preserve"><value>İş akışı çalıştır…</value></data>
   <data name="Library_BulkRunWorkflow.Content" xml:space="preserve"><value>İş akışı çalıştır…</value></data>
   <data name="PowerTools_NewWorkflow.Content" xml:space="preserve"><value>Yeni iş akışı…</value></data>
+  <data name="Workspace_Header.Text" xml:space="preserve"><value>Çalışma alanları</value></data>
+  <data name="Workspace_Note.Text" xml:space="preserve"><value>Bir çalışma alanı, ArchiveX'in hangi sayfada açılacağını, gezinti bölmesinde hangi bölümlerin gizleneceğini ve isterseniz kitaplık görünümünü hatırlar. Yalnızca pencereyi düzenler: aramadan hiçbir şey gizlenmez ve standart düzene geçtiğinizde tüm bölümler geri gelir.</value></data>
+  <data name="Workspace_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Kayıtlı çalışma alanları</value></data>
+  <data name="Workspace_Apply.Content" xml:space="preserve"><value>Kullan</value></data>
+  <data name="Workspace_New.Content" xml:space="preserve"><value>Geçerli düzeni kaydet…</value></data>
+  <data name="Workspace_UseStandard.Content" xml:space="preserve"><value>Standart düzeni kullan</value></data>
+  <data name="Workspace_Standard" xml:space="preserve"><value>Standart düzen</value></data>
+  <data name="Workspace_InUse" xml:space="preserve"><value>Kullanımda: {0}</value></data>
+  <data name="Workspace_RowActive" xml:space="preserve"><value>{0}, kullanımda, {1}</value></data>
+  <data name="Workspace_ApplyNamed" xml:space="preserve"><value>{0} çalışma alanını kullan</value></data>
+  <data name="Workspace_DeleteNamed" xml:space="preserve"><value>{0} çalışma alanını sil</value></data>
+  <data name="Workspace_Summary" xml:space="preserve"><value>{0} sayfasında açılır; {1} bölüm gizli</value></data>
+  <data name="Workspace_LayoutKeep" xml:space="preserve"><value>Geçerli kitaplık görünümünü koru</value></data>
+  <data name="Workspace_LayoutList" xml:space="preserve"><value>Liste</value></data>
+  <data name="Workspace_LayoutGrid" xml:space="preserve"><value>Izgara</value></data>
+  <data name="Workspace_TooMany" xml:space="preserve"><value>En fazla {0} çalışma alanı kaydedilebilir. Önce birini silin.</value></data>
+  <data name="Workspace_NameMissing" xml:space="preserve"><value>Çalışma alanına bir ad verin.</value></data>
+  <data name="Workspace_NameUnusable" xml:space="preserve"><value>Bu ad zaten kullanılıyor ya da çok uzun.</value></data>
+  <data name="Workspace_StartMissing" xml:space="preserve"><value>Çalışma alanının açılacağı sayfayı seçin.</value></data>
+  <data name="Workspace_StartHidden" xml:space="preserve"><value>Çalışma alanının açıldığı sayfa aynı zamanda gizlenemez.</value></data>
+  <data name="Workspace_Saved" xml:space="preserve"><value>Çalışma alanı kaydedildi: {0}</value></data>
+  <data name="Workspace_Switched" xml:space="preserve"><value>Şimdi kullanılan: {0}</value></data>
+  <data name="Workspace_Deleted" xml:space="preserve"><value>Çalışma alanı silindi: {0}</value></data>
+  <data name="Workspace_EditorTitle" xml:space="preserve"><value>Çalışma alanını kaydet</value></data>
+  <data name="Workspace_EditorExplanation" xml:space="preserve"><value>Bir ad, açılacak sayfayı ve gizlenecek bölümleri seçin. Kaydetmek çalışma alanına geçmez; istediğinizde listeden kullanın.</value></data>
+  <data name="Workspace_EditorSave" xml:space="preserve"><value>Kaydet</value></data>
+  <data name="Workspace_NameLabel" xml:space="preserve"><value>Ad</value></data>
+  <data name="Workspace_StartLabel" xml:space="preserve"><value>Açılış sayfası</value></data>
+  <data name="Workspace_LayoutLabel" xml:space="preserve"><value>Kitaplık görünümü</value></data>
+  <data name="Workspace_HiddenLabel" xml:space="preserve"><value>Gezinti bölmesinden gizle</value></data>
+  <data name="Workspace_HiddenNote" xml:space="preserve"><value>Pano ve Ayarlar her zaman görünür kalır.</value></data>
 </root>

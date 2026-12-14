@@ -46,6 +46,7 @@ public static class PresentationServiceCollectionExtensions
         services.AddTransient<WorkflowRunner>(); // Phase 20 completion (ADR-168)
         services.AddTransient<WorkflowsViewModel>();
         services.AddTransient<PowerToolsSettingsViewModel>();
+        services.AddTransient<WorkspacesViewModel>(); // Phase 20 completion (ADR-169)
         return services;
     }
 }

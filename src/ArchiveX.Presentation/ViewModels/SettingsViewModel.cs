@@ -33,9 +33,11 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public SettingsViewModel(ISettingsService settings, IAppPaths paths, IManagedStorageLocation vault, ILibraryDatabase database,
         IThumbnailCache thumbnailCache, Services.ILocalizer localizer, DataCompatibilityService compatibility, AppFacts app, StartupState startup, ILogger<SettingsViewModel> logger,
-        ContentIndexSettingsViewModel contentIndex, MediaAnalysisSettingsViewModel mediaAnalysis, PowerToolsSettingsViewModel powerTools)
+        ContentIndexSettingsViewModel contentIndex, MediaAnalysisSettingsViewModel mediaAnalysis, PowerToolsSettingsViewModel powerTools,
+        WorkspacesViewModel workspaces)
     {
         PowerTools = powerTools;
+        Workspaces = workspaces;
         _settings = settings;
         _paths = paths;
         _vault = vault;
@@ -59,6 +61,9 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     /// <summary>Phase 20: the advanced-features switch and presets.</summary>
     public PowerToolsSettingsViewModel PowerTools { get; }
+
+    /// <summary>Phase 20 completion (ADR-169): workspaces, shown with power tools on.</summary>
+    public WorkspacesViewModel Workspaces { get; }
 
     [ObservableProperty]
     public partial string VaultRoot { get; set; } = "—";

@@ -329,6 +329,112 @@ public static class FileOperationDialogs
         return saved;
     }
 
+    /// <summary>
+    /// Phase 20 completion (ADR-169): names the current arrangement — start page, hidden sections, library layout — and saves it as a
+    /// workspace inside the dialog. Saving does not switch to it. Returns true when a workspace was saved.
+    /// </summary>
+    public static async Task<bool> ShowWorkspaceEditorAsync(XamlRoot root, ILocalizer l, WorkspacesViewModel vm)
+    {
+        ArgumentNullException.ThrowIfNull(vm);
+        var saved = false;
+        var panel = new StackPanel { Spacing = 10, MaxWidth = 560 };
+        panel.Children.Add(new TextBlock { Text = l.GetString("Workspace_EditorExplanation"), TextWrapping = TextWrapping.Wrap });
+        var name = new TextBox { Header = l.GetString("Workspace_NameLabel"), MaxLength = WorkspacesViewModel.MaxNameLength };
+        AutomationProperties.SetAutomationId(name, "WorkspaceName");
+        panel.Children.Add(name);
+
+        var start = new ComboBox { Header = l.GetString("Workspace_StartLabel"), HorizontalAlignment = HorizontalAlignment.Stretch };
+        foreach (var option in vm.StartPages)
+        {
+            start.Items.Add(new ComboBoxItem { Content = option.Label });
+        }
+
+        start.SelectedIndex = vm.NewStartPageIndex;
+        AutomationProperties.SetAutomationId(start, "WorkspaceStartPage");
+        panel.Children.Add(start);
+
+        var layout = new ComboBox { Header = l.GetString("Workspace_LayoutLabel"), HorizontalAlignment = HorizontalAlignment.Stretch };
+        foreach (var choice in vm.LayoutChoices)
+        {
+            layout.Items.Add(new ComboBoxItem { Content = choice });
+        }
+
+        layout.SelectedIndex = vm.NewLayoutIndex;
+        AutomationProperties.SetAutomationId(layout, "WorkspaceLayout");
+        panel.Children.Add(layout);
+
+        var hiddenHeader = new TextBlock { Text = l.GetString("Workspace_HiddenLabel"), FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
+        AutomationProperties.SetHeadingLevel(hiddenHeader, AutomationHeadingLevel.Level2);
+        panel.Children.Add(hiddenHeader);
+        panel.Children.Add(new TextBlock { Text = l.GetString("Workspace_HiddenNote"), TextWrapping = TextWrapping.Wrap });
+        var sections = new StackPanel { Spacing = 0 };
+        foreach (var section in vm.Sections)
+        {
+            var box = new CheckBox { Content = section.Label, IsChecked = section.IsHidden, Tag = section };
+            sections.Children.Add(box);
+        }
+
+        panel.Children.Add(sections);
+        var validation = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        AutomationProperties.SetLiveSetting(validation, AutomationLiveSetting.Polite);
+        panel.Children.Add(validation);
+
+        var dialog = new ContentDialog
+        {
+            XamlRoot = root,
+            Title = l.GetString("Workspace_EditorTitle"),
+            Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
+            PrimaryButtonText = l.GetString("Workspace_EditorSave"),
+            CloseButtonText = l.GetString("Common_Close"),
+            DefaultButton = ContentDialogButton.Close,
+        };
+
+        void Refresh()
+        {
+            vm.NewName = name.Text;
+            vm.NewStartPageIndex = start.SelectedIndex;
+            vm.NewLayoutIndex = Math.Max(0, layout.SelectedIndex);
+            foreach (var box in sections.Children.OfType<CheckBox>())
+            {
+                ((WorkspaceSectionOption)box.Tag).IsHidden = box.IsChecked == true;
+            }
+
+            dialog.IsPrimaryButtonEnabled = vm.Validate();
+            validation.Text = string.IsNullOrWhiteSpace(name.Text) ? string.Empty : vm.Validation; // no complaint before anything is typed
+        }
+
+        name.TextChanged += (_, _) => Refresh();
+        start.SelectionChanged += (_, _) => Refresh();
+        layout.SelectionChanged += (_, _) => Refresh();
+        foreach (var box in sections.Children.OfType<CheckBox>())
+        {
+            box.Checked += (_, _) => Refresh();
+            box.Unchecked += (_, _) => Refresh();
+        }
+
+        dialog.PrimaryButtonClick += async (_, args) =>
+        {
+            var deferral = args.GetDeferral();
+            try
+            {
+                Refresh();
+                saved |= await vm.SaveAsync();
+                if (!saved)
+                {
+                    args.Cancel = true; // keep the dialog open with the reason shown
+                    validation.Text = vm.Validation;
+                }
+            }
+            finally
+            {
+                deferral.Complete();
+            }
+        };
+        Refresh();
+        await Dialogs.ShowAsync(dialog);
+        return saved;
+    }
+
     /// <summary>A focusable list row of three texts; its spoken name is the whole row. Problems and differences are also bold.</summary>
     private static ListViewItem Row(string automationName, bool emphasize, string first, string second, string third)
     {

@@ -2563,4 +2563,35 @@
   <data name="Menu_RunWorkflow" xml:space="preserve"><value>Run workflow…</value></data>
   <data name="Library_BulkRunWorkflow.Content" xml:space="preserve"><value>Run workflow…</value></data>
   <data name="PowerTools_NewWorkflow.Content" xml:space="preserve"><value>New workflow…</value></data>
+  <data name="Workspace_Header.Text" xml:space="preserve"><value>Workspaces</value></data>
+  <data name="Workspace_Note.Text" xml:space="preserve"><value>A workspace remembers which page ArchiveX opens on, which sections the navigation pane hides and, if you like, the library layout. It only arranges the window: nothing is hidden from search, and every section comes back when you switch to the standard arrangement.</value></data>
+  <data name="Workspace_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Saved workspaces</value></data>
+  <data name="Workspace_Apply.Content" xml:space="preserve"><value>Use</value></data>
+  <data name="Workspace_New.Content" xml:space="preserve"><value>Save current arrangement…</value></data>
+  <data name="Workspace_UseStandard.Content" xml:space="preserve"><value>Use standard arrangement</value></data>
+  <data name="Workspace_Standard" xml:space="preserve"><value>Standard arrangement</value></data>
+  <data name="Workspace_InUse" xml:space="preserve"><value>In use: {0}</value></data>
+  <data name="Workspace_RowActive" xml:space="preserve"><value>{0}, in use, {1}</value></data>
+  <data name="Workspace_ApplyNamed" xml:space="preserve"><value>Use workspace {0}</value></data>
+  <data name="Workspace_DeleteNamed" xml:space="preserve"><value>Delete workspace {0}</value></data>
+  <data name="Workspace_Summary" xml:space="preserve"><value>Opens on {0}; {1} section(s) hidden</value></data>
+  <data name="Workspace_LayoutKeep" xml:space="preserve"><value>Keep the current library layout</value></data>
+  <data name="Workspace_LayoutList" xml:space="preserve"><value>List</value></data>
+  <data name="Workspace_LayoutGrid" xml:space="preserve"><value>Grid</value></data>
+  <data name="Workspace_TooMany" xml:space="preserve"><value>At most {0} workspaces can be saved. Delete one first.</value></data>
+  <data name="Workspace_NameMissing" xml:space="preserve"><value>Give the workspace a name.</value></data>
+  <data name="Workspace_NameUnusable" xml:space="preserve"><value>That name is already used or is too long.</value></data>
+  <data name="Workspace_StartMissing" xml:space="preserve"><value>Choose the page the workspace opens on.</value></data>
+  <data name="Workspace_StartHidden" xml:space="preserve"><value>The page the workspace opens on can't also be hidden.</value></data>
+  <data name="Workspace_Saved" xml:space="preserve"><value>Workspace saved: {0}</value></data>
+  <data name="Workspace_Switched" xml:space="preserve"><value>Now using: {0}</value></data>
+  <data name="Workspace_Deleted" xml:space="preserve"><value>Workspace deleted: {0}</value></data>
+  <data name="Workspace_EditorTitle" xml:space="preserve"><value>Save workspace</value></data>
+  <data name="Workspace_EditorExplanation" xml:space="preserve"><value>Choose a name, the page to open on and the sections to hide. Saving does not switch to the workspace; use it from the list when you want it.</value></data>
+  <data name="Workspace_EditorSave" xml:space="preserve"><value>Save</value></data>
+  <data name="Workspace_NameLabel" xml:space="preserve"><value>Name</value></data>
+  <data name="Workspace_StartLabel" xml:space="preserve"><value>Open on</value></data>
+  <data name="Workspace_LayoutLabel" xml:space="preserve"><value>Library layout</value></data>
+  <data name="Workspace_HiddenLabel" xml:space="preserve"><value>Hide from the navigation pane</value></data>
+  <data name="Workspace_HiddenNote" xml:space="preserve"><value>The Dashboard and Settings always stay visible.</value></data>
 </root>

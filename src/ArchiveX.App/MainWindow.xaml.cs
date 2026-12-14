@@ -1,7 +1,9 @@
 using System.Runtime.InteropServices;
 using ArchiveX.App.Navigation;
 using ArchiveX.App.Services;
+using ArchiveX.App.ViewModels;
 using ArchiveX.App.Views;
+using ArchiveX.Application.Settings;
 using Microsoft.UI.Input;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Windowing;
@@ -18,12 +20,14 @@ namespace ArchiveX.App;
 public sealed partial class MainWindow : Window
 {
     private readonly ILogger<MainWindow> _logger;
+    private WorkspaceLayout _workspace = WorkspaceLayout.Default;
     private readonly ILocalizer _localizer;
     private readonly UiaAnnouncer _announcer;
     private bool _leaveConfirmed;
     private bool _syncingSelection;
 
-    public MainWindow(ThemeService themeService, WindowContext windowContext, ShellNavigator navigator, ILocalizer localizer, UiaAnnouncer announcer, ILogger<MainWindow> logger)
+    public MainWindow(ThemeService themeService, WindowContext windowContext, ShellNavigator navigator, ILocalizer localizer, UiaAnnouncer announcer, ILogger<MainWindow> logger,
+        ISettingsService settings)
     {
         _logger = logger;
         _announcer = announcer;
@@ -44,7 +48,41 @@ public sealed partial class MainWindow : Window
         _uiSettings.TextScaleFactorChanged += (_, _) => DispatcherQueue.TryEnqueue(ApplyTextScale);
         RegisterKeyboardShortcuts();
 
-        NavigateTo(NavigationCatalog.Dashboard);
+        // Phase 20 completion (ADR-169): a workspace picks the start page and hides pane sections. With power tools off, or with no
+        // workspace in use, the layout is the standard one and the window opens on the Dashboard as before.
+        _workspace = WorkspaceLayout.Resolve(settings.Current);
+        ApplyWorkspace(_workspace);
+        settings.Changed += (_, current) => DispatcherQueue.TryEnqueue(() => OnSettingsChanged(current));
+        NavigateTo(_workspace.StartPage);
+    }
+
+    private void OnSettingsChanged(AppSettings current)
+    {
+        var next = WorkspaceLayout.Resolve(current);
+        if (next.WorkspaceId == _workspace.WorkspaceId && next.HiddenSections.SetEquals(_workspace.HiddenSections) && next.StartPage == _workspace.StartPage)
+        {
+            return;
+        }
+
+        var switched = next.WorkspaceId != _workspace.WorkspaceId;
+        _workspace = next;
+        ApplyWorkspace(next);
+        if (switched && CurrentParameter is not NavigationCatalog.Settings)
+        {
+            NavigateTo(next.StartPage); // switching from Settings stays in Settings; the new start page is used next time
+        }
+    }
+
+    /// <summary>Hides the sections the workspace hides. Navigation to a hidden section still works (links, shortcuts); only the pane entry goes.</summary>
+    private void ApplyWorkspace(WorkspaceLayout layout)
+    {
+        foreach (var item in NavView.MenuItems.OfType<NavigationViewItem>())
+        {
+            if (item.Tag is string key)
+            {
+                item.Visibility = layout.IsHidden(key) ? Visibility.Collapsed : Visibility.Visible;
+            }
+        }
     }
 
     private void OnNavSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)

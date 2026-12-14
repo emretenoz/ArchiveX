@@ -61,6 +61,14 @@ public sealed record AppSettings
     /// </summary>
     public bool AdvancedFeaturesEnabled { get; init; }
 
+    /// <summary>
+    /// Phase 20 completion (ADR-169): the user's workspaces and the one in use. Only applied while <see cref="AdvancedFeaturesEnabled"/> is
+    /// on. Added without a schema change: older files load with none. Checked by <see cref="WorkspaceRules.Normalize"/> when read.
+    /// </summary>
+    public IReadOnlyList<WorkspaceDefinition> Workspaces { get; init; } = [];
+
+    public Guid? ActiveWorkspaceId { get; init; }
+
     public long ThumbnailCacheLimitBytes() =>
         Math.Clamp(ThumbnailCacheMegabytes, MinThumbnailCacheMegabytes, MaxThumbnailCacheMegabytes) * 1024L * 1024;
 }
