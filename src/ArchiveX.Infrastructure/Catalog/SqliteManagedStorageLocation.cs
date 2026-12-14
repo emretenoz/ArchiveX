@@ -15,11 +15,14 @@ public sealed class SqliteManagedStorageLocation : IManagedStorageLocation
     private readonly IAppPaths _paths;
     private readonly IClock _clock;
 
-    public SqliteManagedStorageLocation(SqliteExecutor db, IAppPaths paths, IClock clock)
+    private readonly PathProtection _protection;
+
+    public SqliteManagedStorageLocation(SqliteExecutor db, IAppPaths paths, IClock clock, PathProtection protection)
     {
         _db = db ?? throw new ArgumentNullException(nameof(db));
         _paths = paths ?? throw new ArgumentNullException(nameof(paths));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+        _protection = protection ?? throw new ArgumentNullException(nameof(protection));
     }
 
     public Task<string> GetRootAsync(CancellationToken cancellationToken = default) =>
@@ -43,6 +46,12 @@ public sealed class SqliteManagedStorageLocation : IManagedStorageLocation
         if (string.Equals(Path.GetPathRoot(full), full, StringComparison.OrdinalIgnoreCase))
         {
             throw new ArgumentException("The vault must be a folder, not the root of a drive or share.", nameof(path));
+        }
+
+        // ADR-165: never a system folder (not asked about ArchiveX's own folders, which the next check covers).
+        if (_protection.Classify(full) == ProtectionKind.Critical)
+        {
+            throw new CatalogConflictException("The vault cannot be placed in a system folder.");
         }
 
         // Phase 9: inside ArchiveX's data folder only the default vault location (or a folder below it) is allowed, so the

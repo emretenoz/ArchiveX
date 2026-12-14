@@ -259,8 +259,16 @@ public sealed class SqliteLibraryCatalog : ILibraryCatalog
                 var recycled = 0;
                 var folders = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
                 var folderIds = new HashSet<Guid>();
+                var excluded = 0;
                 foreach (var id in itemIds.Distinct())
                 {
+                    // ADR-165: an item left out by an exclusion comes back only when the exclusion is removed.
+                    if (c.Scalar<long>(tx, "SELECT exclusion_trashed FROM LibraryItems WHERE id = $id", ("$id", id.ToDb())) == 1)
+                    {
+                        excluded++;
+                        continue;
+                    }
+
                     // CHECK2-001: an item whose every copy is in a removed folder would come back pointing at a folder ArchiveX no longer
                     // watches; the folder comes back instead (RA-01: SourceStorageService), which restores its items with it.
                     if (c.Scalar<string>(tx, OnlyInRemovedFolderSql, ("$id", id.ToDb())) is { } folder)
@@ -296,7 +304,7 @@ public sealed class SqliteLibraryCatalog : ILibraryCatalog
                 }
 
                 _logger.LogInformation("{Count} item(s) restored from trash; {Folders} removed folder(s) must be added again", restored, folders.Count);
-                return new TrashRestoreResult(restored, [.. folders], recycled) { RemovedFolderIds = [.. folderIds] };
+                return new TrashRestoreResult(restored, [.. folders], recycled) { RemovedFolderIds = [.. folderIds], ExcludedItems = excluded };
             },
             cancellationToken);
     }
@@ -337,6 +345,7 @@ public sealed class SqliteLibraryCatalog : ILibraryCatalog
                       EXISTS (SELECT 1 FROM FileLocations l WHERE l.item_id = i.id AND l.availability = 5),
                       (SELECT count(*) FROM ItemTags t WHERE t.item_id = i.id),
                       (SELECT count(*) FROM CollectionItems ci WHERE ci.item_id = i.id),
+                      i.exclusion_trashed,
                       (SELECT s.id FROM FileLocations l JOIN Sources s ON s.id = l.source_id
                         WHERE l.item_id = i.id AND l.kind = 2 AND s.storage_state = 7
                           AND NOT EXISTS (SELECT 1 FROM FileLocations o LEFT JOIN Sources os ON os.id = o.source_id
@@ -352,11 +361,12 @@ public sealed class SqliteLibraryCatalog : ILibraryCatalog
                 while (r.Read())
                 {
                     var removedFolder = r.IsDBNull(5) ? null : r.GetString(5);
-                    var reason = removedFolder is not null ? TrashReason.FolderRemoved : r.GetInt64(6) == 1 ? TrashReason.FileRecycled : TrashReason.Other;
+                    var reason = r.GetInt64(9) == 1 ? TrashReason.Excluded
+                        : removedFolder is not null ? TrashReason.FolderRemoved : r.GetInt64(6) == 1 ? TrashReason.FileRecycled : TrashReason.Other;
                     list.Add(new TrashEntry(r.GetString(0).ToGuid(), r.GetString(1), r.GetInt64(2).ToTime(), reason,
                         r.IsDBNull(4) ? null : r.GetString(4), (AvailabilityStatus)r.GetInt64(3), removedFolder, (int)r.GetInt64(7), (int)r.GetInt64(8))
                     {
-                        RemovedFolderId = r.IsDBNull(9) ? null : r.GetString(9).ToGuid(),
+                        RemovedFolderId = r.IsDBNull(10) ? null : r.GetString(10).ToGuid(),
                     });
                 }
 

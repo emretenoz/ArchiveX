@@ -14,16 +14,16 @@ namespace ArchiveX.Infrastructure.Catalog;
 public sealed class SqliteDuplicateCatalog : IDuplicateCatalog
 {
     // Referenced location of a non-trashed item that may still exist (unknown, available or offline).
-    private const string LiveReferenced = "l.kind = 2 AND l.availability IN (0, 1, 3) AND i.trashed_utc IS NULL";
+    private const string LiveReferenced = "l.kind = 2 AND l.excluded_by IS NULL AND l.availability IN (0, 1, 3) AND i.trashed_utc IS NULL";
 
     private const string FreshHash = "l.content_hash IS NOT NULL AND l.hashed_size = l.size_bytes AND l.hashed_write_utc IS l.last_write_utc";
 
     private const string CandidateWhere = """
-        l.kind = 2 AND l.size_bytes > 0 AND l.availability IN (0, 1) AND i.trashed_utc IS NULL
+        l.kind = 2 AND l.excluded_by IS NULL AND l.size_bytes > 0 AND l.availability IN (0, 1) AND i.trashed_utc IS NULL
         AND (l.content_hash IS NULL OR l.hashed_size IS NOT l.size_bytes OR l.hashed_write_utc IS NOT l.last_write_utc)
         AND (
             EXISTS (SELECT 1 FROM FileLocations o JOIN LibraryItems oi ON oi.id = o.item_id
-                    WHERE o.kind = 2 AND o.size_bytes = l.size_bytes AND o.id <> l.id AND o.availability IN (0, 1, 3) AND oi.trashed_utc IS NULL)
+                    WHERE o.kind = 2 AND o.excluded_by IS NULL AND o.size_bytes = l.size_bytes AND o.id <> l.id AND o.availability IN (0, 1, 3) AND oi.trashed_utc IS NULL)
             OR EXISTS (SELECT 1 FROM ManagedBlobs b WHERE b.size_bytes = l.size_bytes))
         """;
 

@@ -72,6 +72,36 @@ public static class SafeFileSystem
     }
 
     /// <summary>
+    /// Volume serial and file id (the 16 hex digits a folder listing reports) of what <paramref name="path"/> leads to, or null when
+    /// it does not exist, cannot be opened, or its file system has no ids. Two spellings of one folder give the same pair.
+    /// </summary>
+    public static (uint Serial, string FileId)? TryGetFileIdentity(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return null;
+        }
+
+        try
+        {
+            using var handle = NativeMethods.CreateFile(ExtendedPath(Path.GetFullPath(path)), NativeMethods.FileReadAttributes,
+                NativeMethods.ShareRead | NativeMethods.ShareWrite | NativeMethods.ShareDelete, 0, NativeMethods.OpenExisting,
+                NativeMethods.FlagBackupSemantics, 0);
+            if (handle.IsInvalid || !NativeMethods.GetFileInformationByHandle(handle, out var info))
+            {
+                return null;
+            }
+
+            var id = ((ulong)info.FileIndexHigh << 32) | info.FileIndexLow;
+            return id == 0 ? null : (info.VolumeSerialNumber, id.ToString("X16", System.Globalization.CultureInfo.InvariantCulture));
+        }
+        catch (Exception ex) when (ex is IOException or ArgumentException or Win32Exception or NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
     /// True when the two locations overlap, either as written or after Windows resolves them (junctions, symbolic links,
     /// <c>subst</c> drives and 8.3 short names can make two different spellings name the same folder).
     /// </summary>

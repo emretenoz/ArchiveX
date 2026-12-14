@@ -44,6 +44,12 @@
           <TextBlock x:Uid="Sources_LocateText" />
         </StackPanel>
       </Button>
+      <Button x:Uid="Sources_ExclusionsButton" Click="OnExclusionsClick" IsEnabled="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <FontIcon Glyph="&#xE71C;" FontSize="14" />
+          <TextBlock x:Uid="Sources_ExclusionsText" />
+        </StackPanel>
+      </Button>
       <Button x:Uid="Sources_RemoveButton" Click="OnRemoveClick" IsEnabled="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
         <StackPanel Orientation="Horizontal" Spacing="8">
           <FontIcon Glyph="&#xE711;" FontSize="14" />

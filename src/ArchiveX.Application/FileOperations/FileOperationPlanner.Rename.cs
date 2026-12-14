@@ -152,6 +152,12 @@ public sealed partial class FileOperationPlanner
             volumes[source.Id] = volume;
         }
 
+        if (IsProtected(location.Path!, null))
+        {
+            entry.Issue = OperationIssue.ProtectedLocation;
+            return entry;
+        }
+
         if (source.IsReadOnly == true || volume?.IsReadOnly == true)
         {
             entry.Issue = OperationIssue.ReadOnlyStorage;

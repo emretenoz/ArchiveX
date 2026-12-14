@@ -35,13 +35,17 @@ public sealed class MetadataExportService
     private readonly IClock _clock;
     private readonly ILogger<MetadataExportService> _logger;
 
-    public MetadataExportService(ISyncCatalog catalog, IDeviceIdentityStore identity, ILibraryDatabase database, IClock clock, ILogger<MetadataExportService> logger)
+    private readonly PathProtection _protection;
+
+    public MetadataExportService(ISyncCatalog catalog, IDeviceIdentityStore identity, ILibraryDatabase database, IClock clock, ILogger<MetadataExportService> logger,
+        PathProtection protection)
     {
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         _identity = identity ?? throw new ArgumentNullException(nameof(identity));
         _database = database ?? throw new ArgumentNullException(nameof(database));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _protection = protection ?? throw new ArgumentNullException(nameof(protection));
     }
 
     /// <summary>Test seam: runs after the package is written and before it is verified (fault injection).</summary>
@@ -228,6 +232,11 @@ public sealed class MetadataExportService
     {
         ArgumentNullException.ThrowIfNull(request);
         var destination = PathPolicy.Require(destinationPath, "export file");
+        if (_protection.Classify(destination) == ProtectionKind.Critical)
+        {
+            throw new UnauthorizedAccessException("Metadata cannot be exported into a system folder.");
+        }
+
         var identity = _identity.GetIdentity();
         if (!identity.IsUsable)
         {

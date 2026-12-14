@@ -72,6 +72,20 @@ public sealed partial class FileOperationPlanner
             cataloguedOld.UnionWith(await _store.FindCataloguedPathKeysAsync(chunk, cancellationToken).ConfigureAwait(false));
         }
 
+        var vaultRoot = await _store.GetVaultRootAsync(cancellationToken).ConfigureAwait(false);
+        var plans = new Dictionary<Guid, ArchiveX.Application.Sources.ExclusionPlan>();
+        var excludedOld = new HashSet<string>(StringComparer.OrdinalIgnoreCase); // folders a reversal would put a file back into
+        var seenOld = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var r in reversible)
+        {
+            if (r.SourcePath is { } back && Path.GetDirectoryName(back) is { } folder && seenOld.Add(folder)
+                && r.SourceSourceId is { } sid && sources.TryGetValue(sid, out var source)
+                && await IsExcludedAsync(plans, source, folder, vaultRoot, cancellationToken).ConfigureAwait(false))
+            {
+                excludedOld.Add(folder);
+            }
+        }
+
         var rows = new List<PlannedItem>();
         var seq = 0;
         // Rows that cannot be undone are listed first, then the reversals in the opposite order of the original (a chain of renames
@@ -90,7 +104,7 @@ public sealed partial class FileOperationPlanner
         foreach (var r in reversible.OrderByDescending(r => r.Seq))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var reversal = PlanReversal(original, r, sources, catalogPaths, cataloguedOld, vacated);
+            var reversal = PlanReversal(original, r, sources, catalogPaths, cataloguedOld, vacated, excludedOld);
             if (reversal.Action != OperationItemAction.Skip)
             {
                 vacated.Add(PathKey.From(reversal.SourcePath!));
@@ -122,7 +136,7 @@ public sealed partial class FileOperationPlanner
     private static Guid? DestinationSourceOf(FileOperationRecord op, OperationItemRecord row) => row.DestinationSourceId ?? op.DestinationSourceId;
 
     private PlannedItem PlanReversal(FileOperationRecord original, OperationItemRecord r, Dictionary<Guid, OperationSourceInfo> sources,
-        Dictionary<Guid, string> catalogPaths, HashSet<string> cataloguedOld, HashSet<string> vacated)
+        Dictionary<Guid, string> catalogPaths, HashSet<string> cataloguedOld, HashSet<string> vacated, HashSet<string> excludedOld)
     {
         var current = r.DestinationPath!; // where the operation put the file
         var old = r.SourcePath!;           // where it was
@@ -142,6 +156,11 @@ public sealed partial class FileOperationPlanner
         if (sources[r.SourceSourceId!.Value].IsReadOnly == true || sources[currentSource!.Value].IsReadOnly == true)
         {
             return Skip(OperationIssue.ReadOnlyStorage);
+        }
+
+        if (IsProtected(current, null) || IsProtected(old, null) || excludedOld.Contains(Path.GetDirectoryName(old) ?? old))
+        {
+            return Skip(OperationIssue.ProtectedLocation);
         }
 
         if (TryProbe(current, out var facts) is { } probeIssue)

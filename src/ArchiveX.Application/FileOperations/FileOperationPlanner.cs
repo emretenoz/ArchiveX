@@ -24,13 +24,17 @@ public sealed partial class FileOperationPlanner
     private readonly IAppPaths _paths;
     private readonly FileOperationOptions _options;
 
-    public FileOperationPlanner(IFileOperationStore store, IFileOperationFileSystem fs, IClock clock, IAppPaths paths, FileOperationOptions options)
+    private readonly PathProtection _protection;
+
+    public FileOperationPlanner(IFileOperationStore store, IFileOperationFileSystem fs, IClock clock, IAppPaths paths, FileOperationOptions options,
+        PathProtection protection)
     {
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _fs = fs ?? throw new ArgumentNullException(nameof(fs));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _paths = paths ?? throw new ArgumentNullException(nameof(paths));
         _options = options ?? throw new ArgumentNullException(nameof(options));
+        _protection = protection ?? throw new ArgumentNullException(nameof(protection));
     }
 
     public async Task<FileOperationPlan> PlanAsync(FileOperationRequest request, CancellationToken cancellationToken = default)
@@ -72,6 +76,17 @@ public sealed partial class FileOperationPlanner
         var destination = request.Kind == FileOperationKind.Recycle
             ? (request.Destination is null ? null : throw new FileOperationPlanException(PlanProblem.UnexpectedDestination, "Sending to the Recycle Bin has no destination."))
             : ValidateDestination(request, sources, vaultRoot);
+
+        if (destination?.Source is { } into
+            && await IsExcludedAsync([], into, destination.Path, vaultRoot, cancellationToken).ConfigureAwait(false))
+        {
+            if (request.Kind == FileOperationKind.Move)
+            {
+                throw new FileOperationPlanException(PlanProblem.DestinationProtected, "The destination is in a folder excluded from the library. Choose another folder.");
+            }
+
+            destination = destination with { Source = null }; // copied, but not catalogued
+        }
 
         var context = new PlanContext(request, sources, vaultRoot, destination);
         var candidates = await LoadAsync(request.Targets, cancellationToken).ConfigureAwait(false);
@@ -167,6 +182,12 @@ public sealed partial class FileOperationPlanner
         {
             throw new FileOperationPlanException(PlanProblem.DestinationInsideLibraryData,
                 "The destination is inside ArchiveX's own data folder or vault. Choose another folder.");
+        }
+
+        if (_protection.Classify(path, vaultRoot) != ProtectionKind.None)
+        {
+            throw new FileOperationPlanException(PlanProblem.DestinationProtected,
+                "The destination is a system folder or one of ArchiveX's own folders. Choose another folder.");
         }
 
         var source = sources.Where(s => s.State != SourceState.Removed && SafeFileSystem.IsWithinResolved(s.RootPath, path))
@@ -279,6 +300,12 @@ public sealed partial class FileOperationPlanner
         if (fileName is null || !PathPolicy.IsSafeName(fileName))
         {
             return Skip(OperationIssue.InvalidName, location);
+        }
+
+        // Copying a file out of a system folder is harmless; moving it away is not.
+        if (move && IsProtected(sourcePath, ctx.VaultRoot))
+        {
+            return Skip(OperationIssue.ProtectedLocation, location);
         }
 
         var dest = ctx.Destination!;
@@ -463,6 +490,11 @@ public sealed partial class FileOperationPlanner
             return Skip(OperationIssue.SourceOffline);
         }
 
+        if (IsProtected(location.Path, ctx.VaultRoot))
+        {
+            return Skip(OperationIssue.ProtectedLocation);
+        }
+
         if (location.Availability != AvailabilityStatus.Available)
         {
             return Skip(location.Availability == AvailabilityStatus.Offline ? OperationIssue.SourceOffline : OperationIssue.SourceMissing);
@@ -528,6 +560,8 @@ public sealed partial class FileOperationPlanner
             ExpectedHash = hash,
         };
     }
+
+    private bool IsProtected(string path, string? vaultRoot) => _protection.Classify(path, vaultRoot) != ProtectionKind.None;
 
     /// <summary>A probe that fails (access denied, device error) is that row's issue, never a failure of the whole plan.</summary>
     private OperationIssue? TryProbe(string path, out FileFacts facts)

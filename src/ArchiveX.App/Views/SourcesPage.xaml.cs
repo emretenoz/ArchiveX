@@ -62,7 +62,15 @@ public sealed partial class SourcesPage : Page
     {
         if (await PickFolderAsync() is { } folder)
         {
-            await ViewModel.AddFolderAsync(folder);
+            if (await ViewModel.ReviewNewFolderAsync(folder) is not { } review)
+            {
+                await ViewModel.AddFolderAsync(folder);
+            }
+            else if (await ExclusionsDialog.ShowAsync(XamlRoot, _localizer, review,
+                async () => await PickFolderAsync() is { } picked ? ViewModel.RelativeToRoot(folder, picked) : null, adding: true) is { } chosen)
+            {
+                await ViewModel.AddFolderAsync(folder, chosen);
+            }
         }
     }
 
@@ -136,6 +144,44 @@ public sealed partial class SourcesPage : Page
         }
 
         await ViewModel.RelocateSelectedAsync(folder, confirmed);
+    }
+
+    private async void OnExclusionsClick(object sender, RoutedEventArgs e)
+    {
+        if (await ViewModel.LoadExclusionsAsync() is not { } editor)
+        {
+            return;
+        }
+
+        var settings = await ExclusionsDialog.ShowAsync(XamlRoot, _localizer, editor,
+            async () => await PickFolderAsync() is { } folder ? ViewModel.RelativeToRoot(editor.Root, folder) : null);
+        if (settings is null || await ViewModel.PreviewExclusionsAsync(editor.SourceId, settings) is not { } change)
+        {
+            return;
+        }
+
+        if (change.ToTrash > 0)
+        {
+            var confirm = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = _localizer.GetString("Exclusions_ConfirmTitle"),
+                Content = new TextBlock
+                {
+                    Text = _localizer.Format("Exclusions_ConfirmText", change.ToTrash.ToString("N0", System.Globalization.CultureInfo.CurrentCulture)),
+                    TextWrapping = TextWrapping.Wrap,
+                },
+                PrimaryButtonText = _localizer.GetString("Exclusions_Save"),
+                CloseButtonText = _localizer.GetString("Common_Cancel"),
+                DefaultButton = ContentDialogButton.Close,
+            };
+            if (await Dialogs.ShowAsync(confirm) != ContentDialogResult.Primary)
+            {
+                return;
+            }
+        }
+
+        await ViewModel.SaveExclusionsAsync(editor.SourceId, settings);
     }
 
     private async void OnRemoveClick(object sender, RoutedEventArgs e)

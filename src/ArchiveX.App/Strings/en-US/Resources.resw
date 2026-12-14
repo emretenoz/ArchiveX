@@ -2221,6 +2221,7 @@
   <data name="FileOp_Problem_DestinationMissing" xml:space="preserve"><value>The destination folder does not exist or its drive is not connected.</value></data>
   <data name="FileOp_Problem_DestinationIsLink" xml:space="preserve"><value>The destination is a link or junction; choose the folder it points to.</value></data>
   <data name="FileOp_Problem_DestinationInsideLibraryData" xml:space="preserve"><value>The destination is inside ArchiveX's own data folder or vault.</value></data>
+  <data name="FileOp_Problem_DestinationProtected" xml:space="preserve"><value>The destination is a system folder, one of ArchiveX's own folders or an excluded folder.</value></data>
   <data name="FileOp_Problem_DestinationNotInSource" xml:space="preserve"><value>Files can only be moved into a folder ArchiveX watches, so they stay in the library. Add the folder first, or copy instead.</value></data>
   <data name="FileOp_Problem_DestinationSourceUnavailable" xml:space="preserve"><value>The destination belongs to a registered folder that is not available now.</value></data>
   <data name="FileOp_Problem_DestinationReadOnly" xml:space="preserve"><value>The destination drive is read-only.</value></data>
@@ -2346,6 +2347,7 @@
   <data name="FileOp_Action_RenameBack" xml:space="preserve"><value>Rename back</value></data>
   <data name="FileOp_Issue_NameUnchanged" xml:space="preserve"><value>The new name is the same as the current one.</value></data>
   <data name="FileOp_Issue_ExecutableExtension" xml:space="preserve"><value>The new name would make this file a program, script or shortcut type it was not; it was not renamed.</value></data>
+  <data name="FileOp_Issue_ProtectedLocation" xml:space="preserve"><value>It is in a system folder, ArchiveX's own folders or an excluded folder, so it was not changed.</value></data>
   <data name="FileOp_Issue_RenameCycle" xml:space="preserve"><value>Two or more files would take each other's names; they keep their names.</value></data>
   <data name="FileOp_Issue_TokenUnavailable" xml:space="preserve"><value>The template needs a value this file does not have (for example a capture date).</value></data>
   <data name="FileOp_Issue_NotUndoable" xml:space="preserve"><value>This change cannot be undone in ArchiveX (a copy, a removal to the Recycle Bin or a move to another drive).</value></data>
@@ -2595,4 +2597,31 @@
   <data name="Workspace_LayoutLabel" xml:space="preserve"><value>Library layout</value></data>
   <data name="Workspace_HiddenLabel" xml:space="preserve"><value>Hide from the navigation pane</value></data>
   <data name="Workspace_HiddenNote" xml:space="preserve"><value>The Dashboard and Settings always stay visible.</value></data>
+  <data name="Sources_ExclusionsText.Text" xml:space="preserve"><value>Exclusions</value></data>
+  <data name="Sources_ExclusionsButton.AutomationProperties.Name" xml:space="preserve"><value>Excluded folders of the selected folder</value></data>
+  <data name="Exclusions_Title" xml:space="preserve"><value>Excluded folders: {0}</value></data>
+  <data name="Exclusions_Own" xml:space="preserve"><value>ArchiveX's own data and vault are always left out and are never changed. This cannot be turned off.</value></data>
+  <data name="Exclusions_SystemHeader" xml:space="preserve"><value>Leave out system folders</value></data>
+  <data name="Exclusions_Windows" xml:space="preserve"><value>Windows</value></data>
+  <data name="Exclusions_ProgramFiles" xml:space="preserve"><value>Program Files</value></data>
+  <data name="Exclusions_ProgramData" xml:space="preserve"><value>ProgramData</value></data>
+  <data name="Exclusions_AppData" xml:space="preserve"><value>AppData of users</value></data>
+  <data name="Exclusions_FoldersHeader" xml:space="preserve"><value>Your excluded folders</value></data>
+  <data name="Exclusions_None" xml:space="preserve"><value>No folders added.</value></data>
+  <data name="Exclusions_AddButton" xml:space="preserve"><value>Add folder…</value></data>
+  <data name="Exclusions_RemoveButton" xml:space="preserve"><value>Remove</value></data>
+  <data name="Exclusions_RemoveName" xml:space="preserve"><value>Remove the exclusion of {0}</value></data>
+  <data name="Exclusions_StateMissing" xml:space="preserve"><value>Not found at this path (renamed, moved or deleted). A renamed folder stays excluded.</value></data>
+  <data name="Exclusions_StateChanged" xml:space="preserve"><value>Another folder is at this path now. It is not scanned until you confirm or remove it.</value></data>
+  <data name="Exclusions_ConfirmButton" xml:space="preserve"><value>Exclude the folder that is there now</value></data>
+  <data name="Exclusions_Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Exclusions_Outside" xml:space="preserve"><value>{0} is not a folder inside {1}.</value></data>
+  <data name="Exclusions_ConfirmTitle" xml:space="preserve"><value>Move excluded items to Trash?</value></data>
+  <data name="Exclusions_ConfirmText" xml:space="preserve"><value>{0} catalogued item(s) are in folders you are excluding. They move to ArchiveX Trash; their tags, collections, favorites and descriptions are kept and come back when you remove the exclusion. Files on disk are not changed, moved or deleted.</value></data>
+  <data name="Exclusions_Saved" xml:space="preserve"><value>Exclusions saved. {0} item(s) moved to Trash, {1} came back. No files were changed.</value></data>
+  <data name="Trash_ReasonExcluded" xml:space="preserve"><value>Its folder is excluded. Remove the exclusion to bring it back.</value></data>
+  <data name="Trash_ExcludedStay" xml:space="preserve"><value>{0} item(s) stay in Trash because their folders are excluded; remove the exclusion on Referenced Folders.</value></data>
+  <data name="Exclusions_AddTitle" xml:space="preserve"><value>Left out of this folder: {0}</value></data>
+  <data name="Exclusions_Add" xml:space="preserve"><value>Add</value></data>
+  <data name="Drop_DefaultExclusions" xml:space="preserve"><value>System folders inside them are left out; change this under Referenced Folders, Exclusions.</value></data>
 </root>

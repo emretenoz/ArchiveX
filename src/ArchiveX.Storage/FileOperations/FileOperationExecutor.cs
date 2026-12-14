@@ -37,7 +37,7 @@ public sealed class FileOperationExecutor
     private const int Page = 200;
 
     private readonly IFileOperationStore _store;
-    private readonly IFileOperationFileSystem _fs;
+    private readonly GuardedFileSystem _fs;
     private readonly IContentHasher _hasher;
     private readonly FileOperationOptions _options;
     private readonly ILogger<FileOperationExecutor> _logger;
@@ -46,18 +46,22 @@ public sealed class FileOperationExecutor
     private readonly Application.Preview.IItemMetadataStore? _metadata;
     private readonly FileOperationHooks _hooks;
 
+    private volatile string? _vaultRoot;
+
     public FileOperationExecutor(IFileOperationStore store, IFileOperationFileSystem fs, IContentHasher hasher, FileOperationOptions options, ILogger<FileOperationExecutor> logger,
+        PathProtection protection,
         Application.Preview.IItemMetadataStore? metadata = null)
-        : this(store, fs, hasher, options, logger, new FileOperationHooks(), metadata)
+        : this(store, fs, hasher, options, logger, protection, new FileOperationHooks(), metadata)
     {
     }
 
     internal FileOperationExecutor(IFileOperationStore store, IFileOperationFileSystem fs, IContentHasher hasher, FileOperationOptions options,
-        ILogger<FileOperationExecutor> logger, FileOperationHooks hooks, Application.Preview.IItemMetadataStore? metadata = null)
+        ILogger<FileOperationExecutor> logger, PathProtection protection, FileOperationHooks hooks, Application.Preview.IItemMetadataStore? metadata = null)
     {
         _metadata = metadata;
         _store = store ?? throw new ArgumentNullException(nameof(store));
-        _fs = fs ?? throw new ArgumentNullException(nameof(fs));
+        ArgumentNullException.ThrowIfNull(protection);
+        _fs = new GuardedFileSystem(fs ?? throw new ArgumentNullException(nameof(fs)), protection, () => _vaultRoot);
         _hasher = hasher ?? throw new ArgumentNullException(nameof(hasher));
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -83,6 +87,7 @@ public sealed class FileOperationExecutor
             throw new JobFailedException("fileop.notapproved", "The file operation was not approved; nothing was changed.", transient: false);
         }
 
+        _vaultRoot = await _store.GetVaultRootAsync(CancellationToken.None).ConfigureAwait(false);
         var rollback = op.RollbackRequested;
         long done = op.Counts.Total - op.Counts.Unfinished;
         long bytesDone = 0;
@@ -1808,6 +1813,11 @@ public sealed class FileOperationExecutor
         if (ex is FileIdentityException)
         {
             return OperationIssue.SourceChanged;
+        }
+
+        if (ex is ProtectedLocationException)
+        {
+            return OperationIssue.ProtectedLocation;
         }
 
         if (ex is UnauthorizedAccessException)

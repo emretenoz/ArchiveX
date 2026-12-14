@@ -2221,6 +2221,7 @@
   <data name="FileOp_Problem_DestinationMissing" xml:space="preserve"><value>Hedef klasör yok veya sürücüsü bağlı değil.</value></data>
   <data name="FileOp_Problem_DestinationIsLink" xml:space="preserve"><value>Hedef bir bağlantı veya birleşim noktası; gösterdiği klasörü seçin.</value></data>
   <data name="FileOp_Problem_DestinationInsideLibraryData" xml:space="preserve"><value>Hedef, ArchiveX'in kendi veri klasörünün veya kasasının içinde.</value></data>
+  <data name="FileOp_Problem_DestinationProtected" xml:space="preserve"><value>Hedef bir sistem klasörü, ArchiveX'in kendi klasörlerinden biri veya istisna bir klasör.</value></data>
   <data name="FileOp_Problem_DestinationNotInSource" xml:space="preserve"><value>Dosyalar yalnızca ArchiveX'in izlediği bir klasöre taşınabilir; böylece kitaplıkta kalırlar. Önce klasörü ekleyin veya kopyalayın.</value></data>
   <data name="FileOp_Problem_DestinationSourceUnavailable" xml:space="preserve"><value>Hedef, şu anda kullanılamayan kayıtlı bir klasöre ait.</value></data>
   <data name="FileOp_Problem_DestinationReadOnly" xml:space="preserve"><value>Hedef sürücü salt okunur.</value></data>
@@ -2346,6 +2347,7 @@
   <data name="FileOp_Action_RenameBack" xml:space="preserve"><value>Eski adına döndür</value></data>
   <data name="FileOp_Issue_NameUnchanged" xml:space="preserve"><value>Yeni ad şimdiki adla aynı.</value></data>
   <data name="FileOp_Issue_ExecutableExtension" xml:space="preserve"><value>Yeni ad bu dosyayı daha önce olmadığı bir program, betik veya kısayol türüne çevirirdi; yeniden adlandırılmadı.</value></data>
+  <data name="FileOp_Issue_ProtectedLocation" xml:space="preserve"><value>Sistem klasöründe, ArchiveX'in kendi klasörlerinde veya istisna bir klasörde olduğu için değiştirilmedi.</value></data>
   <data name="FileOp_Issue_RenameCycle" xml:space="preserve"><value>İki veya daha fazla dosya birbirinin adını alacaktı; adları değişmez.</value></data>
   <data name="FileOp_Issue_TokenUnavailable" xml:space="preserve"><value>Şablon, bu dosyada olmayan bir değere ihtiyaç duyuyor (örneğin çekim tarihi).</value></data>
   <data name="FileOp_Issue_NotUndoable" xml:space="preserve"><value>Bu değişiklik ArchiveX'te geri alınamaz (kopya, Geri Dönüşüm Kutusu'na gönderme veya başka sürücüye taşıma).</value></data>
@@ -2595,4 +2597,31 @@
   <data name="Workspace_LayoutLabel" xml:space="preserve"><value>Kitaplık görünümü</value></data>
   <data name="Workspace_HiddenLabel" xml:space="preserve"><value>Gezinti bölmesinden gizle</value></data>
   <data name="Workspace_HiddenNote" xml:space="preserve"><value>Pano ve Ayarlar her zaman görünür kalır.</value></data>
+  <data name="Sources_ExclusionsText.Text" xml:space="preserve"><value>İstisnalar</value></data>
+  <data name="Sources_ExclusionsButton.AutomationProperties.Name" xml:space="preserve"><value>Seçili klasörün hariç tutulan klasörleri</value></data>
+  <data name="Exclusions_Title" xml:space="preserve"><value>Hariç tutulan klasörler: {0}</value></data>
+  <data name="Exclusions_Own" xml:space="preserve"><value>ArchiveX'in kendi verileri ve kasası her zaman dışarıda bırakılır ve asla değiştirilmez. Bu kapatılamaz.</value></data>
+  <data name="Exclusions_SystemHeader" xml:space="preserve"><value>Sistem klasörlerini dışarıda bırak</value></data>
+  <data name="Exclusions_Windows" xml:space="preserve"><value>Windows</value></data>
+  <data name="Exclusions_ProgramFiles" xml:space="preserve"><value>Program Files</value></data>
+  <data name="Exclusions_ProgramData" xml:space="preserve"><value>ProgramData</value></data>
+  <data name="Exclusions_AppData" xml:space="preserve"><value>Kullanıcıların AppData klasörü</value></data>
+  <data name="Exclusions_FoldersHeader" xml:space="preserve"><value>Hariç tuttuğunuz klasörler</value></data>
+  <data name="Exclusions_None" xml:space="preserve"><value>Klasör eklenmedi.</value></data>
+  <data name="Exclusions_AddButton" xml:space="preserve"><value>Klasör ekle…</value></data>
+  <data name="Exclusions_RemoveButton" xml:space="preserve"><value>Kaldır</value></data>
+  <data name="Exclusions_RemoveName" xml:space="preserve"><value>{0} istisnasını kaldır</value></data>
+  <data name="Exclusions_StateMissing" xml:space="preserve"><value>Bu yolda bulunamadı (yeniden adlandırılmış, taşınmış veya silinmiş). Yeniden adlandırılan klasör hariç tutulmaya devam eder.</value></data>
+  <data name="Exclusions_StateChanged" xml:space="preserve"><value>Bu yolda artık başka bir klasör var. Siz onaylayana veya kaldırana kadar taranmaz.</value></data>
+  <data name="Exclusions_ConfirmButton" xml:space="preserve"><value>Şu an oradaki klasörü hariç tut</value></data>
+  <data name="Exclusions_Save" xml:space="preserve"><value>Kaydet</value></data>
+  <data name="Exclusions_Outside" xml:space="preserve"><value>{0}, {1} içindeki bir klasör değil.</value></data>
+  <data name="Exclusions_ConfirmTitle" xml:space="preserve"><value>Hariç tutulan öğeler Çöp Kutusuna taşınsın mı?</value></data>
+  <data name="Exclusions_ConfirmText" xml:space="preserve"><value>Hariç tuttuğunuz klasörlerde kataloglanmış {0} öğe var. ArchiveX Çöp Kutusuna taşınacaklar; etiketleri, koleksiyonları, favorileri ve açıklamaları korunur ve istisnayı kaldırınca geri gelir. Diskteki dosyalar değiştirilmez, taşınmaz veya silinmez.</value></data>
+  <data name="Exclusions_Saved" xml:space="preserve"><value>İstisnalar kaydedildi. {0} öğe Çöp Kutusuna taşındı, {1} öğe geri geldi. Hiçbir dosya değiştirilmedi.</value></data>
+  <data name="Trash_ReasonExcluded" xml:space="preserve"><value>Klasörü hariç tutuluyor. Geri getirmek için istisnayı kaldırın.</value></data>
+  <data name="Trash_ExcludedStay" xml:space="preserve"><value>{0} öğe, klasörleri hariç tutulduğu için Çöp Kutusunda kaldı; istisnayı Başvurulan Klasörler sayfasından kaldırın.</value></data>
+  <data name="Exclusions_AddTitle" xml:space="preserve"><value>Bu klasörde atlanacaklar: {0}</value></data>
+  <data name="Exclusions_Add" xml:space="preserve"><value>Ekle</value></data>
+  <data name="Drop_DefaultExclusions" xml:space="preserve"><value>İçlerindeki sistem klasörleri dışarıda bırakılır; Başvurulan Klasörler sayfasındaki İstisnalar düğmesinden değiştirebilirsiniz.</value></data>
 </root>

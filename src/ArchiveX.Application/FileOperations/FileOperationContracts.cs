@@ -257,6 +257,9 @@ public interface IFileOperationStore
 
     Task<string> GetVaultRootAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>ADR-165: what a registered folder leaves out.</summary>
+    Task<ArchiveX.Application.Sources.ExclusionSettings> GetExclusionSettingsAsync(Guid sourceId, CancellationToken cancellationToken = default);
+
     /// <summary>The subset of <paramref name="pathKeys"/> already catalogued as a referenced location.</summary>
     Task<IReadOnlySet<string>> FindCataloguedPathKeysAsync(IReadOnlyCollection<string> pathKeys, CancellationToken cancellationToken = default);
 
@@ -489,6 +492,9 @@ public enum PlanProblem
     OperationNotFinished,
     NotUndoable,
     AlreadyUndone,
+
+    /// <summary>ADR-165: a system folder, or a folder excluded from the library.</summary>
+    DestinationProtected,
 }
 
 /// <summary>Limits and test seams.</summary>

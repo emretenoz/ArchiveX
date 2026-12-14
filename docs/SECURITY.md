@@ -493,3 +493,20 @@ separator mix and Unicode spaces kept in names (CHECK2-021, CHECK2-022); no exec
 neutralisation in file-operation previews (CHECK2-017). Round 2 (same day): sync base claims checked against an export ledger (CHECK2-007, schema 14); worker and plugin host fail closed
 (CHECK2-012, CHECK2-028, ADR-160); a received file must match the item it joins (CHECK2-019); LAN session limits (CHECK2-026); reserved
 device names refused as plugin ids; diagnostic redaction of relative paths and quoted names (CHECK2-030). See [CHECK_2_REMEDIATION.md](audits/CHECK_2_REMEDIATION.md).
+
+## Folder exclusions and protected locations (ADR-165)
+
+A registered folder may now contain ArchiveX's own folders and Windows' folders (for example `C:\`). This replaces the earlier rule
+that registration refused any overlap with the data folder or vault; a folder *inside* them is still refused.
+
+| Threat | Mitigation | Evidence |
+|---|---|---|
+| ArchiveX catalogues its own database, vault or plugin sandboxes | Always left out by the scanner and the watcher; not a setting | `FolderExclusionScanTests` |
+| A file operation changes a Windows or application file | Planner refuses; the executor's file system asks again before every write, including resume and roll back | `ProtectedFolderOperationTests`, `PathProtectionTests` |
+| Protection bypassed through a junction, `subst`, 8.3 name or loopback share | Written path, resolved path and folder identity chain are all checked | `PathProtectionTests` |
+| Another folder takes an excluded folder's path and is treated as excluded, or its content is indexed | Exclusions carry the folder's file id; a different folder is left unscanned until confirmed | `FolderExclusionScanTests.Another_folder_at_an_excluded_path_…` |
+| Excluding a folder loses files or metadata | Catalog only; items are marked, not deleted | `FolderExclusionTests` |
+| Vault or export written into a system folder | Refused | `ProtectedWritePathTests` |
+
+Residual: LAN receive does not use this policy yet (separate issue). Volumes without file ids (FAT, some shares) are decided by the
+resolved path. Only the running Windows installation's folders are critical.

@@ -36,6 +36,8 @@ internal sealed class TestFileSystem(string testRoot) : IFileOperationFileSystem
 {
     private readonly WindowsFileOperationFileSystem _inner = new();
     private readonly string _root = Path.GetFullPath(testRoot);
+
+    public string Root => _root;
     private int _recycles;
     private int _recycleCalls;
 
@@ -299,10 +301,15 @@ internal sealed class FileOperationSetup : IDisposable
     {
         s.AddArchiveXStorage().AddArchiveXIndexing();
         s.Replace(ServiceDescriptor.Singleton<IFileOperationFileSystem>(fs));
+        // ADR-165: the "system folders" of these tests are folders inside source A; only tests that create them are affected.
+        var system = Path.Combine(fs.Root, "A", "system");
+        s.Replace(ServiceDescriptor.Singleton(new ArchiveX.Application.Security.SystemFolders(Path.Combine(system, "Windows"),
+            Path.Combine(system, "Program Files"), Path.Combine(system, "Program Files (x86)"), Path.Combine(system, "ProgramData"),
+            Path.Combine(system, "Users"), Path.Combine(system, "Local"))));
         s.Replace(ServiceDescriptor.Singleton(options));
         s.Replace(ServiceDescriptor.Singleton(sp => new FileOperationExecutor(
             sp.GetRequiredService<IFileOperationStore>(), fs, sp.GetRequiredService<IContentHasher>(), options,
-            NullLogger<FileOperationExecutor>.Instance, new FileOperationHooks
+            NullLogger<FileOperationExecutor>.Instance, sp.GetRequiredService<ArchiveX.Application.Security.PathProtection>(), new FileOperationHooks
             {
                 At = (op, seq, point) =>
                 {

@@ -69,6 +69,9 @@ public sealed record ScanSession(Guid SourceId, string RootPath, long ScanNumber
 
     public SourceState State { get; init; }
 
+    /// <summary>ADR-165: what this folder leaves out.</summary>
+    public ExclusionSettings Settings { get; init; } = ExclusionSettings.None;
+
     /// <summary>
     /// Check #2 (CHECK2-004): path keys of files held by an approved file operation that has started and not finished (its source or
     /// destination). The scan does not catalogue a new file at such a path: Resume or Roll back reconciles it into the original item,
@@ -88,6 +91,12 @@ public sealed record ScanBatchResult(int Added, int Skipped);
 /// </summary>
 public interface ISourceCatalog
 {
+    /// <summary>ADR-165: marks the catalogued files that are in excluded folders and moves items accordingly.</summary>
+    Task RefreshExclusionsAsync(Guid sourceId, CancellationToken cancellationToken = default);
+
+    /// <summary>False once the exclusions changed (or a newer scan began): the scan must start over and may mark nothing.</summary>
+    Task<bool> IsScanCurrentAsync(Guid sourceId, long scanNumber, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Starts a scan: increments and returns the source's scan number — unless <paramref name="resumeScanNumber"/> is still the
     /// source's current number (a paused or interrupted scan continues; nothing it committed is redone).

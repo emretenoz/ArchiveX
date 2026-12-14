@@ -33,13 +33,17 @@ public sealed partial class SqliteSourceService : ISourceService, ISourceCatalog
     private readonly IStorageInspector _inspector;
     private readonly ILogger<SqliteSourceService> _logger;
 
-    public SqliteSourceService(SqliteExecutor db, IAppPaths paths, IClock clock, IStorageInspector inspector, ILogger<SqliteSourceService> logger)
+    private readonly PathProtection _protection;
+
+    public SqliteSourceService(SqliteExecutor db, IAppPaths paths, IClock clock, IStorageInspector inspector, ILogger<SqliteSourceService> logger,
+        PathProtection protection)
     {
         _db = db ?? throw new ArgumentNullException(nameof(db));
         _paths = paths ?? throw new ArgumentNullException(nameof(paths));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _inspector = inspector ?? throw new ArgumentNullException(nameof(inspector));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _protection = protection ?? throw new ArgumentNullException(nameof(protection));
     }
 
     // ------------------------------------------------------------------ ISourceService
@@ -94,9 +98,10 @@ public sealed partial class SqliteSourceService : ISourceService, ISourceCatalog
         return await _db.WriteAsync(
             (c, tx) =>
             {
-                if (LibrarySettings.Overlaps(full, _paths.Root) || LibrarySettings.Overlaps(full, LibrarySettings.VaultRoot(c, tx, _paths)))
+                // ADR-165: a folder that contains ArchiveX's own folders is allowed (they are always left out); one inside them is not.
+                if (_protection.Classify(full, LibrarySettings.VaultRoot(c, tx, _paths)) == ProtectionKind.Owned)
                 {
-                    throw new CatalogConflictException("The folder overlaps ArchiveX's own data or managed vault and cannot be indexed.");
+                    throw new CatalogConflictException("The folder is inside ArchiveX's own data or managed vault and cannot be indexed.");
                 }
 
                 Registration? revived = null;
@@ -171,11 +176,11 @@ public sealed partial class SqliteSourceService : ISourceService, ISourceCatalog
                 {
                     id = Guid.CreateVersion7();
                     c.Execute(tx, """
-                        INSERT INTO Sources (id, root_path, root_key, display_name, is_enabled, availability, added_utc, storage_state)
-                        VALUES ($id, $root, $key, $name, 1, $a, $t, 1)
+                        INSERT INTO Sources (id, root_path, root_key, display_name, is_enabled, availability, added_utc, storage_state, default_exclusions)
+                        VALUES ($id, $root, $key, $name, 1, $a, $t, 1, $d)
                         """,
                         ("$id", id.ToDb()), ("$root", full), ("$key", key), ("$name", name),
-                        ("$a", (int)AvailabilityStatus.Available), ("$t", now.ToDb()));
+                        ("$a", (int)AvailabilityStatus.Available), ("$t", now.ToDb()), ("$d", (int)SystemExclusions.All));
                     ActivityWriter.Insert(c, tx, _clock, new NewActivity(ActivityCategory.Source, ActivityResult.Succeeded, "source.registered",
                         "Folder registered for referenced indexing: " + full)
                     {
@@ -201,7 +206,7 @@ public sealed partial class SqliteSourceService : ISourceService, ISourceCatalog
         c.Execute(tx, "UPDATE Sources SET removed_utc = NULL WHERE id = $id", ("$id", id.ToDb()));
         return c.Execute(tx, """
             UPDATE LibraryItems SET trashed_utc = NULL, modified_utc = $now
-            WHERE trashed_utc IS NOT NULL AND trashed_utc >= $removed
+            WHERE trashed_utc IS NOT NULL AND trashed_utc >= $removed AND exclusion_trashed = 0
               AND id IN (SELECT l.item_id FROM FileLocations l WHERE l.source_id = $id AND l.kind = 2)
               AND NOT EXISTS (SELECT 1 FROM FileLocations o WHERE o.item_id = LibraryItems.id AND (o.source_id IS NULL OR o.source_id <> $id))
             """, ("$now", now.ToDb()), ("$removed", removedUtc ?? long.MaxValue), ("$id", id.ToDb()));
@@ -305,12 +310,14 @@ public sealed partial class SqliteSourceService : ISourceService, ISourceCatalog
 
                 var source = GetSource(c, tx, sourceId)!;
                 var hadLocations = c.Scalar<long>(tx, "SELECT EXISTS (SELECT 1 FROM FileLocations WHERE source_id = $id)", ("$id", sourceId.ToDb())) > 0;
+
                 return new ScanSession(sourceId, source.RootPath, current, ReadExclusions(c, tx, sourceId), hadLocations)
                 {
                     Identity = source.Identity,
                     RelocatingFrom = source.RelocatingFrom,
                     Resumed = resumed,
                     State = source.State,
+                    Settings = ReadSettings(c, tx, sourceId),
                     ReservedPathKeys = ReadReservedPathKeys(c, tx),
                 };
             },
@@ -451,7 +458,8 @@ public sealed partial class SqliteSourceService : ISourceService, ISourceCatalog
         return _db.ReadAsync<IReadOnlyList<KnownLocation>>(
             c => ReadKnown(c, null, $"""
                 SELECT {KnownColumns} FROM FileLocations l
-                WHERE l.source_id = $s AND l.kind = 2 AND (l.seen_scan IS NULL OR l.seen_scan < $n) AND ($after IS NULL OR l.id > $after)
+                WHERE l.source_id = $s AND l.kind = 2 AND l.excluded_by IS NULL AND (l.seen_scan IS NULL OR l.seen_scan < $n) AND ($after IS NULL OR l.id > $after)
+                      AND EXISTS (SELECT 1 FROM Sources c WHERE c.id = $s AND c.scan_number = $n)
                 ORDER BY l.id LIMIT $limit
                 """,
                 ("$s", session.SourceId.ToDb()), ("$n", session.ScanNumber), ("$after", afterLocationId?.ToDb()), ("$limit", limit)),

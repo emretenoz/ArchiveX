@@ -45,6 +45,9 @@ public sealed record TrashRestoreReport(int Restored, int FilesInRecycleBin, IRe
 {
     /// <summary>Removed folders that could not come back, with the reason (their items stay in Trash).</summary>
     public IReadOnlyList<string> Refused { get; init; } = [];
+
+    /// <summary>ADR-165: items that stay in Trash because their folders are excluded.</summary>
+    public int ExcludedItems { get; init; }
 }
 
 /// <summary>Raised when a source's state changed (background thread).</summary>
@@ -261,7 +264,7 @@ public sealed class SourceStorageService
             pending = again.RemovedFolderIds.Where(id => !seen.Contains(id)).ToList();
         }
 
-        return new TrashRestoreReport(restored, recycled, folders) { Refused = refused };
+        return new TrashRestoreReport(restored, recycled, folders) { Refused = refused, ExcludedItems = result.ExcludedItems };
     }
 
     /// <summary>

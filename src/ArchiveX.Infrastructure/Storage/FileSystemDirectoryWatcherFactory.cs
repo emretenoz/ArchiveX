@@ -26,7 +26,7 @@ public sealed class FileSystemDirectoryWatcherFactory : IDirectoryWatcherFactory
 
     public int BufferSize { get; }
 
-    public IDirectoryWatcher Watch(string path, Action<WatcherSignal> signal)
+    public IDirectoryWatcher Watch(string path, Action<WatcherSignal> signal, Func<string, bool>? ignore = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentNullException.ThrowIfNull(signal);
@@ -41,11 +41,27 @@ public sealed class FileSystemDirectoryWatcherFactory : IDirectoryWatcherFactory
             InternalBufferSize = BufferSize,
             NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size,
         };
-        void Changed(object? sender, FileSystemEventArgs e) => signal(WatcherSignal.Changed);
+        // ADR-165: a change below an excluded folder (ArchiveX's own database among them) is not a reason to scan. The path is only
+        // compared; it is never stored.
+        bool Ignored(string changed) => ignore?.Invoke(changed) == true;
+        void Changed(object? sender, FileSystemEventArgs e)
+        {
+            if (!Ignored(e.FullPath))
+            {
+                signal(WatcherSignal.Changed);
+            }
+        }
+
         watcher.Created += Changed;
         watcher.Changed += Changed;
         watcher.Deleted += Changed;
-        watcher.Renamed += (_, _) => signal(WatcherSignal.Changed);
+        watcher.Renamed += (_, e) =>
+        {
+            if (!Ignored(e.FullPath) || !Ignored(e.OldFullPath))
+            {
+                signal(WatcherSignal.Changed);
+            }
+        };
         watcher.Error += (_, e) => signal(e.GetException() is InternalBufferOverflowException ? WatcherSignal.Overflow : WatcherSignal.Error);
         try
         {

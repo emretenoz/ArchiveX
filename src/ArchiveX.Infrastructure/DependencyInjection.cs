@@ -29,6 +29,9 @@ public static class DependencyInjection
     {
         ArgumentNullException.ThrowIfNull(paths);
         services.AddSingleton(paths);
+        services.AddSingleton(static _ => Application.Security.SystemFolders.FromEnvironment());
+        services.AddSingleton<Application.Security.PathProtection>();
+        services.AddSingleton<Application.Sources.ExclusionPlanFactory>();
         services.AddSingleton<IClock, SystemClock>();
         services.AddSingleton<ISettingsStore, JsonSettingsStore>();
         services.AddSingleton<Application.Workflows.IWorkflowPresetStore, Workflows.JsonWorkflowPresetStore>(); // Phase 20

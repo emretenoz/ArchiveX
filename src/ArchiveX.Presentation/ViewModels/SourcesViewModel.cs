@@ -4,6 +4,7 @@ using System.Globalization;
 using ArchiveX.App.Services;
 using ArchiveX.Application.Catalog;
 using ArchiveX.Application.Jobs;
+using ArchiveX.Application.Security;
 using ArchiveX.Application.Sources;
 using ArchiveX.Domain.Jobs;
 using ArchiveX.Domain.Library;
@@ -28,12 +29,13 @@ public sealed partial class SourcesViewModel : ObservableObject
     private readonly ILocalizer _l;
     private readonly ILogger<SourcesViewModel> _logger;
     private readonly IUiDispatcher _dispatcher;
+    private readonly PathProtection _protection;
     private Guid? _scanJobId;
     private IUiTimer? _reload;
     private bool _attached;
 
     public SourcesViewModel(ISourceService sources, SourceStorageService storage, IJobScheduler scheduler, IUiDispatcher dispatcher, ILocalizer localizer,
-        ILogger<SourcesViewModel> logger)
+        ILogger<SourcesViewModel> logger, PathProtection protection)
     {
         _sources = sources;
         _storage = storage;
@@ -41,6 +43,7 @@ public sealed partial class SourcesViewModel : ObservableObject
         _dispatcher = dispatcher;
         _l = localizer;
         _logger = logger;
+        _protection = protection;
     }
 
     public ObservableCollection<SourceRow> Sources { get; } = [];
@@ -158,12 +161,22 @@ public sealed partial class SourcesViewModel : ObservableObject
         }
     }
 
-    public async Task AddFolderAsync(string path)
+    /// <param name="path">The folder to register.</param>
+    /// <param name="exclusions">What the user chose to leave out before adding (null when there was nothing to ask about).</param>
+    public async Task AddFolderAsync(string path, ExclusionSettings? exclusions = null)
     {
         try
         {
             IsBusy = true;
             var source = await _sources.RegisterAsync(path);
+            if (exclusions is not null)
+            {
+                // A removed folder that is added again keeps the folders it already left out.
+                var stored = await _sources.GetExclusionSettingsAsync(source.Id);
+                var folders = stored.Folders.Concat(exclusions.Folders.Where(f => !stored.Folders.Any(s => string.Equals(s.RelativePath, f.RelativePath, StringComparison.OrdinalIgnoreCase))));
+                await _sources.SetExclusionSettingsAsync(source.Id, exclusions with { Folders = [.. folders] });
+            }
+
             await LoadAsync();
             Selected = Sources.FirstOrDefault(s => s.Id == source.Id);
             IsBusy = false;
