@@ -27,6 +27,9 @@ public static class DependencyInjection
         services.AddSingleton<Sources.SourceStorageService>();
         services.AddSingleton<Sources.StorageMonitor>();
 
+        // Phase 20 completion (ADR-166): cross-collection operations (memberships only, never files)
+        services.AddSingleton<Organization.CollectionTransferService>();
+
         // Phase 14: automation engine (rule runs and undo are jobs; triggers follow scans and imports; watcher and schedules)
         services.TryAddSingleton(new Automation.AutomationMonitorOptions());
         services.AddSingleton<Automation.AutomationService>();

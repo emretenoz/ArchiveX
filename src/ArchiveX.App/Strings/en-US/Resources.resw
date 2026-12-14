@@ -1747,6 +1747,7 @@
   <data name="Sync_DiscardButton.Content" xml:space="preserve"><value>Discard</value></data>
   <data name="Sync_LanHeader.Text" xml:space="preserve"><value>LAN transfer</value></data>
   <data name="Sync_LanHelp.Text" xml:space="preserve"><value>Off by default. While it is off ArchiveX opens no network port. When it is on, nothing listens until you start receiving; a receiving session ends by itself. Connections are encrypted (TLS) and only paired devices are accepted. Windows may ask whether ArchiveX may use the network.</value></data>
+  <data name="Sync_LanLater.Text" xml:space="preserve"><value>Transfer over the local network is turned off in this version. It will be available in a later update, once it has been tested between two PCs. Exporting and importing a metadata package as a file still works.</value></data>
   <data name="Sync_LanToggle.Header" xml:space="preserve"><value>Allow LAN transfer</value></data>
   <data name="Sync_LanToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Allow LAN transfer</value></data>
   <data name="Sync_ReceiveHeader.Text" xml:space="preserve"><value>Receive</value></data>
@@ -2501,4 +2502,97 @@
   <data name="Sync_ReviewStale" xml:space="preserve"><value>This review is out of date: the package was analysed again. Nothing was applied. Check the changes again, then apply.</value></data>
   <data name="Sync_ChangeLocalLabel.Text" xml:space="preserve"><value>On this device now</value></data>
   <data name="Sync_ChangeIncomingLabel.Text" xml:space="preserve"><value>After the import</value></data>
+  <data name="Collections_CopyMembersButtonUi.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Copy the items of this collection to another collection</value></data>
+  <data name="Collections_CopyMembersText.Text" xml:space="preserve"><value>Copy items to…</value></data>
+  <data name="Collections_MoveMembersButtonUi.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Move the items of this collection to another collection</value></data>
+  <data name="Collections_MoveMembersText.Text" xml:space="preserve"><value>Move items to…</value></data>
+  <data name="Collections_TransferCopyTitle" xml:space="preserve"><value>Copy items to another collection</value></data>
+  <data name="Collections_TransferMoveTitle" xml:space="preserve"><value>Move items to another collection</value></data>
+  <data name="Collections_TransferHeader" xml:space="preserve"><value>Collection that receives the items of "{0}"</value></data>
+  <data name="Collections_TransferExplain" xml:space="preserve"><value>Only collection memberships change. No file is copied, moved or deleted, and items in the trash stay where they are.</value></data>
+  <data name="Collections_TransferSmartExplain" xml:space="preserve"><value>This is a smart collection. The items that match its filter now become members of the chosen collection; the smart collection itself does not change.</value></data>
+  <data name="Collections_TransferCopyButton" xml:space="preserve"><value>Copy</value></data>
+  <data name="Collections_TransferMoveButton" xml:space="preserve"><value>Move</value></data>
+  <data name="Collections_TransferNoTargets" xml:space="preserve"><value>Create another collection first. Items can only be added to a collection that is not a smart collection.</value></data>
+  <data name="Collections_TransferCopied" xml:space="preserve"><value>{0} items of "{3}" are now also in "{1}" ({2} of them were new there).</value></data>
+  <data name="Collections_TransferMoved" xml:space="preserve"><value>{0} items moved from "{3}" to "{1}".</value></data>
+  <data name="Collections_TransferNothing" xml:space="preserve"><value>"{3}" has no items to copy or move.</value></data>
+  <data name="Collections_TransferRefused" xml:space="preserve"><value>Items can only be added to another collection that is not a smart collection.</value></data>
+  <data name="Collections_TransferSmartMove" xml:space="preserve"><value>A smart collection has no members to move. Copy its matches instead.</value></data>
+  <data name="TransferPreset_CopyTitle" xml:space="preserve"><value>Copy to…</value></data>
+  <data name="TransferPreset_MoveTitle" xml:space="preserve"><value>Move to…</value></data>
+  <data name="TransferPreset_Explanation" xml:space="preserve"><value>Use one of your presets, or choose a folder. Either way you will see a preview, and nothing changes until you approve it.</value></data>
+  <data name="TransferPreset_PresetLabel" xml:space="preserve"><value>Preset</value></data>
+  <data name="TransferPreset_PresetNone" xml:space="preserve"><value>Choose a preset</value></data>
+  <data name="TransferPreset_NoPresets" xml:space="preserve"><value>You have no presets for this yet. Choose a folder; you can save it as a preset below.</value></data>
+  <data name="TransferPreset_SaveNameLabel" xml:space="preserve"><value>Save the folder I choose as a preset named (optional)</value></data>
+  <data name="TransferPreset_UsePreset" xml:space="preserve"><value>Use preset</value></data>
+  <data name="TransferPreset_ChooseFolder" xml:space="preserve"><value>Choose a folder…</value></data>
+  <data name="TransferPreset_WrongKind" xml:space="preserve"><value>This preset is not for this command.</value></data>
+  <data name="TransferPreset_Saved" xml:space="preserve"><value>Preset saved: {0}</value></data>
+  <data name="TransferPreset_NotSaved" xml:space="preserve"><value>The preset was not saved: {0}</value></data>
+  <data name="Preset_Describe_Workflow" xml:space="preserve"><value>Workflow: {0}</value></data>
+  <data name="Workflow_StepHeading" xml:space="preserve"><value>Step {0} of {1}: {2}</value></data>
+  <data name="Workflow_StepKind_Rename" xml:space="preserve"><value>rename</value></data>
+  <data name="Workflow_StepKind_Copy" xml:space="preserve"><value>copy</value></data>
+  <data name="Workflow_StepKind_Move" xml:space="preserve"><value>move</value></data>
+  <data name="Workflow_StepInvalid" xml:space="preserve"><value>This step of the workflow cannot be used.</value></data>
+  <data name="Workflow_Finished" xml:space="preserve"><value>Workflow finished: all {0} steps were approved and completed.</value></data>
+  <data name="Workflow_Cancelled" xml:space="preserve"><value>Workflow stopped at step {0}. {1} earlier step(s) stay done; nothing else was changed.</value></data>
+  <data name="Workflow_StepIncomplete" xml:space="preserve"><value>Step {0} did not finish completely, so the next steps were not planned. See the Operations page for what happened.</value></data>
+  <data name="Workflow_StepFailed" xml:space="preserve"><value>Step {0} could not be done: {1}</value></data>
+  <data name="Workflow_Saved" xml:space="preserve"><value>Workflow saved: {0}</value></data>
+  <data name="Workflow_Builder_TooFew" xml:space="preserve"><value>A workflow needs at least {0} steps.</value></data>
+  <data name="Workflow_Builder_TooMany" xml:space="preserve"><value>A workflow can have at most {0} steps.</value></data>
+  <data name="Workflow_Builder_CopyLast" xml:space="preserve"><value>A copy can only be the last step.</value></data>
+  <data name="Workflow_BuilderTitle" xml:space="preserve"><value>New workflow</value></data>
+  <data name="Workflow_BuilderExplanation" xml:space="preserve"><value>Build a workflow from your presets: two to four steps, run in order on the selected items. Each step is previewed and approved on its own, after the step before it has finished.</value></data>
+  <data name="Workflow_BuilderChoiceLabel" xml:space="preserve"><value>Preset for the next step</value></data>
+  <data name="Workflow_BuilderAddStep" xml:space="preserve"><value>Add step</value></data>
+  <data name="Workflow_BuilderStepsLabel" xml:space="preserve"><value>Steps</value></data>
+  <data name="Workflow_BuilderRemoveStep" xml:space="preserve"><value>Remove step {0}</value></data>
+  <data name="Workflow_BuilderMoveUp" xml:space="preserve"><value>Move step {0} up</value></data>
+  <data name="Workflow_BuilderNameLabel" xml:space="preserve"><value>Workflow name</value></data>
+  <data name="Workflow_BuilderSave" xml:space="preserve"><value>Save workflow</value></data>
+  <data name="Workflow_BuilderNoChoices" xml:space="preserve"><value>You need a rename preset or a copy or move preset with a folder first.</value></data>
+  <data name="Workflow_ChooseTitle" xml:space="preserve"><value>Run a workflow</value></data>
+  <data name="Workflow_ChooseExplanation" xml:space="preserve"><value>The steps run one after another on the selected items. You will see a preview of each step and approve it; nothing changes before that.</value></data>
+  <data name="Workflow_ChooseLabel" xml:space="preserve"><value>Workflow</value></data>
+  <data name="Workflow_ChooseNone" xml:space="preserve"><value>Choose a workflow</value></data>
+  <data name="Workflow_ChooseEmpty" xml:space="preserve"><value>You have no workflows yet. Make one in Settings, Power tools.</value></data>
+  <data name="Workflow_ChooseStart" xml:space="preserve"><value>Start</value></data>
+  <data name="Menu_RunWorkflow" xml:space="preserve"><value>Run workflow…</value></data>
+  <data name="Library_BulkRunWorkflow.Content" xml:space="preserve"><value>Run workflow…</value></data>
+  <data name="PowerTools_NewWorkflow.Content" xml:space="preserve"><value>New workflow…</value></data>
+  <data name="Workspace_Header.Text" xml:space="preserve"><value>Workspaces</value></data>
+  <data name="Workspace_Note.Text" xml:space="preserve"><value>A workspace remembers which page ArchiveX opens on, which sections the navigation pane hides and, if you like, the library layout. It only arranges the window: nothing is hidden from search, and every section comes back when you switch to the standard arrangement.</value></data>
+  <data name="Workspace_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Saved workspaces</value></data>
+  <data name="Workspace_Apply.Content" xml:space="preserve"><value>Use</value></data>
+  <data name="Workspace_New.Content" xml:space="preserve"><value>Save current arrangement…</value></data>
+  <data name="Workspace_UseStandard.Content" xml:space="preserve"><value>Use standard arrangement</value></data>
+  <data name="Workspace_Standard" xml:space="preserve"><value>Standard arrangement</value></data>
+  <data name="Workspace_InUse" xml:space="preserve"><value>In use: {0}</value></data>
+  <data name="Workspace_RowActive" xml:space="preserve"><value>{0}, in use, {1}</value></data>
+  <data name="Workspace_ApplyNamed" xml:space="preserve"><value>Use workspace {0}</value></data>
+  <data name="Workspace_DeleteNamed" xml:space="preserve"><value>Delete workspace {0}</value></data>
+  <data name="Workspace_Summary" xml:space="preserve"><value>Opens on {0}; {1} section(s) hidden</value></data>
+  <data name="Workspace_LayoutKeep" xml:space="preserve"><value>Keep the current library layout</value></data>
+  <data name="Workspace_LayoutList" xml:space="preserve"><value>List</value></data>
+  <data name="Workspace_LayoutGrid" xml:space="preserve"><value>Grid</value></data>
+  <data name="Workspace_TooMany" xml:space="preserve"><value>At most {0} workspaces can be saved. Delete one first.</value></data>
+  <data name="Workspace_NameMissing" xml:space="preserve"><value>Give the workspace a name.</value></data>
+  <data name="Workspace_NameUnusable" xml:space="preserve"><value>That name is already used or is too long.</value></data>
+  <data name="Workspace_StartMissing" xml:space="preserve"><value>Choose the page the workspace opens on.</value></data>
+  <data name="Workspace_StartHidden" xml:space="preserve"><value>The page the workspace opens on can't also be hidden.</value></data>
+  <data name="Workspace_Saved" xml:space="preserve"><value>Workspace saved: {0}</value></data>
+  <data name="Workspace_Switched" xml:space="preserve"><value>Now using: {0}</value></data>
+  <data name="Workspace_Deleted" xml:space="preserve"><value>Workspace deleted: {0}</value></data>
+  <data name="Workspace_EditorTitle" xml:space="preserve"><value>Save workspace</value></data>
+  <data name="Workspace_EditorExplanation" xml:space="preserve"><value>Choose a name, the page to open on and the sections to hide. Saving does not switch to the workspace; use it from the list when you want it.</value></data>
+  <data name="Workspace_EditorSave" xml:space="preserve"><value>Save</value></data>
+  <data name="Workspace_NameLabel" xml:space="preserve"><value>Name</value></data>
+  <data name="Workspace_StartLabel" xml:space="preserve"><value>Open on</value></data>
+  <data name="Workspace_LayoutLabel" xml:space="preserve"><value>Library layout</value></data>
+  <data name="Workspace_HiddenLabel" xml:space="preserve"><value>Hide from the navigation pane</value></data>
+  <data name="Workspace_HiddenNote" xml:space="preserve"><value>The Dashboard and Settings always stay visible.</value></data>
 </root>

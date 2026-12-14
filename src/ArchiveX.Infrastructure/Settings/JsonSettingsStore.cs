@@ -130,7 +130,7 @@ public sealed class JsonSettingsStore : ISettingsStore
         }
     }
 
-    private static AppSettings Normalize(AppSettings loaded) => loaded with
+    private static AppSettings Normalize(AppSettings loaded) => WorkspaceRules.Normalize(loaded) with
     {
         Theme = Enum.IsDefined(loaded.Theme) ? loaded.Theme : ThemePreference.System,
         LibraryLayout = Enum.IsDefined(loaded.LibraryLayout) ? loaded.LibraryLayout : LibraryLayout.List,

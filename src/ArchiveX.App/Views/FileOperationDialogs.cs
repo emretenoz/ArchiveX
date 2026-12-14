@@ -22,10 +22,19 @@ public enum PreviewChoice
 /// </summary>
 public static class FileOperationDialogs
 {
-    public static async Task<PreviewChoice> ShowPreviewAsync(XamlRoot root, ILocalizer l, FileOperationPreview preview)
+    public static async Task<PreviewChoice> ShowPreviewAsync(XamlRoot root, ILocalizer l, FileOperationPreview preview, string? stepHeading = null)
     {
         ArgumentNullException.ThrowIfNull(preview);
         var panel = new StackPanel { Spacing = 8, MaxWidth = 640 };
+        if (stepHeading is not null)
+        {
+            // ADR-168: a workflow step's preview says which step it is before anything else.
+            var heading = new TextBlock { Text = stepHeading, TextWrapping = TextWrapping.Wrap, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
+            AutomationProperties.SetHeadingLevel(heading, AutomationHeadingLevel.Level2);
+            AutomationProperties.SetAutomationId(heading, "WorkflowStepHeading");
+            panel.Children.Add(heading);
+        }
+
         foreach (var line in preview.Lines)
         {
             panel.Children.Add(new TextBlock { Text = line, TextWrapping = TextWrapping.Wrap });
@@ -108,6 +117,322 @@ public static class FileOperationDialogs
                     return null;
             }
         }
+    }
+
+    /// <summary>
+    /// Phase 20 completion (ADR-167), power tools only: where a copy or move goes. Returns null when cancelled; otherwise either the
+    /// chosen preset, or no preset (the caller then shows the folder picker) and an optional name to save the picked folder under.
+    /// Nothing is planned here; the preview and approval follow as usual. The default button is Cancel.
+    /// </summary>
+    public static async Task<(PresetRow? Preset, string? SaveName)?> ChooseTransferDestinationAsync(XamlRoot root, ILocalizer l, TransferPresetsViewModel vm)
+    {
+        ArgumentNullException.ThrowIfNull(vm);
+        var panel = new StackPanel { Spacing = 10, MaxWidth = 560 };
+        panel.Children.Add(new TextBlock { Text = l.GetString("TransferPreset_Explanation"), TextWrapping = TextWrapping.Wrap });
+
+        var presets = new ComboBox { Header = l.GetString("TransferPreset_PresetLabel"), MinWidth = 320, PlaceholderText = l.GetString("TransferPreset_PresetNone") };
+        foreach (var p in vm.Presets)
+        {
+            var item = new ComboBoxItem { Content = p.Name + " — " + p.Description, Tag = p };
+            AutomationProperties.SetName(item, p.AutomationName);
+            presets.Items.Add(item);
+        }
+
+        presets.IsEnabled = vm.HasPresets;
+        AutomationProperties.SetAutomationId(presets, "TransferPreset");
+        panel.Children.Add(presets);
+        if (!vm.HasPresets)
+        {
+            panel.Children.Add(new TextBlock { Text = l.GetString("TransferPreset_NoPresets"), TextWrapping = TextWrapping.Wrap, Opacity = 0.85 });
+        }
+
+        var saveName = new TextBox { Header = l.GetString("TransferPreset_SaveNameLabel"), MaxLength = 100 };
+        AutomationProperties.SetAutomationId(saveName, "TransferPresetSaveName");
+        panel.Children.Add(saveName);
+
+        var dialog = new ContentDialog
+        {
+            XamlRoot = root,
+            Title = vm.Title,
+            Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
+            PrimaryButtonText = l.GetString("TransferPreset_UsePreset"),
+            SecondaryButtonText = l.GetString("TransferPreset_ChooseFolder"),
+            CloseButtonText = l.GetString("Common_Cancel"),
+            DefaultButton = ContentDialogButton.Close,
+            IsPrimaryButtonEnabled = false,
+        };
+        presets.SelectionChanged += (_, _) => dialog.IsPrimaryButtonEnabled = presets.SelectedItem is ComboBoxItem { Tag: PresetRow };
+
+        return await Dialogs.ShowAsync(dialog) switch
+        {
+            ContentDialogResult.Primary when presets.SelectedItem is ComboBoxItem { Tag: PresetRow row } => (row, null),
+            ContentDialogResult.Secondary => (null, string.IsNullOrWhiteSpace(saveName.Text) ? null : saveName.Text.Trim()),
+            _ => null,
+        };
+    }
+
+    /// <summary>Phase 20 completion (ADR-168): which workflow to run on the selected items. Returns null when cancelled.</summary>
+    public static async Task<PresetRow?> ChooseWorkflowAsync(XamlRoot root, ILocalizer l, WorkflowsViewModel vm)
+    {
+        ArgumentNullException.ThrowIfNull(vm);
+        var panel = new StackPanel { Spacing = 10, MaxWidth = 560 };
+        panel.Children.Add(new TextBlock { Text = l.GetString("Workflow_ChooseExplanation"), TextWrapping = TextWrapping.Wrap });
+        var workflows = new ComboBox { Header = l.GetString("Workflow_ChooseLabel"), MinWidth = 320, PlaceholderText = l.GetString("Workflow_ChooseNone"), IsEnabled = vm.HasWorkflows };
+        foreach (var w in vm.Workflows)
+        {
+            var item = new ComboBoxItem { Content = new TextBlock { Text = w.Name + "\n" + w.Description, TextWrapping = TextWrapping.Wrap }, Tag = w };
+            AutomationProperties.SetName(item, w.AutomationName);
+            workflows.Items.Add(item);
+        }
+
+        AutomationProperties.SetAutomationId(workflows, "WorkflowChoice");
+        panel.Children.Add(workflows);
+        if (!vm.HasWorkflows)
+        {
+            panel.Children.Add(new TextBlock { Text = l.GetString("Workflow_ChooseEmpty"), TextWrapping = TextWrapping.Wrap });
+        }
+
+        var dialog = new ContentDialog
+        {
+            XamlRoot = root,
+            Title = l.GetString("Workflow_ChooseTitle"),
+            Content = panel,
+            PrimaryButtonText = l.GetString("Workflow_ChooseStart"),
+            CloseButtonText = l.GetString("Common_Cancel"),
+            DefaultButton = ContentDialogButton.Close,
+            IsPrimaryButtonEnabled = false,
+        };
+        workflows.SelectionChanged += (_, _) => dialog.IsPrimaryButtonEnabled = workflows.SelectedItem is ComboBoxItem { Tag: PresetRow };
+        return await Dialogs.ShowAsync(dialog) == ContentDialogResult.Primary && workflows.SelectedItem is ComboBoxItem { Tag: PresetRow row } ? row : null;
+    }
+
+    /// <summary>
+    /// Phase 20 completion (ADR-168): builds a workflow from existing presets and saves it inside the dialog (a window shows one dialog at a
+    /// time). Returns true when a workflow was saved. Nothing runs from here.
+    /// </summary>
+    public static async Task<bool> ShowWorkflowBuilderAsync(XamlRoot root, ILocalizer l, WorkflowsViewModel vm)
+    {
+        ArgumentNullException.ThrowIfNull(vm);
+        var saved = false;
+        var panel = new StackPanel { Spacing = 10, MaxWidth = 600 };
+        panel.Children.Add(new TextBlock { Text = l.GetString("Workflow_BuilderExplanation"), TextWrapping = TextWrapping.Wrap });
+
+        var choiceRow = new Grid { ColumnSpacing = 8 };
+        choiceRow.ColumnDefinitions.Add(new ColumnDefinition());
+        choiceRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var choices = new ComboBox { Header = l.GetString("Workflow_BuilderChoiceLabel"), HorizontalAlignment = HorizontalAlignment.Stretch };
+        foreach (var c in vm.StepChoices)
+        {
+            var item = new ComboBoxItem { Content = c.Name + " — " + c.Description, Tag = c };
+            AutomationProperties.SetName(item, c.AutomationName);
+            choices.Items.Add(item);
+        }
+
+        AutomationProperties.SetAutomationId(choices, "WorkflowStepChoice");
+        var add = new Button { Content = l.GetString("Workflow_BuilderAddStep"), VerticalAlignment = VerticalAlignment.Bottom, IsEnabled = false };
+        Grid.SetColumn(add, 1);
+        choiceRow.Children.Add(choices);
+        choiceRow.Children.Add(add);
+        panel.Children.Add(choiceRow);
+        if (vm.StepChoices.Count == 0)
+        {
+            panel.Children.Add(new TextBlock { Text = l.GetString("Workflow_BuilderNoChoices"), TextWrapping = TextWrapping.Wrap });
+        }
+
+        var stepsHeader = new TextBlock { Text = l.GetString("Workflow_BuilderStepsLabel"), FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
+        AutomationProperties.SetHeadingLevel(stepsHeader, AutomationHeadingLevel.Level2);
+        panel.Children.Add(stepsHeader);
+        var steps = new StackPanel { Spacing = 4 };
+        panel.Children.Add(steps);
+        var validation = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        AutomationProperties.SetLiveSetting(validation, AutomationLiveSetting.Polite);
+        panel.Children.Add(validation);
+        var name = new TextBox { Header = l.GetString("Workflow_BuilderNameLabel"), MaxLength = 100 };
+        AutomationProperties.SetAutomationId(name, "WorkflowName");
+        panel.Children.Add(name);
+        var message = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        AutomationProperties.SetLiveSetting(message, AutomationLiveSetting.Polite);
+        panel.Children.Add(message);
+
+        var dialog = new ContentDialog
+        {
+            XamlRoot = root,
+            Title = l.GetString("Workflow_BuilderTitle"),
+            Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
+            PrimaryButtonText = l.GetString("Workflow_BuilderSave"),
+            CloseButtonText = l.GetString("Common_Close"),
+            DefaultButton = ContentDialogButton.Close,
+        };
+
+        void Refresh()
+        {
+            steps.Children.Clear();
+            for (var i = 0; i < vm.Steps.Count; i++)
+            {
+                var index = i;
+                var number = (i + 1).ToString(System.Globalization.CultureInfo.CurrentCulture);
+                var row = new Grid { ColumnSpacing = 6 };
+                row.ColumnDefinitions.Add(new ColumnDefinition());
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                row.Children.Add(new TextBlock { Text = number + ". " + vm.Steps[i].Name + " — " + vm.Steps[i].Description, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
+                var up = new Button { Content = new FontIcon { Glyph = "\uE70E", FontSize = 12 }, IsEnabled = i > 0 };
+                AutomationProperties.SetName(up, l.Format("Workflow_BuilderMoveUp", number));
+                ToolTipService.SetToolTip(up, l.Format("Workflow_BuilderMoveUp", number));
+                up.Click += (_, _) => { vm.MoveStepUp(index); Refresh(); };
+                var remove = new Button { Content = new FontIcon { Glyph = "\uE711", FontSize = 12 } };
+                AutomationProperties.SetName(remove, l.Format("Workflow_BuilderRemoveStep", number));
+                ToolTipService.SetToolTip(remove, l.Format("Workflow_BuilderRemoveStep", number));
+                remove.Click += (_, _) => { vm.RemoveStep(index); Refresh(); };
+                Grid.SetColumn(up, 1);
+                Grid.SetColumn(remove, 2);
+                row.Children.Add(up);
+                row.Children.Add(remove);
+                steps.Children.Add(row);
+            }
+
+            validation.Text = vm.ValidationText;
+            message.Text = vm.Message;
+            add.IsEnabled = vm.CanAddStep && choices.SelectedItem is ComboBoxItem { Tag: PresetRow };
+            dialog.IsPrimaryButtonEnabled = vm.IsValid && !string.IsNullOrWhiteSpace(name.Text);
+        }
+
+        choices.SelectionChanged += (_, _) => Refresh();
+        name.TextChanged += (_, _) => Refresh();
+        add.Click += (_, _) =>
+        {
+            if (choices.SelectedItem is ComboBoxItem { Tag: PresetRow row })
+            {
+                vm.AddStep(row);
+                Refresh();
+            }
+        };
+        dialog.PrimaryButtonClick += async (_, args) =>
+        {
+            var deferral = args.GetDeferral();
+            try
+            {
+                saved |= await vm.SaveAsync(name.Text);
+                if (!saved)
+                {
+                    args.Cancel = true; // keep the dialog open with the reason shown
+                }
+            }
+            finally
+            {
+                Refresh();
+                deferral.Complete();
+            }
+        };
+        Refresh();
+        await Dialogs.ShowAsync(dialog);
+        return saved;
+    }
+
+    /// <summary>
+    /// Phase 20 completion (ADR-169): names the current arrangement — start page, hidden sections, library layout — and saves it as a
+    /// workspace inside the dialog. Saving does not switch to it. Returns true when a workspace was saved.
+    /// </summary>
+    public static async Task<bool> ShowWorkspaceEditorAsync(XamlRoot root, ILocalizer l, WorkspacesViewModel vm)
+    {
+        ArgumentNullException.ThrowIfNull(vm);
+        var saved = false;
+        var panel = new StackPanel { Spacing = 10, MaxWidth = 560 };
+        panel.Children.Add(new TextBlock { Text = l.GetString("Workspace_EditorExplanation"), TextWrapping = TextWrapping.Wrap });
+        var name = new TextBox { Header = l.GetString("Workspace_NameLabel"), MaxLength = WorkspacesViewModel.MaxNameLength };
+        AutomationProperties.SetAutomationId(name, "WorkspaceName");
+        panel.Children.Add(name);
+
+        var start = new ComboBox { Header = l.GetString("Workspace_StartLabel"), HorizontalAlignment = HorizontalAlignment.Stretch };
+        foreach (var option in vm.StartPages)
+        {
+            start.Items.Add(new ComboBoxItem { Content = option.Label });
+        }
+
+        start.SelectedIndex = vm.NewStartPageIndex;
+        AutomationProperties.SetAutomationId(start, "WorkspaceStartPage");
+        panel.Children.Add(start);
+
+        var layout = new ComboBox { Header = l.GetString("Workspace_LayoutLabel"), HorizontalAlignment = HorizontalAlignment.Stretch };
+        foreach (var choice in vm.LayoutChoices)
+        {
+            layout.Items.Add(new ComboBoxItem { Content = choice });
+        }
+
+        layout.SelectedIndex = vm.NewLayoutIndex;
+        AutomationProperties.SetAutomationId(layout, "WorkspaceLayout");
+        panel.Children.Add(layout);
+
+        var hiddenHeader = new TextBlock { Text = l.GetString("Workspace_HiddenLabel"), FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
+        AutomationProperties.SetHeadingLevel(hiddenHeader, AutomationHeadingLevel.Level2);
+        panel.Children.Add(hiddenHeader);
+        panel.Children.Add(new TextBlock { Text = l.GetString("Workspace_HiddenNote"), TextWrapping = TextWrapping.Wrap });
+        var sections = new StackPanel { Spacing = 0 };
+        foreach (var section in vm.Sections)
+        {
+            var box = new CheckBox { Content = section.Label, IsChecked = section.IsHidden, Tag = section };
+            sections.Children.Add(box);
+        }
+
+        panel.Children.Add(sections);
+        var validation = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        AutomationProperties.SetLiveSetting(validation, AutomationLiveSetting.Polite);
+        panel.Children.Add(validation);
+
+        var dialog = new ContentDialog
+        {
+            XamlRoot = root,
+            Title = l.GetString("Workspace_EditorTitle"),
+            Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
+            PrimaryButtonText = l.GetString("Workspace_EditorSave"),
+            CloseButtonText = l.GetString("Common_Close"),
+            DefaultButton = ContentDialogButton.Close,
+        };
+
+        void Refresh()
+        {
+            vm.NewName = name.Text;
+            vm.NewStartPageIndex = start.SelectedIndex;
+            vm.NewLayoutIndex = Math.Max(0, layout.SelectedIndex);
+            foreach (var box in sections.Children.OfType<CheckBox>())
+            {
+                ((WorkspaceSectionOption)box.Tag).IsHidden = box.IsChecked == true;
+            }
+
+            dialog.IsPrimaryButtonEnabled = vm.Validate();
+            validation.Text = string.IsNullOrWhiteSpace(name.Text) ? string.Empty : vm.Validation; // no complaint before anything is typed
+        }
+
+        name.TextChanged += (_, _) => Refresh();
+        start.SelectionChanged += (_, _) => Refresh();
+        layout.SelectionChanged += (_, _) => Refresh();
+        foreach (var box in sections.Children.OfType<CheckBox>())
+        {
+            box.Checked += (_, _) => Refresh();
+            box.Unchecked += (_, _) => Refresh();
+        }
+
+        dialog.PrimaryButtonClick += async (_, args) =>
+        {
+            var deferral = args.GetDeferral();
+            try
+            {
+                Refresh();
+                saved |= await vm.SaveAsync();
+                if (!saved)
+                {
+                    args.Cancel = true; // keep the dialog open with the reason shown
+                    validation.Text = vm.Validation;
+                }
+            }
+            finally
+            {
+                deferral.Complete();
+            }
+        };
+        Refresh();
+        await Dialogs.ShowAsync(dialog);
+        return saved;
     }
 
     /// <summary>A focusable list row of three texts; its spoken name is the whole row. Problems and differences are also bold.</summary>

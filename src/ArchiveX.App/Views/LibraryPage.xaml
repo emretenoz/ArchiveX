@@ -402,6 +402,8 @@
               <Button x:Uid="Library_BulkMoveTo" HorizontalAlignment="Stretch" Click="OnMoveToClick" />
               <Button x:Name="BulkRenameButton" x:Uid="Library_BulkRename" HorizontalAlignment="Stretch" Click="OnRenameFilesClick" Visibility="Collapsed"
                       AutomationProperties.AutomationId="BulkRenameButton" />
+              <Button x:Name="BulkWorkflowButton" x:Uid="Library_BulkRunWorkflow" HorizontalAlignment="Stretch" Click="OnRunWorkflowClick" Visibility="Collapsed"
+                      AutomationProperties.AutomationId="BulkWorkflowButton" />
               <Button x:Uid="Library_BulkCompare" HorizontalAlignment="Stretch" Click="OnCompareClick"
                       Visibility="{x:Bind ViewModel.IsPairSelected, Mode=OneWay}" />
               <Button x:Uid="Library_BulkUnfavorite" HorizontalAlignment="Stretch" Click="OnBulkUnfavoriteClick" />
