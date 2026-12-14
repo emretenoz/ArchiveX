@@ -1747,6 +1747,7 @@
   <data name="Sync_DiscardButton.Content" xml:space="preserve"><value>Vazgeç</value></data>
   <data name="Sync_LanHeader.Text" xml:space="preserve"><value>LAN aktarımı</value></data>
   <data name="Sync_LanHelp.Text" xml:space="preserve"><value>Varsayılan olarak kapalıdır. Kapalıyken ArchiveX hiçbir ağ bağlantı noktası açmaz. Açıkken siz almayı başlatana kadar hiçbir şey dinlemez; bir alma oturumu kendiliğinden sona erer. Bağlantılar şifrelenir (TLS) ve yalnızca eşleştirilmiş cihazlar kabul edilir. Windows, ArchiveX'in ağı kullanıp kullanamayacağını sorabilir.</value></data>
+  <data name="Sync_LanLater.Text" xml:space="preserve"><value>Yerel ağ üzerinden aktarım bu sürümde kapalı. İki PC arasında test edildikten sonra bir güncellemeyle gelecek. Meta veri paketini dosya olarak dışa ve içe aktarmak çalışmaya devam ediyor.</value></data>
   <data name="Sync_LanToggle.Header" xml:space="preserve"><value>LAN aktarımına izin ver</value></data>
   <data name="Sync_LanToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>LAN aktarımına izin ver</value></data>
   <data name="Sync_ReceiveHeader.Text" xml:space="preserve"><value>Al</value></data>

@@ -172,7 +172,7 @@ and recorded in `docs/PROGRESS.md`.
 | Check #2 — Independent final audit and release readiness | Checkpoint — not a phase | V1 UI Redesign |
 | Phase 21 — Local AI intelligence | First AI development phase | Check #2 concluded |
 
-Check #2 status (2026-12-14): in progress, decision **CONDITIONAL GO** (`docs/audits/CHECK_2_TARGETED_VERIFICATION.md`, 2026-11-30). Remediation rounds 1–6 are on branch `check-2-remediation` (PR #4, CI run 46682228177 passed at `0144f25`; ledger `docs/audits/CHECK_2_REMEDIATION.md`). Open before a go: the external verifications in the Check #2 list below, production signing and timestamping, the public version decision and the About link. Development version 0.2.0-preview, schema 16.
+Check #2 status (2026-12-14): in progress, decision **CONDITIONAL GO** (`docs/audits/CHECK_2_TARGETED_VERIFICATION.md`, 2026-11-30). Remediation rounds 1–6 are on branch `check-2-remediation` (PR #4, CI run 46682228177 passed at `0144f25`; ledger `docs/audits/CHECK_2_REMEDIATION.md`). The two-PC LAN test is deferred and LAN transfer is hidden in v1.0 (ADR-170). Open before a go: the other external verifications in the Check #2 list below, production signing and timestamping, the public version decision and the About link. Development version 0.2.0-preview, schema 16.
 
 - Phases 9–20 are feature-development phases, not release checklists. None of them is a release; Phase 20 is **not** the
   stable-launch phase.
@@ -1003,7 +1003,7 @@ verification 2026-11-30 **CONDITIONAL GO** (`CHECK_2_TARGETED_VERIFICATION.md`).
       2,628 tests, 0 failed; full suite at `0144f25`: 2,636, 0 failed; CI on PR #4 at `0144f25` passed; open: Release pipeline after
       `0144f25` and a benchmark run after rounds 3–6 (last benchmark comparison in round 2)
 - [ ] Clean Windows installation testing (clean VM; Windows 10 and 11) — handoff §10 A
-- [ ] Two-PC LAN test of device sync (carried over from Phase 16, synthetic data only): explicit pairing with the code confirmed on
+- [ ] **Deferred to the update after v1.0 (ADR-170):** v1.0 ships with LAN transfer hidden; planned for 2026-12-15. Two-PC LAN test of device sync (carried over from Phase 16, synthetic data only): explicit pairing with the code confirmed on
       both PCs, encrypted metadata transfer and import review, previewed and approved file transfer, interruption and resume, final
       SHA-256 equal to the source, no unapproved transfer, revocation followed by refused requests, Windows Firewall behaviour on a
       private network (DEVICE_SYNC.md §9; handoff §10 D)

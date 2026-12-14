@@ -15,6 +15,12 @@ namespace ArchiveX.App.Views;
 /// </summary>
 public sealed partial class DeviceSyncPage : Page
 {
+    /// <summary>
+    /// LAN transfer ships hidden in v1.0 (ADR-170): it has not been tested between two real PCs yet (Check #2 D). Set to true once
+    /// CHECK2-007/008/019/026 pass; nothing else needs to change.
+    /// </summary>
+    internal const bool LanInThisRelease = false;
+
     private readonly ILocalizer _l;
     private readonly WindowContext _window;
     private bool _loading;
@@ -36,6 +42,15 @@ public sealed partial class DeviceSyncPage : Page
         ViewModel.IncomingTransferRequested += OnIncomingTransfer;
         _loading = true;
         await ViewModel.LoadAsync();
+        if (!LanInThisRelease && ViewModel.LanEnabled)
+        {
+            // A preview build may have left LAN transfer on; v1.0 turns it off so no receiving session can be started.
+            await ViewModel.SetLanEnabledAsync(false);
+        }
+
+        LanCard.Visibility = LanInThisRelease ? Visibility.Visible : Visibility.Collapsed;
+        TransferCard.Visibility = LanCard.Visibility;
+        LanLaterText.Visibility = LanInThisRelease ? Visibility.Collapsed : Visibility.Visible;
         _loading = false;
     }
 

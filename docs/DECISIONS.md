@@ -1806,3 +1806,17 @@ ignored, and a hidden section is still reachable by links and shortcuts. Saving 
 open. Settings → Power tools saves, switches, deletes and returns to the standard arrangement.
 **Consequences:** A workspace never hides data, changes a catalog or turns a feature on or off. Workspace names compare
 case-insensitively by ordinal rules (Turkish dotted and dotless I are distinct letters there).
+
+### ADR-170 — v1.0 ships with LAN transfer hidden
+**Date:** 2026-12-14 · **Status:** Accepted (owner's decision, Check #2)
+**Context:** The owner wants to release v1 now. The two-PC LAN test (Check #2 item, handoff §10 D; CHECK2-007, 008, 019, 026 on a real
+network) cannot be done before Tuesday 2026-12-15. Its code, protocol tests and hostile-peer tests pass, but it has never run between two
+real PCs.
+**Decision:** v1.0 hides the LAN card and the file-transfer card on Devices & sync (`DeviceSyncPage.LanInThisRelease = false`) and shows
+one line that LAN transfer comes in a later update. If a preview build left `LanTransferEnabled` on, opening the page turns it off, so
+no receiving session can be started. Export and import of a metadata package as a file stay available. The service, settings, schema
+and tests are unchanged.
+**Consequences:** v1.0 opens no network port in any configuration reachable from its interface. Turning the feature on later means
+setting the constant to true after the two-PC test passes; pairings, inbox and transfers from a preview build stay in the library and
+reappear then. The Check #2 LAN item is deferred, not passed.
+

@@ -2442,3 +2442,23 @@ Not pushed, not merged (owner's instruction). Everything new is shown with power
   Collections page change are unbuilt. Run `scripts\release\Build-ArchiveXRelease.ps1` and the full Windows suite on this branch.
 - Infrastructure, database and resource-parity tests run only on Windows.
 - Real-app walk of the four features; Narrator, keyboard-only use, high contrast and 200 % scaling of the new dialogs.
+
+## 2026-12-14 — v1.0 release preparation: LAN transfer hidden (branch `v1-release`, local only)
+
+Branch `v1-release` from `phase-20-completion` (`6938efa`). The owner wants to release v1 tonight; the two-PC LAN test can only be done
+on 2026-12-15, so LAN transfer ships hidden (ADR-170).
+
+- `DeviceSyncPage`: the LAN card and the file-transfer card (which needs a paired device) are collapsed; one line says LAN transfer
+  comes in a later update (`Sync_LanLater`, en-US and tr-TR). If `LanTransferEnabled` is on from a preview build, opening the page turns
+  it off. Re-enable: `DeviceSyncPage.LanInThisRelease = true`.
+- MILESTONES: the Check #2 LAN item is marked deferred; DEVICE_SYNC §4 notes v1.0; release-notes draft `docs/release-notes/1.0.0.md`.
+
+### Not verified
+- `ArchiveX.App` cannot be built on Linux; the page change is unbuilt. Verify with the Windows release build and a look at Devices & sync
+  (LAN card hidden, the line shown, metadata export and import still work).
+
+## 2026-12-14 — CI fix on PR #5: settings equality
+CI run 49349021730 failed two `JsonSettingsStoreTests` round trips: `AppSettings` and `WorkspaceDefinition` are records with list
+properties, compared by reference, so a file read back never equalled the saved value. Both records now compare their lists by value
+(and `SettingsService` no longer treats an unchanged list as a change). New test in `WorkspaceRulesTests`; the two failing tests pass on
+Linux; Application and Presentation suites unchanged against the Linux baseline (73 and 151 platform failures).

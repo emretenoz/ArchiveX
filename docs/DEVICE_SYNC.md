@@ -91,6 +91,9 @@ order of two packages, stale packages).
 
 ## 4. LAN transfer (ADR-124)
 
+**v1.0:** hidden from the interface and turned off (ADR-170) until the two-PC test passes. Sections 4–6 describe the feature as
+built; export and import by file (sections 2–3) are available.
+
 * Off by default (`settings.json` `LanTransferEnabled`). While off, ArchiveX opens no listening socket and makes no connection (tested with
   the OS table of listening sockets of the process). Turning it on opens nothing either.
 * Receiving: the user starts a session (duration 1–60 minutes, default 10; optionally *accept pairing requests*; optionally loopback only).

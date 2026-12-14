@@ -1747,6 +1747,7 @@
   <data name="Sync_DiscardButton.Content" xml:space="preserve"><value>Discard</value></data>
   <data name="Sync_LanHeader.Text" xml:space="preserve"><value>LAN transfer</value></data>
   <data name="Sync_LanHelp.Text" xml:space="preserve"><value>Off by default. While it is off ArchiveX opens no network port. When it is on, nothing listens until you start receiving; a receiving session ends by itself. Connections are encrypted (TLS) and only paired devices are accepted. Windows may ask whether ArchiveX may use the network.</value></data>
+  <data name="Sync_LanLater.Text" xml:space="preserve"><value>Transfer over the local network is turned off in this version. It will be available in a later update, once it has been tested between two PCs. Exporting and importing a metadata package as a file still works.</value></data>
   <data name="Sync_LanToggle.Header" xml:space="preserve"><value>Allow LAN transfer</value></data>
   <data name="Sync_LanToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Allow LAN transfer</value></data>
   <data name="Sync_ReceiveHeader.Text" xml:space="preserve"><value>Receive</value></data>
