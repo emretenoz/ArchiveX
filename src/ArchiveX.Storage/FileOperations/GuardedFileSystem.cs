@@ -8,7 +8,7 @@ internal sealed class ProtectedLocationException(string path)
     : IOException($"'{path}' is a system or ArchiveX folder; ArchiveX does not change files there.");
 
 /// <summary>
-/// ADR-165: the one gate every change of an operation passes — forward, resumed and rolled back. Each path is classified as it is on
+/// ADR-171: the one gate every change of an operation passes — forward, resumed and rolled back. Each path is classified as it is on
 /// disk at that moment, so a folder swapped for a junction after the preview is still recognised.
 /// </summary>
 internal sealed class GuardedFileSystem(IFileOperationFileSystem inner, PathProtection protection, Func<string?> vaultRoot) : IFileOperationFileSystem

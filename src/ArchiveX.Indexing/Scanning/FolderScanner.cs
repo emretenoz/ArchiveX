@@ -103,7 +103,7 @@ public sealed class FolderScanner : IFolderScanner
                 await RelocateAsync(run, cancellationToken).ConfigureAwait(false);
             }
 
-            // ADR-165: folders the user, the system defaults or ArchiveX itself leaves out.
+            // ADR-171: folders the user, the system defaults or ArchiveX itself leaves out.
             await _catalog.RefreshExclusionsAsync(sourceId, cancellationToken).ConfigureAwait(false);
             run.Plan = await _plans.CreateAsync(session.RootPath, session.Settings, cancellationToken).ConfigureAwait(false);
 
@@ -140,7 +140,7 @@ public sealed class FolderScanner : IFolderScanner
             return run.Result(ScanOutcome.Cancelled);
         }
 
-        // ADR-165: the exclusions changed while this scan ran: it walked with the old ones, so it is done again from the start.
+        // ADR-171: the exclusions changed while this scan ran: it walked with the old ones, so it is done again from the start.
         if (!await _catalog.IsScanCurrentAsync(sourceId, session.ScanNumber, cancellationToken).ConfigureAwait(false))
         {
             return await RunAsync(sourceId, control, cancellationToken).ConfigureAwait(false);

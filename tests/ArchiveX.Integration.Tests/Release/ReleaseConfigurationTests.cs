@@ -16,9 +16,9 @@ public sealed partial class ReleaseConfigurationTests
         AppVersion.Parse(Property("ArchiveXVersionPrefix") + (Property("ArchiveXVersionSuffix") is { Length: > 0 } s ? "-" + s : string.Empty));
 
     [Fact]
-    public void Planned_release_is_1_0_0()
+    public void Planned_release_is_1_1_0()
     {
-        Assert.Equal("1.0.0", PlannedVersion.ToDisplayString()); // v1.0 release (ADR-170); was 0.2.0-preview (CHECK2-018)
+        Assert.Equal("1.1.0", PlannedVersion.ToDisplayString()); // folder exclusions (ADR-171, schema 17); was 1.0.0
         Assert.False(PlannedVersion.IsPreRelease);
         Assert.Equal("0", Property("ArchiveXPackageRevision"));
     }

@@ -2,7 +2,7 @@ using ArchiveX.Application.Sources;
 
 namespace ArchiveX.Application.FileOperations;
 
-/// <summary>ADR-165: nothing is moved into an excluded folder (it would vanish from the library), and a copy there is not catalogued.</summary>
+/// <summary>ADR-171: nothing is moved into an excluded folder (it would vanish from the library), and a copy there is not catalogued.</summary>
 public sealed partial class FileOperationPlanner
 {
     private async Task<bool> IsExcludedAsync(Dictionary<Guid, ExclusionPlan> plans, OperationSourceInfo source, string folder, string vaultRoot,

@@ -48,7 +48,7 @@ public sealed class SqliteManagedStorageLocation : IManagedStorageLocation
             throw new ArgumentException("The vault must be a folder, not the root of a drive or share.", nameof(path));
         }
 
-        // ADR-165: never a system folder (not asked about ArchiveX's own folders, which the next check covers).
+        // ADR-171: never a system folder (not asked about ArchiveX's own folders, which the next check covers).
         if (_protection.Classify(full) == ProtectionKind.Critical)
         {
             throw new CatalogConflictException("The vault cannot be placed in a system folder.");

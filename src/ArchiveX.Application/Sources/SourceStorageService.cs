@@ -46,7 +46,7 @@ public sealed record TrashRestoreReport(int Restored, int FilesInRecycleBin, IRe
     /// <summary>Removed folders that could not come back, with the reason (their items stay in Trash).</summary>
     public IReadOnlyList<string> Refused { get; init; } = [];
 
-    /// <summary>ADR-165: items that stay in Trash because their folders are excluded.</summary>
+    /// <summary>ADR-171: items that stay in Trash because their folders are excluded.</summary>
     public int ExcludedItems { get; init; }
 }
 

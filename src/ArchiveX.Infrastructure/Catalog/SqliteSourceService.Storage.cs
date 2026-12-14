@@ -295,7 +295,7 @@ public sealed partial class SqliteSourceService : ISourceStateStore
                     throw new CatalogConflictException("The folder was removed from ArchiveX; add it again first.");
                 }
 
-                // ADR-165: a folder that contains ArchiveX's own folders is allowed (they are always left out); one inside them is not.
+                // ADR-171: a folder that contains ArchiveX's own folders is allowed (they are always left out); one inside them is not.
                 if (_protection.Classify(full, LibrarySettings.VaultRoot(c, tx, _paths)) == ProtectionKind.Owned)
                 {
                     throw new CatalogConflictException("The folder is inside ArchiveX's own data or managed vault and cannot be indexed.");

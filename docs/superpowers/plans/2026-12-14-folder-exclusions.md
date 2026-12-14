@@ -66,4 +66,4 @@ file identity; `ExclusionPlan` decides what a scan skips. Scanner, watcher, file
 - [ ] View-model tests; implement; resource and accessibility tests pass
 
 ### Task 6: Docs and verification
-- [ ] ADR-165 in `docs/DECISIONS.md`, `docs/SECURITY.md`; full suite `dotnet test --solution ArchiveX.sln`; reviewer pass
+- [ ] ADR-171 in `docs/DECISIONS.md`, `docs/SECURITY.md`; full suite `dotnet test --solution ArchiveX.sln`; reviewer pass

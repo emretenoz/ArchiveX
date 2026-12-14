@@ -1821,7 +1821,7 @@ setting the constant to true after the two-PC test passes; pairings, inbox and t
 reappear then. The Check #2 LAN item is deferred, not passed.
 
 
-## ADR-165: Folder exclusions and protected locations
+### ADR-171 — Folder exclusions and protected locations
 
 **Context:** A folder that contained ArchiveX's own data (a whole drive, a user profile) could not be registered at all, and nothing
 stopped a file operation from moving or recycling Windows' own files.

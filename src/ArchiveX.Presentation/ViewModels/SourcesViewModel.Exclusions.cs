@@ -27,7 +27,7 @@ public sealed record ExclusionEntry(string RelativePath, string? FileId, Exclusi
 /// <summary>What the exclusions dialog starts from.</summary>
 public sealed record ExclusionEditor(Guid SourceId, string Name, string Root, SystemExclusions Defaults, IReadOnlyList<ExclusionEntry> Folders);
 
-/// <summary>ADR-165: the folders a referenced folder leaves out.</summary>
+/// <summary>ADR-171: the folders a referenced folder leaves out.</summary>
 public sealed partial class SourcesViewModel
 {
     /// <summary>

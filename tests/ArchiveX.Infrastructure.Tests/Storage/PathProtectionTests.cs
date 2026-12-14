@@ -4,7 +4,7 @@ using ArchiveX.Tests.Support;
 
 namespace ArchiveX.Infrastructure.Tests.Storage;
 
-/// <summary>ADR-165: ArchiveX's own folders and the system folders are recognised under any spelling. No real system folder is used.</summary>
+/// <summary>ADR-171: ArchiveX's own folders and the system folders are recognised under any spelling. No real system folder is used.</summary>
 public sealed class PathProtectionTests : IDisposable
 {
     private readonly TestDirectory _dir = new();

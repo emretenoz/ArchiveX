@@ -7,7 +7,7 @@ using ArchiveX.Tests.Support;
 
 namespace ArchiveX.Integration.Tests.FileOperations;
 
-/// <summary>ADR-165: registration around ArchiveX's own data, and what scans and watchers leave out.</summary>
+/// <summary>ADR-171: registration around ArchiveX's own data, and what scans and watchers leave out.</summary>
 [Collection(FileOperationTestGroup.Name)]
 public sealed class FolderExclusionScanTests
 {

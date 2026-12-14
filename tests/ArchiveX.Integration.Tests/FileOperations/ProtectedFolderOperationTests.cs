@@ -4,7 +4,7 @@ using ArchiveX.Tests.Support;
 
 namespace ArchiveX.Integration.Tests.FileOperations;
 
-/// <summary>ADR-165: files in system folders (here: folders of the test) are never moved, renamed or removed.</summary>
+/// <summary>ADR-171: files in system folders (here: folders of the test) are never moved, renamed or removed.</summary>
 [Collection(FileOperationTestGroup.Name)]
 public sealed class ProtectedFolderOperationTests
 {

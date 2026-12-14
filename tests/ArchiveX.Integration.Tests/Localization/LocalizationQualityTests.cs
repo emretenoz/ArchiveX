@@ -20,7 +20,7 @@ public partial class LocalizationQualityTests
     {
         "App_TitleText.Text", "JobPriority_Normal", "Media_TakenOffset", "Settings_AboutOsLabel.Text", "Settings_LanguageEnglish.Content",
         "Settings_LanguageTurkish.Content", "TakenSource_ExifOriginal", "TakenSource_Iptc", "TakenSource_Xmp", "A11y_ItemRow",
-        // ADR-165: names of Windows folders, written the same on every system.
+        // ADR-171: names of Windows folders, written the same on every system.
         "Exclusions_Windows", "Exclusions_ProgramFiles", "Exclusions_ProgramData",
     };
 

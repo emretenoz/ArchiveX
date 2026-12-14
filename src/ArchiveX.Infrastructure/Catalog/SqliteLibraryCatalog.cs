@@ -262,7 +262,7 @@ public sealed class SqliteLibraryCatalog : ILibraryCatalog
                 var excluded = 0;
                 foreach (var id in itemIds.Distinct())
                 {
-                    // ADR-165: an item left out by an exclusion comes back only when the exclusion is removed.
+                    // ADR-171: an item left out by an exclusion comes back only when the exclusion is removed.
                     if (c.Scalar<long>(tx, "SELECT exclusion_trashed FROM LibraryItems WHERE id = $id", ("$id", id.ToDb())) == 1)
                     {
                         excluded++;

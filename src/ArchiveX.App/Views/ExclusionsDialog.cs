@@ -8,7 +8,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace ArchiveX.App.Views;
 
-/// <summary>ADR-165: edits what one referenced folder leaves out. Nothing is saved here; the caller saves the result.</summary>
+/// <summary>ADR-171: edits what one referenced folder leaves out. Nothing is saved here; the caller saves the result.</summary>
 internal static class ExclusionsDialog
 {
     private static readonly (SystemExclusions Bit, string Key)[] SystemChoices =

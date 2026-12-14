@@ -179,7 +179,7 @@ public enum OperationIssue
     /// </summary>
     NotInRecycleBin = 34,
 
-    /// <summary>ADR-165: the file is, or would go, in a system folder, ArchiveX's own folders or a folder excluded from the library.</summary>
+    /// <summary>ADR-171: the file is, or would go, in a system folder, ArchiveX's own folders or a folder excluded from the library.</summary>
     ProtectedLocation = 35,
 }
 

@@ -8,7 +8,7 @@ using Microsoft.Data.Sqlite;
 
 namespace ArchiveX.Infrastructure.Catalog;
 
-/// <summary>ADR-165: folder exclusions of a registered folder. Catalog only: no file on disk is read for content or changed.</summary>
+/// <summary>ADR-171: folder exclusions of a registered folder. Catalog only: no file on disk is read for content or changed.</summary>
 public sealed partial class SqliteSourceService
 {
     public const int MaxExcludedFolders = 200;

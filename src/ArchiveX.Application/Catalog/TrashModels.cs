@@ -14,7 +14,7 @@ public enum TrashReason
     /// <summary>Its last copy was sent to the Windows Recycle Bin (duplicate clean-up or a file operation).</summary>
     FileRecycled = 2,
 
-    /// <summary>ADR-165: every copy is in a folder excluded from the library. Removing the exclusion brings the item back.</summary>
+    /// <summary>ADR-171: every copy is in a folder excluded from the library. Removing the exclusion brings the item back.</summary>
     Excluded = 3,
 }
 
@@ -51,6 +51,6 @@ public sealed record TrashRestoreResult(int Restored, IReadOnlyList<string> Fold
     /// </summary>
     public IReadOnlyList<Guid> RemovedFolderIds { get; init; } = [];
 
-    /// <summary>ADR-165: items not restored because their folders are excluded; the exclusion is removed instead.</summary>
+    /// <summary>ADR-171: items not restored because their folders are excluded; the exclusion is removed instead.</summary>
     public int ExcludedItems { get; init; }
 }

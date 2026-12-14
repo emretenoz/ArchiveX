@@ -1,6 +1,6 @@
 # Installing, upgrading and uninstalling ArchiveX
 
-Applies to **ArchiveX 1.0.0** (package `1.0.0.0`, file `ArchiveX_1.0.0.0_x64_dev-signed.msix` when development-signed), to **ArchiveX 0.1.0-preview** (package `0.1.0.0`, x64) and the steps also to **0.2.0-preview** (package `0.2.0.0`,
+Applies to **ArchiveX 1.1.0** (package `1.1.0.0`, file `ArchiveX_1.1.0.0_x64_dev-signed.msix` when development-signed), to 1.0.0, to **ArchiveX 0.1.0-preview** (package `0.1.0.0`, x64) and the steps also to **0.2.0-preview** (package `0.2.0.0`,
 Check #2 remediation build; file name `ArchiveX_0.2.0.0_x64_dev-signed.msix`). The verification in §6 was performed for
 0.1.0-preview only: 0.2.0-preview has **not** been installed on any machine yet. Preview software: keep your own backups.
 
@@ -14,16 +14,16 @@ Check #2 remediation build; file name `ArchiveX_0.2.0.0_x64_dev-signed.msix`). T
 
 ## 2. Install (development-signed)
 
-1.0.0 (like the earlier previews) is signed with the **development** certificate `CN=ArchiveX Development`. Windows installs it only on a
+1.1.0 (like the earlier releases) is signed with the **development** certificate `CN=ArchiveX Development`. Windows installs it only on a
 machine that trusts that certificate (`docs/PACKAGING.md` §3).
 
 1. Trust the development certificate (elevated PowerShell, once per machine):
    ```powershell
    Import-Certificate -FilePath "<path>\ArchiveX-Development.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople
    ```
-2. Install: double-click `ArchiveX_1.0.0.0_x64_dev-signed.msix`, or
+2. Install: double-click `ArchiveX_1.1.0.0_x64_dev-signed.msix`, or
    ```powershell
-   Add-AppxPackage -Path ".\ArchiveX_1.0.0.0_x64_dev-signed.msix"
+   Add-AppxPackage -Path ".\ArchiveX_1.1.0.0_x64_dev-signed.msix"
    ```
 3. Start **ArchiveX** from the Start menu.
 

@@ -5,7 +5,7 @@ using ArchiveX.Tests.Support;
 
 namespace ArchiveX.Integration.Tests.FileOperations;
 
-/// <summary>ADR-165: excluding a folder moves its items to Trash (marked), and removing the exclusion brings them back unchanged.</summary>
+/// <summary>ADR-171: excluding a folder moves its items to Trash (marked), and removing the exclusion brings them back unchanged.</summary>
 [Collection(FileOperationTestGroup.Name)]
 public sealed class FolderExclusionTests
 {

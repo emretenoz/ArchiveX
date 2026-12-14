@@ -1,6 +1,6 @@
 # Release checklist
 
-Use for every release. Current target: **1.0.0** (final release chosen by the owner on 2026-12-14, ADR-170; LAN transfer hidden until the two-PC test;
+Use for every release. Current target: **1.1.0** (folder exclusions, ADR-171; 1.0.0 released 2026-12-14, ADR-170; LAN transfer hidden until the two-PC test;
 signing and distribution are the owner's decisions). Previous: 0.2.0-preview (Check #2 development build), 0.1.0-preview.
 Tick items in the release PR or tracking issue, not in this file.
 

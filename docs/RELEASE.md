@@ -1,6 +1,6 @@
 # Releasing ArchiveX
 
-Current planned release: **1.0.0** (package version `1.0.0.0`; final release chosen by the owner on 2026-12-14, ADR-170;
+Current planned release: **1.1.0** (package version `1.1.0.0`; folder exclusions, ADR-171, schema 17. 1.0.0 was released on 2026-12-14, ADR-170;
 LAN transfer hidden until the two-PC test). Before it: 0.2.0-preview (`0.2.0.0`, development bump during the Check #2
 remediation, CHECK2-018). The last distributed preview was 0.1.0-preview (`0.1.0.0`); the examples below still use its numbers. Preview builds are not production-ready;
 a working package does not change that.

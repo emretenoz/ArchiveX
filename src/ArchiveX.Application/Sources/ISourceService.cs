@@ -34,7 +34,7 @@ public interface ISourceService
 
     Task SetExclusionsAsync(Guid sourceId, IReadOnlyList<string> patterns, CancellationToken cancellationToken = default);
 
-    /// <summary>ADR-165: the folders this registered folder leaves out.</summary>
+    /// <summary>ADR-171: the folders this registered folder leaves out.</summary>
     Task<ExclusionSettings> GetExclusionSettingsAsync(Guid sourceId, CancellationToken cancellationToken = default);
 
     /// <summary>What saving <paramref name="settings"/> would move to and from Trash. Nothing is changed.</summary>

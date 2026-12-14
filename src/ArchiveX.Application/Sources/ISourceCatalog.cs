@@ -69,7 +69,7 @@ public sealed record ScanSession(Guid SourceId, string RootPath, long ScanNumber
 
     public SourceState State { get; init; }
 
-    /// <summary>ADR-165: what this folder leaves out.</summary>
+    /// <summary>ADR-171: what this folder leaves out.</summary>
     public ExclusionSettings Settings { get; init; } = ExclusionSettings.None;
 
     /// <summary>
@@ -91,7 +91,7 @@ public sealed record ScanBatchResult(int Added, int Skipped);
 /// </summary>
 public interface ISourceCatalog
 {
-    /// <summary>ADR-165: marks the catalogued files that are in excluded folders and moves items accordingly.</summary>
+    /// <summary>ADR-171: marks the catalogued files that are in excluded folders and moves items accordingly.</summary>
     Task RefreshExclusionsAsync(Guid sourceId, CancellationToken cancellationToken = default);
 
     /// <summary>False once the exclusions changed (or a newer scan began): the scan must start over and may mark nothing.</summary>

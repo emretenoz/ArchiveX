@@ -5,7 +5,7 @@ using ArchiveX.Tests.Support;
 
 namespace ArchiveX.Integration.Tests.FileOperations;
 
-/// <summary>ADR-165: the other places a user chooses to write to refuse system folders too, also through a junction.</summary>
+/// <summary>ADR-171: the other places a user chooses to write to refuse system folders too, also through a junction.</summary>
 [Collection(FileOperationTestGroup.Name)]
 public sealed class ProtectedWritePathTests
 {

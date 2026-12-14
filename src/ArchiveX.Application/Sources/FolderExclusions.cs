@@ -40,7 +40,7 @@ public enum ExclusionVerdict
 /// <summary>Why a folder is left out; <paramref name="Key"/> is what the catalog records on the locations.</summary>
 public readonly record struct ExclusionMatch(ExclusionVerdict Verdict, string? Key = null);
 
-/// <summary>What one scan of one registered folder leaves out (ADR-165).</summary>
+/// <summary>What one scan of one registered folder leaves out (ADR-171).</summary>
 public sealed class ExclusionPlan
 {
     private readonly string _root;

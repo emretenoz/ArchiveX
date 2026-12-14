@@ -1,4 +1,4 @@
--- ArchiveX library schema, version 17 (ADR-165: folder exclusions). Additive only: one new table and three new columns with
+-- ArchiveX library schema, version 17 (ADR-171: folder exclusions). Additive only: one new table and three new columns with
 -- defaults; no existing table, column or stored value changes. Existing folders keep default_exclusions = 0, so nothing they
 -- already index is left out by the update.
 --

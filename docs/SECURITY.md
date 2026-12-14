@@ -494,7 +494,7 @@ neutralisation in file-operation previews (CHECK2-017). Round 2 (same day): sync
 (CHECK2-012, CHECK2-028, ADR-160); a received file must match the item it joins (CHECK2-019); LAN session limits (CHECK2-026); reserved
 device names refused as plugin ids; diagnostic redaction of relative paths and quoted names (CHECK2-030). See [CHECK_2_REMEDIATION.md](audits/CHECK_2_REMEDIATION.md).
 
-## Folder exclusions and protected locations (ADR-165)
+## Folder exclusions and protected locations (ADR-171)
 
 A registered folder may now contain ArchiveX's own folders and Windows' folders (for example `C:\`). This replaces the earlier rule
 that registration refused any overlap with the data folder or vault; a folder *inside* them is still refused.

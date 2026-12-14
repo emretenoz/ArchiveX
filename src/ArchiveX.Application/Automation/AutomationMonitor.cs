@@ -32,7 +32,7 @@ public interface IDirectoryWatcherFactory
     /// <exception cref="IOException">The folder cannot be watched (gone, not supported, too many watchers).</exception>
     /// <exception cref="UnauthorizedAccessException">Access to the folder was denied.</exception>
     /// <exception cref="ArgumentException">The path is not a watchable folder.</exception>
-    /// <param name="ignore">ADR-165: true for a changed path below an excluded folder, which is not a reason to scan.</param>
+    /// <param name="ignore">ADR-171: true for a changed path below an excluded folder, which is not a reason to scan.</param>
     IDirectoryWatcher Watch(string path, Action<WatcherSignal> signal, Func<string, bool>? ignore = null);
 }
 

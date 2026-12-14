@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace ArchiveX.Integration.Tests.FileOperations;
 
-/// <summary>ADR-165: moves into excluded folders, roots that are another spelling, and exclusions that change during a scan.</summary>
+/// <summary>ADR-171: moves into excluded folders, roots that are another spelling, and exclusions that change during a scan.</summary>
 [Collection(FileOperationTestGroup.Name)]
 public sealed class FolderExclusionEdgeTests
 {

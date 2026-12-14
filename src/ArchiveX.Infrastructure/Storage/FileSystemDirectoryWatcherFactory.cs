@@ -41,7 +41,7 @@ public sealed class FileSystemDirectoryWatcherFactory : IDirectoryWatcherFactory
             InternalBufferSize = BufferSize,
             NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size,
         };
-        // ADR-165: a change below an excluded folder (ArchiveX's own database among them) is not a reason to scan. The path is only
+        // ADR-171: a change below an excluded folder (ArchiveX's own database among them) is not a reason to scan. The path is only
         // compared; it is never stored.
         bool Ignored(string changed) => ignore?.Invoke(changed) == true;
         void Changed(object? sender, FileSystemEventArgs e)
