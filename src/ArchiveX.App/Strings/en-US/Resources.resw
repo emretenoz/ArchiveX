@@ -2501,4 +2501,21 @@
   <data name="Sync_ReviewStale" xml:space="preserve"><value>This review is out of date: the package was analysed again. Nothing was applied. Check the changes again, then apply.</value></data>
   <data name="Sync_ChangeLocalLabel.Text" xml:space="preserve"><value>On this device now</value></data>
   <data name="Sync_ChangeIncomingLabel.Text" xml:space="preserve"><value>After the import</value></data>
+  <data name="Collections_CopyMembersButtonUi.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Copy the items of this collection to another collection</value></data>
+  <data name="Collections_CopyMembersText.Text" xml:space="preserve"><value>Copy items to…</value></data>
+  <data name="Collections_MoveMembersButtonUi.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Move the items of this collection to another collection</value></data>
+  <data name="Collections_MoveMembersText.Text" xml:space="preserve"><value>Move items to…</value></data>
+  <data name="Collections_TransferCopyTitle" xml:space="preserve"><value>Copy items to another collection</value></data>
+  <data name="Collections_TransferMoveTitle" xml:space="preserve"><value>Move items to another collection</value></data>
+  <data name="Collections_TransferHeader" xml:space="preserve"><value>Collection that receives the items of "{0}"</value></data>
+  <data name="Collections_TransferExplain" xml:space="preserve"><value>Only collection memberships change. No file is copied, moved or deleted, and items in the trash stay where they are.</value></data>
+  <data name="Collections_TransferSmartExplain" xml:space="preserve"><value>This is a smart collection. The items that match its filter now become members of the chosen collection; the smart collection itself does not change.</value></data>
+  <data name="Collections_TransferCopyButton" xml:space="preserve"><value>Copy</value></data>
+  <data name="Collections_TransferMoveButton" xml:space="preserve"><value>Move</value></data>
+  <data name="Collections_TransferNoTargets" xml:space="preserve"><value>Create another collection first. Items can only be added to a collection that is not a smart collection.</value></data>
+  <data name="Collections_TransferCopied" xml:space="preserve"><value>{0} items of "{3}" are now also in "{1}" ({2} of them were new there).</value></data>
+  <data name="Collections_TransferMoved" xml:space="preserve"><value>{0} items moved from "{3}" to "{1}".</value></data>
+  <data name="Collections_TransferNothing" xml:space="preserve"><value>"{3}" has no items to copy or move.</value></data>
+  <data name="Collections_TransferRefused" xml:space="preserve"><value>Items can only be added to another collection that is not a smart collection.</value></data>
+  <data name="Collections_TransferSmartMove" xml:space="preserve"><value>A smart collection has no members to move. Copy its matches instead.</value></data>
 </root>

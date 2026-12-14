@@ -2501,4 +2501,21 @@
   <data name="Sync_ReviewStale" xml:space="preserve"><value>Bu inceleme eski: paket yeniden çözümlendi. Hiçbir şey uygulanmadı. Değişiklikleri yeniden kontrol edip uygulayın.</value></data>
   <data name="Sync_ChangeLocalLabel.Text" xml:space="preserve"><value>Şu an bu cihazda</value></data>
   <data name="Sync_ChangeIncomingLabel.Text" xml:space="preserve"><value>İçe aktarmadan sonra</value></data>
+  <data name="Collections_CopyMembersButtonUi.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Bu koleksiyonun öğelerini başka bir koleksiyona kopyala</value></data>
+  <data name="Collections_CopyMembersText.Text" xml:space="preserve"><value>Öğeleri kopyala…</value></data>
+  <data name="Collections_MoveMembersButtonUi.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Bu koleksiyonun öğelerini başka bir koleksiyona taşı</value></data>
+  <data name="Collections_MoveMembersText.Text" xml:space="preserve"><value>Öğeleri taşı…</value></data>
+  <data name="Collections_TransferCopyTitle" xml:space="preserve"><value>Öğeleri başka bir koleksiyona kopyala</value></data>
+  <data name="Collections_TransferMoveTitle" xml:space="preserve"><value>Öğeleri başka bir koleksiyona taşı</value></data>
+  <data name="Collections_TransferHeader" xml:space="preserve"><value>"{0}" öğelerini alacak koleksiyon</value></data>
+  <data name="Collections_TransferExplain" xml:space="preserve"><value>Yalnızca koleksiyon üyelikleri değişir. Hiçbir dosya kopyalanmaz, taşınmaz veya silinmez; çöp kutusundaki öğeler olduğu yerde kalır.</value></data>
+  <data name="Collections_TransferSmartExplain" xml:space="preserve"><value>Bu bir akıllı koleksiyon. Filtresine şu anda uyan öğeler seçilen koleksiyonun üyesi olur; akıllı koleksiyonun kendisi değişmez.</value></data>
+  <data name="Collections_TransferCopyButton" xml:space="preserve"><value>Kopyala</value></data>
+  <data name="Collections_TransferMoveButton" xml:space="preserve"><value>Taşı</value></data>
+  <data name="Collections_TransferNoTargets" xml:space="preserve"><value>Önce başka bir koleksiyon oluşturun. Öğeler yalnızca akıllı olmayan bir koleksiyona eklenebilir.</value></data>
+  <data name="Collections_TransferCopied" xml:space="preserve"><value>"{3}" koleksiyonunun {0} öğesi artık "{1}" koleksiyonunda da var (bunlardan {2} tanesi orada yeniydi).</value></data>
+  <data name="Collections_TransferMoved" xml:space="preserve"><value>{0} öğe "{3}" koleksiyonundan "{1}" koleksiyonuna taşındı.</value></data>
+  <data name="Collections_TransferNothing" xml:space="preserve"><value>"{3}" koleksiyonunda kopyalanacak veya taşınacak öğe yok.</value></data>
+  <data name="Collections_TransferRefused" xml:space="preserve"><value>Öğeler yalnızca akıllı olmayan başka bir koleksiyona eklenebilir.</value></data>
+  <data name="Collections_TransferSmartMove" xml:space="preserve"><value>Akıllı koleksiyonun taşınacak üyesi yok. Bunun yerine eşleşen öğeleri kopyalayın.</value></data>
 </root>

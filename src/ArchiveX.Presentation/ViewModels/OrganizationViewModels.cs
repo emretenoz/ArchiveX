@@ -36,14 +36,21 @@ public sealed partial class CollectionsViewModel : ObservableObject
 {
     private readonly ICollectionService _collections;
     private readonly ILibraryCatalog _catalog;
+    private readonly CollectionTransferService _transfers;
     private readonly ILocalizer _l;
     private readonly ILogger<CollectionsViewModel> _logger;
     private IReadOnlyList<LibraryCollection> _all = [];
 
-    public CollectionsViewModel(ICollectionService collections, ILibraryCatalog catalog, ILocalizer localizer, ILogger<CollectionsViewModel> logger)
+    public CollectionsViewModel(
+        ICollectionService collections,
+        ILibraryCatalog catalog,
+        CollectionTransferService transfers,
+        ILocalizer localizer,
+        ILogger<CollectionsViewModel> logger)
     {
         _collections = collections;
         _catalog = catalog;
+        _transfers = transfers;
         _l = localizer;
         _logger = logger;
     }
@@ -194,6 +201,59 @@ public sealed partial class CollectionsViewModel : ObservableObject
     }
 
     public bool SelectedHasChildren => Selected?.Children.Count > 0;
+
+    /// <summary>Phase 20 completion (ADR-166): manual collections other than the selected one, as targets for its members.</summary>
+    public IReadOnlyList<FilterOption> TransferTargets()
+    {
+        if (Selected is not { } node)
+        {
+            return [];
+        }
+
+        return CollectionTree.Flatten(_all)
+            .Where(e => e.Collection.Id != node.Id && !e.Collection.IsSmart)
+            .Select(e => new FilterOption(e.Collection.Id, new string(' ', e.Depth * 4) + e.Collection.Name))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Copies or moves the selected collection's members to <paramref name="targetId"/> (memberships only; no file is copied, moved or
+    /// deleted). A smart collection can only be copied: its current matches become members of the target.
+    /// </summary>
+    public async Task TransferSelectedAsync(Guid targetId, CollectionTransferMode mode)
+    {
+        if (Selected is not { } node)
+        {
+            return;
+        }
+
+        var target = _all.FirstOrDefault(c => c.Id == targetId);
+        try
+        {
+            var result = await _transfers.TransferAllAsync(node.Id, targetId, mode);
+            var key = (mode, result.Considered) switch
+            {
+                (_, 0) => "Collections_TransferNothing",
+                (CollectionTransferMode.Move, _) => "Collections_TransferMoved",
+                _ => "Collections_TransferCopied",
+            };
+            Show(NoticeSeverity.Success, _l.Format(
+                key,
+                result.Considered.ToString("N0", CultureInfo.CurrentCulture),
+                target?.Name ?? string.Empty,
+                result.Added.ToString("N0", CultureInfo.CurrentCulture),
+                node.Name));
+            await LoadAsync();
+        }
+        catch (Exception ex) when (IsExpected(ex))
+        {
+            _logger.LogWarning(ex, "Collection transfer failed");
+            Show(NoticeSeverity.Error, ex is CatalogConflictException
+                ? _l.GetString(node.IsSmart && mode == CollectionTransferMode.Move ? "Collections_TransferSmartMove" : "Collections_TransferRefused")
+                : ErrorText.Describe(ex, _l));
+            await LoadAsync();
+        }
+    }
 
     public void ReportError(string message) => Show(NoticeSeverity.Error, message);
 

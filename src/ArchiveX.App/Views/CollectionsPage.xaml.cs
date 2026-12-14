@@ -1,6 +1,7 @@
 using ArchiveX.App.Navigation;
 using ArchiveX.App.Services;
 using ArchiveX.App.ViewModels;
+using ArchiveX.Application.Organization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -142,6 +143,60 @@ public sealed partial class CollectionsPage : Page
         if (await Dialogs.ShowAsync(dialog) == ContentDialogResult.Primary && combo.SelectedItem is FilterOption target && target.Id != node.ParentId)
         {
             await ViewModel.MoveSelectedAsync(target.Id);
+        }
+    }
+
+    private async void OnCopyMembersClick(object sender, RoutedEventArgs e) => await TransferMembersAsync(CollectionTransferMode.Copy);
+
+    private async void OnMoveMembersClick(object sender, RoutedEventArgs e) => await TransferMembersAsync(CollectionTransferMode.Move);
+
+    /// <summary>Phase 20 completion (ADR-166): copies or moves the selected collection's memberships to a chosen manual collection.</summary>
+    private async Task TransferMembersAsync(CollectionTransferMode mode)
+    {
+        if (ViewModel.Selected is not { } node)
+        {
+            return;
+        }
+
+        if (node.IsSmart && mode == CollectionTransferMode.Move)
+        {
+            ViewModel.ReportError(_localizer.GetString("Collections_TransferSmartMove"));
+            return;
+        }
+
+        var targets = ViewModel.TransferTargets();
+        if (targets.Count == 0)
+        {
+            ViewModel.ReportError(_localizer.GetString("Collections_TransferNoTargets"));
+            return;
+        }
+
+        var combo = new ComboBox
+        {
+            ItemsSource = targets,
+            SelectedItem = targets[0],
+            Header = _localizer.Format("Collections_TransferHeader", node.Name),
+            MinWidth = 320,
+        };
+        var explanation = new TextBlock
+        {
+            Text = _localizer.GetString(node.IsSmart ? "Collections_TransferSmartExplain" : "Collections_TransferExplain"),
+            TextWrapping = TextWrapping.Wrap,
+            MaxWidth = 420,
+        };
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = _localizer.GetString(mode == CollectionTransferMode.Move ? "Collections_TransferMoveTitle" : "Collections_TransferCopyTitle"),
+            Content = new StackPanel { Spacing = 12, Children = { combo, explanation } },
+            PrimaryButtonText = _localizer.GetString(mode == CollectionTransferMode.Move ? "Collections_TransferMoveButton" : "Collections_TransferCopyButton"),
+            CloseButtonText = _localizer.GetString("Common_Cancel"),
+            DefaultButton = ContentDialogButton.Close,
+        };
+
+        if (await Dialogs.ShowAsync(dialog) == ContentDialogResult.Primary && combo.SelectedItem is FilterOption { Id: { } targetId })
+        {
+            await ViewModel.TransferSelectedAsync(targetId, mode);
         }
     }
 

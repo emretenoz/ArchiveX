@@ -55,6 +55,18 @@
           <TextBlock x:Uid="Collections_MoveText" />
         </StackPanel>
       </Button>
+      <Button x:Uid="Collections_CopyMembersButtonUi" Click="OnCopyMembersClick" IsEnabled="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <FontIcon Glyph="&#xE8C8;" FontSize="14" />
+          <TextBlock x:Uid="Collections_CopyMembersText" />
+        </StackPanel>
+      </Button>
+      <Button x:Uid="Collections_MoveMembersButtonUi" Click="OnMoveMembersClick" IsEnabled="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <FontIcon Glyph="&#xE8AB;" FontSize="14" />
+          <TextBlock x:Uid="Collections_MoveMembersText" />
+        </StackPanel>
+      </Button>
       <Button x:Uid="Collections_DeleteButtonUi" Click="OnDeleteClick" IsEnabled="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
         <StackPanel Orientation="Horizontal" Spacing="8">
           <FontIcon Glyph="&#xE74D;" FontSize="14" />
