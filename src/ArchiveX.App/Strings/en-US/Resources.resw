@@ -2530,4 +2530,37 @@
   <data name="TransferPreset_WrongKind" xml:space="preserve"><value>This preset is not for this command.</value></data>
   <data name="TransferPreset_Saved" xml:space="preserve"><value>Preset saved: {0}</value></data>
   <data name="TransferPreset_NotSaved" xml:space="preserve"><value>The preset was not saved: {0}</value></data>
+  <data name="Preset_Describe_Workflow" xml:space="preserve"><value>Workflow: {0}</value></data>
+  <data name="Workflow_StepHeading" xml:space="preserve"><value>Step {0} of {1}: {2}</value></data>
+  <data name="Workflow_StepKind_Rename" xml:space="preserve"><value>rename</value></data>
+  <data name="Workflow_StepKind_Copy" xml:space="preserve"><value>copy</value></data>
+  <data name="Workflow_StepKind_Move" xml:space="preserve"><value>move</value></data>
+  <data name="Workflow_StepInvalid" xml:space="preserve"><value>This step of the workflow cannot be used.</value></data>
+  <data name="Workflow_Finished" xml:space="preserve"><value>Workflow finished: all {0} steps were approved and completed.</value></data>
+  <data name="Workflow_Cancelled" xml:space="preserve"><value>Workflow stopped at step {0}. {1} earlier step(s) stay done; nothing else was changed.</value></data>
+  <data name="Workflow_StepIncomplete" xml:space="preserve"><value>Step {0} did not finish completely, so the next steps were not planned. See the Operations page for what happened.</value></data>
+  <data name="Workflow_StepFailed" xml:space="preserve"><value>Step {0} could not be done: {1}</value></data>
+  <data name="Workflow_Saved" xml:space="preserve"><value>Workflow saved: {0}</value></data>
+  <data name="Workflow_Builder_TooFew" xml:space="preserve"><value>A workflow needs at least {0} steps.</value></data>
+  <data name="Workflow_Builder_TooMany" xml:space="preserve"><value>A workflow can have at most {0} steps.</value></data>
+  <data name="Workflow_Builder_CopyLast" xml:space="preserve"><value>A copy can only be the last step.</value></data>
+  <data name="Workflow_BuilderTitle" xml:space="preserve"><value>New workflow</value></data>
+  <data name="Workflow_BuilderExplanation" xml:space="preserve"><value>Build a workflow from your presets: two to four steps, run in order on the selected items. Each step is previewed and approved on its own, after the step before it has finished.</value></data>
+  <data name="Workflow_BuilderChoiceLabel" xml:space="preserve"><value>Preset for the next step</value></data>
+  <data name="Workflow_BuilderAddStep" xml:space="preserve"><value>Add step</value></data>
+  <data name="Workflow_BuilderStepsLabel" xml:space="preserve"><value>Steps</value></data>
+  <data name="Workflow_BuilderRemoveStep" xml:space="preserve"><value>Remove step {0}</value></data>
+  <data name="Workflow_BuilderMoveUp" xml:space="preserve"><value>Move step {0} up</value></data>
+  <data name="Workflow_BuilderNameLabel" xml:space="preserve"><value>Workflow name</value></data>
+  <data name="Workflow_BuilderSave" xml:space="preserve"><value>Save workflow</value></data>
+  <data name="Workflow_BuilderNoChoices" xml:space="preserve"><value>You need a rename preset or a copy or move preset with a folder first.</value></data>
+  <data name="Workflow_ChooseTitle" xml:space="preserve"><value>Run a workflow</value></data>
+  <data name="Workflow_ChooseExplanation" xml:space="preserve"><value>The steps run one after another on the selected items. You will see a preview of each step and approve it; nothing changes before that.</value></data>
+  <data name="Workflow_ChooseLabel" xml:space="preserve"><value>Workflow</value></data>
+  <data name="Workflow_ChooseNone" xml:space="preserve"><value>Choose a workflow</value></data>
+  <data name="Workflow_ChooseEmpty" xml:space="preserve"><value>You have no workflows yet. Make one in Settings, Power tools.</value></data>
+  <data name="Workflow_ChooseStart" xml:space="preserve"><value>Start</value></data>
+  <data name="Menu_RunWorkflow" xml:space="preserve"><value>Run workflow…</value></data>
+  <data name="Library_BulkRunWorkflow.Content" xml:space="preserve"><value>Run workflow…</value></data>
+  <data name="PowerTools_NewWorkflow.Content" xml:space="preserve"><value>New workflow…</value></data>
 </root>

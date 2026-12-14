@@ -43,6 +43,8 @@ public static class PresentationServiceCollectionExtensions
         services.AddTransient<FileOperationsViewModel>();
         services.AddTransient<RenameDialogViewModel>(); // Phase 20
         services.AddTransient<TransferPresetsViewModel>(); // Phase 20 completion (ADR-167)
+        services.AddTransient<WorkflowRunner>(); // Phase 20 completion (ADR-168)
+        services.AddTransient<WorkflowsViewModel>();
         services.AddTransient<PowerToolsSettingsViewModel>();
         return services;
     }

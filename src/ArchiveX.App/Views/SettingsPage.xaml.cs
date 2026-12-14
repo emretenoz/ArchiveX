@@ -37,6 +37,22 @@ public sealed partial class SettingsPage : Page
         }
     }
 
+    /// <summary>Phase 20 completion (ADR-168): builds a workflow from the user's presets. Nothing runs from Settings.</summary>
+    private async void OnNewWorkflowClick(object sender, RoutedEventArgs e)
+    {
+        if (Dialogs.IsOpen)
+        {
+            return;
+        }
+
+        var workflows = App.Services.GetRequiredService<WorkflowsViewModel>();
+        await workflows.LoadAsync();
+        if (await FileOperationDialogs.ShowWorkflowBuilderAsync(XamlRoot, App.Services.GetRequiredService<ILocalizer>(), workflows))
+        {
+            await ViewModel.PowerTools.LoadAsync();
+        }
+    }
+
     private async void OnImportPresetsClick(object sender, RoutedEventArgs e)
     {
         var window = App.Services.GetRequiredService<WindowContext>();

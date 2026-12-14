@@ -2530,4 +2530,37 @@
   <data name="TransferPreset_WrongKind" xml:space="preserve"><value>Bu ön ayar bu komut için değil.</value></data>
   <data name="TransferPreset_Saved" xml:space="preserve"><value>Ön ayar kaydedildi: {0}</value></data>
   <data name="TransferPreset_NotSaved" xml:space="preserve"><value>Ön ayar kaydedilmedi: {0}</value></data>
+  <data name="Preset_Describe_Workflow" xml:space="preserve"><value>İş akışı: {0}</value></data>
+  <data name="Workflow_StepHeading" xml:space="preserve"><value>Adım {0} / {1}: {2}</value></data>
+  <data name="Workflow_StepKind_Rename" xml:space="preserve"><value>yeniden adlandır</value></data>
+  <data name="Workflow_StepKind_Copy" xml:space="preserve"><value>kopyala</value></data>
+  <data name="Workflow_StepKind_Move" xml:space="preserve"><value>taşı</value></data>
+  <data name="Workflow_StepInvalid" xml:space="preserve"><value>İş akışının bu adımı kullanılamıyor.</value></data>
+  <data name="Workflow_Finished" xml:space="preserve"><value>İş akışı bitti: {0} adımın hepsi onaylandı ve tamamlandı.</value></data>
+  <data name="Workflow_Cancelled" xml:space="preserve"><value>İş akışı {0}. adımda durduruldu. Önceki {1} adım yapılmış olarak kalır; başka hiçbir şey değişmedi.</value></data>
+  <data name="Workflow_StepIncomplete" xml:space="preserve"><value>{0}. adım tam olarak bitmedi, bu yüzden sonraki adımlar planlanmadı. Ne olduğunu İşlemler sayfasında görebilirsiniz.</value></data>
+  <data name="Workflow_StepFailed" xml:space="preserve"><value>{0}. adım yapılamadı: {1}</value></data>
+  <data name="Workflow_Saved" xml:space="preserve"><value>İş akışı kaydedildi: {0}</value></data>
+  <data name="Workflow_Builder_TooFew" xml:space="preserve"><value>Bir iş akışında en az {0} adım olmalı.</value></data>
+  <data name="Workflow_Builder_TooMany" xml:space="preserve"><value>Bir iş akışında en fazla {0} adım olabilir.</value></data>
+  <data name="Workflow_Builder_CopyLast" xml:space="preserve"><value>Kopyalama yalnızca son adım olabilir.</value></data>
+  <data name="Workflow_BuilderTitle" xml:space="preserve"><value>Yeni iş akışı</value></data>
+  <data name="Workflow_BuilderExplanation" xml:space="preserve"><value>Ön ayarlarınızdan bir iş akışı oluşturun: seçili öğelerde sırayla çalışan iki ile dört adım. Her adım, önceki adım bittikten sonra ayrı ayrı önizlenir ve onaylanır.</value></data>
+  <data name="Workflow_BuilderChoiceLabel" xml:space="preserve"><value>Sonraki adım için ön ayar</value></data>
+  <data name="Workflow_BuilderAddStep" xml:space="preserve"><value>Adım ekle</value></data>
+  <data name="Workflow_BuilderStepsLabel" xml:space="preserve"><value>Adımlar</value></data>
+  <data name="Workflow_BuilderRemoveStep" xml:space="preserve"><value>{0}. adımı kaldır</value></data>
+  <data name="Workflow_BuilderMoveUp" xml:space="preserve"><value>{0}. adımı yukarı taşı</value></data>
+  <data name="Workflow_BuilderNameLabel" xml:space="preserve"><value>İş akışının adı</value></data>
+  <data name="Workflow_BuilderSave" xml:space="preserve"><value>İş akışını kaydet</value></data>
+  <data name="Workflow_BuilderNoChoices" xml:space="preserve"><value>Önce bir yeniden adlandırma ön ayarına ya da klasörü olan bir kopyalama veya taşıma ön ayarına ihtiyacınız var.</value></data>
+  <data name="Workflow_ChooseTitle" xml:space="preserve"><value>İş akışı çalıştır</value></data>
+  <data name="Workflow_ChooseExplanation" xml:space="preserve"><value>Adımlar seçili öğelerde art arda çalışır. Her adımın önizlemesini görüp onaylarsınız; ondan önce hiçbir şey değişmez.</value></data>
+  <data name="Workflow_ChooseLabel" xml:space="preserve"><value>İş akışı</value></data>
+  <data name="Workflow_ChooseNone" xml:space="preserve"><value>Bir iş akışı seçin</value></data>
+  <data name="Workflow_ChooseEmpty" xml:space="preserve"><value>Henüz iş akışınız yok. Ayarlar, Gelişmiş araçlar bölümünden bir tane oluşturabilirsiniz.</value></data>
+  <data name="Workflow_ChooseStart" xml:space="preserve"><value>Başlat</value></data>
+  <data name="Menu_RunWorkflow" xml:space="preserve"><value>İş akışı çalıştır…</value></data>
+  <data name="Library_BulkRunWorkflow.Content" xml:space="preserve"><value>İş akışı çalıştır…</value></data>
+  <data name="PowerTools_NewWorkflow.Content" xml:space="preserve"><value>Yeni iş akışı…</value></data>
 </root>

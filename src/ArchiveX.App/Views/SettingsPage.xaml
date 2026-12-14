@@ -162,6 +162,7 @@
             <StackPanel Orientation="Horizontal" Spacing="8">
               <Button x:Uid="PowerTools_Import" AutomationProperties.AutomationId="PowerToolsImport" Click="OnImportPresetsClick" />
               <Button x:Uid="PowerTools_Export" AutomationProperties.AutomationId="PowerToolsExport" Click="OnExportPresetsClick" />
+              <Button x:Uid="PowerTools_NewWorkflow" AutomationProperties.AutomationId="PowerToolsNewWorkflow" Click="OnNewWorkflowClick" />
             </StackPanel>
           </StackPanel>
         </StackPanel>
