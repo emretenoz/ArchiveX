@@ -252,8 +252,9 @@
           </StackPanel>
         </Border>
 
-        <!-- LAN -->
-        <Border Style="{StaticResource CardStyle}">
+        <!-- LAN: hidden in releases where DeviceSyncPage.LanInThisRelease is false (v1.0: not yet tested on a real network) -->
+        <TextBlock x:Name="LanLaterText" x:Uid="Sync_LanLater" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" />
+        <Border x:Name="LanCard" Style="{StaticResource CardStyle}" Visibility="Collapsed">
           <StackPanel Spacing="10">
             <TextBlock x:Uid="Sync_LanHeader" Style="{StaticResource SectionHeaderStyle}" />
             <TextBlock x:Uid="Sync_LanHelp" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" />
@@ -317,8 +318,8 @@
           </StackPanel>
         </Border>
 
-        <!-- Transfer physical files -->
-        <Border Style="{StaticResource CardStyle}">
+        <!-- Transfer physical files (needs a paired LAN device; hidden with the LAN card) -->
+        <Border x:Name="TransferCard" Style="{StaticResource CardStyle}" Visibility="Collapsed">
           <StackPanel Spacing="10">
             <TextBlock x:Uid="Sync_TransferHeader" Style="{StaticResource SectionHeaderStyle}" />
             <TextBlock x:Uid="Sync_TransferHelp" Style="{StaticResource MutedBodyStyle}" TextWrapping="Wrap" />

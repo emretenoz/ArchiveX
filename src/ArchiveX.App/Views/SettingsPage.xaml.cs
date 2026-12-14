@@ -25,6 +25,7 @@ public sealed partial class SettingsPage : Page
         await ViewModel.ContentIndex.LoadAsync();
         await ViewModel.MediaAnalysis.LoadAsync();
         await ViewModel.PowerTools.LoadAsync();
+        ViewModel.Workspaces.Load();
     }
 
     // ------------------------------------------------------------------ Phase 20: presets (logic in PowerToolsSettingsViewModel)
@@ -34,6 +35,53 @@ public sealed partial class SettingsPage : Page
         if ((sender as FrameworkElement)?.DataContext is PresetRow row)
         {
             await ViewModel.PowerTools.DeleteAsync(row);
+        }
+    }
+
+    /// <summary>Phase 20 completion (ADR-168): builds a workflow from the user's presets. Nothing runs from Settings.</summary>
+    private async void OnNewWorkflowClick(object sender, RoutedEventArgs e)
+    {
+        if (Dialogs.IsOpen)
+        {
+            return;
+        }
+
+        var workflows = App.Services.GetRequiredService<WorkflowsViewModel>();
+        await workflows.LoadAsync();
+        if (await FileOperationDialogs.ShowWorkflowBuilderAsync(XamlRoot, App.Services.GetRequiredService<ILocalizer>(), workflows))
+        {
+            await ViewModel.PowerTools.LoadAsync();
+        }
+    }
+
+    // ------------------------------------------------------------------ Phase 20 completion (ADR-169): workspaces (logic in WorkspacesViewModel)
+
+    private async void OnNewWorkspaceClick(object sender, RoutedEventArgs e)
+    {
+        if (Dialogs.IsOpen)
+        {
+            return;
+        }
+
+        ViewModel.Workspaces.ResetEditor();
+        await FileOperationDialogs.ShowWorkspaceEditorAsync(XamlRoot, App.Services.GetRequiredService<ILocalizer>(), ViewModel.Workspaces);
+    }
+
+    private async void OnApplyWorkspaceClick(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is WorkspaceRow row)
+        {
+            await ViewModel.Workspaces.ApplyAsync(row);
+        }
+    }
+
+    private async void OnStandardWorkspaceClick(object sender, RoutedEventArgs e) => await ViewModel.Workspaces.ApplyAsync(null);
+
+    private async void OnDeleteWorkspaceClick(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is WorkspaceRow row)
+        {
+            await ViewModel.Workspaces.DeleteAsync(row);
         }
     }
 

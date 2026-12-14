@@ -67,7 +67,7 @@ public sealed partial class LibraryPage : Page
         ViewModel.SelectionRestoreRequested += OnSelectionRestoreRequested;
         var scope = LibraryScope.FromParameter(e.Parameter as string);
         // Phase 20 (ADR-154): power tools appear only when advanced features are on; otherwise this page is exactly as before.
-        BulkRenameButton.Visibility = RenameButton.Visibility = ViewModel.ShowPowerTools ? Visibility.Visible : Visibility.Collapsed;
+        BulkRenameButton.Visibility = RenameButton.Visibility = BulkWorkflowButton.Visibility = ViewModel.ShowPowerTools ? Visibility.Visible : Visibility.Collapsed;
         await ViewModel.InitializeAsync(scope);
 
         // Back to where the list was (bounded: at most a few pages are loaded to find it).
@@ -671,6 +671,7 @@ public sealed partial class LibraryPage : Page
         if (ViewModel.ShowPowerTools)
         {
             menu.Items.Add(Item("Menu_RenameFiles", "\uE8AC", true, RenameFilesAsync, "Shift+F2")); // Phase 20
+            menu.Items.Add(Item("Menu_RunWorkflow", "\uE9D5", true, RunWorkflowAsync)); // Phase 20 completion (ADR-168)
         }
         if (single && ViewModel.CanCopyToVault)
         {
@@ -693,13 +694,54 @@ public sealed partial class LibraryPage : Page
     private async Task PlanTransferAsync(Domain.FileOperations.FileOperationKind kind)
     {
         var ids = ViewModel.SelectedItemIds.ToArray();
-        if (ids.Length == 0 || await App.Services.GetRequiredService<WindowContext>().PickFolderAsync() is not { } folder)
+        if (ids.Length == 0)
+        {
+            return;
+        }
+
+        string? folder;
+        var policy = Domain.FileOperations.ConflictPolicy.Skip;
+        if (!ViewModel.ShowPowerTools)
+        {
+            folder = await App.Services.GetRequiredService<WindowContext>().PickFolderAsync(); // as before Phase 20 completion
+        }
+        else
+        {
+            // ADR-167: with power tools on, a copy or move preset can fill in the destination, and a picked folder can be saved as one.
+            var presets = App.Services.GetRequiredService<TransferPresetsViewModel>();
+            await presets.LoadAsync(kind);
+            if (await FileOperationDialogs.ChooseTransferDestinationAsync(XamlRoot, _localizer, presets) is not { } choice)
+            {
+                return;
+            }
+
+            if (choice.Preset is { } row)
+            {
+                if (presets.Use(row) is not { } destination)
+                {
+                    await Dialogs.ShowErrorAsync(XamlRoot, _localizer, presets.Message);
+                    return;
+                }
+
+                (folder, policy) = (destination.Folder, destination.Policy);
+            }
+            else
+            {
+                folder = await App.Services.GetRequiredService<WindowContext>().PickFolderAsync();
+                if (folder is not null && choice.SaveName is { } name && !await presets.SaveAsync(name, folder, policy))
+                {
+                    await Dialogs.ShowErrorAsync(XamlRoot, _localizer, presets.Message); // the operation itself still goes on to its preview
+                }
+            }
+        }
+
+        if (folder is null)
         {
             return;
         }
 
         var launcher = App.Services.GetRequiredService<FileOperationLauncher>();
-        var attempt = await launcher.PlanTransferAsync(kind, ids, folder, Domain.FileOperations.ConflictPolicy.Skip);
+        var attempt = await launcher.PlanTransferAsync(kind, ids, folder, policy);
         if (await FileOperationDialogs.ReviewAndApproveAsync(XamlRoot, _localizer, launcher, attempt) is { } result)
         {
             ViewModel.ReportFileOperation(result.Started, result.Message);
@@ -737,6 +779,40 @@ public sealed partial class LibraryPage : Page
     }
 
     private async void OnRenameFilesClick(object sender, RoutedEventArgs e) => await RenameFilesAsync();
+
+    // ------------------------------------------------------------------ Phase 20 completion: multi-step workflows (ADR-168)
+
+    /// <summary>
+    /// Runs a workflow on the selected items: each step is planned after the previous one finished, shown in its own preview and approved
+    /// there. Cancelling a preview ends the workflow; a step that does not finish completely stops it.
+    /// </summary>
+    private async Task RunWorkflowAsync()
+    {
+        var ids = ViewModel.SelectedItemIds.ToArray();
+        if (ids.Length == 0 || !ViewModel.ShowPowerTools || Dialogs.IsOpen)
+        {
+            return;
+        }
+
+        var workflows = App.Services.GetRequiredService<WorkflowsViewModel>();
+        await workflows.LoadAsync();
+        if (await FileOperationDialogs.ChooseWorkflowAsync(XamlRoot, _localizer, workflows) is not { } chosen)
+        {
+            return;
+        }
+
+        var runner = App.Services.GetRequiredService<WorkflowRunner>();
+        var result = await runner.RunAsync(chosen.Preset, ids, async (step, preview) =>
+            await FileOperationDialogs.ShowPreviewAsync(XamlRoot, _localizer, preview, step.Heading) switch
+            {
+                PreviewChoice.Approve => WorkflowReviewChoice.Approve,
+                PreviewChoice.KeepBoth => WorkflowReviewChoice.KeepBoth,
+                _ => WorkflowReviewChoice.Cancel,
+            });
+        ViewModel.ReportFileOperation(result.Outcome is WorkflowOutcome.Finished or WorkflowOutcome.Cancelled, result.Message);
+    }
+
+    private async void OnRunWorkflowClick(object sender, RoutedEventArgs e) => await RunWorkflowAsync();
 
     private async void OnRenameFilesInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {

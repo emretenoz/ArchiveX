@@ -61,6 +61,35 @@ public sealed record AppSettings
     /// </summary>
     public bool AdvancedFeaturesEnabled { get; init; }
 
+    /// <summary>
+    /// Phase 20 completion (ADR-169): the user's workspaces and the one in use. Only applied while <see cref="AdvancedFeaturesEnabled"/> is
+    /// on. Added without a schema change: older files load with none. Checked by <see cref="WorkspaceRules.Normalize"/> when read.
+    /// </summary>
+    public IReadOnlyList<WorkspaceDefinition> Workspaces { get; init; } = [];
+
+    public Guid? ActiveWorkspaceId { get; init; }
+
+    /// <summary>
+    /// Value equality including the workspace list (a record compares collections by reference, so a settings file read back would never
+    /// equal the value that was saved, and <see cref="SettingsService"/> would treat an unchanged list as a change).
+    /// </summary>
+    public bool Equals(AppSettings? other) =>
+        other is not null
+        && SchemaVersion == other.SchemaVersion
+        && Theme == other.Theme
+        && Language == other.Language
+        && ThumbnailCacheMegabytes == other.ThumbnailCacheMegabytes
+        && LibraryLayout == other.LibraryLayout
+        && ShowGettingStarted == other.ShowGettingStarted
+        && LanTransferEnabled == other.LanTransferEnabled
+        && AdvancedFeaturesEnabled == other.AdvancedFeaturesEnabled
+        && ActiveWorkspaceId == other.ActiveWorkspaceId
+        && (Workspaces ?? []).SequenceEqual(other.Workspaces ?? []);
+
+    public override int GetHashCode() =>
+        HashCode.Combine(HashCode.Combine(SchemaVersion, Theme, Language, ThumbnailCacheMegabytes, LibraryLayout, ShowGettingStarted),
+            LanTransferEnabled, AdvancedFeaturesEnabled, ActiveWorkspaceId, (Workspaces ?? []).Count);
+
     public long ThumbnailCacheLimitBytes() =>
         Math.Clamp(ThumbnailCacheMegabytes, MinThumbnailCacheMegabytes, MaxThumbnailCacheMegabytes) * 1024L * 1024;
 }

@@ -1747,6 +1747,7 @@
   <data name="Sync_DiscardButton.Content" xml:space="preserve"><value>Vazgeç</value></data>
   <data name="Sync_LanHeader.Text" xml:space="preserve"><value>LAN aktarımı</value></data>
   <data name="Sync_LanHelp.Text" xml:space="preserve"><value>Varsayılan olarak kapalıdır. Kapalıyken ArchiveX hiçbir ağ bağlantı noktası açmaz. Açıkken siz almayı başlatana kadar hiçbir şey dinlemez; bir alma oturumu kendiliğinden sona erer. Bağlantılar şifrelenir (TLS) ve yalnızca eşleştirilmiş cihazlar kabul edilir. Windows, ArchiveX'in ağı kullanıp kullanamayacağını sorabilir.</value></data>
+  <data name="Sync_LanLater.Text" xml:space="preserve"><value>Yerel ağ üzerinden aktarım bu sürümde kapalı. İki PC arasında test edildikten sonra bir güncellemeyle gelecek. Meta veri paketini dosya olarak dışa ve içe aktarmak çalışmaya devam ediyor.</value></data>
   <data name="Sync_LanToggle.Header" xml:space="preserve"><value>LAN aktarımına izin ver</value></data>
   <data name="Sync_LanToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>LAN aktarımına izin ver</value></data>
   <data name="Sync_ReceiveHeader.Text" xml:space="preserve"><value>Al</value></data>
@@ -2501,4 +2502,97 @@
   <data name="Sync_ReviewStale" xml:space="preserve"><value>Bu inceleme eski: paket yeniden çözümlendi. Hiçbir şey uygulanmadı. Değişiklikleri yeniden kontrol edip uygulayın.</value></data>
   <data name="Sync_ChangeLocalLabel.Text" xml:space="preserve"><value>Şu an bu cihazda</value></data>
   <data name="Sync_ChangeIncomingLabel.Text" xml:space="preserve"><value>İçe aktarmadan sonra</value></data>
+  <data name="Collections_CopyMembersButtonUi.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Bu koleksiyonun öğelerini başka bir koleksiyona kopyala</value></data>
+  <data name="Collections_CopyMembersText.Text" xml:space="preserve"><value>Öğeleri kopyala…</value></data>
+  <data name="Collections_MoveMembersButtonUi.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Bu koleksiyonun öğelerini başka bir koleksiyona taşı</value></data>
+  <data name="Collections_MoveMembersText.Text" xml:space="preserve"><value>Öğeleri taşı…</value></data>
+  <data name="Collections_TransferCopyTitle" xml:space="preserve"><value>Öğeleri başka bir koleksiyona kopyala</value></data>
+  <data name="Collections_TransferMoveTitle" xml:space="preserve"><value>Öğeleri başka bir koleksiyona taşı</value></data>
+  <data name="Collections_TransferHeader" xml:space="preserve"><value>"{0}" öğelerini alacak koleksiyon</value></data>
+  <data name="Collections_TransferExplain" xml:space="preserve"><value>Yalnızca koleksiyon üyelikleri değişir. Hiçbir dosya kopyalanmaz, taşınmaz veya silinmez; çöp kutusundaki öğeler olduğu yerde kalır.</value></data>
+  <data name="Collections_TransferSmartExplain" xml:space="preserve"><value>Bu bir akıllı koleksiyon. Filtresine şu anda uyan öğeler seçilen koleksiyonun üyesi olur; akıllı koleksiyonun kendisi değişmez.</value></data>
+  <data name="Collections_TransferCopyButton" xml:space="preserve"><value>Kopyala</value></data>
+  <data name="Collections_TransferMoveButton" xml:space="preserve"><value>Taşı</value></data>
+  <data name="Collections_TransferNoTargets" xml:space="preserve"><value>Önce başka bir koleksiyon oluşturun. Öğeler yalnızca akıllı olmayan bir koleksiyona eklenebilir.</value></data>
+  <data name="Collections_TransferCopied" xml:space="preserve"><value>"{3}" koleksiyonunun {0} öğesi artık "{1}" koleksiyonunda da var (bunlardan {2} tanesi orada yeniydi).</value></data>
+  <data name="Collections_TransferMoved" xml:space="preserve"><value>{0} öğe "{3}" koleksiyonundan "{1}" koleksiyonuna taşındı.</value></data>
+  <data name="Collections_TransferNothing" xml:space="preserve"><value>"{3}" koleksiyonunda kopyalanacak veya taşınacak öğe yok.</value></data>
+  <data name="Collections_TransferRefused" xml:space="preserve"><value>Öğeler yalnızca akıllı olmayan başka bir koleksiyona eklenebilir.</value></data>
+  <data name="Collections_TransferSmartMove" xml:space="preserve"><value>Akıllı koleksiyonun taşınacak üyesi yok. Bunun yerine eşleşen öğeleri kopyalayın.</value></data>
+  <data name="TransferPreset_CopyTitle" xml:space="preserve"><value>Şuraya kopyala…</value></data>
+  <data name="TransferPreset_MoveTitle" xml:space="preserve"><value>Şuraya taşı…</value></data>
+  <data name="TransferPreset_Explanation" xml:space="preserve"><value>Ön ayarlarınızdan birini kullanın ya da bir klasör seçin. Her iki durumda da önce bir önizleme görürsünüz; siz onaylamadan hiçbir şey değişmez.</value></data>
+  <data name="TransferPreset_PresetLabel" xml:space="preserve"><value>Ön ayar</value></data>
+  <data name="TransferPreset_PresetNone" xml:space="preserve"><value>Bir ön ayar seçin</value></data>
+  <data name="TransferPreset_NoPresets" xml:space="preserve"><value>Bunun için henüz ön ayarınız yok. Bir klasör seçin; aşağıda onu ön ayar olarak kaydedebilirsiniz.</value></data>
+  <data name="TransferPreset_SaveNameLabel" xml:space="preserve"><value>Seçeceğim klasörü şu adla ön ayar olarak kaydet (isteğe bağlı)</value></data>
+  <data name="TransferPreset_UsePreset" xml:space="preserve"><value>Ön ayarı kullan</value></data>
+  <data name="TransferPreset_ChooseFolder" xml:space="preserve"><value>Klasör seç…</value></data>
+  <data name="TransferPreset_WrongKind" xml:space="preserve"><value>Bu ön ayar bu komut için değil.</value></data>
+  <data name="TransferPreset_Saved" xml:space="preserve"><value>Ön ayar kaydedildi: {0}</value></data>
+  <data name="TransferPreset_NotSaved" xml:space="preserve"><value>Ön ayar kaydedilmedi: {0}</value></data>
+  <data name="Preset_Describe_Workflow" xml:space="preserve"><value>İş akışı: {0}</value></data>
+  <data name="Workflow_StepHeading" xml:space="preserve"><value>Adım {0} / {1}: {2}</value></data>
+  <data name="Workflow_StepKind_Rename" xml:space="preserve"><value>yeniden adlandır</value></data>
+  <data name="Workflow_StepKind_Copy" xml:space="preserve"><value>kopyala</value></data>
+  <data name="Workflow_StepKind_Move" xml:space="preserve"><value>taşı</value></data>
+  <data name="Workflow_StepInvalid" xml:space="preserve"><value>İş akışının bu adımı kullanılamıyor.</value></data>
+  <data name="Workflow_Finished" xml:space="preserve"><value>İş akışı bitti: {0} adımın hepsi onaylandı ve tamamlandı.</value></data>
+  <data name="Workflow_Cancelled" xml:space="preserve"><value>İş akışı {0}. adımda durduruldu. Önceki {1} adım yapılmış olarak kalır; başka hiçbir şey değişmedi.</value></data>
+  <data name="Workflow_StepIncomplete" xml:space="preserve"><value>{0}. adım tam olarak bitmedi, bu yüzden sonraki adımlar planlanmadı. Ne olduğunu İşlemler sayfasında görebilirsiniz.</value></data>
+  <data name="Workflow_StepFailed" xml:space="preserve"><value>{0}. adım yapılamadı: {1}</value></data>
+  <data name="Workflow_Saved" xml:space="preserve"><value>İş akışı kaydedildi: {0}</value></data>
+  <data name="Workflow_Builder_TooFew" xml:space="preserve"><value>Bir iş akışında en az {0} adım olmalı.</value></data>
+  <data name="Workflow_Builder_TooMany" xml:space="preserve"><value>Bir iş akışında en fazla {0} adım olabilir.</value></data>
+  <data name="Workflow_Builder_CopyLast" xml:space="preserve"><value>Kopyalama yalnızca son adım olabilir.</value></data>
+  <data name="Workflow_BuilderTitle" xml:space="preserve"><value>Yeni iş akışı</value></data>
+  <data name="Workflow_BuilderExplanation" xml:space="preserve"><value>Ön ayarlarınızdan bir iş akışı oluşturun: seçili öğelerde sırayla çalışan iki ile dört adım. Her adım, önceki adım bittikten sonra ayrı ayrı önizlenir ve onaylanır.</value></data>
+  <data name="Workflow_BuilderChoiceLabel" xml:space="preserve"><value>Sonraki adım için ön ayar</value></data>
+  <data name="Workflow_BuilderAddStep" xml:space="preserve"><value>Adım ekle</value></data>
+  <data name="Workflow_BuilderStepsLabel" xml:space="preserve"><value>Adımlar</value></data>
+  <data name="Workflow_BuilderRemoveStep" xml:space="preserve"><value>{0}. adımı kaldır</value></data>
+  <data name="Workflow_BuilderMoveUp" xml:space="preserve"><value>{0}. adımı yukarı taşı</value></data>
+  <data name="Workflow_BuilderNameLabel" xml:space="preserve"><value>İş akışının adı</value></data>
+  <data name="Workflow_BuilderSave" xml:space="preserve"><value>İş akışını kaydet</value></data>
+  <data name="Workflow_BuilderNoChoices" xml:space="preserve"><value>Önce bir yeniden adlandırma ön ayarına ya da klasörü olan bir kopyalama veya taşıma ön ayarına ihtiyacınız var.</value></data>
+  <data name="Workflow_ChooseTitle" xml:space="preserve"><value>İş akışı çalıştır</value></data>
+  <data name="Workflow_ChooseExplanation" xml:space="preserve"><value>Adımlar seçili öğelerde art arda çalışır. Her adımın önizlemesini görüp onaylarsınız; ondan önce hiçbir şey değişmez.</value></data>
+  <data name="Workflow_ChooseLabel" xml:space="preserve"><value>İş akışı</value></data>
+  <data name="Workflow_ChooseNone" xml:space="preserve"><value>Bir iş akışı seçin</value></data>
+  <data name="Workflow_ChooseEmpty" xml:space="preserve"><value>Henüz iş akışınız yok. Ayarlar, Gelişmiş araçlar bölümünden bir tane oluşturabilirsiniz.</value></data>
+  <data name="Workflow_ChooseStart" xml:space="preserve"><value>Başlat</value></data>
+  <data name="Menu_RunWorkflow" xml:space="preserve"><value>İş akışı çalıştır…</value></data>
+  <data name="Library_BulkRunWorkflow.Content" xml:space="preserve"><value>İş akışı çalıştır…</value></data>
+  <data name="PowerTools_NewWorkflow.Content" xml:space="preserve"><value>Yeni iş akışı…</value></data>
+  <data name="Workspace_Header.Text" xml:space="preserve"><value>Çalışma alanları</value></data>
+  <data name="Workspace_Note.Text" xml:space="preserve"><value>Bir çalışma alanı, ArchiveX'in hangi sayfada açılacağını, gezinti bölmesinde hangi bölümlerin gizleneceğini ve isterseniz kitaplık görünümünü hatırlar. Yalnızca pencereyi düzenler: aramadan hiçbir şey gizlenmez ve standart düzene geçtiğinizde tüm bölümler geri gelir.</value></data>
+  <data name="Workspace_List.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Kayıtlı çalışma alanları</value></data>
+  <data name="Workspace_Apply.Content" xml:space="preserve"><value>Kullan</value></data>
+  <data name="Workspace_New.Content" xml:space="preserve"><value>Geçerli düzeni kaydet…</value></data>
+  <data name="Workspace_UseStandard.Content" xml:space="preserve"><value>Standart düzeni kullan</value></data>
+  <data name="Workspace_Standard" xml:space="preserve"><value>Standart düzen</value></data>
+  <data name="Workspace_InUse" xml:space="preserve"><value>Kullanımda: {0}</value></data>
+  <data name="Workspace_RowActive" xml:space="preserve"><value>{0}, kullanımda, {1}</value></data>
+  <data name="Workspace_ApplyNamed" xml:space="preserve"><value>{0} çalışma alanını kullan</value></data>
+  <data name="Workspace_DeleteNamed" xml:space="preserve"><value>{0} çalışma alanını sil</value></data>
+  <data name="Workspace_Summary" xml:space="preserve"><value>{0} sayfasında açılır; {1} bölüm gizli</value></data>
+  <data name="Workspace_LayoutKeep" xml:space="preserve"><value>Geçerli kitaplık görünümünü koru</value></data>
+  <data name="Workspace_LayoutList" xml:space="preserve"><value>Liste</value></data>
+  <data name="Workspace_LayoutGrid" xml:space="preserve"><value>Izgara</value></data>
+  <data name="Workspace_TooMany" xml:space="preserve"><value>En fazla {0} çalışma alanı kaydedilebilir. Önce birini silin.</value></data>
+  <data name="Workspace_NameMissing" xml:space="preserve"><value>Çalışma alanına bir ad verin.</value></data>
+  <data name="Workspace_NameUnusable" xml:space="preserve"><value>Bu ad zaten kullanılıyor ya da çok uzun.</value></data>
+  <data name="Workspace_StartMissing" xml:space="preserve"><value>Çalışma alanının açılacağı sayfayı seçin.</value></data>
+  <data name="Workspace_StartHidden" xml:space="preserve"><value>Çalışma alanının açıldığı sayfa aynı zamanda gizlenemez.</value></data>
+  <data name="Workspace_Saved" xml:space="preserve"><value>Çalışma alanı kaydedildi: {0}</value></data>
+  <data name="Workspace_Switched" xml:space="preserve"><value>Şimdi kullanılan: {0}</value></data>
+  <data name="Workspace_Deleted" xml:space="preserve"><value>Çalışma alanı silindi: {0}</value></data>
+  <data name="Workspace_EditorTitle" xml:space="preserve"><value>Çalışma alanını kaydet</value></data>
+  <data name="Workspace_EditorExplanation" xml:space="preserve"><value>Bir ad, açılacak sayfayı ve gizlenecek bölümleri seçin. Kaydetmek çalışma alanına geçmez; istediğinizde listeden kullanın.</value></data>
+  <data name="Workspace_EditorSave" xml:space="preserve"><value>Kaydet</value></data>
+  <data name="Workspace_NameLabel" xml:space="preserve"><value>Ad</value></data>
+  <data name="Workspace_StartLabel" xml:space="preserve"><value>Açılış sayfası</value></data>
+  <data name="Workspace_LayoutLabel" xml:space="preserve"><value>Kitaplık görünümü</value></data>
+  <data name="Workspace_HiddenLabel" xml:space="preserve"><value>Gezinti bölmesinden gizle</value></data>
+  <data name="Workspace_HiddenNote" xml:space="preserve"><value>Pano ve Ayarlar her zaman görünür kalır.</value></data>
 </root>

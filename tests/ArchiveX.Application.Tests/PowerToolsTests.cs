@@ -133,7 +133,7 @@ public sealed class WorkflowConfigurationTests
     }
 
     [Theory]
-    [InlineData("""{ "format": "archivex.workflows", "version": 2, "presets": [] }""", WorkflowProblem.UnsupportedVersion)]
+    [InlineData("""{ "format": "archivex.workflows", "version": 3, "presets": [] }""", WorkflowProblem.UnsupportedVersion)]
     [InlineData("""{ "format": "archivex.workflows", "version": 0, "presets": [] }""", WorkflowProblem.UnsupportedVersion)]
     [InlineData("""{ "format": "archivex.workflows", "presets": [] }""", WorkflowProblem.MissingProperty)]
     [InlineData("""{ "format": "other", "version": 1, "presets": [] }""", WorkflowProblem.WrongFormat)]

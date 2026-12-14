@@ -367,12 +367,9 @@ public static class PowerToolsText
     {
         // Built-in templates have resource names; the user's presets show the name they gave.
         var name = p.BuiltIn ? l.GetString("Preset_BuiltIn_" + p.Id.ToString("N")[^1..]) : p.Name;
-        var description = p.Kind switch
-        {
-            PresetKind.Rename => l.Format("Preset_Describe_Rename", p.Rename?.Template ?? string.Empty),
-            PresetKind.Copy => l.Format("Preset_Describe_Copy", p.Destination ?? "—"),
-            _ => l.Format("Preset_Describe_Move", p.Destination ?? "—"),
-        };
+        var description = p.Kind == PresetKind.Workflow
+            ? l.Format("Preset_Describe_Workflow", string.Join(" → ", (p.Steps ?? []).Select(s => Describe(s.Kind, s.Rename, s.Destination, l))))
+            : Describe(p.Kind, p.Rename, p.Destination, l);
         if (p.BuiltIn)
         {
             description += " " + l.GetString("Preset_BuiltInSuffix");
@@ -380,4 +377,11 @@ public static class PowerToolsText
 
         return new PresetRow(p, name, description, !p.BuiltIn, l.Format("PowerTools_DeletePreset", name));
     }
+
+    private static string Describe(PresetKind kind, RenameSpec? rename, string? destination, ILocalizer l) => kind switch
+    {
+        PresetKind.Rename => l.Format("Preset_Describe_Rename", rename?.Template ?? string.Empty),
+        PresetKind.Copy => l.Format("Preset_Describe_Copy", destination ?? "—"),
+        _ => l.Format("Preset_Describe_Move", destination ?? "—"),
+    };
 }

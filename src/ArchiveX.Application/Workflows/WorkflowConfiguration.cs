@@ -17,6 +17,24 @@ public enum PresetKind
     Rename = 1,
     Copy = 2,
     Move = 3,
+
+    /// <summary>Phase 20 completion (ADR-168): two to four rename, move or copy steps, each planned, previewed and approved in turn.</summary>
+    Workflow = 4,
+}
+
+/// <summary>
+/// One step of a workflow preset (ADR-168): a rename (naming rules) or a copy or move (a destination folder, required here). A copy can
+/// only be the last step, because after a copy the selected items have two places and a later step could not say which one it means.
+/// </summary>
+public sealed record WorkflowStep
+{
+    public required PresetKind Kind { get; init; }
+
+    public RenameSpec? Rename { get; init; }
+
+    public string? Destination { get; init; }
+
+    public ConflictPolicy Policy { get; init; }
 }
 
 /// <summary>A named, reusable set of values for one operation dialog.</summary>
@@ -38,6 +56,9 @@ public sealed record OperationPreset
 
     public ConflictPolicy Policy { get; init; }
 
+    /// <summary>Workflow presets: the steps, in order (two to four).</summary>
+    public IReadOnlyList<WorkflowStep>? Steps { get; init; }
+
     /// <summary>Shipped with ArchiveX (read-only, not exported).</summary>
     public bool BuiltIn { get; init; }
 }
@@ -46,7 +67,12 @@ public sealed record OperationPreset
 public sealed record WorkflowConfiguration(IReadOnlyList<OperationPreset> Presets)
 {
     public const string Format = "archivex.workflows";
-    public const int CurrentVersion = 1;
+    /// <summary>Version 2 adds workflow presets (ADR-168). A document without them is still written as version 1, so an older ArchiveX reads it.</summary>
+    public const int CurrentVersion = 2;
+    public const int FirstVersion = 1;
+    public const int WorkflowVersion = 2;
+    public const int MinSteps = 2;
+    public const int MaxSteps = 4;
     public const int MaxBytes = 256 * 1024;
     public const int MaxPresets = 200;
 
@@ -106,7 +132,8 @@ public static class WorkflowConfigurationSerializer
     private static readonly JsonDocumentOptions ReadOptions = new() { MaxDepth = 8, AllowTrailingCommas = false, CommentHandling = JsonCommentHandling.Disallow };
 
     private static readonly string[] RootProperties = ["format", "version", "presets"];
-    private static readonly string[] PresetProperties = ["id", "name", "kind", "rename", "destination", "conflictPolicy"];
+    private static readonly string[] PresetProperties = ["id", "name", "kind", "rename", "destination", "conflictPolicy", "steps"];
+    private static readonly string[] StepProperties = ["kind", "rename", "destination", "conflictPolicy"];
     private static readonly string[] RenameProperties =
         ["template", "find", "replace", "matchCase", "case", "extensionCase", "counterStart", "counterStep", "order", "keepRelatedTogether", "culture"];
 
@@ -118,45 +145,33 @@ public static class WorkflowConfigurationSerializer
         {
             w.WriteStartObject();
             w.WriteString("format", WorkflowConfiguration.Format);
-            w.WriteNumber("version", WorkflowConfiguration.CurrentVersion);
+            var presets = configuration.Presets.Where(p => !p.BuiltIn).ToList();
+            w.WriteNumber("version", presets.Any(p => p.Kind == PresetKind.Workflow) ? WorkflowConfiguration.WorkflowVersion : WorkflowConfiguration.FirstVersion);
             w.WriteStartArray("presets");
-            foreach (var p in configuration.Presets.Where(p => !p.BuiltIn))
+            foreach (var p in presets)
             {
                 w.WriteStartObject();
                 w.WriteString("id", p.Id.ToString("D"));
                 w.WriteString("name", p.Name);
                 w.WriteString("kind", Name(p.Kind));
-                if (p.Rename is { } r)
+                if (p.Kind == PresetKind.Workflow)
                 {
-                    w.WriteStartObject("rename");
-                    w.WriteString("template", r.Template);
-                    if (!string.IsNullOrEmpty(r.Find))
+                    w.WriteStartArray("steps");
+                    foreach (var step in p.Steps ?? [])
                     {
-                        w.WriteString("find", r.Find);
-                        w.WriteString("replace", r.Replace);
-                        w.WriteBoolean("matchCase", r.MatchCase);
+                        w.WriteStartObject();
+                        w.WriteString("kind", Name(step.Kind));
+                        WriteValues(w, step.Rename, step.Destination, step.Policy);
+                        w.WriteEndObject();
                     }
 
-                    w.WriteString("case", Name(r.Case));
-                    w.WriteString("extensionCase", Name(r.ExtensionCase));
-                    w.WriteNumber("counterStart", r.CounterStart);
-                    w.WriteNumber("counterStep", r.CounterStep);
-                    w.WriteString("order", Name(r.Order));
-                    w.WriteBoolean("keepRelatedTogether", r.KeepRelatedTogether);
-                    if (!string.IsNullOrEmpty(r.CultureName))
-                    {
-                        w.WriteString("culture", r.CultureName);
-                    }
-
-                    w.WriteEndObject();
+                    w.WriteEndArray();
                 }
-
-                if (p.Destination is { } d)
+                else
                 {
-                    w.WriteString("destination", d);
+                    WriteValues(w, p.Rename, p.Destination, p.Policy);
                 }
 
-                w.WriteString("conflictPolicy", p.Policy == ConflictPolicy.KeepBoth ? "keepBoth" : "skip");
                 w.WriteEndObject();
             }
 
@@ -165,6 +180,41 @@ public static class WorkflowConfigurationSerializer
         }
 
         return Encoding.UTF8.GetString(buffer.ToArray());
+    }
+
+    private static void WriteValues(Utf8JsonWriter w, RenameSpec? rename, string? destination, ConflictPolicy policy)
+    {
+        if (rename is { } r)
+        {
+            w.WriteStartObject("rename");
+            w.WriteString("template", r.Template);
+            if (!string.IsNullOrEmpty(r.Find))
+            {
+                w.WriteString("find", r.Find);
+                w.WriteString("replace", r.Replace);
+                w.WriteBoolean("matchCase", r.MatchCase);
+            }
+
+            w.WriteString("case", Name(r.Case));
+            w.WriteString("extensionCase", Name(r.ExtensionCase));
+            w.WriteNumber("counterStart", r.CounterStart);
+            w.WriteNumber("counterStep", r.CounterStep);
+            w.WriteString("order", Name(r.Order));
+            w.WriteBoolean("keepRelatedTogether", r.KeepRelatedTogether);
+            if (!string.IsNullOrEmpty(r.CultureName))
+            {
+                w.WriteString("culture", r.CultureName);
+            }
+
+            w.WriteEndObject();
+        }
+
+        if (destination is { } d)
+        {
+            w.WriteString("destination", d);
+        }
+
+        w.WriteString("conflictPolicy", policy == ConflictPolicy.KeepBoth ? "keepBoth" : "skip");
     }
 
     /// <summary>Parses and validates a document. Throws <see cref="WorkflowConfigurationException"/> naming the first problem.</summary>
@@ -201,11 +251,11 @@ public static class WorkflowConfigurationSerializer
                 throw Fail(WorkflowProblem.MissingProperty, "The configuration has no version.");
             }
 
-            if (v != WorkflowConfiguration.CurrentVersion)
+            if (v is < WorkflowConfiguration.FirstVersion or > WorkflowConfiguration.CurrentVersion)
             {
                 // A newer (or older, unknown) version could mean fields this build does not understand: refuse rather than guess.
-                throw Fail(WorkflowProblem.UnsupportedVersion,
-                    string.Create(CultureInfo.InvariantCulture, $"Version {v} is not supported; this ArchiveX reads version {WorkflowConfiguration.CurrentVersion}."));
+                throw Fail(WorkflowProblem.UnsupportedVersion, string.Create(CultureInfo.InvariantCulture,
+                    $"Version {v} is not supported; this ArchiveX reads versions {WorkflowConfiguration.FirstVersion} to {WorkflowConfiguration.CurrentVersion}."));
             }
 
             if (!root.TryGetProperty("presets", out var presets) || presets.ValueKind != JsonValueKind.Array)
@@ -222,7 +272,7 @@ public static class WorkflowConfigurationSerializer
             var ids = new HashSet<Guid>();
             foreach (var element in presets.EnumerateArray())
             {
-                var preset = ParsePreset(element);
+                var preset = ParsePreset(element, v);
                 if (!ids.Add(preset.Id))
                 {
                     throw Fail(WorkflowProblem.DuplicateId, "Two presets have the same id.");
@@ -244,10 +294,10 @@ public static class WorkflowConfigurationSerializer
 
     private static OperationPreset ParsePresetFromJson(string json) => Parse(json).Presets[0];
 
-    private static OperationPreset ParsePreset(JsonElement e)
+    private static OperationPreset ParsePreset(JsonElement e, int version)
     {
         RequireObject(e, "preset");
-        OnlyKnown(e, PresetProperties, "preset");
+        OnlyKnown(e, version >= WorkflowConfiguration.WorkflowVersion ? PresetProperties : PresetProperties[..^1], "preset");
         if (!Guid.TryParseExact(String(e, "id", required: true), "D", out var id) || id == Guid.Empty)
         {
             throw Fail(WorkflowProblem.InvalidValue, "A preset id is not a valid identifier.");
@@ -259,13 +309,77 @@ public static class WorkflowConfigurationSerializer
             throw Fail(WorkflowProblem.InvalidValue, $"A preset name must have 1 to {OperationPreset.MaxNameLength} characters and no control characters.");
         }
 
-        var kind = String(e, "kind", required: true) switch
+        var kind = Kind(e, allowWorkflow: version >= WorkflowConfiguration.WorkflowVersion);
+        if (kind == PresetKind.Workflow)
         {
-            "rename" => PresetKind.Rename,
-            "copy" => PresetKind.Copy,
-            "move" => PresetKind.Move,
-            var other => throw Fail(WorkflowProblem.InvalidValue, $"Unknown preset kind '{other}'."),
-        };
+            foreach (var only in (string[])["rename", "destination", "conflictPolicy"])
+            {
+                if (e.TryGetProperty(only, out _))
+                {
+                    throw Fail(WorkflowProblem.UnknownProperty, $"A workflow keeps '{only}' in its steps, not on the workflow itself.");
+                }
+            }
+
+            return new OperationPreset { Id = id, Name = name, Kind = kind, Steps = ParseSteps(e) };
+        }
+
+        if (e.TryGetProperty("steps", out _))
+        {
+            throw Fail(WorkflowProblem.UnknownProperty, "Only workflow presets have steps.");
+        }
+
+        var (rename, destination, policy) = ParseValues(e, kind, destinationRequired: false);
+        return new OperationPreset { Id = id, Name = name, Kind = kind, Rename = rename, Destination = destination, Policy = policy };
+    }
+
+    private static PresetKind Kind(JsonElement e, bool allowWorkflow) => String(e, "kind", required: true) switch
+    {
+        "rename" => PresetKind.Rename,
+        "copy" => PresetKind.Copy,
+        "move" => PresetKind.Move,
+        "workflow" when allowWorkflow => PresetKind.Workflow,
+        var other => throw Fail(WorkflowProblem.InvalidValue, $"Unknown preset kind '{other}'."),
+    };
+
+    private static List<WorkflowStep> ParseSteps(JsonElement e)
+    {
+        if (!e.TryGetProperty("steps", out var steps))
+        {
+            throw Fail(WorkflowProblem.MissingProperty, "A workflow needs its steps.");
+        }
+
+        if (steps.ValueKind != JsonValueKind.Array)
+        {
+            throw Fail(WorkflowProblem.InvalidValue, "The steps of a workflow must be a list.");
+        }
+
+        var count = steps.GetArrayLength();
+        if (count is < WorkflowConfiguration.MinSteps or > WorkflowConfiguration.MaxSteps)
+        {
+            throw Fail(WorkflowProblem.InvalidValue,
+                $"A workflow has {WorkflowConfiguration.MinSteps} to {WorkflowConfiguration.MaxSteps} steps.");
+        }
+
+        var list = new List<WorkflowStep>(count);
+        foreach (var s in steps.EnumerateArray())
+        {
+            RequireObject(s, "step");
+            OnlyKnown(s, StepProperties, "step");
+            var kind = Kind(s, allowWorkflow: false);
+            if (list.Count > 0 && list[^1].Kind == PresetKind.Copy)
+            {
+                throw Fail(WorkflowProblem.InvalidValue, "A copy can only be the last step of a workflow.");
+            }
+
+            var (rename, destination, policy) = ParseValues(s, kind, destinationRequired: true);
+            list.Add(new WorkflowStep { Kind = kind, Rename = rename, Destination = destination, Policy = policy });
+        }
+
+        return list;
+    }
+
+    private static (RenameSpec? Rename, string? Destination, ConflictPolicy Policy) ParseValues(JsonElement e, PresetKind kind, bool destinationRequired)
+    {
         var policy = String(e, "conflictPolicy", required: false) switch
         {
             null or "skip" => ConflictPolicy.Skip,
@@ -301,8 +415,12 @@ public static class WorkflowConfigurationSerializer
                 throw Fail(WorkflowProblem.InvalidValue, "The destination folder of a preset is not a valid absolute folder path.");
             }
         }
+        else if (destinationRequired && kind != PresetKind.Rename)
+        {
+            throw Fail(WorkflowProblem.MissingProperty, "A copy or move step needs its destination folder.");
+        }
 
-        return new OperationPreset { Id = id, Name = name, Kind = kind, Rename = rename, Destination = destination, Policy = policy };
+        return (rename, destination, policy);
     }
 
     private static RenameSpec ParseRename(JsonElement r)
@@ -469,6 +587,18 @@ public sealed class WorkflowPresetService : IDisposable
     public Task<OperationPreset> AddAsync(string name, PresetKind kind, RenameSpec? rename, string? destination, ConflictPolicy policy, CancellationToken cancellationToken = default)
     {
         var preset = new OperationPreset { Id = Guid.NewGuid(), Name = name.Trim(), Kind = kind, Rename = rename, Destination = destination, Policy = policy };
+        WorkflowConfigurationSerializer.Validate(preset);
+        return UpdateAsync(c => c.Presets.Count >= WorkflowConfiguration.MaxPresets
+            ? throw new WorkflowConfigurationException(WorkflowProblem.TooManyPresets, $"At most {WorkflowConfiguration.MaxPresets} presets are allowed.")
+            : new WorkflowConfiguration([.. c.Presets, preset]), preset, cancellationToken);
+    }
+
+    /// <summary>Phase 20 completion (ADR-168): stores a workflow of two to four steps. Validated like an imported one before it is stored.</summary>
+    public Task<OperationPreset> AddWorkflowAsync(string name, IReadOnlyList<WorkflowStep> steps, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(steps);
+        var preset = new OperationPreset { Id = Guid.NewGuid(), Name = name.Trim(), Kind = PresetKind.Workflow, Steps = [.. steps] };
         WorkflowConfigurationSerializer.Validate(preset);
         return UpdateAsync(c => c.Presets.Count >= WorkflowConfiguration.MaxPresets
             ? throw new WorkflowConfigurationException(WorkflowProblem.TooManyPresets, $"At most {WorkflowConfiguration.MaxPresets} presets are allowed.")

@@ -2411,3 +2411,54 @@ Ledger §13; ADR-165 (an id mapping is remembered only from an authenticated pac
   unplug during a scan, a cross-volume copy and a cross-volume move; nothing marked missing or deleted, nothing lost, SHA-256 of every
   finished file equal to its source.
 - No code changed; no test run needed.
+
+## 2026-12-14 — Phase 20 completion: the four open scope items (branch `phase-20-completion`, local only)
+
+Branch `phase-20-completion` from `check-2-remediation` (`cd44f35`, PR #4 head), because the new code builds on the Check #2 fixes.
+Not pushed, not merged (owner's instruction). Everything new is shown with power tools on only; with them off the interface is unchanged.
+
+- **Cross-collection operations** (ADR-166, `a925b3b`): Copy items to… / Move items to… on the Collections page change memberships only;
+  a move adds before it removes; smart collections can be copied from, never moved from or into; trashed items are not transferred.
+  Tests: 9 Application, 6 Presentation.
+- **Copy/move presets in the dialogs** (ADR-167, `ee2701f`): the copy and move commands offer the matching presets before the folder
+  picker, and a picked folder can be saved as a preset. Tests: 6 Presentation.
+- **Multi-step workflows** (ADR-168, `9fc46c2`): `workflow` presets of two to four steps (copy only last), preset file version 2 only
+  when a workflow exists; strict reader extended; a step-by-step runner that plans each step after the previous one finished and asks for
+  each preview; builder in Settings, run from the library. Tests: 6 Application (format), 6 + 4 Presentation (runner, builder).
+- **Customizable workspaces** (ADR-169, `4ee1dd5`): name, start page, hidden pane sections, optional library layout; stored in
+  `settings.json` without a schema change and checked when read; Dashboard and Settings never hidden; Settings → Power tools saves,
+  switches, deletes and returns to the standard arrangement. Tests: 12 Application, 9 Presentation.
+- Cross-collection buttons are now hidden with power tools off (they were visible in `a925b3b`).
+- Resources: en-US and tr-TR keys added in pairs (2,424 keys each, same set).
+
+### Verification (Linux, .NET SDK 10.0.116)
+- Domain, Application, Infrastructure and Presentation build with 0 warnings (Presentation with `EnableWindowsTargeting`).
+- New tests: 58, all pass. Full Application suite: 325 tests, 73 failures, the same 73 as the Linux baseline before this branch (path
+  rules and file system behaviour that only hold on Windows). Full Presentation suite: 277 tests, 151 failures, the same 151 as the
+  baseline. No new failure.
+
+### Not verified
+- The WinUI app (`ArchiveX.App`) cannot be built on Linux: the new XAML, dialogs, Settings section, shell wiring of workspaces and the
+  Collections page change are unbuilt. Run `scripts\release\Build-ArchiveXRelease.ps1` and the full Windows suite on this branch.
+- Infrastructure, database and resource-parity tests run only on Windows.
+- Real-app walk of the four features; Narrator, keyboard-only use, high contrast and 200 % scaling of the new dialogs.
+
+## 2026-12-14 — v1.0 release preparation: LAN transfer hidden (branch `v1-release`, local only)
+
+Branch `v1-release` from `phase-20-completion` (`6938efa`). The owner wants to release v1 tonight; the two-PC LAN test can only be done
+on 2026-12-15, so LAN transfer ships hidden (ADR-170).
+
+- `DeviceSyncPage`: the LAN card and the file-transfer card (which needs a paired device) are collapsed; one line says LAN transfer
+  comes in a later update (`Sync_LanLater`, en-US and tr-TR). If `LanTransferEnabled` is on from a preview build, opening the page turns
+  it off. Re-enable: `DeviceSyncPage.LanInThisRelease = true`.
+- MILESTONES: the Check #2 LAN item is marked deferred; DEVICE_SYNC §4 notes v1.0; release-notes draft `docs/release-notes/1.0.0.md`.
+
+### Not verified
+- `ArchiveX.App` cannot be built on Linux; the page change is unbuilt. Verify with the Windows release build and a look at Devices & sync
+  (LAN card hidden, the line shown, metadata export and import still work).
+
+## 2026-12-14 — CI fix on PR #5: settings equality
+CI run 49349021730 failed two `JsonSettingsStoreTests` round trips: `AppSettings` and `WorkspaceDefinition` are records with list
+properties, compared by reference, so a file read back never equalled the saved value. Both records now compare their lists by value
+(and `SettingsService` no longer treats an unchanged list as a change). New test in `WorkspaceRulesTests`; the two failing tests pass on
+Linux; Application and Presentation suites unchanged against the Linux baseline (73 and 151 platform failures).

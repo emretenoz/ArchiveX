@@ -27,6 +27,16 @@ public static class NavigationKeys
     public const string Activity = "Activity";
     public const string Diagnostics = "Diagnostics";
     public const string Settings = "Settings";
+
+    /// <summary>Phase 20 completion (ADR-169): the sections of the navigation pane in the order the pane shows them (Settings is separate).</summary>
+    public static IReadOnlyList<string> PaneOrder { get; } =
+    [
+        Dashboard, AllFiles, Managed, Favorites, Referenced, Collections, Tags, Recent, Duplicates, Trash, Automation, DeviceSync, Plugins,
+        Integrity, Tasks, Operations, Recovery, Activity, Diagnostics,
+    ];
+
+    /// <summary>Sections a workspace may never hide: the way home and the way to turn workspaces off again.</summary>
+    public static bool IsAlwaysShown(string key) => key is Dashboard or Settings;
 }
 
 public enum LibraryScopeKind
