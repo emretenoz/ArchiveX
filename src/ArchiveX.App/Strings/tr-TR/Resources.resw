@@ -894,7 +894,7 @@
   <data name="Settings_AboutDataUnknown" xml:space="preserve"><value>Sürüm takibinden önce oluşturuldu; bundan sonra kaydediliyor</value></data>
   <data name="Settings_AboutUpdatesLabel.Text" xml:space="preserve"><value>Güncellemeler</value></data>
   <data name="Settings_AboutUpdatesValue.Text" xml:space="preserve"><value>Otomatik denetlenmiyor: henüz güvenilir bir güncelleme kanalı yapılandırılmadı. Yeni paketleri kendiniz kurun; kitaplığınız korunur.</value></data>
-  <data name="Settings_AboutLicense.Text" xml:space="preserve"><value>Önizleme sürümüdür, üretim için hazır değildir. ArchiveX özel bir projedir; yayımlanmış bir lisansı yoktur. Üçüncü taraf bileşenler kendi lisanslarını korur (Windows App SDK: Microsoft Yazılım Lisans Koşulları; CommunityToolkit.Mvvm, Microsoft.Extensions ve Microsoft.Data.Sqlite: MIT; Serilog ve SQLitePCLRaw: Apache-2.0; SQLite: kamu malı).</value></data>
+  <data name="Settings_AboutLicense.Text" xml:space="preserve"><value>ArchiveX özgür bir yazılımdır; GNU Genel Kamu Lisansı sürüm 3 (GPL-3.0) altında dağıtılır. Üçüncü taraf bileşenler kendi lisanslarını korur (Windows App SDK: Microsoft Yazılım Lisans Koşulları; CommunityToolkit.Mvvm, Microsoft.Extensions ve Microsoft.Data.Sqlite: MIT; Serilog ve SQLitePCLRaw: Apache-2.0; SQLite: kamu malı).</value></data>
   <data name="Settings_AboutDocs.Content" xml:space="preserve"><value>Kurulum, yükseltme ve kaldırma kılavuzu</value></data>
   <data name="JobKind_BlobRestore" xml:space="preserve">
     <value>Kasa dosyalarını kopyadan geri yükleme</value>

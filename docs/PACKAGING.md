@@ -127,4 +127,4 @@ when `ArchiveXPackage=true`. `Test-ArchiveXPackage.ps1` fails a package without 
 `System.Private.CoreLib.dll`, or whose runtimeconfig names a framework instead of `includedFrameworks`. Measured: 643 files,
 101.3 MB (was 457 files, 65.0 MB). Runtime servicing now ships with ArchiveX updates. See [CHECK_2_REMEDIATION.md](audits/CHECK_2_REMEDIATION.md).
 
-Version: 1.1.0 / package 1.1.0.0 (folder exclusions, ADR-171); before it 1.0.0 / 1.0.0.0 (ADR-170) and 0.2.0-preview / 0.2.0.0 (CHECK2-018).
+Version: 1.1.1 / package 1.1.1.0 (About text fix); before it 1.1.0 / 1.1.0.0 (folder exclusions, ADR-171), 1.0.0 / 1.0.0.0 (ADR-170) and 0.2.0-preview / 0.2.0.0 (CHECK2-018).

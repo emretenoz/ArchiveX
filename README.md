@@ -5,7 +5,7 @@ whether you copy them into its verified vault or leave them where they are — a
 
 Windows 10 (2004) / Windows 11 · x64 · C# / .NET 10 · WinUI 3 · SQLite
 
-> **Version 1.1.0.** Roadmap Phases 0–20 and the Check #2 audit fixes are in `main`. The package is signed with a
+> **Version 1.1.1.** Roadmap Phases 0–20 and the Check #2 audit fixes are in `main`. The package is signed with a
 > **development certificate**, so Windows asks you to trust that certificate once before installing (see
 > [Install](#install)). LAN transfer between devices is hidden in 1.0 and comes in a later version. There is no automatic
 > update channel. Keep copies of anything important elsewhere.
@@ -123,7 +123,7 @@ All screenshots show synthetic test data in an isolated data folder.
    Import-Certificate -FilePath ".\ArchiveX-Development.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople
    ```
    This lets Windows install packages signed with this certificate on your PC. Only do it if you trust the source.
-3. Double-click `ArchiveX_1.1.0.0_x64_dev-signed.msix`, or run `Add-AppxPackage -Path ".\ArchiveX_1.1.0.0_x64_dev-signed.msix"`.
+3. Double-click `ArchiveX_1.1.1.0_x64_dev-signed.msix`, or run `Add-AppxPackage -Path ".\ArchiveX_1.1.1.0_x64_dev-signed.msix"`.
 4. Start **ArchiveX** from the Start menu.
 
 Upgrading, uninstalling and the data ArchiveX keeps: [docs/INSTALLATION.md](docs/INSTALLATION.md).

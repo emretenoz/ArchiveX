@@ -894,7 +894,7 @@
   <data name="Settings_AboutDataUnknown" xml:space="preserve"><value>Created before version tracking; recorded from now on</value></data>
   <data name="Settings_AboutUpdatesLabel.Text" xml:space="preserve"><value>Updates</value></data>
   <data name="Settings_AboutUpdatesValue.Text" xml:space="preserve"><value>Not checked automatically: no trusted update channel is configured yet. Install newer packages yourself; your library is kept.</value></data>
-  <data name="Settings_AboutLicense.Text" xml:space="preserve"><value>Preview release, not production-ready. ArchiveX is a private project; no license has been published for it. Third-party components keep their own licenses (Windows App SDK: Microsoft Software License Terms; CommunityToolkit.Mvvm, Microsoft.Extensions and Microsoft.Data.Sqlite: MIT; Serilog and SQLitePCLRaw: Apache-2.0; SQLite: public domain).</value></data>
+  <data name="Settings_AboutLicense.Text" xml:space="preserve"><value>ArchiveX is free software, distributed under the GNU General Public License version 3 (GPL-3.0). Third-party components keep their own licenses (Windows App SDK: Microsoft Software License Terms; CommunityToolkit.Mvvm, Microsoft.Extensions and Microsoft.Data.Sqlite: MIT; Serilog and SQLitePCLRaw: Apache-2.0; SQLite: public domain).</value></data>
   <data name="Settings_AboutDocs.Content" xml:space="preserve"><value>Installation, upgrade and uninstall guide</value></data>
   <data name="JobKind_BlobRestore" xml:space="preserve">
     <value>Restore vault files from a copy</value>
