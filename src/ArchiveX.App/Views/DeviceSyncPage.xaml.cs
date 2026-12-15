@@ -16,10 +16,10 @@ namespace ArchiveX.App.Views;
 public sealed partial class DeviceSyncPage : Page
 {
     /// <summary>
-    /// LAN transfer ships hidden in v1.0 (ADR-170): it has not been tested between two real PCs yet (Check #2 D). Set to true once
-    /// CHECK2-007/008/019/026 pass; nothing else needs to change.
+    /// LAN transfer shipped hidden in v1.0 and v1.1 (ADR-170) because it had not been tested between two real PCs (Check #2 D).
+    /// The lan-test branch turns it on for the two-PC test (CHECK2-007/008/019/026); keep it on in a release only after that test passes.
     /// </summary>
-    internal const bool LanInThisRelease = false;
+    internal const bool LanInThisRelease = true;
 
     private readonly ILocalizer _l;
     private readonly WindowContext _window;
